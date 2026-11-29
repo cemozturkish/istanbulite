@@ -1639,6 +1639,16 @@ coordinates that say where each paper hangs.
 
 ### `sozcel.html` — Word Game
 - Turkish Wordle variant
+- **The Sözcü's word screen (`?sozcu=1`, a member) asks for the WORD and nothing else**
+  (`openSozcuWordScreen`, `html.ist-sozcu-word`). Pressing SÖZCÜ on a phone's home screen opens
+  it inline exactly like Sözcel and Güncel (`openInlineGame('sozcel', 'sozcel.html?sozcu=1')`):
+  transparent ground, the game's own keyboard rising from the bar (borrowed through
+  `SOZCU_KEY_HOOK`, checked first in `handleKey` and the keydown listener), the word drawn in
+  the game's flat hexagons and syllable staircase, one card saying what is asked and the
+  deadline. 2 or 3 syllables (counted by vowels); the split is `normalizeSyllablesForEdit`'s.
+  Saving writes `definition: null` — meaning, origin, root language and the day's note are the
+  **admin's**, entered through the pencil's full form (`renderTakeoverForm`), which is unchanged.
+  A desktop keeps the game sheet, with the same screen inside it.
 - 6 attempts, color-coded feedback
 - **The screen sizes itself, on every device.** `layoutGame()` owns every measurement on
   this page and works off what `.game-panel` *measures* — never a fraction of

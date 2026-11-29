@@ -7063,7 +7063,13 @@ function wireHome() {
     if (dot && dot.closest('#fb-home-dots')) { openHomeCard(dot.dataset.k || 'c', dot.dataset.d); return; }
     if (e.target.closest && e.target.closest('#fb-planbtn')) { openPlanWeek(); return; }
     if (e.target.closest && e.target.closest('#fb-scorebtn')) { openScoreSheet(); return; }
-    if (e.target.closest && e.target.closest('.fb-gbtn[data-sozcu]')) { openGameOverlay('sozcel.html?sozcu=1'); return; }
+    if (e.target.closest && e.target.closest('.fb-gbtn[data-sozcu]')) {
+      // On a phone the Sözcü's word screen stands on the home screen the
+      // way Sözcel and Güncel do (openInlineGame); a desktop keeps the sheet.
+      if (inlineGameFits('sozcel')) { openInlineGame('sozcel', 'sozcel.html?sozcu=1'); return; }
+      openGameOverlay('sozcel.html?sozcu=1');
+      return;
+    }
     const game = e.target.closest && e.target.closest('.fb-gbtn[data-game]');
     if (game) {
       // The game page reads the live clock; renew first if the day has
@@ -12204,11 +12210,13 @@ function openPetek() { petekFlag = true; goHome(); setHiveWhole(true); petekFill
 let inlineGame = null;          // the game key while one is standing
 let inlineGameTimer = 0;
 const INLINE_GAMES = new Set(['sozcel', 'guncel']);
-const INLINE_GAME_V = 7;
+const INLINE_GAME_V = 8;
 function inlineGameFits(key) {
   return HOME_SCREEN && !wide && INLINE_GAMES.has(key) && !!document.getElementById('fb-inline-frame');
 }
-function openInlineGame(key) {
+// `file` overrides the game's own page -- the Sözcü's word screen is
+// sozcel.html?sozcu=1, laid on the home screen exactly like the game.
+function openInlineGame(key, file) {
   const layer = document.getElementById('fb-inline-game');
   const frame = document.getElementById('fb-inline-frame');
   const g = GAME_CATALOG[key];
@@ -12230,9 +12238,10 @@ function openInlineGame(key) {
   // looking the old way after a deploy. Bump it when the inline game's own
   // look changes.
   frame.title = g.title;
-  frame.src = g.file + (g.file.includes('?') ? '&' : '?') + 'inline=1&v=' + INLINE_GAME_V;
+  const src = file || g.file;
+  frame.src = src + (src.includes('?') ? '&' : '?') + 'inline=1&v=' + INLINE_GAME_V;
   layer.hidden = false;
-  introFirst('game.' + key, () => inlineGame === key);
+  if (!file) introFirst('game.' + key, () => inlineGame === key);
 }
 function closeInlineGame(immediate) {
   const layer = document.getElementById('fb-inline-game');

@@ -444,6 +444,98 @@
     html.ist-sozcu-only .game-controls,
     html.ist-sozcu-only .game-controls-left { visibility: hidden; }
 
+    /* ── THE SÖZCÜ'S WORD SCREEN (html.ist-sozcu-word, openSozcuWordScreen) ──
+       A member's ?sozcu=1 is not a form: it is the game's own screen with
+       the game taken out. The keyboard stays (it types the word), the
+       board is the word being typed, drawn in the same flat hexagons and
+       laid in the game's own syllable staircase, and one card over it
+       says what is asked. Only the word: meaning and origin are the
+       admin's. On the home screen (html.ist-inline) it stands on the
+       transparent ground the game does, keyboard rising from the bar. */
+    html.ist-sozcu-word .game-panel { visibility: visible; }
+    html.ist-sozcu-word .play-area { position: relative; }
+    html.ist-sozcu-word .play-area > :not(#sozcu-screen),
+    html.ist-sozcu-word .sozcu-line,
+    html.ist-sozcu-word .sz-title { visibility: hidden !important; }
+    html.ist-sozcu-word.ist-sozcu-nokb .keyboard { visibility: hidden !important; }
+    #sozcu-screen {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 8px 0 14px;
+      overflow: hidden;
+      font-family: var(--font-ui);
+    }
+    #sozcu-screen[hidden] { display: none; }
+    .szw-card {
+      box-sizing: border-box;
+      width: 100%;
+      max-width: 380px;
+      padding: 12px 14px 11px;
+      background: var(--lit, var(--paper-card, #fff));
+      border: 2px solid var(--ink);
+      border-bottom-width: 5px;
+      color: var(--ink);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .szw-card .ui-label { color: var(--ink-red, #B93631); }
+    .szw-card .ui-title { margin: 0; }
+    .szw-card .ui-sub { margin: 0; }
+    .szw-count { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; color: var(--muted); }
+    .szw-count.urgent { color: var(--ink-red, #B93631); }
+    .szw-word { position: relative; flex: 0 0 auto; }
+    .szw-hex {
+      position: absolute;
+      aspect-ratio: 1000 / 1155;
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      background: var(--map-ink, var(--ink, #161616));
+      color: var(--map-ink, var(--ink, #161616));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      line-height: 1;
+      isolation: isolate;
+      animation: szw-in 0.22s ease both;
+    }
+    .szw-hex::before {
+      content: '';
+      position: absolute;
+      inset: 3.4%;
+      z-index: -1;
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      background: var(--hive-lite, var(--paper, #f3f2ee));
+    }
+    .szw-hex.empty::before {
+      background: color-mix(in srgb, var(--map-edge, #b4b4b4) 45%, var(--hive-lite, var(--paper, #f3f2ee)));
+    }
+    .szw-hex.empty { animation: none; }
+    /* A saved word is inked, the way a letter in place is in the game. */
+    .szw-word.saved .szw-hex { background: var(--hive-lite, var(--paper, #f3f2ee)); color: var(--hive-lite, var(--paper, #f3f2ee)); }
+    .szw-word.saved .szw-hex::before { background: var(--map-ink, var(--ink, #161616)); }
+    .szw-word.shake { animation: szw-shake 0.35s ease; }
+    @keyframes szw-in { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: none; } }
+    @keyframes szw-shake {
+      0%, 100% { transform: none; }
+      20% { transform: translateX(-6px); } 40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); } 80% { transform: translateX(4px); }
+    }
+    .szw-meta { min-height: 1.2em; font-size: 0.78rem; font-weight: 800; letter-spacing: 0.14em; color: var(--muted); text-align: center; }
+    .szw-meta.err { color: var(--ink-red, #B93631); }
+    .szw-meta.ok { color: var(--ink); }
+    .szw-save { min-width: 160px; }
+    .szw-save[hidden] { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .szw-hex, .szw-word.shake { animation: none; }
+    }
+
     /* ── Sözcü takeover form: rendered inside the "Sözcü Görevi" popup
        (opened from the game-controls button, left of Help) instead of
        replacing the play screen — the game itself stays accessible to
@@ -5226,7 +5318,11 @@ function initKeyboard() {
 
 // Physical keyboard — handle Turkish İ/I/ı/i properly
 document.addEventListener('keydown', (e) => {
-  if (gameOver) return;
+  // The Sözcü's word screen (?sozcu=1) borrows the keyboard: see
+  // openSozcuWordScreen. It is checked before gameOver, since the game
+  // underneath is never started there.
+  if (!SOZCU_KEY_HOOK && gameOver) return;
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
 
   const rawKey = e.key;
 
@@ -5246,7 +5342,10 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
+// Set while the Sözcü's word screen stands: every key is the word's.
+let SOZCU_KEY_HOOK = null;
 function handleKey(key) {
+  if (SOZCU_KEY_HOOK) { SOZCU_KEY_HOOK(key); return; }
   if (gameOver || revealing) return;
   if (!TARGET_WORD) return; // board not built yet — nothing to type into
 
@@ -6073,7 +6172,12 @@ if (window.ResizeObserver) {
     if (x) x.addEventListener('click', closeAll);
     if (ov) ov.addEventListener('click', (e) => { if (e.target === ov) closeAll(); });
     const status = await checkSozcuTakeoverStatus();
-    if (status && status.mode !== 'none') {
+    if (!status || !status.isAdmin) {
+      // A member: the word screen, laid on the page the way the game is.
+      // Only the word is asked for -- its meaning and origin are the
+      // admin's (the pencil's full form, renderTakeoverForm).
+      openSozcuWordScreen(status || { mode: 'none' });
+    } else if (status.mode !== 'none') {
       openSozcuTaskModal(status);
     } else {
       const body = document.getElementById('sozcu-task-body');
@@ -6401,6 +6505,212 @@ function openSozcuTaskModal(status) {
     renderTakeoverMissed(body, status.targetDate);
   }
   overlay.classList.add('open');
+}
+
+// ── THE SÖZCÜ'S WORD SCREEN (?sozcu=1, a member) ──
+// The game's own screen with the game taken out: the keyboard types the
+// word, the word is drawn in the game's hexagons and syllable staircase,
+// and one card says what is asked. ONLY the word -- its meaning, origin
+// and the rest are the admin's, entered through the pencil's full form
+// (renderTakeoverForm). See "THE SÖZCÜ'S WORD SCREEN" in the stylesheet.
+const SOZCU_WORD_MAX = 12;
+function sozcuVowelCount(w) {
+  let n = 0;
+  for (const ch of w) if (TR_VOWELS.includes(ch)) n++;
+  return n;
+}
+function openSozcuWordScreen(status) {
+  const root = document.documentElement;
+  const area = document.getElementById('play-area');
+  if (!area) return;
+  root.classList.add('ist-sozcu-word');
+  let screen = document.getElementById('sozcu-screen');
+  if (!screen) {
+    screen = document.createElement('div');
+    screen.id = 'sozcu-screen';
+    area.appendChild(screen);
+  }
+  if (_takeoverCountdownInterval) { clearInterval(_takeoverCountdownInterval); _takeoverCountdownInterval = null; }
+  SOZCU_KEY_HOOK = null;
+
+  const mode = status.mode;
+  const date = status.targetDate;
+  const dateLabel = date ? formatISOTurkish(date) : '';
+  const editable = mode === 'pending-input';
+  root.classList.toggle('ist-sozcu-nokb', !editable);
+
+  let title, sub;
+  if (editable) {
+    title = escapeHtml(dateLabel) + ' kelimesini sen seç';
+    sub = '2 ya da 3 heceli bir Türkçe sözcük yaz. Anlamını ve kökenini biz ekleyeceğiz.';
+  } else if (mode === 'today-done') {
+    title = 'Bugünün kelimesi senden';
+    sub = 'Diğer İstanbullular bugün senin seçtiğin kelimeyi tahmin ediyor.';
+  } else if (mode === 'today-missed') {
+    title = 'Süre kaçtı';
+    sub = dateLabel + ' için Sözcü sen seçildin ama kelimeyi gece yarısından önce göndermedin. Bugün başka bir kelimeyle oynanıyor.';
+  } else {
+    title = 'Sözcü görevin yok';
+    sub = 'Şu an sana atanmış bir gün yok.';
+  }
+  screen.innerHTML = `
+    <div class="szw-card">
+      <div class="ui-label">Sözcü Görevin${dateLabel ? ' · ' + escapeHtml(dateLabel) : ''}</div>
+      <h2 class="ui-title">${title}</h2>
+      <p class="ui-sub">${escapeHtml(sub)}</p>
+      ${editable ? '<div class="szw-count" id="szw-count"></div>' : ''}
+    </div>
+    <div class="szw-word" id="szw-word"></div>
+    <div class="szw-meta" id="szw-meta"></div>
+    <button type="button" class="ui-btn szw-save" id="szw-save" hidden>Kaydet</button>
+  `;
+
+  const wordEl = screen.querySelector('#szw-word');
+  const metaEl = screen.querySelector('#szw-meta');
+  const saveBtn = screen.querySelector('#szw-save');
+  const existingWord = status.existing && status.existing.word ? turkishUpper(status.existing.word) : '';
+  let word = existingWord;
+  let savedWord = existingWord;
+  let saving = false;
+  let open = editable;
+
+  function setMeta(text, cls) {
+    metaEl.textContent = text || '';
+    metaEl.className = 'szw-meta' + (cls ? ' ' + cls : '');
+  }
+  function describe() {
+    if (!word) return setMeta(savedWord ? '' : 'Klavyeyle yaz', '');
+    const v = sozcuVowelCount(word);
+    const parts = v >= 2 && v <= 3 ? normalizeSyllablesForEdit(word) : syllabifyTr(word);
+    const hyph = parts.join('-');
+    if (word === savedWord) return setMeta('✓ Kaydedildi · ' + hyph, 'ok');
+    if (v > 3) return setMeta('En fazla 3 hece', 'err');
+    setMeta(v + ' hece · ' + hyph, '');
+  }
+  function draw() {
+    // Typed letters fill the staircase as they come; an empty screen shows
+    // two blank syllables of two, the smallest word there can be.
+    const sylls = word
+      ? (sozcuVowelCount(word) >= 2 && sozcuVowelCount(word) <= 3 ? normalizeSyllablesForEdit(word) : syllabifyTr(word))
+      : ['  ', '  '];
+    const starts = [0];
+    for (let i = 1; i < sylls.length; i++) starts.push(starts[i - 1] + 2 * sylls[i - 1].length - 3);
+    const minStart = Math.min(...starts);
+    const st = starts.map(x => x - minStart);
+    let halfCols = 0;
+    sylls.forEach((sy, i) => { halfCols = Math.max(halfCols, st[i] + 2 * sy.length); });
+    const gapR = 0.06;
+    const availW = Math.max(120, (area.clientWidth || 320) - 16);
+    const tileW = Math.max(26, Math.min(58, Math.floor(availW / (halfCols * (1 + gapR) / 2))));
+    const gap = tileW * gapR;
+    const half = (tileW + gap) / 2;
+    const tileH = tileW * 1155 / 1000;
+    const vStep = (tileW + gap) * Math.sqrt(3) / 2;
+    wordEl.style.width = Math.ceil(halfCols * half - gap) + 'px';
+    wordEl.style.height = Math.ceil(vStep * (sylls.length - 1) + tileH) + 'px';
+    wordEl.classList.toggle('saved', !!word && word === savedWord);
+    let html = '';
+    sylls.forEach((sy, i) => {
+      for (let j = 0; j < sy.length; j++) {
+        const ch = sy[j].trim();
+        html += `<div class="szw-hex${ch ? '' : ' empty'}" style="left:${Math.round((st[i] + 2 * j) * half)}px;top:${Math.round(i * vStep)}px;width:${tileW}px;font-size:${Math.max(12, Math.round(tileW * 0.44))}px">${escapeHtml(ch)}</div>`;
+      }
+    });
+    wordEl.innerHTML = html;
+    saveBtn.hidden = !open || !word || word === savedWord;
+    describe();
+  }
+  function shake(msg) {
+    wordEl.classList.remove('shake');
+    void wordEl.offsetWidth;
+    wordEl.classList.add('shake');
+    if (msg) setMeta(msg, 'err');
+  }
+
+  async function save() {
+    if (!open || saving) return;
+    const v = sozcuVowelCount(word);
+    if (!word) return shake('Önce bir sözcük yaz');
+    if (v < 2 || v > 3) return shake('2 ya da 3 heceli olmalı');
+    if (word === savedWord) return;
+    if (new Date() >= getSozcuDeadline(date)) return shake('Süre doldu');
+    saving = true;
+    saveBtn.disabled = true;
+    setMeta('Kaydediliyor…', '');
+    try {
+      const res = await withSaveTimeout(sb.from('sozcel_used_answers')
+        .select('word, sozcul_id').eq('used_on', date).maybeSingle());
+      if (res.error) throw res.error;
+      const guard = res.data;
+      if (guard && guard.word && guard.sozcul_id && guard.sozcul_id !== status.session.user.id) {
+        setMeta('Bu gün için zaten kelime kaydedilmiş', 'err');
+        return;
+      }
+      // A new word clears whatever meaning the old one carried: the admin
+      // writes the dictionary entry for the word that is actually there.
+      const { error } = await withSaveTimeout(sb.from('sozcel_used_answers').upsert({
+        used_on: date,
+        word,
+        syllables: normalizeSyllablesForEdit(word),
+        definition: null,
+        sozcul_id: status.session.user.id,
+      }, { onConflict: 'used_on' }));
+      if (error) throw error;
+      savedWord = word;
+      if (window.IstSozcu && window.IstSozcu.invalidate) window.IstSozcu.invalidate();
+      draw();
+      setMeta('✓ Kaydedildi · gece yarısına kadar değiştirebilirsin', 'ok');
+    } catch (e) {
+      console.error('[sozcel sozcu word]', e);
+      setMeta(describeSaveError(e), 'err');
+    } finally {
+      saving = false;
+      saveBtn.disabled = false;
+    }
+  }
+
+  if (editable) {
+    SOZCU_KEY_HOOK = (key) => {
+      if (!open || saving) return;
+      if (key === 'GİR') { save(); return; }
+      if (key === '←') { word = word.slice(0, -1); draw(); return; }
+      if (!/^[A-ZÇĞİÖŞÜ]$/.test(key)) return;
+      if (word.length >= SOZCU_WORD_MAX) return shake('En fazla ' + SOZCU_WORD_MAX + ' harf');
+      if (sozcuVowelCount(word + key) > 3) return shake('En fazla 3 hece');
+      word += key;
+      draw();
+    };
+    saveBtn.addEventListener('click', save);
+    const countEl = screen.querySelector('#szw-count');
+    const deadline = getSozcuDeadline(date);
+    const tick = () => {
+      const ms = deadline - new Date();
+      if (ms <= 0) {
+        open = false;
+        countEl.textContent = 'SÜRE DOLDU';
+        countEl.className = 'szw-count urgent';
+        root.classList.add('ist-sozcu-nokb');
+        clearInterval(_takeoverCountdownInterval);
+        _takeoverCountdownInterval = null;
+        draw();
+        return;
+      }
+      const t = Math.floor(ms / 1000);
+      const p = n => String(n).padStart(2, '0');
+      countEl.textContent = 'KALAN SÜRE ' + p(Math.floor(t / 3600)) + ':' + p(Math.floor(t % 3600 / 60)) + ':' + p(t % 60);
+      countEl.className = 'szw-count' + (t < 3600 ? ' urgent' : '');
+    };
+    tick();
+    _takeoverCountdownInterval = setInterval(tick, 1000);
+  }
+  // No word to show without a word of one's own (no task, or a missed one).
+  if (mode === 'none' || mode === 'today-missed') {
+    wordEl.remove();
+    saveBtn.remove();
+    return;
+  }
+  draw();
+  window.addEventListener('resize', () => { if (wordEl.isConnected) draw(); });
 }
 
 // Builds the admin's editing context for one date: whatever is stored for
@@ -7239,7 +7549,7 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
     // cover most of the empty paper, and a short allowlist of "bare" boxes
     // missed them. Pointer events, not click: iOS Safari does not deliver a
     // click to a document listener from a non-interactive element.
-    const SOLID = '.letter-box, .key, .keyboard, .ib-box, button, a, input, textarea, select, label, ' +
+    const SOLID = '.letter-box, .key, .keyboard, .ib-box, .szw-card, .szw-word, button, a, input, textarea, select, label, ' +
                   '.result-overlay, .share-toast, .game-controls, .game-controls-left, [role="dialog"]';
     let tapStart = null;
     document.addEventListener('pointerdown', (e) => {
