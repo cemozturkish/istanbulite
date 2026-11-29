@@ -100,8 +100,6 @@
           'Press an event you think happened yesterday. If you are right, the card turns dark and gets a <strong>DÜN</strong> stamp. If not, the card tells you when it really happened ("This happened last year") and you lose a life — you have <strong>4</strong>.'),
         L('Canın bitmeden dünün hepsini bul. Oyun bitince bütün kartlar ne zaman olduklarını gösterir. Her gün yeni bir tahta gelir.',
           'Find all of yesterday\'s before your lives run out. When the game ends, every card shows when it happened. A new board arrives every day.'),
-        L('<strong>Pazartesi</strong> tahtası hafta sonunundur: Cumartesi ve Pazar olanların hepsi doğru cevaptır.',
-          'The <strong>Monday</strong> board is the weekend\'s: everything from Saturday and Sunday is a right answer.'),
       ].map(p).join('');
     }
     return '';

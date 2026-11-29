@@ -1620,7 +1620,7 @@ coordinates that say where each paper hangs.
   Tümcel and Çengel. Each card is `{ text, text_en, date }` and **the date is the whole answer**:
   a card dated the day before the board's day (or the day itself) is one to press. Nothing stores
   which cards are answers, so the game (`whenOf`) and the admin's editor (`gnWhen`) work it out of
-  the same fact and cannot disagree. Exactly 4 answers per board, enforced at the admin form. **A Monday board is the weekend's**: Saturday and Sunday (days 2 and 1 back) are both answers, stamped CUMARTESİ / PAZAR, and the question reads "Hangileri hafta sonu oldu?" (`isWeekendBoard` in guncel.html, the same rule in admin.html's `gnWhen`).
+  the same fact and cannot disagree. Exactly 4 answers per board, enforced at the admin form. **The admin may ask the board's own question** (`db/guncel_puzzles_v3_question.sql`): `answer_from` widens the answers to every card dated from that day through the board's own (null = the day before; a card past "dün" is stamped with its weekday), and `question_tr` / `question_en` replace "Hangileri dün oldu?" (`answerSpan` / `customQuestion` in guncel.html, the same window in admin.html's `gnWhen`). **A Monday board is the weekend's**: Saturday and Sunday (days 2 and 1 back) are both answers, stamped CUMARTESİ / PAZAR, and the question reads "Hangileri hafta sonu oldu?" (`isWeekendBoard` in guncel.html, the same rule in admin.html's `gnWhen`).
 - Built from admin.html's Oyunlar → **Güncel** panel (9 rows: text, optional English, the real
   date; each row shows what the game will say about it, and a bulk paste fills the rows). It is
   one of the four games the lineup can stand in a slot (`GAME_CATALOG` in project.html,
