@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="palette.css?v=19">
   <link rel="stylesheet" href="ui.css?v=2">
   <script src="game-locks.js?v=4" defer></script>
-  <script src="game-help.js?v=3" data-game="guncel" defer></script>
+  <script src="game-help.js?v=4" data-game="guncel" defer></script>
   <link rel="stylesheet" href="frames.css?v=34">
   <style>
     /* ══════════════════════════════════════════════════════════════
@@ -522,9 +522,21 @@ const upper = (s) => (en() ? s.toUpperCase() : s.toLocaleUpperCase('tr-TR'));
 function ymd(s) { const [y, m, d] = String(s).split('-').map(Number); return { y, m, d }; }
 function dayNumber(s) { const p = ymd(s); return Math.round(Date.UTC(p.y, p.m - 1, p.d) / 86400000); }
 
+// A MONDAY board is the weekend's: Saturday and Sunday are both answers
+// (the paper was not set on either), and each is stamped with its own
+// day's name. admin.html's gnWhen states the same rule.
+function isWeekendBoard() {
+  const p = ymd(NIGHT_DAY());
+  return new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay() === 1;
+}
+
 function whenOf(cardDate) {
   const days = dayNumber(NIGHT_DAY()) - dayNumber(cardDate);
   const P = ymd(NIGHT_DAY()), E = ymd(cardDate);
+  if (isWeekendBoard()) {
+    if (days === 1) return { answer: true, stamp: L('Pazar', 'Sunday'),   phrase: L('pazar günü', 'on Sunday') };
+    if (days === 2) return { answer: true, stamp: L('Cumartesi', 'Saturday'), phrase: L('cumartesi günü', 'on Saturday') };
+  }
   if (days === 1) return { answer: true,  stamp: L('Dün', 'Yesterday'), phrase: L('dün', 'yesterday') };
   if (days === 0) return { answer: true,  stamp: L('Bugün', 'Today'),   phrase: L('bugün', 'today') };
   if (days < 0)   return { answer: false, stamp: L('İleride', 'Not yet'), phrase: L('henüz olmadı', "hasn't happened yet") };
@@ -575,6 +587,9 @@ const TR_OF = { 1: "1'i", 2: "2'si", 3: "3'ü", 4: "4'ü", 5: "5'i", 6: "6'sı",
 function question() {
   const ds = answers().map(i => dayNumber(NIGHT_DAY()) - dayNumber(puzzle.cards[i].date));
   const today = ds.includes(0), yday = ds.includes(1);
+  if (isWeekendBoard()) return today
+    ? L('Hangileri hafta sonu ya da bugün oldu?', 'Which of these happened over the weekend or today?')
+    : L('Hangileri hafta sonu oldu?', 'Which of these happened over the weekend?');
   if (today && yday) return L('Hangileri dün ya da bugün oldu?', 'Which of these happened yesterday or today?');
   if (today) return L('Hangileri bugün oldu?', 'Which of these happened today?');
   return L('Hangileri dün oldu?', 'Which of these happened yesterday?');
@@ -722,7 +737,9 @@ function paintOver() {
     ? esc(L('Tebrikler! Hepsini buldun.', 'Well done! You found them all.')) +
       '<small>' + esc(L(mistakes() ? mistakes() + ' yanlış' : 'Hiç yanlış yok', mistakes() ? mistakes() + ' wrong' : 'Not one wrong')) + '</small>'
     : esc(L('Canın bitti.', 'Out of lives.')) +
-      '<small>' + esc(L('Kırmızı çerçeveliler de dün oldu.', 'The ones ringed in red happened yesterday too.')) + '</small>',
+      '<small>' + esc(isWeekendBoard()
+        ? L('Kırmızı çerçeveliler de hafta sonu oldu.', 'The ones ringed in red happened over the weekend too.')
+        : L('Kırmızı çerçeveliler de dün oldu.', 'The ones ringed in red happened yesterday too.')) + '</small>',
     !won);
   $('gn-reset').textContent = IstDate.untilNextNight({ prefixTr: 'Yeni Güncel', prefixEn: 'New Güncel in' });
 }
