@@ -3087,7 +3087,8 @@
         <div class="panel-title" id="gn-form-mode-label">Yeni Güncel Tahtası</div>
         <p style="margin-bottom:14px;font-size:0.78rem;color:var(--muted);font-style:italic;line-height:1.45;">
           9 olay yazın ve her birinin gerçekten olduğu tarihi girin. Tam 4 tanesi oyun gününden bir
-          gün önce (ya da oyun gününün kendisi) olmalı — doğru cevaplar onlardır, ayrıca işaretlemeniz
+          gün önce (ya da oyun gününün kendisi) olmalı — "Cevaplar şu günden itibaren" seçilirse o günden oyun gününe
+          kadar olanların hepsi cevaptır; soruyu da kendiniz yazabilirsiniz. Doğru cevaplar onlardır, ayrıca işaretlemeniz
           gerekmez. Diğer 5'ine basan üye "Bu geçen yıl oldu" gibi gerçek zamanını görür ve bir can
           kaybeder. Olay metni kısa olsun: üç sütunlu bir telefon ekranına sığmalı.
         </p>
@@ -3097,7 +3098,21 @@
             <label style="margin-top:0;">Oyun günü</label>
             <input type="date" id="gn-date">
           </div>
+          <div style="flex:1;min-width:150px;">
+            <label style="margin-top:0;">Cevaplar şu günden itibaren</label>
+            <input type="date" id="gn-from">
+          </div>
           <div class="gn-count" id="gn-count"></div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+          <div style="flex:1;min-width:200px;">
+            <label style="margin-top:0;">Soru (Türkçe)</label>
+            <input type="text" id="gn-q-tr" maxlength="80" placeholder="Boş bırakılırsa: Hangileri dün oldu?">
+          </div>
+          <div style="flex:1;min-width:200px;">
+            <label style="margin-top:0;">Soru (English)</label>
+            <input type="text" id="gn-q-en" maxlength="80" placeholder="Which of these happened yesterday?">
+          </div>
         </div>
         <input type="hidden" id="gn-editing-date">
 
@@ -10637,18 +10652,29 @@ bzRenderClues();
 const GN_CARDS = 9;
 const GN_ANSWERS = 4;
 let gnCards = Array.from({ length: GN_CARDS }, () => ({ text: '', text_en: '', date: '' }));
+// Whether the board being edited carried a question or a window, so an
+// edit that empties them writes the nulls.
+let gnHadExtras = false;
 
 function gnDayNum(s) {
   const [y, m, d] = String(s).split('-').map(Number);
   return Math.round(Date.UTC(y, m - 1, d) / 86400000);
 }
-function gnWhen(board, date) {
+// `from` is the board's answer_from: answers reach back to it (null =
+// the day before), as guncel.html's answerSpan has it.
+function gnWhen(board, date, from) {
   if (!board || !date) return null;
   const days = gnDayNum(board) - gnDayNum(date);
   const [py, pm] = board.split('-').map(Number);
   const [ey, em] = date.split('-').map(Number);
-  if (days === 1) return { answer: true, label: 'Dün · cevap' };
-  if (days === 0) return { answer: true, label: 'Bugün · cevap' };
+  const span = from ? Math.max(0, gnDayNum(board) - gnDayNum(from)) : 1;
+  if (days >= 0 && days <= span) {
+    if (days === 0) return { answer: true, label: 'Bugün · cevap' };
+    if (days === 1) return { answer: true, label: 'Dün · cevap' };
+    const wd = new Date(Date.UTC(ey, em - 1, Number(date.split('-')[2])))
+      .toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'UTC' });
+    return { answer: true, label: wd + ' · cevap' };
+  }
   if (days < 0) return { answer: false, bad: true, label: 'İleri tarih!' };
   if (days === 2) return { answer: false, label: 'Evvelsi gün' };
   if (days <= 6) return { answer: false, label: days + ' gün önce' };
@@ -10683,7 +10709,7 @@ function gnPaintTags() {
   document.querySelectorAll('#gn-rows .gn-row').forEach(row => {
     const c = gnCards[Number(row.dataset.i)];
     const tag = row.querySelector('.gn-tag');
-    const w = gnWhen(board, c.date);
+    const w = gnWhen(board, c.date, document.getElementById('gn-from').value);
     tag.className = 'gn-tag' + (w && w.answer ? ' ans' : '') + (w && w.bad ? ' bad' : '');
     tag.textContent = w ? w.label : (c.date ? 'Oyun günü seçin' : '—');
     if (w && w.answer) n++;
@@ -10702,6 +10728,7 @@ document.getElementById('gn-rows').addEventListener('input', (e) => {
   else if (e.target.classList.contains('gn-d')) { c.date = e.target.value; gnPaintTags(); }
 });
 document.getElementById('gn-date').addEventListener('input', gnPaintTags);
+document.getElementById('gn-from').addEventListener('input', gnPaintTags);
 
 // Paste many at once: "YYYY-MM-DD | text | english", one per line, from
 // the first row on.
@@ -10723,6 +10750,8 @@ document.getElementById('gn-bulk-btn').addEventListener('click', () => {
 function resetGuncelForm() {
   gnCards = Array.from({ length: GN_CARDS }, () => ({ text: '', text_en: '', date: '' }));
   document.getElementById('gn-date').value = '';
+  gnHadExtras = false;
+  ['gn-from', 'gn-q-tr', 'gn-q-en'].forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('gn-editing-date').value = '';
   document.getElementById('gn-bulk').value = '';
   gnRenderRows();
@@ -10733,6 +10762,10 @@ function resetGuncelForm() {
 
 function fillGuncelForm(p) {
   document.getElementById('gn-date').value = p.puzzle_date;
+  gnHadExtras = !!(p.answer_from || p.question_tr || p.question_en);
+  document.getElementById('gn-from').value = p.answer_from || '';
+  document.getElementById('gn-q-tr').value = p.question_tr || '';
+  document.getElementById('gn-q-en').value = p.question_en || '';
   document.getElementById('gn-editing-date').value = p.puzzle_date;
   gnCards = Array.from({ length: GN_CARDS }, (_, i) => {
     const c = (p.cards || [])[i] || {};
@@ -10764,8 +10797,16 @@ document.getElementById('gn-submit-btn').addEventListener('click', async () => {
   if (missing >= 0) return fail(`${missing + 1}. olayın metni ya da tarihi eksik — ${GN_CARDS}'u da dolu olmalı.`);
   const future = cards.findIndex(c => gnDayNum(c.date) > gnDayNum(board));
   if (future >= 0) return fail(`${future + 1}. olayın tarihi oyun gününden sonra.`);
-  const n = cards.filter(c => gnWhen(board, c.date).answer).length;
-  if (n !== GN_ANSWERS) return fail(`${n} cevap var — tam ${GN_ANSWERS} olay oyun gününden bir gün önce (ya da o gün) olmalı.`);
+  const from = document.getElementById('gn-from').value || null;
+  if (from && gnDayNum(from) > gnDayNum(board)) return fail('"Cevaplar şu günden itibaren" oyun gününden sonra olamaz.');
+  const n = cards.filter(c => gnWhen(board, c.date, from).answer).length;
+  if (n !== GN_ANSWERS) return fail(`${n} cevap var — tam ${GN_ANSWERS} olay cevap aralığında olmalı.`);
+  // The question and the window are sent only when set, so a database
+  // without db/guncel_puzzles_v3_question.sql still saves an ordinary board.
+  const row = { cards };
+  const qTr = document.getElementById('gn-q-tr').value.trim();
+  const qEn = document.getElementById('gn-q-en').value.trim();
+  if (from || qTr || qEn || gnHadExtras) Object.assign(row, { answer_from: from, question_tr: qTr || null, question_en: qEn || null });
 
   statusEl.textContent = '';
   statusEl.className = 'status-msg';
@@ -10773,12 +10814,12 @@ document.getElementById('gn-submit-btn').addEventListener('click', async () => {
 
   let result;
   if (editingDate && editingDate !== board) {
-    result = await sb.from('guncel_puzzles').insert([{ puzzle_date: board, cards }]);
+    result = await sb.from('guncel_puzzles').insert([{ puzzle_date: board, ...row }]);
     if (!result.error) await sb.from('guncel_puzzles').delete().eq('puzzle_date', editingDate);
   } else if (editingDate) {
-    result = await sb.from('guncel_puzzles').update({ cards }).eq('puzzle_date', editingDate);
+    result = await sb.from('guncel_puzzles').update(row).eq('puzzle_date', editingDate);
   } else {
-    result = await sb.from('guncel_puzzles').insert([{ puzzle_date: board, cards }]);
+    result = await sb.from('guncel_puzzles').insert([{ puzzle_date: board, ...row }]);
   }
   btn.textContent = editingDate ? 'Güncelle' : 'Tahtayı Kaydet';
 
@@ -10786,6 +10827,7 @@ document.getElementById('gn-submit-btn').addEventListener('click', async () => {
     const e = result.error;
     if (e.code === '42P01' || e.code === 'PGRST205') return fail('Tablo yok. Önce db/guncel_puzzles.sql çalıştırılmalı.');
     if (e.code === '23505') return fail('O gün için zaten bir tahta var — listeden düzenleyin.');
+    if (e.code === 'PGRST204' || e.code === '42703') return fail('Soru ve cevap aralığı için önce db/guncel_puzzles_v3_question.sql çalıştırılmalı.');
     if (e.code === '23514') return fail('Veritabanı hâlâ 16 kart bekliyor. Önce db/guncel_puzzles_v2_nine.sql çalıştırılmalı.');
     return fail(e.message);
   }
@@ -10800,7 +10842,7 @@ async function loadGuncelPuzzles() {
   const listEl = document.getElementById('gn-list');
   listEl.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
   const { data, error } = await sb.from('guncel_puzzles')
-    .select('puzzle_date, cards')
+    .select('*')
     .order('puzzle_date', { ascending: false })
     .limit(20);
   if (error) {
@@ -10811,7 +10853,7 @@ async function loadGuncelPuzzles() {
   if (!data || !data.length) { listEl.innerHTML = '<div class="empty-state">Henüz tahta eklenmemiş.</div>'; return; }
   listEl.innerHTML = data.map(p => {
     const cards = Array.isArray(p.cards) ? p.cards : [];
-    const ans = cards.filter(c => { const w = gnWhen(p.puzzle_date, c.date); return w && w.answer; });
+    const ans = cards.filter(c => { const w = gnWhen(p.puzzle_date, c.date, p.answer_from); return w && w.answer; });
     return `
       <div class="article-card">
         <div class="a-neighborhood">${escapeHtml(p.puzzle_date)}</div>

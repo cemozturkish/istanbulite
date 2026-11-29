@@ -522,11 +522,27 @@ const upper = (s) => (en() ? s.toUpperCase() : s.toLocaleUpperCase('tr-TR'));
 function ymd(s) { const [y, m, d] = String(s).split('-').map(Number); return { y, m, d }; }
 function dayNumber(s) { const p = ymd(s); return Math.round(Date.UTC(p.y, p.m - 1, p.d) / 86400000); }
 
+// How many days back the answers reach: the admin's own `answer_from`
+// (db/guncel_puzzles_v3_question.sql), or the day before, as always.
+function answerSpan() {
+  const from = puzzle && puzzle.answer_from;
+  return from ? Math.max(0, dayNumber(NIGHT_DAY()) - dayNumber(from)) : 1;
+}
+function weekdayName(s) {
+  const p = ymd(s);
+  return new Date(Date.UTC(p.y, p.m - 1, p.d)).toLocaleDateString(en() ? 'en-GB' : 'tr-TR',
+    { weekday: 'long', timeZone: 'UTC' });
+}
+
 function whenOf(cardDate) {
   const days = dayNumber(NIGHT_DAY()) - dayNumber(cardDate);
   const P = ymd(NIGHT_DAY()), E = ymd(cardDate);
-  if (days === 1) return { answer: true,  stamp: L('Dün', 'Yesterday'), phrase: L('dün', 'yesterday') };
-  if (days === 0) return { answer: true,  stamp: L('Bugün', 'Today'),   phrase: L('bugün', 'today') };
+  if (days >= 0 && days <= answerSpan()) {
+    if (days === 0) return { answer: true, stamp: L('Bugün', 'Today'),   phrase: L('bugün', 'today') };
+    if (days === 1) return { answer: true, stamp: L('Dün', 'Yesterday'), phrase: L('dün', 'yesterday') };
+    const wd = weekdayName(cardDate);
+    return { answer: true, stamp: wd, phrase: wd };
+  }
   if (days < 0)   return { answer: false, stamp: L('İleride', 'Not yet'), phrase: L('henüz olmadı', "hasn't happened yet") };
   if (days === 2) return { answer: false, stamp: L('Evvelsi gün', '2 days ago'), phrase: L('evvelsi gün', 'the day before yesterday') };
   if (days <= 6)  return { answer: false, stamp: L(days + ' gün önce', days + ' days ago'), phrase: L(days + ' gün önce', days + ' days ago') };
@@ -572,7 +588,18 @@ function cardText(c) { return (en() && c.text_en) ? c.text_en : c.text; }
 // numeral is SAID, so it is looked up rather than built.
 const TR_OF = { 1: "1'i", 2: "2'si", 3: "3'ü", 4: "4'ü", 5: "5'i", 6: "6'sı", 7: "7'si", 8: "8'i", 9: "9'u", 10: "10'u" };
 
+// The admin's own question, if the board carries one.
+function customQuestion() {
+  if (!puzzle) return '';
+  return ((en() && puzzle.question_en) || puzzle.question_tr || '').trim();
+}
+
 function question() {
+  const own = customQuestion();
+  if (own) return own;
+  if (answerSpan() > 1) return L(
+    'Hangileri ' + longDate(puzzle.answer_from) + ' ile ' + longDate(NIGHT_DAY()) + ' arasında oldu?',
+    'Which of these happened between ' + longDate(puzzle.answer_from) + ' and ' + longDate(NIGHT_DAY()) + '?');
   const ds = answers().map(i => dayNumber(NIGHT_DAY()) - dayNumber(puzzle.cards[i].date));
   const today = ds.includes(0), yday = ds.includes(1);
   if (today && yday) return L('Hangileri dün ya da bugün oldu?', 'Which of these happened yesterday or today?');
@@ -722,7 +749,9 @@ function paintOver() {
     ? esc(L('Tebrikler! Hepsini buldun.', 'Well done! You found them all.')) +
       '<small>' + esc(L(mistakes() ? mistakes() + ' yanlış' : 'Hiç yanlış yok', mistakes() ? mistakes() + ' wrong' : 'Not one wrong')) + '</small>'
     : esc(L('Canın bitti.', 'Out of lives.')) +
-      '<small>' + esc(L('Kırmızı çerçeveliler de dün oldu.', 'The ones ringed in red happened yesterday too.')) + '</small>',
+      '<small>' + esc((customQuestion() || answerSpan() > 1)
+        ? L('Kırmızı çerçeveliler de cevaptı.', 'The ones ringed in red were answers too.')
+        : L('Kırmızı çerçeveliler de dün oldu.', 'The ones ringed in red happened yesterday too.')) + '</small>',
     !won);
   $('gn-reset').textContent = IstDate.untilNextNight({ prefixTr: 'Yeni Güncel', prefixEn: 'New Güncel in' });
 }
