@@ -36,8 +36,8 @@
   <link rel="stylesheet" href="onboarding.css?v=21">
   <script src="onboarding.js?v=24" defer></script>
   <script src="push.js?v=1" defer></script>
-  <link rel="stylesheet" href="edition-notice.css?v=2">
-  <script src="edition-notice.js?v=4" defer></script>
+  <link rel="stylesheet" href="edition-notice.css?v=3">
+  <script src="edition-notice.js?v=5" defer></script>
 
   <style data-page="project">
     html, body {
@@ -11851,7 +11851,7 @@ async function runOnboarding() {
   } catch (err) {
     console.error('onboarding did not run', err);
   } finally {
-    if (!onboardingRan) showEditionNotice();
+    if (!onboardingRan && signedIn) showNotices();
     if (signedIn) startPush(!onboardingRan);
   }
 }
@@ -11898,6 +11898,17 @@ document.addEventListener('ist-open-event', async (e) => {
   if (!ev) return;
   openHomeCard(ev._plan ? 'p' : 'c', ev.neighborhood || 'istanbul', ev.id);
 });
+
+// A new week's first launch says who won the week that ended (the week
+// notice in edition-notice.js); otherwise the edition notice, parked with
+// the sun. Never both: they are the same screen.
+async function showNotices() {
+  if (!window.IstEditionNotice) return;
+  let shown = false;
+  try { shown = await IstEditionNotice.showWeek({ sb: IstRouter.sb }); }
+  catch (err) { console.warn('week notice did not run', err); }
+  if (!shown) showEditionNotice();
+}
 
 function showEditionNotice() {
   // Parked with the sun (IstDate.CONTENT_FOLLOWS_SUN): the notice's whole
