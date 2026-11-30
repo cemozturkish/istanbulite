@@ -3113,6 +3113,11 @@ history entry, no `onOpen`, scroll position kept.
 > the wash puts it back. The bars are not washed: pressing a hexagon still names that member on
 > the top bar.
 >
+> - **The field covers the whole screen at every width** (`measureHiveFieldReach` in
+>   profile-card.js): on the home screen a desktop measures the window, not the resting middle
+>   column, and the full height either way up from the reader (who stands low in the window, not
+>   in its middle). Cut to the column, the field used to stop in mid-screen on a desktop.
+>
 > - **Nothing already on screen moves, either way.** The scale and the reader's point on the
 >   screen are pinned (`_hiveAnchor`) before the window grows, and every fit while pinned is
 >   placed, never animated, in the same frame as the window change. On the way out the window
@@ -4420,25 +4425,32 @@ stylesheet, `ensureDeskPanels` in the script). The launch app's desktop is the o
 the three lanes, and it is laid out as the template above: the drawing across the top, three
 columns under it on one dock line.
 
-- **The drawing is fitted to the CITY, not to the window's width** (`--dk-map-h`). The landscape
-  `istanbul-map.png`'s land runs from 16% to ~88% of its height (empty Black Sea above, open
-  Marmara below), so it is sized for that band to fill the hero under the top bar, with its 0.88
-  line on the hero's foot, and never wider than the window; narrower, it stands centred with its
-  ends faded. It used to run the full width with its southern coast on the hero's foot, which on a
-  1440×900 window cut off the whole north of the city under the top bar. The box stays the
-  drawing's own shape, so the tracing over it is registered by construction. The width is derived
-  from `100vh`, never `100%` (a percentage in `width` reads the box's width).
-- **Left column: the week** (`#fb-dk-week`, `renderDeskWeek`). The same rows as the phone's
-  drawer (`weekEveningsHTML`, one drawing for both), under "BU HAFTA" with **+ YENİ PLAN** in
-  the heading and **HAFTALIK AJANDA** (`#fb-planbtn`, moved in by `seatHomeParts`) at its foot. A
-  row opens that evening's card on the map; the open evening's row is inked (`markDeskRows`,
-  from `markHomeDots`) and pressing it again closes the card.
-- **Right column: tonight** (`#fb-dk-tonight`). Today's game buttons (`#fb-home-games`, moved
-  in) and the week's board under them (`renderDeskScore` → `renderScoreBoard`, the score sheet's
+- **The map is the PHONE'S: the vector map over the painted sea, its two shores apart**
+  (`deskVmapOn()` / `vmapOn()`, `.fb-dvmap` on the book, `deskVmapLayout` / `deskVmapRender`).
+  The landscape PNG and its tracing are hidden; `ensureVmap` builds the same two-shore SVG a phone
+  stands on and `sea-brush.js` paints the sea behind it (and the whole petek's ground). Avrupa is
+  held to the left and Anadolu to the right (`vmap.desk.apart`, a slight diagonal like the phone's),
+  the channel between them a little over half the petek's column wide, opening over the reader.
+  It is sized so the land fills the hero under the top bar (`DVM_LAND_T`..`DVM_SHOW` of the
+  drawing's height) and placed with the Bosphorus (`DVM_DIVIDE_X`) on the window's centre; each
+  shore fades out at its cut end (where the drawing's canvas stops) and by the band's top
+  (`--dvm-fade`), so the three columns stand on sea. A district is the phone's button
+  (`wireDeskVmapPress`: it sinks, and one with an evening opens it), the marks are the phone's
+  "ist" marks, and red is the open evening alone. The logo sends the two shores off the window's
+  sides (`layersWhole` runs here too, `vmap.desk.whole`) while the painted ground comes up.
+- **Left column: the week, standing open** (`#fb-dk-week`, `renderDeskWeek` → `deskWeekHTML`).
+  There is no HAFTALIK AJANDA button on a desktop (`#fb-planbtn` stays home, hidden): what it
+  opened is the column itself — the seven days the map shows, every one with its heading whether
+  or not anything is on it, and in each day that day's evenings (the city's and the petek's plans,
+  `weekRowHTML`, each with the reader's answer as its mark). A day's heading, or the dashed slot an
+  empty day leaves, starts a plan for that day (or opens the reader's own plan on it); **+ YENİ
+  PLAN** in the heading opens a blank form. A row opens that evening's card on the map; the open
+  evening's row is inked (`markDeskRows`, from `markHomeDots`) and pressing it again closes the card.
+- **Right column: tonight** (`#fb-dk-tonight`). "BUGÜNÜN OYUNLARI" with no date beside it (the
+  top bar already says the date), today's game buttons (`#fb-home-games`, moved in) and the week's board under them (`renderDeskScore` → `renderScoreBoard`, the score sheet's
   own renderer, `compact`). Each body keeps its own request sequence, and the board waits for the
   deferred `scoreboard.js` rather than reporting itself failed on mount.
-- **Both columns live inside `#fb-home`**, so its click delegation (the agenda button, the
-  games, the Sözcü) reaches what was moved into them, and the logo's whole petek washes them
+- **Both columns live inside `#fb-home`**, so its click delegation (the games, the Sözcü) reaches what was moved into them, and the logo's whole petek washes them
   with the rest. `seatHomeParts` puts both parts back on a phone; the columns are
   `display: none` there.
 - **A column heading is a `<div>`, never a `<header>`**: this page's own `header` rule pins any

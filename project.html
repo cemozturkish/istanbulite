@@ -27,7 +27,7 @@
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=7"></script>
-  <script src="sea-brush.js?v=2" defer></script>
+  <script src="sea-brush.js?v=3" defer></script>
   <script src="scoreboard.js?v=4" defer></script>
   <link rel="stylesheet" href="sheet.css?v=10">
   <link rel="stylesheet" href="frames.css?v=34">
@@ -3249,10 +3249,11 @@
 
       /* ── THE TWO SIDE COLUMNS (ensureDeskPanels in the script) ──
          The band's two sides, which stood empty either side of the petek
-         on the one-screen home: the week's evenings stand open in the
-         left one, the way a phone's drawer is pulled up, with HAFTALIK
-         AJANDA at its foot; tonight's games and the week's board stand
-         in the right one. Each is the petek's own height on the petek's
+         on the one-screen home: the week stands open in the left one --
+         the seven days the agenda used to open in a sheet, every
+         evening in them (deskWeekHTML), so there is no HAFTALIK AJANDA
+         button -- and tonight's games and the week's board stand in the
+         right one. Each is the petek's own height on the petek's
          own dock line, so the three columns stand in one row. A column's
          label is the house's red kicker over a ruled line; its rows are
          the drawer's own buttons, and what does not fit scrolls inside
@@ -3364,13 +3365,46 @@
       .fb-dk-panel .fbl-row.on { background: var(--ink); color: var(--lit-hi, #fff); box-shadow: inset 4px 0 0 var(--ink-red, #B93631); }
       .fb-dk-panel .fbl-row.on .m { color: color-mix(in srgb, var(--lit-hi, #fff) 70%, var(--ink)); }
       .fb-dk-panel .fbl-empty { padding: 14px; border: 2px dashed var(--muted); color: var(--muted); font-size: 0.85rem; text-align: center; }
-      .fb-dk-foot { flex: none; }
-      .fb-dk-foot:empty { display: none; }
-      .fb-dk-foot .fb-planbtn,
-      html.ist-native .fb-dk-foot .fb-planbtn {
-        position: static;
+      /* No HAFTALIK AJANDA button: the week stands open in the column
+         (deskWeekHTML). */
+      .fb.fb-home-on #fb-planbtn { display: none !important; }
+      /* ── The seven days ──
+         Every day of the week has its heading whether or not anything is
+         on it; a heading is a button (a plan for that day) and so is the
+         dashed slot an empty day leaves. Today's heading is red. */
+      .fb-dk-panel .fb-dk-day { gap: 6px; }
+      .fb-dk-panel .fb-dk-dh {
         width: 100%;
+        padding: 0;
+        background: none;
+        border: 0;
+        text-align: left;
+        align-items: baseline;
+        color: var(--muted);
+        cursor: default;
       }
+      .fb-dk-panel button.fb-dk-dh { cursor: pointer; }
+      .fb-dk-panel .fb-dk-dn { color: var(--ink); font-weight: 900; }
+      .fb-dk-panel .fb-dk-day.t .fb-dk-dn { color: var(--ink-red, #B93631); }
+      @media (hover: hover) {
+        .fb-dk-panel button.fb-dk-dh:hover .fb-dk-dd::before {
+          content: '+ ';
+          color: var(--ink-red, #B93631);
+        }
+        .fb-dk-panel button.fb-dk-free:hover { border-color: var(--ink-red, #B93631); color: var(--ink-red, #B93631); }
+      }
+      .fb-dk-panel .fb-dk-free {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 9px 12px;
+        background: none;
+        border: 2px dashed color-mix(in srgb, var(--muted) 70%, transparent);
+        color: var(--muted);
+        font: 800 0.6rem/1 var(--font-ui);
+        letter-spacing: 0.14em;
+        text-align: left;
+      }
+      .fb-dk-panel button.fb-dk-free { cursor: pointer; }
       .fb-dk-games { flex: none; }
       .fb-dk-games .fb-home-games,
       html.ist-native .fb-dk-games .fb-home-games {
@@ -3398,6 +3432,71 @@
         .fb-score-compact .fb-score-list .scoreboard-item:hover .scoreboard-name { text-decoration: underline; text-underline-offset: 3px; }
       }
 
+
+      /* ── THE DESKTOP'S MAP IS THE PHONE'S (deskVmapLayout) ──
+         The landscape picture and its tracing step aside for the vector
+         map, laid over the painted sea, its two shores held apart: Avrupa
+         to the left, Anadolu to the right, the channel open over the
+         petek's column. The box is the viewBox's own shape, placed by the
+         script (--dvm-*); each shore fades out at its cut end (the
+         canvas's side, where the land simply stops) and by the top of the
+         band, so the three columns stand on sea. */
+      .fb.fb-dvmap > img,
+      .fb.fb-dvmap > .fb-side,
+      .fb.fb-dvmap > .fb-districts { visibility: hidden !important; }
+      .fb.fb-home-on.fb-dvmap { background: var(--map-sea, var(--paper)); }
+      .fb.fb-dvmap > .fb-sea,
+      .fb.fb-dvmap > .fb-whole-scrim > .fb-sea {
+        display: block; position: absolute; inset: 0; width: 100%; height: 100%;
+        z-index: 0; pointer-events: none;
+      }
+      .fb.fb-dvmap .fb-vmap {
+        display: block;
+        position: absolute;
+        left: var(--dvm-l, 0px);
+        top: var(--dvm-t, 0px);
+        width: var(--dvm-w, 100%);
+        aspect-ratio: 940 / 960;
+        height: auto;
+        z-index: 1;
+        overflow: visible;
+        -webkit-tap-highlight-color: transparent;
+        pointer-events: none;
+      }
+      .fb.fb-dvmap .fb-vmap > .fbv-shore {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+        will-change: transform;
+        pointer-events: none;
+        --dvm-v: linear-gradient(to bottom, #000 calc(var(--dvm-fade, 100%) - 70px), transparent var(--dvm-fade, 100%));
+        -webkit-mask-composite: source-in;
+                mask-composite: intersect;
+      }
+      .fb.fb-dvmap .fb-vmap > .fbv-shore:first-child {
+        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 14%), var(--dvm-v);
+                mask-image: linear-gradient(to right, transparent 0%, #000 14%), var(--dvm-v);
+      }
+      .fb.fb-dvmap .fb-vmap > .fbv-shore:last-child {
+        -webkit-mask-image: linear-gradient(to left, transparent 0%, #000 14%), var(--dvm-v);
+                mask-image: linear-gradient(to left, transparent 0%, #000 14%), var(--dvm-v);
+      }
+      /* An evening's mark, as on a phone: the "ist" mark in the palette's
+         own ink, red while its card is open. */
+      .fb.fb-dvmap .fb-evdot { background: none; }
+      .fb.fb-dvmap .fb-evdot > .fb-evlt {
+        display: block;
+        position: absolute;
+        inset: 10px;
+        z-index: 1;
+        background: var(--lit-hi, #fff);
+        -webkit-mask: url('assets/ist-mark-letters.png') center / contain no-repeat;
+                mask: url('assets/ist-mark-letters.png') center / contain no-repeat;
+      }
+      .fb.fb-dvmap .fb-evdot::before { opacity: 1; background: var(--map-ink, var(--ink)); }
+      .fb.fb-dvmap .fb-evdot.on::before { background: var(--fb-home-red, #B93631); }
 
       /* ── The bottom bar ──
          Its two words stand on the sides' own edge line, each under the
@@ -3444,6 +3543,35 @@
        Everything here is phone-only; a desktop keeps THE DESKTOP.
        ══════════════════════════════════════════════════════════════ */
     .fb-vmap, .fbl-drawer, .fb-sea { display: none; }
+    /* The answer, as a checklist: one mark at the right edge, centred
+       down the row (weekEveningsHTML's rsvpMarkHTML). A phone's drawer
+       and THE DESKTOP's week alike. */
+    .fbl-row, .fb-dk-panel .fbl-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .fbl-row .m2 { grid-column: 2; }
+    .fbl-ck { grid-column: 3; grid-row: 1 / span 2; align-self: center; display: flex; width: 26px; height: 26px; }
+    .fbl-ck svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .fbl-ck-none { color: var(--muted); }
+    .fbl-ck-go { color: var(--ink-red, #B93631); }
+    .fbl-ck-no { color: var(--ink); }
+    .fbl-row.fbl-row-k .k.tm, .fb-dk-panel .fbl-row.fbl-row-k .k, .fbl-row.fbl-row-k .fbl-ck { grid-row: 1 / span 3; }
+    .fb-dk-panel .fbl-row.on .fbl-ck-no, .fb-dk-panel .fbl-row.on .fbl-ck-none { color: var(--lit-hi, #fff); }
+    /* The vector map's own inks (phones and THE DESKTOP alike). */
+    .fbv-land { fill: var(--map-land); pointer-events: none; }
+    .fbv-edge { fill: var(--map-edge); pointer-events: none; }
+    .fbv-ink { fill: var(--map-ink); pointer-events: none; }
+    .fbv-face { fill: var(--map-land); cursor: pointer; pointer-events: visiblePainted; }
+    /* The open evening's district: the house red, and its own half of
+       every border it shares one step darker (a red copy of the kenar
+       line, clipped to the district's own cell). */
+    .fbv-face.fbv-focus { fill: var(--fb-home-red, #B93631); }
+    .fbv-edgesel { fill: color-mix(in oklab, var(--fb-home-red, #B93631), black 24%); pointer-events: none; }
+    /* A district is a BUTTON: down, its face sinks into its own hole (a
+       grey band opens along its top edge, as on the petek's hexagons);
+       up, it springs back past level and settles. */
+    .fbv-shaft { fill: color-mix(in srgb, var(--map-ink) 38%, var(--map-land)); }
+    .fbv-pface { fill: var(--map-land); transition: transform 70ms ease-out; }
+    .fbv-pface.fbv-focus { fill: var(--fb-home-red, #B93631); }
+    .fbv-pface.up { transition: transform 220ms cubic-bezier(.25, 1.6, .45, 1); }
     @media (max-width: 768px) {
       /* The picture and its tracing step aside for the vector map. */
       .fb.fb-layers > img,
@@ -3492,22 +3620,6 @@
         will-change: transform;
         pointer-events: none;
       }
-      .fbv-land { fill: var(--map-land); pointer-events: none; }
-      .fbv-edge { fill: var(--map-edge); pointer-events: none; }
-      .fbv-ink { fill: var(--map-ink); pointer-events: none; }
-      .fbv-face { fill: var(--map-land); cursor: pointer; pointer-events: visiblePainted; }
-      /* The open evening's district: the house red, and its own half of
-         every border it shares one step darker (a red copy of the kenar
-         line, clipped to the district's own cell). */
-      .fbv-face.fbv-focus { fill: var(--fb-home-red, #B93631); }
-      .fbv-edgesel { fill: color-mix(in oklab, var(--fb-home-red, #B93631), black 24%); pointer-events: none; }
-      /* A district is a BUTTON: down, its face sinks into its own hole (a
-         grey band opens along its top edge, as on the petek's hexagons);
-         up, it springs back past level and settles. */
-      .fbv-shaft { fill: color-mix(in srgb, var(--map-ink) 38%, var(--map-land)); }
-      .fbv-pface { fill: var(--map-land); transition: transform 70ms ease-out; }
-      .fbv-pface.fbv-focus { fill: var(--fb-home-red, #B93631); }
-      .fbv-pface.up { transition: transform 220ms cubic-bezier(.25, 1.6, .45, 1); }
 
       /* ── An evening's mark, in the palette's own ink ──
          The app's "ist" mark as two masks: its letters in the paper and
@@ -3703,17 +3815,6 @@
       .fbl-dh b { color: var(--ink); font-weight: 900; }
       .fbl-day:first-child .fbl-dh { margin-top: 0; }
       .fbl-row .k.tm { grid-row: span 2; font-size: 0.8rem; letter-spacing: 0.04em; width: 3.4em; }
-      /* The answer, as a checklist: one mark at the right edge, centred
-         down the row (weekEveningsHTML's rsvpMarkHTML). */
-      .fbl-row, .fb-dk-panel .fbl-row { grid-template-columns: auto minmax(0, 1fr) auto; }
-      .fbl-row .m2 { grid-column: 2; }
-      .fbl-ck { grid-column: 3; grid-row: 1 / span 2; align-self: center; display: flex; width: 26px; height: 26px; }
-      .fbl-ck svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-      .fbl-ck-none { color: var(--muted); }
-      .fbl-ck-go { color: var(--ink-red, #B93631); }
-      .fbl-ck-no { color: var(--ink); }
-      .fbl-row.fbl-row-k .k.tm, .fb-dk-panel .fbl-row.fbl-row-k .k, .fbl-row.fbl-row-k .fbl-ck { grid-row: 1 / span 3; }
-      .fb-dk-panel .fbl-row.on .fbl-ck-no, .fb-dk-panel .fbl-row.on .fbl-ck-none { color: var(--lit-hi, #fff); }
       /* The agenda button's place is the drawer itself now. */
       .fb.fb-layers #fb-planbtn { display: none !important; }
       .fb.fb-layers .fbl-drawer .fb-planbtn {
@@ -5571,7 +5672,7 @@ function homeEventDistricts() {
 }
 async function paintHomeDistricts() {
   if (!HOME_SCREEN) return;
-  if (layersOn()) {
+  if (vmapOn()) {
     // The petek's districts and the member named on the bar, as ever;
     // an evening is its mark, and only the OPEN one is red.
     const fills = Object.assign({}, FRIEND_DISTRICTS_LIT ? homeFriendFills : {});
@@ -5689,7 +5790,7 @@ function homeFriendsFromMap(detail) {
 // so it is exactly where the drawing is. Null for a district the tracing
 // does not have.
 function homeDistrictPoint(d, boxRect) {
-  if (layersOn()) return vmapPoint(d);
+  if (vmapOn()) return vmapPoint(d);
   if (!districtLayer) return null;
   let best = null, bestArea = 0;
   districtLayer.querySelectorAll('polygon, path').forEach(el => {
@@ -5747,7 +5848,7 @@ function vmapDistrictRings(d) {
 function homeDistrictVisiblePoint(d, boxRect, b) {
   // Each candidate shape as a polygon in the book's own box.
   const polys = [];
-  if (layersOn()) {
+  if (vmapOn()) {
     const m = vmapMatrix(d);
     if (!m) return null;
     vmapDistrictRings(d).forEach(r => polys.push(r.map(([x, y]) => [m.x + m.s * x, m.y + m.s * y])));
@@ -5801,7 +5902,7 @@ function homeDistrictVisiblePoint(d, boxRect, b) {
 async function renderHomeDots() {
   const layer = document.getElementById('fb-home-dots');
   if (!layer || !box) return;
-  const [data] = await Promise.all([homeEventsData(), ensureDistrictLayer(), homeNbList(), layersOn() ? ensureVmap() : null]);
+  const [data] = await Promise.all([homeEventsData(), ensureDistrictLayer(), homeNbList(), vmapOn() ? ensureVmap() : null]);
   if (!layer.isConnected) return;
   homeData = data;
   // One marker per KIND per district: a dot with paper in it for the
@@ -7082,7 +7183,7 @@ function wireHome() {
   // pressing a hexagon to see who that is is what the guest list is for.
   box.addEventListener('pointerdown', (e) => {
     if (!homeOpen || layersOn()) return;
-    if (e.target.closest && e.target.closest('#fb-evcard, #fb-home-dots [data-d], #fb-petek, #fb-home-games, #fb-planbtn, .fb-dk-panel, .fb-districts .fb-dist-ev')) return;
+    if (e.target.closest && e.target.closest('#fb-evcard, #fb-home-dots [data-d], #fb-petek, #fb-home-games, #fb-planbtn, .fb-dk-panel, .fb-districts .fb-dist-ev, .fbv-face')) return;
     closeHomeCard();
   });
   if (!document.body.dataset.fbHomeWired) {
@@ -7099,12 +7200,13 @@ function wireHome() {
     let t = null;
     window.addEventListener('resize', () => {
       clearTimeout(t);
-      t = setTimeout(() => { if (box && HOME_SCREEN) { placeHomePetek(); renderHomeDots(); placeHomeCard(); layersLayout(); } }, 150);
+      t = setTimeout(() => { if (box && HOME_SCREEN) { placeHomePetek(); deskVmapLayout(); renderHomeDots(); placeHomeCard(); layersLayout(); } }, 150);
     });
   }
   // A map that landed before this page was listening.
   if (window.IstProfileCard && IstProfileCard.hiveMapCells) homeFriendsFromMap(IstProfileCard.hiveMapCells());
   wireLayers();
+  wireDeskVmapPress();
   placeHomePetek();
   renderHomeDots();
   renderHomeGames();
@@ -7143,6 +7245,14 @@ function wireHome() {
 // ══════════════════════════════════════════════════════════════
 const HOME_LAYERS = true;
 function layersOn() { return HOME_SCREEN && HOME_LAYERS && !wide && !!box && box.isConnected; }
+// ── THE DESKTOP draws the same vector map ──
+// A desktop has no stops to walk between, but it stands on the same
+// drawing a phone does: the vector map over the painted sea, its two
+// shores held apart with the channel open between them (deskVmapLayout).
+// vmapOn() is "the vector map is the map on this screen", whichever way
+// it got there; layersOn() stays the phone's layered home alone.
+function deskVmapOn() { return HOME_SCREEN && wide && !!box && box.isConnected; }
+function vmapOn() { return layersOn() || deskVmapOn(); }
 
 // ── The map, drawn from its own vectors ──
 // assets/map/istanbul-map-vector.json (scripts/make-vector-map.py): the
@@ -7175,10 +7285,10 @@ function loadVmap() {
   return vmapPromise;
 }
 async function ensureVmap() {
-  if (!layersOn()) return null;
+  if (!vmapOn()) return null;
   if (vmap && vmap.svg.isConnected) return vmap;
   const data = await loadVmap();
-  if (!data || !layersOn()) return null;
+  if (!data || !vmapOn()) return null;
   if (vmap && vmap.svg.isConnected) return vmap;
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs) => {
@@ -7254,7 +7364,7 @@ async function ensureVmap() {
   else box.appendChild(wrap);
   vmap = { svg: wrap, shores, faces, byId, press, at: { w: [0, 0], e: [0, 0] }, y: 0, frame: null };
   if (window.IstSeaBrush) IstSeaBrush.mount(box);
-  layersLayout();
+  if (layersOn()) layersLayout(); else deskVmapLayout();
   paintHomeDistricts();
   return vmap;
 }
@@ -7287,6 +7397,111 @@ function vmapPoint(d) {
   const dd = vmap && vmap.byId[d];
   if (!m || !dd) return null;
   return { x: m.x + m.s * dd.cx, y: m.y + m.s * dd.cy };
+}
+// ── THE DESKTOP'S MAP: two shores, the channel open between them ──
+// The drawing's land runs from DVM_LAND_T to DVM_LAND_B (its Black Sea
+// coast to the furthest Marmara shore) and is cut by the canvas at both
+// sides; the Bosphorus stands about DVM_DIVIDE_X across it. On a desktop
+// it is laid over the hero -- from under the top bar to the top of the
+// band the three columns stand in -- with Avrupa held to the left and
+// Anadolu to the right, so the strait opens into a channel over the
+// petek's column. How big: big enough that the land reaches out toward
+// the window's sides (their cut ends fade into the sea, see .fb-dvmap
+// .fbv-shore), never so big that less than DVM_SHOW of the land's height
+// is above the band -- the rest fades into the sea under the columns.
+const DVM_LAND_T = 178, DVM_LAND_B = 946, DVM_DIVIDE_X = 545, DVM_SHOW = 680;
+let dvmGeo = null;
+function deskVmapLayout() {
+  if (!deskVmapOn() || !vmap || !vmap.svg.isConnected) return;
+  const b = box.getBoundingClientRect();
+  if (!b.width || !b.height) return;
+  const bar = document.getElementById('ist-pc-mount');
+  const barBottom = bar ? Math.max(0, bar.getBoundingClientRect().bottom - b.top) : 40;
+  const panel = document.getElementById('fb-dk-week');
+  const pr = panel && panel.getBoundingClientRect();
+  const bandTop = pr && pr.height ? pr.top - b.top : b.height * 0.55;
+  const top = barBottom + 18;
+  const foot = bandTop - 6;
+  const H = Math.max(120, foot - top);
+  const W = b.width;
+  // The channel: a little over half the petek's own column, so the strait opens
+  // over the reader rather than across the whole window -- a strait, not
+  // an ocean.
+  const col = document.getElementById('fb-map');
+  const colW = col && col.offsetWidth ? col.offsetWidth : W * 0.3;
+  const gap = Math.min(W * 0.22, Math.max(W * 0.1, colW * 0.6));
+  const s = Math.max(H / (DVM_LAND_B - DVM_LAND_T), Math.min(H / DVM_SHOW, (W - gap) / 1000));
+  const [vx, vy, vw] = VMAP_VIEW.split(' ').map(Number);
+  const left = W / 2 - (DVM_DIVIDE_X - vx) * s;
+  const tp = top - (DVM_LAND_T - vy) * s;
+  box.style.setProperty('--dvm-l', left.toFixed(1) + 'px');
+  box.style.setProperty('--dvm-t', tp.toFixed(1) + 'px');
+  box.style.setProperty('--dvm-w', (vw * s).toFixed(1) + 'px');
+  // Where the land has gone by, in the shore's own box: the band's top.
+  box.style.setProperty('--dvm-fade', (foot - tp).toFixed(1) + 'px');
+  // In the drawing's own pixels, as VMAP_APART is. Anadolu a little lower
+  // than Avrupa, the phone's diagonal said quietly.
+  const half = gap / 2 / s;
+  vmap.desk = {
+    apart: { w: [-half, -8], e: [half, 18] },
+    // The whole petek (the logo): off the window's two sides.
+    whole: { w: [-half - W / s, -60], e: [half + W / s, 140] },
+  };
+  dvmGeo = { w: W, h: b.height, barBottom };
+  vmap.svg.style.opacity = '';
+  vmap.svg.style.transform = '';
+  vmap.y = 0;
+  vmapMeasure();
+  deskVmapRender();
+}
+// Every frame of the whole petek's move, and once per layout.
+function deskVmapRender() {
+  if (!deskVmapOn() || !vmap || !vmap.frame || !vmap.desk) return;
+  const s = vmap.frame.s;
+  ['w', 'e'].forEach(side => {
+    const [x0, y0] = vmap.desk.apart[side], [x1, y1] = vmap.desk.whole[side];
+    const x = lerp(x0, x1, hl.whole), y = lerp(y0, y1, hl.whole);
+    vmap.at[side] = [x, y];
+    vmap.shores[side].style.transform = 'translate3d(' + (x * s).toFixed(2) + 'px,' + (y * s).toFixed(2) + 'px,0)';
+  });
+  const dots = document.getElementById('fb-home-dots');
+  if (dots) {
+    // Gone as soon as the shores set off, back only once they have
+    // landed: a mark chasing its district across the window is noise.
+    dots.style.opacity = hl.whole > 0.001 ? Math.max(0, 1 - hl.whole * 5).toFixed(3) : '';
+    layersPlaceDots(dvmGeo);
+  }
+}
+// A district on the desktop's map is the same button it is on a phone:
+// down, its face sinks; up, a district with an evening opens it.
+let dvmPress = null;
+function wireDeskVmapPress() {
+  if (!box || box.dataset.dvmWired) return;
+  box.dataset.dvmWired = '1';
+  box.addEventListener('pointerdown', (e) => {
+    if (!deskVmapOn() || e.button > 0 || hiveWhole) return;
+    const f = e.target.closest && e.target.closest('.fbv-face');
+    if (!f) return;
+    dvmPress = { id: f.dataset.vd, pid: e.pointerId };
+    vmapPressDown(f.dataset.vd);
+  });
+  box.addEventListener('pointerup', (e) => {
+    const p = dvmPress;
+    if (!p || e.pointerId !== p.pid) return;
+    dvmPress = null;
+    const f = e.target.closest && e.target.closest('.fbv-face');
+    if (!f || f.dataset.vd !== p.id) { vmapPressCancel(); return; }
+    const id = p.id;
+    vmapPressUp(() => {
+      const hasCity = (homeData.events || []).some(ev => ev.neighborhood === id);
+      const has = hasCity || (homeData.plans || []).some(ev => ev.neighborhood === id);
+      if (has) {
+        if (homeOpen && homeOpen.district === id) closeHomeCard();
+        else openHomeCard(hasCity ? 'c' : 'p', id);
+      } else if (homeOpen) closeHomeCard();
+    });
+  });
+  box.addEventListener('pointercancel', () => { if (dvmPress) { dvmPress = null; vmapPressCancel(); } });
 }
 // The fills: the petek's districts gray, the reader's own darker, the
 // member named on the bar darker still, and the open evening red with its
@@ -7408,14 +7623,14 @@ function seatHomeParts() {
     // The games stay home too: two buttons on the dock line, not a drawer.
     if (games && home && games.parentNode !== home) home.appendChild(games);
   } else if (home && wide) {
-    // A desktop stands the agenda button at the foot of the week and the
-    // games at the head of tonight (THE DESKTOP'S TWO SIDE COLUMNS).
+    // A desktop has no agenda button: the week stands open in the left
+    // column (deskWeekHTML), so the button stays home, hidden. The games
+    // stand at the head of tonight (THE DESKTOP'S TWO SIDE COLUMNS).
     const panels = ensureDeskPanels();
-    const foot = document.getElementById('fb-dk-weekfoot');
     const slot = document.getElementById('fb-dk-games');
     const dots = document.getElementById('fb-home-dots');
     if (card && dots && card.parentNode !== home) dots.after(card);
-    if (plan && foot && plan.parentNode !== foot) foot.appendChild(plan);
+    if (plan && plan.parentNode !== home) home.appendChild(plan);
     if (games && slot && games.parentNode !== slot) slot.appendChild(games);
     if (panels) { renderDeskWeek(); renderDeskScore(); }
   } else if (home) {
@@ -7468,6 +7683,35 @@ function rsvpMarkHTML(ans, en) {
   return '<span class="fbl-ck fbl-ck-' + (ans || 'none') + '" role="img" aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true">' + ring + inner + '</svg></span>';
 }
+// One evening's row: shared by the week's list (a phone's drawer) and
+// the desktop's seven days (deskWeekHTML).
+function weekRowHTML({ ev, k }, en) {
+  const lang = en ? 'en' : 'tr';
+  const up = (s) => String(s || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
+  const title = ev._plan ? ev.title : newsText(ev, 'title');
+  const mine = homeMine(ev.id);
+  // Where, said as a sentence: "BEYOĞLU'NDA KAĞIT BAR" (or the district
+  // alone), and under it who vouches: "KEFİL: FATİH'TEN SUDE".
+  const nb = nbName(ev.neighborhood);
+  const place = (ev.location || '').trim();
+  const where = place ? (en ? place + ' in ' + nb : trIn(nb) + ' ' + place) : nb;
+  const kf = ev._kefil;
+  let kefil = '';
+  if (kf && (kf.first_name || '').trim()) {
+    const name = kf.first_name.trim();
+    const knb = kf.neighborhood ? nbName(kf.neighborhood) : '';
+    const who = knb ? (en ? name + ' from ' + knb : trFrom(knb) + ' ' + name) : name;
+    kefil = '<span class="m m2">' + esc(up((en ? 'Host' : 'Kefil') + ': ' + who)) + '</span>';
+  }
+  // The answer is a checklist mark at the row's right edge, not a word:
+  // a dashed ring while unanswered, a red tick for going, an ink cross
+  // for not going. The reader's own plan is theirs to go to: a tick.
+  const ans = ev._mine ? 'go' : mine;
+  return '<button type="button" class="fbl-row' + (kefil ? ' fbl-row-k' : '') + '" lang="' + lang + '" data-k="' + k + '" data-d="' + esc(ev.neighborhood || 'istanbul') + '" data-id="' + esc(ev.id) + '">' +
+    '<span class="k tm">' + esc(eventTimeOnly(ev.event_date)) + '</span>' +
+    '<span class="t">' + esc(title || '') + '</span>' +
+    '<span class="m">' + esc(up(where)) + '</span>' + kefil + rsvpMarkHTML(ans, en) + '</button>';
+}
 function weekEveningsHTML() {
   const en = planEnglish();
   const lang = en ? 'en' : 'tr';
@@ -7489,31 +7733,7 @@ function weekEveningsHTML() {
     if (!g) days.push(g = { day, items: [] });
     g.items.push(it);
   });
-  const rowHTML = ({ ev, k }) => {
-    const title = ev._plan ? ev.title : newsText(ev, 'title');
-    const mine = homeMine(ev.id);
-    // Where, said as a sentence: "BEYOĞLU'NDA KAĞIT BAR" (or the district
-    // alone), and under it who vouches: "KEFİL: FATİH'TEN SUDE".
-    const nb = nbName(ev.neighborhood);
-    const place = (ev.location || '').trim();
-    const where = place ? (en ? place + ' in ' + nb : trIn(nb) + ' ' + place) : nb;
-    const kf = ev._kefil;
-    let kefil = '';
-    if (kf && (kf.first_name || '').trim()) {
-      const name = kf.first_name.trim();
-      const knb = kf.neighborhood ? nbName(kf.neighborhood) : '';
-      const who = knb ? (en ? name + ' from ' + knb : trFrom(knb) + ' ' + name) : name;
-      kefil = '<span class="m m2">' + esc(up((en ? 'Host' : 'Kefil') + ': ' + who)) + '</span>';
-    }
-    // The answer is a checklist mark at the row's right edge, not a word:
-    // a dashed ring while unanswered, a red tick for going, an ink cross
-    // for not going. The reader's own plan is theirs to go to: a tick.
-    const ans = ev._mine ? 'go' : mine;
-    return '<button type="button" class="fbl-row' + (kefil ? ' fbl-row-k' : '') + '" lang="' + lang + '" data-k="' + k + '" data-d="' + esc(ev.neighborhood || 'istanbul') + '" data-id="' + esc(ev.id) + '">' +
-      '<span class="k tm">' + esc(eventTimeOnly(ev.event_date)) + '</span>' +
-      '<span class="t">' + esc(title || '') + '</span>' +
-      '<span class="m">' + esc(up(where)) + '</span>' + kefil + rsvpMarkHTML(ans, en) + '</button>';
-  };
+  const rowHTML = (it) => weekRowHTML(it, en);
   const html = days.map(g => {
     const noon = new Date(g.day + 'T12:00:00+03:00');
     const name = g.day === today ? (en ? 'Today' : 'Bugün')
@@ -7529,10 +7749,11 @@ function weekEveningsHTML() {
 // ── THE DESKTOP'S TWO SIDE COLUMNS ──
 // A phone reaches the week through its drawer and tonight's games on the
 // dock line; a desktop has the band's two sides standing empty either side
-// of the petek, so the week stands open in the left one and tonight in the
-// right one (THE DESKTOP HOME in the stylesheet). Both are inside
-// #fb-home, so its own click delegation (the agenda button, the games)
-// still reaches what is moved into them. Built once, hidden off a desktop.
+// of the petek, so the week stands open in the left one (the agenda's
+// seven days, deskWeekHTML -- no agenda button) and tonight in the right
+// one (THE DESKTOP HOME in the stylesheet). Both are inside #fb-home, so
+// its own click delegation (the games) still reaches what is moved into
+// them. Built once, hidden off a desktop.
 function ensureDeskPanels() {
   const home = document.getElementById('fb-home');
   if (!home) return null;
@@ -7544,10 +7765,20 @@ function ensureDeskPanels() {
     week.innerHTML =
       '<div class="fb-dk-head"><div class="fb-dk-head-l"><b id="fb-dk-weekhead"></b><span id="fb-dk-weekcount"></span></div>' +
         '<button type="button" class="fbl-add" id="fb-dk-add" hidden></button></div>' +
-      '<div class="fb-dk-scroll" id="fb-dk-weekrows"></div>' +
-      '<div class="fb-dk-foot" id="fb-dk-weekfoot"></div>';
+      '<div class="fb-dk-scroll" id="fb-dk-weekrows"></div>';
     home.appendChild(week);
     week.querySelector('#fb-dk-weekrows').addEventListener('click', (e) => {
+      // A day pressed (its heading, or its empty slot) starts a plan for
+      // that day -- or opens the reader's own plan already on it: the
+      // agenda's own gesture (wirePlanWeek), standing open here.
+      const day = e.target.closest && e.target.closest('[data-day]');
+      if (day) {
+        if (!homeData.plansOpen) return;
+        if (homeOpen) closeHomeCard();
+        const k = Number(day.dataset.day);
+        openPlanForm(homeOwnPlanOnDay(k), null, k);
+        return;
+      }
       const row = e.target.closest && e.target.closest('.fbl-row');
       if (!row) return;
       // The open evening's own row again is the way back out, like its dot.
@@ -7567,7 +7798,7 @@ function ensureDeskPanels() {
     tonight.id = 'fb-dk-tonight';
     tonight.className = 'fb-dk-panel fb-dk-tonight';
     tonight.innerHTML =
-      '<div class="fb-dk-head"><div class="fb-dk-head-l"><b id="fb-dk-gameshead"></b><span id="fb-dk-gamesdate"></span></div></div>' +
+      '<div class="fb-dk-head"><div class="fb-dk-head-l"><b id="fb-dk-gameshead"></b></div></div>' +
       '<div class="fb-dk-games" id="fb-dk-games"></div>' +
       '<div class="fb-dk-head fb-dk-head-2"><div class="fb-dk-head-l"><b id="fb-dk-scorehead"></b></div></div>' +
       '<div class="fb-dk-scroll fb-dk-score" id="fb-dk-score"></div>';
@@ -7589,12 +7820,50 @@ function renderDeskWeek() {
     add.textContent = String(tEv('plan.week.new') || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
     add.lang = lang;
   }
-  const week = weekEveningsHTML();
+  const week = deskWeekHTML();
   const count = document.getElementById('fb-dk-weekcount');
   if (count) count.textContent = week.countText;
   rows.lang = lang;
   rows.innerHTML = week.html;
   markDeskRows();
+}
+// ── The week, standing open ──
+// What HAFTALIK AJANDA used to open, laid in the column itself: the seven
+// days the map shows, top to bottom, every one of them whether or not
+// anything is on it (planWeekDaysHTML's shape). In each day stand that
+// day's evenings -- the city's and the petek's plans, each with the
+// reader's answer as its mark, so what they are going to is the ticked
+// rows -- and a day with nothing on it is a dashed slot to start a plan
+// in. Pressing a day's heading starts a plan for that day too (or opens
+// the reader's own plan already on it).
+function deskWeekHTML() {
+  const en = planEnglish();
+  const lang = en ? 'en' : 'tr';
+  const up = (s) => String(s || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
+  const all = (homeData.events || []).map(ev => ({ ev, k: 'c' }))
+    .concat((homeData.plans || []).map(ev => ({ ev, k: 'p' })))
+    .sort((a, b) => new Date(a.ev.event_date) - new Date(b.ev.event_date));
+  const countText = all.length ? all.length + (en ? (all.length === 1 ? ' evening' : ' evenings') : ' etkinlik') : '';
+  const open = !!homeData.plansOpen;
+  let html = homeData.failed ? '<div class="fbl-empty">' + esc(tEv('events.failed')) + '</div>' : '';
+  for (let k = 0; k < HOME_DAYS; k++) {
+    const day = IstDate.iso(k);
+    const items = all.filter(it => homeEventDay(it.ev) === day);
+    const own = open && !!homeOwnPlanOnDay(k);
+    const label = planWeekDayHead(k);
+    const head = '<span class="fb-dk-dn">' + esc(up(planWeekDayName(k))) + '</span>' +
+      '<span class="fb-dk-dd">' + esc(up(planWeekDayDate(k))) + '</span>';
+    html += '<section class="fbl-day fb-dk-day' + (k === 0 ? ' t' : '') + (items.length ? '' : ' none') + '">' +
+      (open
+        ? '<button type="button" class="fbl-dh fb-dk-dh" data-day="' + k + '" title="' + esc(own ? tEv('plan.edit') : tEv('plan.week.new')) + '" aria-label="' + esc(label) + '">' + head + '</button>'
+        : '<h4 class="fbl-dh fb-dk-dh">' + head + '</h4>') +
+      items.map(it => weekRowHTML(it, en)).join('') +
+      (items.length ? '' : (open
+        ? '<button type="button" class="fb-dk-free" data-day="' + k + '">' + esc(up(tEv('plan.week.new'))) + '</button>'
+        : '<div class="fb-dk-free">' + esc(up(en ? 'Nothing on' : 'Boş')) + '</div>')) +
+    '</section>';
+  }
+  return { count: all.length, countText, html };
 }
 // The open evening's row is inked, the way its dot is.
 function markDeskRows() {
@@ -7615,12 +7884,6 @@ function renderDeskTonightHead() {
   const t = (k) => (window.I18N && I18N.t) ? I18N.t(k) : k;
   const gh = document.getElementById('fb-dk-gameshead');
   if (gh) { gh.textContent = en ? "Today's games" : 'Bugünün oyunları'; gh.lang = lang; }
-  const gd = document.getElementById('fb-dk-gamesdate');
-  if (gd) {
-    gd.textContent = new Date(IstDate.iso(0) + 'T12:00:00+03:00')
-      .toLocaleDateString(en ? 'en-GB' : 'tr-TR', { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long', weekday: 'long' });
-    gd.lang = lang;
-  }
   const sh = document.getElementById('fb-dk-scorehead');
   if (sh) { sh.textContent = t('home.score'); sh.lang = lang; }
 }
@@ -7938,9 +8201,10 @@ function ensureLevels() {
 // Called every frame of a move, so it reads nothing off the layout: the
 // box's size and the bar's foot come from the last layersLayout (hl.geo),
 // the marks' places from vmapPoint's arithmetic.
-function layersPlaceDots() {
-  if (!vmap || !box || !hl.geo) return;
-  const rect = { left: 0, top: 0, width: hl.geo.w, height: hl.geo.h };
+function layersPlaceDots(geo) {
+  geo = geo || hl.geo;
+  if (!vmap || !box || !geo) return;
+  const rect = { left: 0, top: 0, width: geo.w, height: geo.h };
   document.querySelectorAll('#fb-home-dots .fb-evdot[data-d], #fb-home-dots .fb-pldot[data-d]').forEach(dot => {
     let pt = vmapPoint(dot.dataset.d);
     if (!pt) return;
@@ -7948,7 +8212,7 @@ function layersPlaceDots() {
     // (the same choice renderHomeDots made), or where it was.
     if (pt.x < HOME_DOT_EDGE || pt.x > rect.width - HOME_DOT_EDGE ||
         pt.y < HOME_DOT_EDGE || pt.y > rect.height - HOME_DOT_EDGE) {
-      const top = hl.geo.barBottom;
+      const top = geo.barBottom;
       const seen = homeDistrictVisiblePoint(dot.dataset.d, rect,
         { left: 0, right: rect.width, top, bottom: rect.height });
       if (!seen) return;
@@ -8595,7 +8859,10 @@ function wireLayers() {
   // The bottom bar is what the layers stand on: when it changes size (the
   // safe area under it changing), they are re-stood on it at once.
   if (window.ResizeObserver && !hl.navRo) {
-    hl.navRo = new ResizeObserver(() => { if (layersOn() && !hiveWhole) layersLayout(); });
+    hl.navRo = new ResizeObserver(() => {
+      if (hiveWhole) return;
+      if (layersOn()) layersLayout(); else if (deskVmapOn()) deskVmapLayout();
+    });
     const nav = document.querySelector('.section-rule > header');
     if (nav) hl.navRo.observe(nav);
   }
@@ -8613,7 +8880,9 @@ function wireLayers() {
 function syncLayers() {
   if (!box) return;
   const on = layersOn();
+  const desk = deskVmapOn();
   box.classList.toggle('fb-layers', on);
+  box.classList.toggle('fb-dvmap', desk);
   seatHomeParts();
   if (!on) {
     // Everything the poses wrote, taken back.
@@ -8629,6 +8898,15 @@ function syncLayers() {
       games.classList.remove('fbl-dormant');
     }
     box.classList.remove('fbl-seats-off');
+    if (desk) {
+      // THE DESKTOP: the same vector map and painted sea, standing still.
+      ensureVmap().then(() => {
+        if (!deskVmapOn()) return;
+        deskVmapLayout(); renderHomeDots();
+        if (vmap && window.IstSeaBrush) IstSeaBrush.mount(box);
+      });
+      return;
+    }
     if (window.IstSeaBrush) IstSeaBrush.unmount();
     return;
   }
@@ -8643,8 +8921,8 @@ function syncLayers() {
 // The whole petek (the logo): the shores leave the screen and the
 // drawers go down behind the bar; pressed again, everything comes back.
 function layersWhole(on) {
-  if (!layersOn()) return;
-  if (on) {
+  if (!vmapOn()) return;
+  if (on && layersOn()) {
     hl.anim++;
     hl.pos = 0;
     hl.shown.pos = 0;
@@ -8663,7 +8941,7 @@ function layersWhole(on) {
     const k = Math.max(0, Math.min(1, (t - delay) / dur));
     const e = on ? k * k * (3 - 2 * k) : 1 - Math.pow(1 - k, 3);
     hl.whole = from + (to - from) * e;
-    layersRender();
+    if (layersOn()) layersRender(); else deskVmapRender();
     if (k < 1) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
@@ -12079,7 +12357,7 @@ function setHiveWhole(on) {
     // already half gone. The second frame is the one that lets the first
     // reach the screen, with the shores' slide handed to the compositor.
     if (box) {
-      if (layersOn()) layersWhole(true); else partShores();
+      if (vmapOn()) layersWhole(true); else partShores();
       box.classList.add('fb-whole-wash');
     }
     hiveWhole = true;
@@ -12105,7 +12383,7 @@ function setHiveWhole(on) {
   // but the wash.
   if (box && !box.classList.contains('fb-whole-on')) {
     box.classList.remove('fb-whole-wash');
-    if (layersOn()) layersWhole(false); else closeShores();
+    if (vmapOn()) layersWhole(false); else closeShores();
     hiveWhole = false;
     return;
   }
@@ -12114,7 +12392,7 @@ function setHiveWhole(on) {
   // a grid of outlines stamped on the city.
   // The shores come back on their own delay (the stylesheet's), timed to
   // the field's inward fade, so the land never lands under its outlines.
-  if (box) { box.classList.remove('fb-whole-wash'); if (layersOn()) layersWhole(false); else closeShores(); }
+  if (box) { box.classList.remove('fb-whole-wash'); if (vmapOn()) layersWhole(false); else closeShores(); }
   const ms = (card && card.setHiveWhole) ? card.setHiveWhole(false) : 0;
   // …and the window holds until the WASH has gone too, not only the
   // field: a shrunk window drops back to its resting z-index, under the
@@ -12133,7 +12411,7 @@ function setHiveWhole(on) {
     if (mapEl && hiveWholeTop) mapEl.style.top = hiveWholeTop;
     if (box) box.classList.remove('fb-whole-on');
     // The layered home's window stands on the bar it measured (layersLayout).
-    if (layersOn()) layersLayout();
+    if (layersOn()) layersLayout(); else if (deskVmapOn()) deskVmapLayout();
     if (card && card.releaseHiveAnchor) card.releaseHiveAnchor();
   }, Math.max(ms || 0, washMs));
 }

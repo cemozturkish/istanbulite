@@ -2012,12 +2012,21 @@
     // a field twice as wide as the screen, which overflowed further.
     const vpW = document.documentElement.clientWidth || window.innerWidth || 0;
     const vpH = document.documentElement.clientHeight || window.innerHeight || 0;
-    const halfW = (phone || !boxW ? Math.max(vpW, 360) : boxW) / 2;
+    // ── The app's home screen covers the SCREEN at every width ──
+    // project.html's whole petek (the logo) takes the whole band between
+    // the two bars on a desktop too, with the reader standing where the
+    // resting petek left them -- low in the window, not in its middle.
+    // Cut to the resting column, the field ended in mid-screen with bare
+    // ground either side of it. So there the screen is what is covered,
+    // and the whole height either way up from the reader.
+    const home = !phone && !!(page && page.closest && page.closest('.fb-home-on'));
+    const halfW = (phone || home || !boxW ? Math.max(vpW, 360) : boxW) / 2;
     const halfH = (phone || !boxH ? Math.max(vpH, 640) : boxH) / 2;
     const clamp = (n) => Math.min(HIVE_FIELD_MAX, Math.max(2, Math.ceil(n) + 1));
     // The reader is not always the middle of the screen (the home screen
     // stands them on the floor of a window), so a little more up and down.
-    return { cols: clamp(halfW / stepX), rows: clamp(halfH * 1.1 / stepY), measured: true, scale };
+    const rows = home ? Math.max(vpH, 640) / stepY : halfH * 1.1 / stepY;
+    return { cols: clamp(halfW / stepX), rows: clamp(rows), measured: true, scale };
   }
 
   // How much of the window's foot belongs to the page rather than to the
