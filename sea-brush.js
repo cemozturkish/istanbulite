@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════
    THE SEA IS PAINTED — sea-brush.js
-   On the layered home (project.html, HOME_LAYERS) the water behind the
-   vector map is not a flat --map-sea any more: it is covered edge to edge
+   On the layered home (project.html, HOME_LAYERS) and THE DESKTOP the
+   water behind the vector map is not a flat --map-sea any more: it is covered edge to edge
    with small brush strokes in the sea's own tones, drifting slowly. The
    ground under the whole petek (the logo's wash) is painted the same way,
    in its own --hive-bg.
@@ -122,14 +122,20 @@
     host.insertBefore(canvas, host.firstChild);
     const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
     const S = { host, tokenEl, keys, active, canvas, ctx: canvas.getContext('2d'), W: 0, H: 0,
-      strokes: [], base: [0, 0, 0], key: '', t: 0, last: 0, checked: 0, raf: 0,
+      strokes: [], base: [0, 0, 0], key: '', k: 1, t: 0, last: 0, checked: 0, raf: 0,
       still: !!reduce, covered: false, slow: [] };
 
     function build() {
       const tk = tokens(S.tokenEl, S.keys);
       const W = S.host.clientWidth, H = S.host.clientHeight;
       if (!tk || !W || !H) return;
-      S.key = tk.key; S.W = W; S.H = H;
+      // ── A bigger brush for a bigger wall ──
+      // The stroke count goes with the area: a desktop window is four
+      // times a phone's, and four times the strokes is four times every
+      // frame's work. Past a phone's area the brush grows instead (up to
+      // 1.8x), so a desktop paints about as many strokes as a phone does.
+      const k = Math.min(1.8, Math.max(1, Math.sqrt((W * H) / 400000)));
+      S.key = tk.key; S.W = W; S.H = H; S.k = k;
       S.canvas.width = Math.round(W * DPR); S.canvas.height = Math.round(H * DPR);
       const sea = tk.sea, white = [255, 255, 255];
       S.base = mix(sea, tk.edge, 0.03);
@@ -138,12 +144,12 @@
         [mix(sea, tk.edge, 0.06), 3], [mix(sea, tk.edge, 0.11), 1.2], [mix(sea, white, 0.1), 0.9],
       ];
       const pool = [];
-      for (let i = 0; i < 90; i++) pool.push(paintStroke(rnd(B.len[0], B.len[1]), rnd(B.th[0], B.th[1]), B.bow * rnd(0.3, 1), pick(T)));
+      for (let i = 0; i < 90; i++) pool.push(paintStroke(rnd(B.len[0], B.len[1]) * k, rnd(B.th[0], B.th[1]) * k, B.bow * rnd(0.3, 1), pick(T)));
       // Laid brick-wise on a jittered grid, each row overlapping the last,
       // so no paper shows between them.
       const strokes = [];
-      for (let y = -12, row = 0; y < H + 12; y += B.stepY, row++) {
-        for (let x = -60 + (row % 2) * B.stepX / 2 + rnd(-6, 6); x < W + 30; x += B.stepX * rnd(0.8, 1.15)) {
+      for (let y = -12 * k, row = 0; y < H + 12 * k; y += B.stepY * k, row++) {
+        for (let x = -60 * k + (row % 2) * B.stepX * k / 2 + rnd(-6, 6); x < W + 30 * k; x += B.stepX * k * rnd(0.8, 1.15)) {
           strokes.push({ s: pool[(Math.random() * pool.length) | 0], x: x + rnd(-4, 4), y: y + rnd(-2, 2), flip: Math.random() < 0.5 });
         }
       }
@@ -158,10 +164,10 @@
       ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
       ctx.fillStyle = rgba(S.base, 1);
       ctx.fillRect(0, 0, W, H);
-      const span = W + 90, drift = (S.t * DRIFT) % span, t = S.t;
+      const span = W + 90 * S.k, drift = (S.t * DRIFT) % span, t = S.t;
       for (let i = 0; i < strokes.length; i++) {
         const k = strokes[i];
-        let x = k.x + drift; if (x > W + 30) x -= span;
+        let x = k.x + drift; if (x > W + 30 * S.k) x -= span;
         const a = flow(x, k.y, t), ca = Math.cos(a) * DPR, sa = Math.sin(a) * DPR;
         ctx.setTransform(ca, sa, -sa, ca, x * DPR, (k.y + Math.sin(t * 0.8 + x / 60) * 1.2) * DPR);
         if (k.flip) ctx.scale(-1, 1);
@@ -190,7 +196,10 @@
       draw();
       // The first frames decide whether this phone can afford the motion.
       if (S.slow && S.slow.length < 24) {
-        S.slow.push(performance.now() - t0);
+        const ms = performance.now() - t0;
+        // A frame several times over budget needs no median to decide.
+        if (ms > SLOW_MS * 4) { S.still = true; S.slow = null; return; }
+        S.slow.push(ms);
         if (S.slow.length === 24) {
           const m = S.slow.slice().sort((a, b) => a - b)[12];
           if (m > SLOW_MS) S.still = true;
@@ -217,17 +226,20 @@
 
   function mount(box) {
     if (!box || killed()) return;
+    // The layered home (a phone) or THE DESKTOP's vector map: both stand
+    // on the painted sea.
+    const onMap = () => box.classList.contains('fb-layers') || box.classList.contains('fb-dvmap');
     if (!(sea && sea.host === box && sea.alive())) {
       if (sea) sea.stop();
       sea = Surface(box, box, { base: '--map-sea', light: '--map-land', dark: '--map-edge' }, () =>
-        box.classList.contains('fb-layers') && !box.classList.contains('fb-ingame') &&
+        onMap() && !box.classList.contains('fb-ingame') &&
         !box.classList.contains('fb-whole-wash') && !covered());
     }
     const scrim = box.querySelector('.fb-whole-scrim');
     if (scrim && !(ground && ground.host === scrim && ground.alive())) {
       if (ground) ground.stop();
       ground = Surface(scrim, scrim, { base: '--hive-bg', light: '--map-sea', dark: '--map-edge' }, () =>
-        box.classList.contains('fb-layers') && box.classList.contains('fb-whole-wash') && !covered());
+        onMap() && box.classList.contains('fb-whole-wash') && !covered());
     }
   }
 
