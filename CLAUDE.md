@@ -761,6 +761,14 @@ sb.from('articles').delete().eq('id', id)
     dashed — and says it in words under the drawing (`pkOutcome` restates the server's rule
     only to preview it; blocks are the one thing it cannot know, so the desk re-reads after
     every move).
+  - **Anybody can be PUT on a petek, even a member attached to nobody**
+    (`renderPetekTray` / `petekPlace` / `petekPair`, `admin_hive_place` and `admin_hive_pair` in
+    `db/admin_hive_v3_place.sql`). "Petekte olmayanlar" lists every member with no cell; picking
+    one (or "Başka peteğe koy" on a placed member's row) draws every other petek's empty border
+    places as red targets, and a press there puts them in, attached to everybody beside them
+    (blocks still win). Picking a second unplaced member while one is picked starts a new petek
+    of the two. A placed member put on another petek leaves its old one first (bonds broken,
+    `hive_tidy_map`). Moving within one petek stays the drag.
   - A finger must HOLD (`PK_HOLD_MS`) before the hexagon lifts, so a swipe over the drawing
     still scrolls the desk; a mouse may also simply start dragging. Once lifted the page must
     not scroll, and on iOS that needs the `touchmove` blocker on **the touch's own target**:
