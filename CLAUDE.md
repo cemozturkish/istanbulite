@@ -43,6 +43,15 @@ The database keeps everything the two-edition model wrote (`edition_half` and fr
 desk still writes `'gun'` into it for a cached old reader). `CONTENT_FOLLOWS_SUN` stays `false` in
 `ist-date.js`; the sun decides the **colours** (gündüz / gece) and nothing else.
 
+**The week notice** (`IstEditionNotice.showWeek`, edition-notice.js) is the old edition notice's
+screen said once a WEEK: the first time a member opens the app in a new İstanbul week (Monday
+00:00, `IstScoreboard.weekCutoff()`), it types "Yeni hafta başladı. Geçen haftayı <ilçe> kazandı.
+Haftanın oyuncusu: <ilçe>'den <ad>, <n> puan." and a tap anywhere lets them in. The numbers are the
+board's own (`IstScoreboard.totals` over last Monday–Sunday; a district is the sum of its members,
+as instagram.html adds them). Kept per browser (`istanbulite_week_seen`); a week nobody played is
+marked said and shows nothing, a failed fetch is not marked. Never on an account's first launch,
+and never stacked with the edition notice (`showNotices` in project.html).
+
 **Members' own plans** ("I'll be here, this day, this time") are built and gated on the database,
 not on a flag: until `db/events_v2_plans.sql` has been run, the plan fetch answers an error, the
 "+ BİR YERE GİDİYORUM" button stays hidden and the home screen is exactly what it was without them.

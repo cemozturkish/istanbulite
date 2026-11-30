@@ -190,5 +190,145 @@
     return true;
   }
 
-  global.IstEditionNotice = { show };
+  // ── The week notice ──
+  // The same screen, said once a WEEK instead of once an edition: the
+  // first time a member opens the app in a new İstanbul week (Monday
+  // 00:00, the same week IstScoreboard.weekCutoff() starts the board on),
+  // it says which district won the week that just ended and who its best
+  // player was. Tap anywhere and the app is behind it.
+  //
+  // Numbers are the board's own (IstScoreboard.totals over last Monday to
+  // Sunday): every game's points added up per member, first-solver and
+  // Sözcü bonuses included; a district's score is the sum of its members',
+  // the way the Instagram scoreboard post adds them up. Nothing new is
+  // stored: what has been said is kept per browser, keyed by the week.
+  const WEEK_SEEN_KEY = 'istanbulite_week_seen';
+
+  const WEEK_COPY = {
+    open:   { tr: 'Yeni hafta başladı.', en: 'A new week has begun.' },
+    won:    { tr: (d) => `Geçen haftayı ${d} kazandı.`, en: (d) => `Last week was won by ${d}.` },
+    tie:    { tr: (a, b) => `Geçen hafta ${a} ile ${b} berabere bitirdi.`,
+              en: (a, b) => `Last week ended level between ${a} and ${b}.` },
+    player: { tr: (who, n) => `Haftanın oyuncusu: ${who}, ${n} puan.`,
+              en: (who, n) => `Player of the week: ${who}, ${n} points.` },
+  };
+
+  function isoOf(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  // "AYŞE nur" -> "Ayşe": the first word of the first name, set in
+  // Turkish case (the same shape the Instagram post prints a name in).
+  function displayName(first) {
+    const w = String(first || '').trim().split(/\s+/)[0];
+    if (!w) return '';
+    return w.charAt(0).toLocaleUpperCase('tr-TR') + w.slice(1).toLocaleLowerCase('tr-TR');
+  }
+
+  // Last week's winners, or null when nobody played it.
+  async function lastWeekWinners(sb) {
+    const SB = global.IstScoreboard;
+    const cutoff = SB.weekCutoff();                       // this Monday
+    const dates = [];
+    for (let i = 7; i >= 1; i--) {
+      dates.push(isoOf(new Date(cutoff.getFullYear(), cutoff.getMonth(), cutoff.getDate() - i)));
+    }
+    const t = await SB.totals(sb, dates);
+    if (t.error) throw t.error;
+    if (!t.scores || t.scores.size === 0) return null;
+
+    const ids = [...t.scores.keys()];
+    const prof = new Map();
+    for (let i = 0; i < ids.length; i += 100) {
+      const { data, error } = await sb.from('profiles')
+        .select('id, first_name, neighborhood').in('id', ids.slice(i, i + 100));
+      if (error) throw error;
+      (data || []).forEach(p => prof.set(p.id, p));
+    }
+    const names = {};
+    const { data: nbs } = await sb.from('neighborhoods').select('id, name_tr');
+    (nbs || []).forEach(n => { names[n.id] = n.name_tr; });
+
+    const byNb = new Map();
+    const players = [];
+    t.scores.forEach((v, uid) => {
+      const p = prof.get(uid) || {};
+      const nb = v.neighborhood || p.neighborhood || null;
+      if (nb && nb !== 'istanbul_disi') byNb.set(nb, (byNb.get(nb) || 0) + v.score);
+      players.push({ uid, score: v.score, nb, name: displayName(p.first_name) });
+    });
+    players.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'tr'));
+    const districts = [...byNb.entries()].sort((a, b) => b[1] - a[1]);
+    const nbName = (id) => names[id] || id;
+    return {
+      districts: districts.slice(0, 2).map(([id, score]) => ({ id, name: nbName(id), score })),
+      player: players[0] && players[0].score > 0 && players[0].name
+        ? { ...players[0], nbName: players[0].nb ? nbName(players[0].nb) : '' }
+        : null,
+    };
+  }
+
+  function weekLines(w, l) {
+    const lines = [WEEK_COPY.open[l]];
+    const [d1, d2] = w.districts;
+    if (d1 && d2 && d1.score === d2.score) lines.push(WEEK_COPY.tie[l](d1.name, d2.name));
+    else if (d1) lines.push(WEEK_COPY.won[l](d1.name));
+    if (w.player) {
+      const p = w.player;
+      const abl = global.I18N && global.I18N.ablative;
+      const who = !p.nbName ? p.name
+        : l === 'en' ? `${p.name} from ${p.nbName}`
+        : `${p.nbName}${abl ? abl(p.nbName) : "'den"} ${p.name}`;
+      lines.push(WEEK_COPY.player[l](who, p.score));
+    }
+    return lines.length > 1 ? lines.join('\n') : null;
+  }
+
+  // Shows last week's winners if this browser has not been told about this
+  // week yet. Resolves true if it showed. A week nobody played is marked
+  // said and shows nothing; a fetch that failed is NOT marked, so the next
+  // launch asks again.
+  async function showWeek(opts) {
+    const sb = opts && opts.sb;
+    if (!sb || !global.IstScoreboard || !global.IstDate) return false;
+    const week = isoOf(global.IstScoreboard.weekCutoff());
+    let seen = null;
+    try { seen = localStorage.getItem(WEEK_SEEN_KEY); } catch (e) { /* ignore */ }
+    if (seen === week) return false;
+    // A browser that has never been told about any week is a member's
+    // first launch here, or one from before this existed: still worth
+    // saying, so nothing special is done with a null.
+    let w;
+    try { w = await lastWeekWinners(sb); }
+    catch (err) { console.warn('week notice: could not read last week', err); return false; }
+    const markWeek = () => { try { localStorage.setItem(WEEK_SEEN_KEY, week); } catch (e) { /* ignore */ } };
+    const l = lang();
+    const text = w ? weekLines(w, l) : null;
+    if (!text) { markWeek(); return false; }
+    // Something else took the screen while we were fetching.
+    if (document.getElementById(ROOT_ID)?.classList.contains('show')) return false;
+
+    let root = document.getElementById(ROOT_ID);
+    if (!root) root = buildRoot();
+    root.classList.add('ist-edn-week');
+    const msg = root.querySelector('.ist-edn-msg');
+    const hint = root.querySelector('.ist-edn-hint');
+    msg.textContent = '';
+    hint.textContent = COPY.tapHint[l];
+    hint.classList.remove('show');
+
+    function dismiss() {
+      markWeek();
+      root.classList.remove('show', 'ist-edn-week');
+      document.body.classList.remove('ist-edn-locked');
+      root.removeEventListener('click', dismiss);
+    }
+    root.addEventListener('click', dismiss);
+    document.body.classList.add('ist-edn-locked');
+    root.classList.add('show');
+    typeInto(msg, text, 28).then(() => hint.classList.add('show'));
+    return true;
+  }
+
+  global.IstEditionNotice = { show, showWeek };
 })(window);
