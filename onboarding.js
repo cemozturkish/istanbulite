@@ -356,8 +356,10 @@
   function fillVars(text, l) {
     if (text.indexOf('{games}') < 0) return text;
     const names = $$('#fb-home-games .fb-gbtn .nm').map(n => n.textContent.trim()).filter(Boolean);
-    const games = names.length ? names.join(l === 'en' ? ' and ' : ' ve ')
-                               : (l === 'en' ? 'two games' : 'iki oyun');
+    const and = l === 'en' ? ' and ' : ' ve ';
+    const games = names.length
+      ? (names.length > 2 ? names.slice(0, -1).join(', ') + and + names[names.length - 1] : names.join(and))
+      : (l === 'en' ? 'two games' : 'iki oyun');
     return text.replace(/\{games\}/g, games);
   }
 
