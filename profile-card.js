@@ -1334,7 +1334,19 @@
       // moment the reader's place on the screen is the place to keep.
       if (!_hiveAnchor && _hive) _hiveAnchor = hiveAnchorNow(_hive);
       if (_hive) _hive.hivePan = { x: 0, y: 0 };
-    } else if (page) {
+    } else {
+      // A whole shape the reader dragged around comes back to rest by
+      // GLIDING home, not in one frame: the closing fit is anchored, and an
+      // anchored fit is placed outright -- which snapped a panned drawing
+      // straight back to the middle on the first frame of the way out.
+      // The window does not change on this frame (it shrinks only once the
+      // field has gone), so the plane's own transition can carry it.
+      if (_hive && _hive.hivePan && (_hive.hivePan.x || _hive.hivePan.y)) {
+        _hive.hivePan = { x: 0, y: 0 };
+        _hive.hiveFitGlide = true;
+      }
+    }
+    if (!on && page) {
       page.classList.add('ist-hive-whole-out');
       _hiveOutTimer = setTimeout(() => page.classList.remove('ist-hive-whole-out'), HIVE_WHOLE_OUT_MS + 60);
     }
@@ -3172,7 +3184,11 @@
     // that no longer exists — so it is placed outright.
     // An anchored fit is placed, never animated: it lands in the same
     // frame as the window change it answers, and the two cancel out.
-    const fresh = state.hiveFitNode !== plane || !!anchor || !!state.hiveFitPlace;
+    // A glide (the whole shape closing over a pan, see setHiveWhole) is the
+    // one anchored fit that animates: the window is not moving under it.
+    const glide = !!state.hiveFitGlide && state.hiveFitNode === plane;
+    state.hiveFitGlide = false;
+    const fresh = !glide && (state.hiveFitNode !== plane || !!anchor || !!state.hiveFitPlace);
     state.hiveFitPlace = false;
     state.hiveFitNode = plane;
     // Cleared here rather than never set: the drag below turns the
