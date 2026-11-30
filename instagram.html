@@ -97,7 +97,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 23</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 24</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -180,13 +180,14 @@
     <div>
       <div class="k">3</div>
       <h2>İkinci oyun</h2>
-      <p class="sub">O günkü dizilişin Sözcel dışındaki oyunu. Her satır bir kart; kaynak varsa <i>metin | kaynak</i>. Bir karta kendi etiketi <i>metin | 15 KASIM 2026</i> (etkinlikte <i>metin | yer | 23 KASIM PAZARTESİ · 18:30 | BEYOĞLU</i>: gün ve saat sol üste, tarih sağ üste, ilçe ve yer sol alta), seçilme oranı <i>metin | %62</i> diye eklenir: oranı olan kartların tepesine kırmızı çubuk çizilir ve kartlar en çok seçilenden aşağı sıralanır. En fazla 6 kart. O gün Sözcel dışında oyun yoksa kendiliğinden <b>Etkinlikler</b> (haftanın akşamları), etkinlik de yoksa <b>Tahminler</b> (Sözcel'in kaç tahminde bulunduğu; her satır <i>3 | 4</i>, bulamayanlar <i>X | 2</i>) olur.</p>
+      <p class="sub">O günkü dizilişin Sözcel dışındaki oyunu. Her satır bir kart; kaynak varsa <i>metin | kaynak</i>. Bir karta kendi etiketi <i>metin | 15 KASIM 2026</i> (etkinlikte <i>metin | yer | 23 KASIM PAZARTESİ · 18:30 | BEYOĞLU</i>: gün ve saat sol üste, tarih sağ üste, ilçe ve yer sol alta), seçilme oranı <i>metin | %62</i> diye eklenir: oranı olan kartların tepesine kırmızı çubuk çizilir ve kartlar en çok seçilenden aşağı sıralanır. En fazla 6 kart. O gün Sözcel dışında oyun yoksa kendiliğinden <b>Etkinlikler</b> (haftanın akşamları), etkinlik de yoksa <b>Tahminler</b> (Sözcel'in kaç tahminde bulunduğu; her satır <i>3 | 4</i>, bulamayanlar <i>X | 2</i>) olur. <b>Petek</b> peteğin şu anki son halini çizer (bu hafta katılanlar kırmızı); oyun günü pazarsa ve Sözcel dışında oyun yoksa kendiliğinden o olur. Kartlar kutusu petekte kullanılmaz.</p>
       <div class="chips" id="p3-presets">
         <button type="button" data-preset="guncel">Güncel</button>
         <button type="button" data-preset="tumcel">Tümcel</button>
         <button type="button" data-preset="cengel">Çengel</button>
         <button type="button" data-preset="etkinlik">Etkinlikler</button>
         <button type="button" data-preset="dagilim">Tahminler</button>
+        <button type="button" data-preset="petek">Petek</button>
         <button type="button" data-preset="serbest">Serbest</button>
       </div>
       <label class="f"><span>Başlık</span><input data-k="p3.head"></label>
@@ -195,6 +196,11 @@
         <label class="f"><span>Kart etiketi <em>(boş = 01, 02…)</em></span><input data-k="p3.label"></label>
         <label class="f"><span>Alt satır <em>(isteğe bağlı)</em></span><input data-k="p3.stat"></label>
       </div>
+      <label class="f"><span>Petekte altıgenlerin üstü <em>(yalnız Petek'te; herkese açık bir hesapta kimin kime bağlı olduğu görünür)</em></span><select data-k="p3.names">
+        <option value="">Boş, yalnız şekil</option>
+        <option value="nb">İlçe</option>
+        <option value="first">İlk isim</option>
+      </select></label>
       <div class="row2">
         <label class="f"><span>Sol üst</span><input data-k="p3.kicker"></label>
         <label class="f"><span>Sağ üst <em>(günden gelir)</em></span><input data-k="p3.date" data-auto="day"></label>
@@ -288,6 +294,8 @@
     // those, how many guesses the day's word took.
     etkinlik: { 'p3.kicker': 'ETKİNLİKLER', 'p3.head': 'Bu hafta nereye gidiyoruz?', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
     dagilim: { 'p3.kicker': 'SÖZCEL', 'p3.head': 'Kaç tahminde bulundu?', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
+    // The petek as it stands now: every map, drawn as one honeycomb each.
+    petek: { 'p3.kicker': 'PETEK', 'p3.head': 'Peteğin son hali.', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
     serbest: { 'p3.kicker': 'İSTANBULITE', 'p3.head': '', 'p3.label': '', 'p3.items': '', 'p3.stat': '' }
   };
   // Güncel's headline and card label name the day the events happened —
@@ -860,10 +868,95 @@
     footer(ctx, t);
   }
 
+  // ── POST 3, PETEK: the petek as it stands, every map one honeycomb.
+  // p3.hive holds { maps: [[[q, r, isNew, first, district], …], …], bonds }.
+  // A member who joined the petek this week is drawn in the accent colour.
+  // The maps are shelf-packed (largest first) at the one scale at which all
+  // of them fit, so a small petek never stands larger than a big one. ──
+  const SAMPLE_HIVE = { maps: [[[0,0,0],[1,0,0],[0,1,1],[-1,1,0],[-1,0,0],[0,-1,0],[1,-1,1],[2,-1,0],[1,1,0],[-2,1,1]],
+    [[0,0,0],[1,0,1],[0,1,0]], [[0,0,0],[1,0,0]]], bonds: 13 };
+  function hiveData() {
+    try { const v = JSON.parse(val('p3.hive') || 'null'); if (v && Array.isArray(v.maps)) return v; } catch (e) {}
+    return cur.filledFor ? { maps: [], bonds: 0 } : SAMPLE_HIVE;
+  }
+  function drawPetek(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    kicker(ctx, t, valOr('p3.kicker', 'PETEK'), val('p3.date'));
+    const top = headline(ctx, t, valOr('p3.head', 'Peteğin son hali.'), 196) + 64;
+    const stat = val('p3.stat');
+    const legendY = (stat ? H - 256 : H - 196);
+    const bottom = legendY - 54;
+    const hv = hiveData();
+    const SQ3 = Math.sqrt(3);
+    // Each map's own box, in units of a hexagon's radius.
+    const maps = hv.maps.filter(m => m && m.length).map(cells => {
+      const xs = cells.map(c => SQ3 * (c[0] + c[1] / 2)), ys = cells.map(c => 1.5 * c[1]);
+      const x0 = Math.min(...xs) - SQ3 / 2, y0 = Math.min(...ys) - 1;
+      return { cells, x0, y0, w: Math.max(...xs) + SQ3 / 2 - x0, h: Math.max(...ys) + 1 - y0 };
+    }).sort((a, b) => b.cells.length - a.cells.length);
+    const areaW = W - 2 * M, areaH = Math.max(100, bottom - top);
+    if (!maps.length) {
+      font(ctx, 700, 34); ctx.fillStyle = t.sub; ctx.textAlign = 'left';
+      ctx.fillText('Petekte henüz kimse yok.', M, top + 40);
+    } else {
+      // Shelf packing: try every row width a map's own width can start, keep
+      // the one at which the hexagons come out largest.
+      const GAP = 1.2;
+      const pack = (rowW) => {
+        const pos = []; let x = 0, y = 0, rowH = 0, packW = 0;
+        maps.forEach(m => {
+          if (x > 0 && x + m.w > rowW) { y += rowH + GAP; x = 0; rowH = 0; }
+          pos.push({ x, y }); x += m.w + GAP; rowH = Math.max(rowH, m.h); packW = Math.max(packW, x - GAP);
+        });
+        return { pos, w: packW, h: y + rowH };
+      };
+      let best = null;
+      const widths = [...new Set(maps.map((_, i) => maps.slice(0, i + 1).reduce((a, m) => a + m.w + GAP, -GAP)))];
+      widths.forEach(rw => {
+        const P = pack(rw + 0.001);
+        const R = Math.min(areaW / P.w, areaH / P.h);
+        if (!best || R > best.R) best = { ...P, R };
+      });
+      const R = Math.min(best.R, 90);
+      const ox = M + (areaW - best.w * R) / 2, oy = top + (areaH - best.h * R) / 2;
+      const names = val('p3.names');
+      maps.forEach((m, i) => {
+        const bx = ox + (best.pos[i].x - m.x0) * R, by = oy + (best.pos[i].y - m.y0) * R;
+        m.cells.forEach(c => {
+          const cx = bx + SQ3 * (c[0] + c[1] / 2) * R, cy = by + 1.5 * c[1] * R;
+          const fresh = !!c[2];
+          // Drawn a little inside its cell so the honeycomb shows its seams.
+          hexPath(ctx, cx, cy, SQ3 * R * 0.9);
+          ctx.fillStyle = fresh ? t.accent : t.card; ctx.fill();
+          const label = names === 'first' ? c[3] : names === 'nb' ? c[4] : '';
+          if (label && R >= 22) {
+            const fs = Math.max(11, Math.round(R * 0.36));
+            font(ctx, 800, fs); noTracking(ctx);
+            let s = up(label);
+            const maxW = SQ3 * R * 0.78;
+            while (s.length > 2 && ctx.measureText(s).width > maxW) s = s.slice(0, -2) + '…';
+            ctx.fillStyle = fresh ? t.hexText : t.cardText; ctx.textAlign = 'center';
+            ctx.fillText(s, cx, cy + fs * 0.36);
+            ctx.textAlign = 'left';
+          }
+        });
+      });
+    }
+    // The legend: what the accent hexagon means.
+    if (maps.some(m => m.cells.some(c => c[2]))) {
+      hexPath(ctx, M + 16, legendY - 9, 30); ctx.fillStyle = t.accent; ctx.fill();
+      font(ctx, 800, 22); ctx.fillStyle = t.fg;
+      drawSpaced(ctx, 'BU HAFTA KATILANLAR', M + 44, legendY, 3.6);
+    }
+    if (stat) statLine(ctx, t, stat);
+    footer(ctx, t);
+  }
+
   // ── POST 3 · İKİNCİ OYUN ──
   function drawCards(ctx, t) {
     const preset = val('p3.preset') || 'guncel';
     if (preset === 'dagilim') return drawDist(ctx, t);
+    if (preset === 'petek') return drawPetek(ctx, t);
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
     kicker(ctx, t, valOr('p3.kicker', 'GÜNCEL'), val('p3.date'));
     let y = headline(ctx, t, val('p3.head'), 196) + 52;
@@ -1098,13 +1191,14 @@
     // that counts — same day, same preset, and no newer press or day change
     // since (p3Seq) — so a slow answer can never overwrite a newer choice.
     const seq = ++p3Seq;
-    const fill = { etkinlik: fillEvents, dagilim: fillDist }[key];
+    const fill = { etkinlik: fillEvents, dagilim: fillDist, petek: fillPetek }[key];
     if (fill && session && state.gameDate) {
       const day = state.gameDate, T = {};
       const current = () => seq === p3Seq && state.gameDate === day && state['p3.preset'] === key;
       fill(day, T, []).then(n => {
         if (!current()) return;
         if (key === 'etkinlik' && n === 0) { say('<span class="warn">Bu hafta etkinlik yok.</span>'); return; }
+        if (key === 'petek' && n === 0) { say('<span class="warn">Petekte henüz kimse yok.</span>'); return; }
         Object.assign(state, T); save(); fillForm(); render();
       }).catch(e => { if (current()) say(`<span class="warn">Okunamadı: ${(e && e.message) || e}</span>`); });
     }
@@ -1347,6 +1441,12 @@
     // No second game that night: the week's evenings, or failing those, how
     // many guesses the day's word took — the dark post is never left empty.
     if (!game) {
+      // The week's last night: the petek as the week leaves it.
+      if (isSunday(D)) {
+        try {
+          if (await fillPetek(D, S, N)) { N.push('O gün Sözcel dışında oyun yok ve hafta bitti: 3. post peteğin son hali.'); return; }
+        } catch (e) { N.push('<span class="warn">Petek okunamadı: ' + ((e && e.message) || e) + '</span>'); }
+      }
       const n = await fillEvents(D, S, N);
       if (!n) await fillDist(D, S, N);
       N.push(`O gün Sözcel dışında oyun yok: 3. post ${n ? 'haftanın etkinlikleri' : 'Sözcel\'in tahminleri'}.`);
@@ -1502,11 +1602,39 @@
     });
   }
 
+  // ── The petek as it stands right now (admin_hive_cells, db/admin_hive.sql):
+  // not as of the game day — the hive keeps no history — so this is the
+  // week's closing picture when it is filled on the Monday after. Whoever
+  // joined the petek since the game week's Monday is marked new. ──
+  async function fillPetek(D, S, N) {
+    const [c, b] = await Promise.all([sb.rpc('admin_hive_cells'), sb.rpc('admin_hive_bonds')]);
+    if (c.error) throw c.error;
+    const names = await nbNames();
+    const since = new Date(`${mondayOf(D)}T00:00:00+03:00`).getTime();
+    const by = new Map();
+    let fresh = 0;
+    (c.data || []).forEach(r => {
+      const isNew = r.joined_at && new Date(r.joined_at).getTime() >= since ? 1 : 0;
+      fresh += isNew;
+      const first = String(r.first_name || '').trim().split(/\s+/)[0] || '';
+      if (!by.has(r.map_id)) by.set(r.map_id, []);
+      by.get(r.map_id).push([r.q, r.r, isNew, first, names[r.neighborhood] || '']);
+    });
+    const members = (c.data || []).length, bonds = (b.data || []).length;
+    Object.assign(S, PRESETS.petek, {
+      'p3.preset': 'petek', 'p3.date': weekLabel(fromIso(D)),
+      'p3.head': fresh ? `Petek bu hafta ${fresh} kişi büyüdü.` : PRESETS.petek['p3.head'],
+      'p3.hive': JSON.stringify({ maps: [...by.values()], bonds }),
+      'p3.stat': members ? `${members} üye · ${by.size} petek · ${bonds} bağ` : ''
+    });
+    return members;
+  }
+
   // What a day's data writes, and the date lines that go with it. A day is
   // filled starting from these empty, so a day with no row for something
   // shows nothing there rather than the previous day's content.
   const CONTENT_KEYS = ['p1.word', 'p1.kind', 'p1.root', 'p1.sozcu', 'p1.def', 'p1.stat',
-    'p2.head', 'p2.districts', 'p2.players', 'p3.items', 'p3.stat'];
+    'p2.head', 'p2.districts', 'p2.players', 'p3.items', 'p3.stat', 'p3.hive'];
   function blankDay(iso) {
     const d = fromIso(iso);
     const S = {
