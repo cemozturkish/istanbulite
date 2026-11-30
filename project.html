@@ -20,10 +20,10 @@
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="palette.css?v=19">
   <link rel="stylesheet" href="ui.css?v=2">
-  <link rel="stylesheet" href="profile-card.css?v=101">
+  <link rel="stylesheet" href="profile-card.css?v=102">
   <link rel="stylesheet" href="profile-bar.css?v=6">
   <script src="avatar.js?v=5" defer></script>
-  <script src="profile-card.js?v=104" defer></script>
+  <script src="profile-card.js?v=105" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=7"></script>
@@ -34,7 +34,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=21">
-  <script src="onboarding.js?v=23" defer></script>
+  <script src="onboarding.js?v=24" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=2">
   <script src="edition-notice.js?v=4" defer></script>
@@ -1780,6 +1780,12 @@
       gap: 10px;
       pointer-events: auto;
     }
+    /* Three games tonight: four places on the line (game, Sözcü, game,
+       game), each a quarter, so the type steps down to fit a phone. */
+    .fb-home-games.fb-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .fb-home-games.fb-g4 .fb-gbtn { min-width: 0; overflow: hidden; padding: 6px 5px 6px 11px; }
+    .fb-home-games.fb-g4 .fb-gbtn .nm { font-size: 0.95rem; }
+    .fb-home-games.fb-g4 .fb-gbtn .st { font-size: 0.52rem; letter-spacing: 0.08em; padding: 3px 5px; }
     /* The week's board between the two games: the same box, but no red
        flag and no state -- it is not something to play, it is the week. */
     .fb-scorebtn {
@@ -3375,6 +3381,7 @@
            a plain 1fr would push the row past the column's edge. */
         grid-template-columns: repeat(3, minmax(0, 1fr));
       }
+      .fb-dk-games .fb-home-games.fb-g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       .fb-dk-games .fb-gbtn { min-width: 0; overflow: hidden; padding: 6px 6px 6px 13px; }
       /* The name follows the column's width, so the narrowest desktop
          still prints "Sözcel" whole rather than an ellipsis. */
@@ -6886,7 +6893,11 @@ async function renderHomeGames() {
   if (!bar.isConnected) return;
   const t = (k) => (window.I18N && I18N.t) ? I18N.t(k) : k;
   homeGameLineup = state.lineup.slice(0, GAME_SLOT_COUNT).filter(k => GAME_CATALOG[k]);
-  const btns = state.lineup.slice(0, GAME_SLOT_COUNT).map((key, i) => {
+  // The first two places always stand (an empty one says so); a third
+  // stands only on a night that actually has a third game.
+  const slots = state.lineup.slice(0, GAME_SLOT_COUNT);
+  while (slots.length > 2 && !GAME_CATALOG[slots[slots.length - 1]]) slots.pop();
+  const btns = slots.map((key, i) => {
     const g = GAME_CATALOG[key];
     if (!g || state.off.has(g.key)) {
       // An empty slot is a PLACE, set exactly like the Sözcü one beside
@@ -6907,6 +6918,7 @@ async function renderHomeGames() {
   // button that opens their word form, otherwise the dashed place saying
   // ATANMADIN.
   btns.splice(1, 0, homeSozcuHTML(sozcu));
+  bar.classList.toggle('fb-g4', btns.length > 3);
   bar.innerHTML = btns.join('');
   // The board in the desktop's right column follows tonight's lineup.
   if (wide) renderDeskScore();
@@ -10331,16 +10343,20 @@ const GAME_CATALOG = {
   // than as the sheet the keyboard games rise in (see the CSS).
   guncel:  { key: 'guncel',  title: 'Güncel', file: 'guncel.html', center: true },
 };
-const GAME_SLOT_COUNT = 2;
+// Up to three games a night (db/game_night_slots_v2_three.sql); the
+// third slot is simply empty on a night the admin set only two.
+const GAME_SLOT_COUNT = 3;
 const GAME_DEFAULT_LINEUP = ['sozcel', 'tumcel'];
 // Spelled out rather than "1./2." -- the kicker names the games' own
 // order in the lineup, not a numbered list item.
-const GAME_ORDINALS = ['BİRİNCİ', 'İKİNCİ'];
+const GAME_ORDINALS = ['BİRİNCİ', 'İKİNCİ', 'ÜÇÜNCÜ'];
+// The parked three-lane strip's Oyunlar column still has two boxes.
+const OYUN_COLUMN_BOXES = 2;
 // The sequence reads DOWNWARD: 1. Oyun on top, 2. Oyun at the dock. The
 // actor slots are numbered from the dock up (see .fb-slot-N), so the
 // first position stands in the last slot -- the one place that
 // arithmetic is written.
-function lineupIndexForSlot(slot) { return GAME_SLOT_COUNT - 1 - slot; }
+function lineupIndexForSlot(slot) { return OYUN_COLUMN_BOXES - 1 - slot; }
 
 // Today's state for the whole column, fetched once and shared by all
 // three boxes: which games the admin has switched off, and which the
