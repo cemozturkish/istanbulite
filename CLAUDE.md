@@ -238,6 +238,9 @@ under project.html).
 │                         row/column/rotation scheme; the word post reads TDK (sozluk.gov.tr/gts)
 │                         (or through supabase/functions/tdk, its relay) for kind, origin and
 │                         meaning. Wordmark masks in assets/social/. Not in the app
+│                         The third post can be the PETEK (the whole hive as it stands,
+│                         admin_hive_cells; this week's joiners in the accent), the
+│                         fallback on a Sunday with no second game
 ├── router.js             # Shared shell: single Supabase client, the two tabs + the zoom stack, virtual navigation, clock
 ├── ui.css                # THE HOUSE COMPONENTS: the type scale and the controls every member
 │                         surface is built from — see "Site-wide defaults"
