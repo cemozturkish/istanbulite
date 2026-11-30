@@ -111,6 +111,12 @@ select.ui-field {
   justify-content: center;
   gap: 8px;
   box-sizing: border-box;
+  /* A button never runs out of the box it stands in: on a narrow screen
+     (or with the page zoomed) its words wrap, and a single word too long
+     for the box breaks, rather than the button pushing past the edge. */
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: break-word;
   margin: 0;
   padding: 14px 16px 12px;
   border: 0;
@@ -131,6 +137,11 @@ select.ui-field {
   transition: border-bottom-width 0.1s ease, transform 0.1s ease;
 }
 .ui-btn.ui-block { display: flex; width: 100%; }
+/* A narrow screen (a small iPhone, Display Zoom, Safari's page zoom):
+   the tracking gives way first, so a button's word keeps its line. */
+@media (max-width: 360px) {
+  .ui-btn { letter-spacing: 0.08em; }
+}
 .ui-btn:active { border-bottom-width: 2px; transform: translateY(3px); }
 .ui-btn:disabled { opacity: 0.45; cursor: default; transform: none; border-bottom-width: 5px; }
 .ui-btn:focus-visible { outline: 2px solid var(--ink-red, #B93631); outline-offset: 2px; }
@@ -244,6 +255,9 @@ select.ui-field {
 .ui-rows > :first-child > .ui-row:first-child { border-top: 0; }
 .ui-row-k {
   flex: 0 0 auto;
+  /* Never more than half the row, so a long label on a narrow screen
+     wraps instead of squeezing the value out of the box. */
+  max-width: 50%;
   font-size: 0.66rem;
   font-weight: 800;
   letter-spacing: 0.12em;

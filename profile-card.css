@@ -322,6 +322,11 @@
 .po {
   position: relative;
   display: grid;
+  /* One track that may be narrower than its content: an implicit grid
+     track is as wide as its widest child's min-content, so on a 320px
+     screen the two buttons below pushed the whole column out past the
+     sheet's right edge. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   max-width: 520px;
   margin: 0 auto;
@@ -343,7 +348,13 @@
 }
 .po-week { padding: 12px 12px 10px; }
 /* Kişiselleştir on the left, Kefalet on the right. */
-.po-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.po-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+/* On a narrow screen the two words still have to fit side by side
+   ("KİŞİSELLEŞTİR" is the long one): the tracking and the padding give
+   way before the word does. */
+@media (max-width: 380px) {
+  .po-actions .ui-btn { padding-left: 6px; padding-right: 6px; letter-spacing: 0.06em; font-size: min(0.78rem, 3.6vw); }
+}
 /* They stay on every face. The open one stands pressed down (the same
    pose .ui-btn:active passes through) -- pressing it again folds the
    face back -- and the other steps back while one is open. */
@@ -1438,7 +1449,7 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
 /* Game scores */
 .ist-pc-scores {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
   margin-top: 6px;
 }

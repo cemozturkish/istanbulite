@@ -1189,9 +1189,11 @@
       color: var(--muted);
     }
     .fb-evcard-kef .fb-kefil-link { color: var(--ink-red, #B93631); }
-    .fb-evcard-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+    .fb-evcard-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
     .fb-evcard-btns button {
-      padding: 9px 0 8px;
+      min-width: 0;
+      overflow-wrap: break-word;
+      padding: 9px 4px 8px;
       border: 2px solid var(--ink);
       background: transparent;
       color: var(--ink);
@@ -1201,6 +1203,7 @@
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
+    @media (max-width: 360px) { .fb-evcard-btns button { letter-spacing: 0.06em; } }
     .fb-evcard-btns button.on { background: var(--ink); color: var(--lit-hi, #fff); }
     .fb-evcard-pager {
       display: flex; align-items: center; justify-content: center; gap: 14px;
@@ -1684,6 +1687,9 @@
     .fb-plan-h { margin-bottom: 6px; }
     .fb-plan-lab { margin-top: 8px; }
     .fb-plan-two { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 8px; }
+    /* Side by side, a 320px screen cut the district to "Bakırkö" and the
+       place's own hint to half a word: below 360px they stack. */
+    @media (max-width: 360px) { .fb-plan-two { grid-template-columns: minmax(0, 1fr); } }
     .fb-plan-when { display: grid; gap: 8px; }
     .fb-plan-time { width: 9rem; }
     .fb-plan-reach { margin-top: 2px; }
@@ -1776,8 +1782,12 @@
       bottom: var(--fb-dock);
       height: var(--fb-home-games-h);
       display: grid;
-      grid-template-columns: 1fr 1fr 1fr;
-      gap: 10px;
+      /* minmax(0, 1fr), never bare 1fr: a bare track's minimum is its
+         content, so on a 320px screen (an iPhone on Display Zoom, a small
+         one, Safari's page zoom) "ATANMADIN" and "Güncel" pushed the row
+         past the screen and the third button was cut off. */
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: clamp(6px, 2.6vw, 10px);
       pointer-events: auto;
     }
     /* Three games tonight: four places on the line (game, Sözcü, game,
@@ -1811,7 +1821,7 @@
     .fb-score-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
     .fb-score-list .scoreboard-item {
       display: grid;
-      grid-template-columns: 2.2em 1fr auto;
+      grid-template-columns: 2.2em minmax(0, 1fr) auto;
       align-items: baseline;
       gap: 8px;
       padding: 11px 2px;
@@ -1821,7 +1831,7 @@
       cursor: pointer;
     }
     .fb-score-list .scoreboard-rank { font-weight: 800; color: var(--muted); }
-    .fb-score-list .scoreboard-name { font-weight: 700; letter-spacing: 0.02em; }
+    .fb-score-list .scoreboard-name { font-weight: 700; letter-spacing: 0.02em; min-width: 0; overflow-wrap: anywhere; }
     .fb-score-list .scoreboard-score { font-weight: 900; font-variant-numeric: tabular-nums; }
     .fb-score-list .scoreboard-item.r1 .scoreboard-rank,
     .fb-score-list .scoreboard-item.r1 .scoreboard-score { color: var(--ink-red, #B93631); }
@@ -1835,11 +1845,12 @@
     .fb-gbtn {
       position: relative;
       display: grid;
-      grid-template-columns: 1fr;
+      grid-template-columns: minmax(0, 1fr);
       grid-template-rows: 1fr auto;
       align-items: center;
       gap: 2px 10px;
-      padding: 6px 10px 6px 16px;
+      min-width: 0;
+      padding: 6px clamp(5px, 2.4vw, 10px) 6px clamp(9px, 3.6vw, 16px);
       box-sizing: border-box;
       background: var(--lit-hi, #fff);
       color: var(--ink);
@@ -1859,13 +1870,32 @@
       background: var(--ink-red, #B93631);
     }
     .fb-gbtn:active { border-bottom-width: 2px; transform: translateY(3px); }
-    .fb-gbtn .nm { font-size: 1.15rem; font-weight: 900; line-height: 1; align-self: end; }
+    /* Both lines are sized to the SCREEN as well as the type scale, and
+       never wrap: three buttons share a 320px screen, and a name that
+       broke onto a second line ("Oyun / 1") or a state that ran out of
+       its button made the row unreadable. Whatever still does not fit is
+       cut with an ellipsis rather than pushed out of the frame. */
+    .fb-gbtn .nm {
+      font-size: min(1.15rem, 5.4vw);
+      font-weight: 900;
+      line-height: 1.05;
+      align-self: end;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .fb-gbtn .st {
       justify-self: start;
-      font-size: 0.6rem;
+      max-width: 100%;
+      box-sizing: border-box;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: min(0.6rem, 2.7vw);
       font-weight: 800;
-      letter-spacing: 0.12em;
-      padding: 3px 8px;
+      letter-spacing: min(0.12em, 0.3vw);
+      padding: 3px clamp(4px, 1.8vw, 8px);
       background: var(--ink);
       color: var(--lit-hi, #fff);
     }
@@ -2004,6 +2034,11 @@
     }
     nav {
       display: flex; width: 100%; height: 100%;
+      /* border-box and no content floor: content-box + 100% + padding
+         made the bar ~36px wider than a narrow screen (a small iPhone,
+         Display Zoom, Safari's page zoom), which pushed the logo off the
+         middle and let a tap scroll the whole page sideways. */
+      box-sizing: border-box; min-width: 0;
       padding: 0 var(--screen-inset, 18px);
       align-items: flex-end;
       /* Nothing here is pressable, so nothing here takes a press --
@@ -3364,6 +3399,18 @@
          red: the row and the dot are the same evening said twice. */
       .fb-dk-panel .fbl-row.on { background: var(--ink); color: var(--lit-hi, #fff); box-shadow: inset 4px 0 0 var(--ink-red, #B93631); }
       .fb-dk-panel .fbl-row.on .m { color: color-mix(in srgb, var(--lit-hi, #fff) 70%, var(--ink)); }
+      /* The answer's checklist mark (rsvpMarkHTML). Its rules were only
+         in the phone's drawer block, so on a desktop the bare svg drew as
+         a filled black disc under the time. */
+      .fb-dk-panel .fbl-row { grid-template-columns: auto minmax(0, 1fr) auto; }
+      .fb-dk-panel .fbl-row .m2 { grid-column: 2; }
+      .fb-dk-panel .fbl-ck { grid-column: 3; grid-row: 1 / span 2; align-self: center; display: flex; width: 26px; height: 26px; }
+      .fb-dk-panel .fbl-ck svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      .fb-dk-panel .fbl-ck-none { color: var(--muted); }
+      .fb-dk-panel .fbl-ck-go { color: var(--ink-red, #B93631); }
+      .fb-dk-panel .fbl-ck-no { color: var(--ink); }
+      .fb-dk-panel .fbl-row.fbl-row-k .k, .fb-dk-panel .fbl-row.fbl-row-k .fbl-ck { grid-row: 1 / span 3; }
+      .fb-dk-panel .fbl-row.on .fbl-ck-no, .fb-dk-panel .fbl-row.on .fbl-ck-none { color: var(--lit-hi, #fff); }
       .fb-dk-panel .fbl-empty { padding: 14px; border: 2px dashed var(--muted); color: var(--muted); font-size: 0.85rem; text-align: center; }
       /* No HAFTALIK AJANDA button: the week stands open in the column
          (deskWeekHTML). */
@@ -3693,6 +3740,10 @@
          the script (transform), never by their box. */
       .fb.fb-layers .fbl-drawer {
         display: grid;
+        /* One column that may be narrower than its content: an implicit
+           track grows to its widest child's min-content, so on a narrow
+           screen the week ran off the right edge. */
+        grid-template-columns: minmax(0, 1fr);
         gap: 8px;
         align-content: start;
         position: absolute;
@@ -3786,8 +3837,8 @@
       .fb.fb-layers #fb-evdrawer .fbl-evlist[hidden] { display: none; }
       /* The file is as tall as what it says: its peek is measured off it. */
       .fb.fb-layers #fb-evdrawer .fbl-evfile { align-self: start; }
-      .fb.fb-layers #fb-evdrawer .fbl-stack { flex: 1 1 auto; min-height: 0; display: grid; }
-      .fb.fb-layers #fb-evdrawer .fbl-stack > * { grid-area: 1 / 1; min-height: 0; }
+      .fb.fb-layers #fb-evdrawer .fbl-stack { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
+      .fb.fb-layers #fb-evdrawer .fbl-stack > * { grid-area: 1 / 1; min-height: 0; min-width: 0; }
       .fb.fb-layers #fb-evdrawer .fbl-rows {
         max-height: none;
         overflow: hidden;
@@ -3801,7 +3852,17 @@
       .fb.fb-layers #fb-evdrawer.fbl-agenda-on .fbl-week { pointer-events: auto; overflow-y: auto; }
       .fb.fb-layers #fb-evdrawer.fbl-agenda-on .fbl-rows { visibility: hidden; }
       .fb.fb-layers #fb-evdrawer :is(.fbl-grip, .fbl-head) { cursor: grab; }
-      .fbl-head-l { display: flex; gap: 10px; align-items: baseline; }
+      .fbl-head-l { display: flex; gap: 10px; align-items: baseline; min-width: 0; overflow: hidden; }
+      /* The head is one line at any width: on a 320px screen "HAFTALIK
+         AJANDA" and "+ YENİ PLAN" each broke onto two lines. The words
+         keep their line, the tracking gives way, and the count beside
+         the title is what is cut short if anything has to be. */
+      .fbl-head { gap: 10px; }
+      .fbl-head b, .fbl-add { white-space: nowrap; flex: none; }
+      .fbl-head-l span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      @media (max-width: 360px) {
+        .fbl-head b, .fbl-head span, .fbl-add { letter-spacing: 0.08em; }
+      }
       .fbl-add {
         background: none; border: 0; padding: 4px 0; margin: -4px 0; cursor: pointer;
         font: 900 0.66rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--ink-red, #B93631);
@@ -3875,10 +3936,15 @@
         z-index: 3;
         opacity: 0;
         text-align: center;
-        white-space: nowrap;
+        /* Clear of the level tiles down the left edge (and as far in on
+           the right, to stay centred): on a narrow screen the one-line
+           caption ran under them. Its second line wraps there instead. */
+        width: max-content;
+        max-width: calc(100% - 2 * 54px);
         pointer-events: none;
         font-family: var(--font-ui);
       }
+      .fbl-gcap b { white-space: nowrap; }
       .fbl-gcap b { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.16em; color: var(--ink); }
       .fbl-gcap .sep {
         display: inline-block; width: 2px; height: 0.9em; margin: 0 12px;

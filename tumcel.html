@@ -24,7 +24,7 @@
   <script src="palette.js?v=6"></script>
   <script src="avatar.js?v=5"></script>
   <link rel="stylesheet" href="palette.css?v=19">
-  <link rel="stylesheet" href="ui.css?v=2">
+  <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
   <script src="game-help.js?v=3" data-game="tumcel" defer></script>
   <link rel="stylesheet" href="profile-card.css?v=102">
@@ -388,6 +388,11 @@
       justify-content: center;
     }
     .controls .ui-btn { flex: 1 1 0; min-width: 0; max-width: 11rem; padding-left: 6px; padding-right: 6px; }
+    /* Three buttons share a 320px sheet: the type and its tracking step
+       down so KARIŞTIR / TEMİZLE / GÖNDER each keep their one line. */
+    @media (max-width: 380px) {
+      .controls .ui-btn { font-size: min(0.78rem, 3.2vw); letter-spacing: 0.04em; padding-left: 4px; padding-right: 4px; }
+    }
 
 
     .game-status {
@@ -988,6 +993,16 @@
         font-size: 13px;
         min-height: 52px;
       }
+      /* A board taller than the sheet SCROLLS. On a short screen (a small
+         iPhone, Display Zoom, Safari's page zoom) the fourth row of tiles
+         and the Gönder button were clipped off under the sheet's foot
+         with no way to reach them: frames.css's shared main{} rule
+         (overflow: hidden, loaded after this page) beat the auto above,
+         and the container clipped its own overflow too. When the board
+         fits, the panel still fills the sheet and centres it. */
+      body.embedded-game main { overflow-x: hidden; overflow-y: auto; }
+      .game-panel { flex: 1 0 auto; overflow: visible; }
+      .game-container { overflow: visible; max-height: none; }
       .solved-groups { gap: 5px; }
       .solved-group { padding: 8px 10px; }
       .solved-quote { font-size: 0.92rem; margin-bottom: 3px; }
@@ -1305,7 +1320,13 @@ function fitFragments(grid) {
   cards.forEach(c => {
     const widest = Math.max.apply(null, c.textContent.split(/\s+/).map(w => _fitCtx.measureText(w).width));
     if (widest <= room) return;
-    c.style.fontSize = Math.max(9.5, Math.floor(base * (room / widest) * 2) / 2) + 'px';
+    const want = Math.floor(base * (room / widest) * 2) / 2;
+    c.style.fontSize = Math.max(8.5, want) + 'px';
+    // A word that does not fit even at the floor (a narrow screen, a
+    // zoomed page) is let break rather than run out over the tile's
+    // frame into the next one: a split word is still readable, one
+    // printed across two tiles is not.
+    if (want < 8.5) c.style.overflowWrap = 'anywhere';
   });
 }
 

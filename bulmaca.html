@@ -277,6 +277,12 @@
       justify-content: flex-start;
       padding: 8px 6px 4px;
       cursor: pointer;
+      /* A definition longer than the bar has room for (a short screen
+         keeps the bar at its floor) scrolls inside it instead of being
+         cut off half way through a sentence. */
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
     }
     .clue-bar-k {
       font-family: var(--font-ui);
@@ -426,7 +432,20 @@
 
     /* The two buttons are the house's own (ui.css): checking is what the
        screen is for, clearing is the other thing. */
-    .controls .ui-btn { min-width: 8.5rem; padding-top: 11px; padding-bottom: 9px; }
+    /* 8.5rem each where there is room, and less where there is not: two
+       fixed 8.5rem buttons ran off both sides of a 320px screen. */
+    .controls { max-width: 100%; }
+    .controls .ui-btn { flex: 0 1 8.5rem; min-width: 0; padding-top: 11px; padding-bottom: 9px; }
+    @media (max-width: 380px) {
+      .controls { width: 100%; justify-content: center; }
+      .controls .ui-btn { padding-left: 8px; padding-right: 8px; letter-spacing: 0.08em; font-size: min(0.78rem, 3.3vw); }
+    }
+    /* A board too tall for the screen (layoutBoard's floor): the page
+       scrolls rather than the squares shrinking past pressable. */
+    body.bc-tall main { overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
+    body.bc-tall .game-panel,
+    body.bc-tall .play-area { flex: none !important; overflow: visible !important; }
+    body.bc-tall .clue-bar { height: auto; min-height: var(--clue-bar-h, 72px); }
 
     .game-message {
       text-align: center;
@@ -912,7 +931,7 @@
   <script src="palette.js?v=6"></script>
   <script src="avatar.js?v=5"></script>
   <link rel="stylesheet" href="palette.css?v=19">
-  <link rel="stylesheet" href="ui.css?v=2">
+  <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
   <script src="game-help.js?v=3" data-game="bulmaca" defer></script>
   <link rel="stylesheet" href="profile-card.css?v=102">
@@ -1385,6 +1404,7 @@ function layoutGame() {
 const CLUE_BAR_MIN = 72;
 const CLUE_BAR_MAX = 320;
 
+const BOARD_MIN_CELL = 32;
 let _lastCell = 0;
 function layoutBoard() {
   const area = document.getElementById('play-area');
@@ -1397,6 +1417,9 @@ function layoutBoard() {
   // gets first claim on the room, and the bar only ever grows into
   // whatever is genuinely left over, below.
   if (bar) bar.style.setProperty('--clue-bar-h', CLUE_BAR_MIN + 'px');
+  // Measured in the no-scroll arrangement every time (see BOARD_MIN_CELL
+  // below), so the decision never feeds on its own result.
+  document.body.classList.remove('bc-tall');
 
   const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
   const areaGap = parseFloat(getComputedStyle(area).rowGap) || 0;
@@ -1408,10 +1431,18 @@ function layoutBoard() {
   }
   const availH = area.clientHeight - others - areaGap * n;
   const availW = area.clientWidth;
-  const cell = Math.floor(Math.min(
-    (availW - gap * (COLS - 1)) / COLS,
-    (availH - gap * (ROWS - 1)) / ROWS,
-    64));
+  const cellW = Math.floor(Math.min((availW - gap * (COLS - 1)) / COLS, 64));
+  let cell = Math.floor(Math.min(cellW, (availH - gap * (ROWS - 1)) / ROWS));
+  // A floor for the squares. Sized only to what was left of the height,
+  // a short screen (a small iPhone, Display Zoom, Safari's page zoom, a
+  // sheet under two bars) drew the grid a few pixels a square -- a board
+  // nobody can press a letter into. Below the floor the grid keeps a
+  // pressable size and the page scrolls instead (body.bc-tall).
+  const floor = Math.min(cellW, BOARD_MIN_CELL);
+  if (cell < floor) {
+    cell = floor;
+    document.body.classList.add('bc-tall');
+  }
 
   if (cell > 0 && cell !== _lastCell) {
     _lastCell = cell;
