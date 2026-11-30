@@ -218,8 +218,11 @@ final class AppModel {
         struct Off: Decodable { let game: String }
         struct Res: Decodable { let game: String; let attempts: Int? }
         if let rows: [Slot] = try? await sb.select("game_night_slots", [.select("slot,game"), .eq("game_date", night)]), !rows.isEmpty {
-            lineup = [nil, nil]
-            for r in rows where (0..<2).contains(r.slot) { lineup[r.slot] = r.game.flatMap { GameRef.catalog[$0] != nil ? $0 : nil } }
+            // Two slots, and an optional third (db/game_night_slots_v2_three.sql).
+            lineup = [nil, nil, nil]
+            for r in rows where (0..<3).contains(r.slot) { lineup[r.slot] = r.game.flatMap { GameRef.catalog[$0] != nil ? $0 : nil } }
+            // The third place stands only on a night that has a third game.
+            while lineup.count > 2, let last = lineup.last, last == nil { lineup.removeLast() }
         }
         let off = Set(((try? await sb.select("game_day_toggles", [.select("game"), .eq("game_date", night)])) as [Off]?)?.map(\.game) ?? [])
         var played: Set<String> = []
