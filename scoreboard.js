@@ -35,13 +35,49 @@
   const NEIGHBORHOOD_FIRST_BONUS = 5;
 
   // ── What a day of play is worth ──
+  // ── What a win is worth, per game ──
+  // All four games are added up on ONE weekly board, so no game may be
+  // worth more than another just for being the easier one. The ladders are
+  // set so that an ORDINARY win pays about the same everywhere, and only a
+  // really good one pays more:
+  //
+  //   Sözcel  guesses 1..6     20 17 14 11  8  5   (a usual solve is 3-4)
+  //   Çengel  checks  1..6     20 17 14 11  8  5
+  //   Güncel  mistakes 0..3    14 10  7  4         (4 lives, 9 cards)
+  //   Tümcel  mistakes 0..3    14 10  7  4         (4 lives, 4 groups)
+  //
+  // A clean Güncel/Tümcel board is worth what a three-guess Sözcel is: with
+  // four lives and a board in plain sight, a clean board is the usual
+  // result, where a one- or two-guess word is luck on top of skill. A game
+  // played and lost is 1 everywhere. The first-solver bonuses (+10 İstanbul,
+  // +5 the district) are the same in every game.
+  const LADDER_LONG  = [20, 17, 14, 11, 8, 5];   // by tries, 1..6+
+  const LADDER_LIVES = [14, 10, 7, 4];           // by mistakes, 0..3
+
+  // Sözcel's own ladder (and Çengel's): attempts = guesses / checks.
   function gamePoints(attempts, won) {
-    if (won) {
-      const pts = [20, 12, 8, 6, 4, 2];
-      return pts[attempts - 1] ?? 2;
-    }
+    if (won) return LADDER_LONG[Math.min(Math.max(attempts, 1), 6) - 1];
     return attempts >= 1 ? 1 : 0;
   }
+
+  // What one finished row is worth, per game. The games do not store the
+  // same thing in `attempts`: Sözcel counts guesses (1..6), Çengel counts
+  // checks, Güncel stores mistakes + 1 (a loss is 5) -- smaller is better
+  // for all three. Tümcel stores 4 − mistakes, so there LARGER is better:
+  // a clean board is 4 and is worth 20, each mistake costs 5. Running a
+  // Tümcel row through the Sözcel ladder gave a clean board 6 points and
+  // a three-mistake board 20.
+  function pointsFor(game, attempts, won) {
+    if (!won) return attempts >= 1 ? 1 : 0;
+    // Güncel stores mistakes + 1, Tümcel 4 − mistakes.
+    if (game === 'guncel') return LADDER_LIVES[Math.min(Math.max(attempts - 1, 0), 3)];
+    if (game === 'tumcel') return LADDER_LIVES[Math.min(Math.max(4 - attempts, 0), 3)];
+    return gamePoints(attempts, won);
+  }
+
+  // Every game the week's board adds up. One board, not one per game: a
+  // member who played Güncel on Monday and Sözcel on Tuesday has one week.
+  const ALL_GAMES = ['sozcel', 'tumcel', 'bulmaca', 'guncel'];
 
   function firstSolverBonus(tier) {
     return tier === 'istanbul' ? ISTANBUL_FIRST_BONUS : tier === 'neighborhood' ? NEIGHBORHOOD_FIRST_BONUS : 0;
@@ -108,17 +144,42 @@
   async function weekly(sb, opts) {
     opts = opts || {};
     const neighborhoodFilter = opts.neighborhoodFilter || null;
-    // The weekly board is a SÖZCEL board. Both of the implementations that
-    // carried the full points model filtered .eq('game', 'sozcel'), and the
-    // model is Sözcel-shaped anyway -- attempts 1..6, and a bonus for the
-    // member who set that day's word. Tumcel and Bulmaca's copies had no
-    // such filter, so they were counting every game's rows through a
-    // one-point-per-win rule: wrong twice over, in opposite directions.
-    const game = opts.game || 'sozcel';
-    const parseYMD = global.IstDate.parseYMD;
+    // `game` narrows the board to one game; left out, it is THE board:
+    // every game's week, each scored by its own rule, added up per member.
+    const t = await totals(sb, weekDates(weekCutoff()), { game: opts.game, neighborhoodFilter });
+    if (t.error) return { rows: null, error: t.error };
+    const scores = t.scores;
+    if (scores.size === 0) return { rows: [], error: null };
+    return named(sb, scores);
+  }
 
-    const cutoff = weekCutoff();
-    const dates = weekDates(cutoff);
+  // Every game's points over the given days, added up per member:
+  // uid -> { score, neighborhood, lastDate }. The same sum the board makes.
+  async function totals(sb, dates, opts) {
+    opts = opts || {};
+    const games = opts.game ? [opts.game] : ALL_GAMES;
+    const scores = new Map();
+    for (const game of games) {
+      const r = await gameScores(sb, game, opts.neighborhoodFilter || null, dates);
+      if (r.error) return { scores: null, error: r.error };
+      r.scores.forEach((v, uid) => {
+        const prev = scores.get(uid);
+        if (!prev) { scores.set(uid, { ...v }); return; }
+        prev.score += v.score;
+        if (v.neighborhood && (!prev.lastDate || (v.lastDate && v.lastDate >= prev.lastDate))) {
+          prev.neighborhood = v.neighborhood;
+          prev.lastDate = v.lastDate;
+        }
+      });
+    }
+    return { scores, error: null };
+  }
+
+  // One game's week: uid -> { score, neighborhood, lastDate }.
+  // `dates` are padded ISO days (a page that shows a past week, like the
+  // Instagram post, hands its own).
+  async function gameScores(sb, game, neighborhoodFilter, dates) {
+    const parseYMD = global.IstDate.parseYMD;
     const keys = [...new Set(dates.flatMap(d => [d, d.split('-').map(Number).join('-')]))];
     let results;
     try {
@@ -129,9 +190,9 @@
         .in('date', keys)
         .gte('attempts', 1));
     } catch (e) {
-      return { rows: null, error: e };
+      return { scores: null, error: e };
     }
-    if (results.length === 0) return { rows: [], error: null };
+    if (results.length === 0) return { scores: new Map(), error: null };
     // A padded and unpadded date represent the same player/day.
     const weeklyAll = results.map(r => ({ ...r, date: isoOf(parseYMD(r.date)) }));
 
@@ -168,14 +229,14 @@
     const inScope = neighborhoodFilter
       ? weeklyAll.filter(r => r.neighborhood === neighborhoodFilter)
       : weeklyAll;
-    if (inScope.length === 0) return { rows: [], error: null };
+    if (inScope.length === 0) return { scores: new Map(), error: null };
 
     // Deduplicate per (user, date): keep the best (highest-scoring) result per day.
     const byUserDate = new Map();
     inScope.forEach(r => {
       if (!r.user_id) return;
       const key = r.user_id + '|' + r.date;
-      const pts = gamePoints(r.attempts, r.won) + firstSolverBonus(firstTierFor(r));
+      const pts = pointsFor(game, r.attempts, r.won) + firstSolverBonus(firstTierFor(r));
       const existing = byUserDate.get(key);
       if (!existing || pts > existing.pts) {
         byUserDate.set(key, { user_id: r.user_id, neighborhood: r.neighborhood, date: r.date, pts });
@@ -220,7 +281,7 @@
             if (!sozcuId || sozcuId === r.user_id) return;
             const dedupKey = r.user_id + '|' + d.getTime();
             const existing = creditedPlayerDay.get(dedupKey);
-            if (!existing || gamePoints(r.attempts, true) > gamePoints(existing.attempts, true)) {
+            if (!existing || r.attempts < existing.attempts) {
               creditedPlayerDay.set(dedupKey, { sozcuId, attempts: r.attempts });
             }
           });
@@ -231,9 +292,13 @@
             scores.set(sozcuId, prev);
           });
         }
-      } catch (e) { return { rows: null, error: e }; }
+      } catch (e) { return { scores: null, error: e }; }
     }
+    return { scores, error: null };
+  }
 
+  // Names the members on the board and cuts it to the top.
+  async function named(sb, scores) {
     // Resolve display names from the profiles table.
     const userIds = Array.from(scores.keys());
     const nameMap = new Map();
@@ -295,7 +360,7 @@
     }).join('');
   }
 
-  global.IstScoreboard = { weekly, rowsHTML, weekCutoff, gamePoints, firstSolverBonus, sozcuPoints,
+  global.IstScoreboard = { weekly, rowsHTML, weekCutoff, gamePoints, pointsFor, totals, ALL_GAMES, firstSolverBonus, sozcuPoints,
                            TOP_N, ISTANBUL_FIRST_BONUS, NEIGHBORHOOD_FIRST_BONUS };
 })(window);
 
