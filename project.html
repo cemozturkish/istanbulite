@@ -28,7 +28,7 @@
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=7"></script>
   <script src="sea-brush.js?v=2" defer></script>
-  <script src="scoreboard.js?v=2" defer></script>
+  <script src="scoreboard.js?v=3" defer></script>
   <link rel="stylesheet" href="sheet.css?v=10">
   <link rel="stylesheet" href="frames.css?v=34">
   <script src="loading-screen.js?v=5"></script>
@@ -1802,7 +1802,6 @@
     .fb-scorebtn:active { border-bottom-width: 2px; transform: translateY(3px); }
     /* The board, in its sheet. */
     .fb-score .ui-sub { margin: 4px 0 14px; }
-    .fb-score-chips { margin-bottom: 14px; }
     .fb-score-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
     .fb-score-list .scoreboard-item {
       display: grid;
@@ -3385,7 +3384,6 @@
       /* The week's board, under the games: the sheet's own list, set a
          little tighter for a column. */
       .fb-dk-score { padding-top: 2px; }
-      .fb-score-compact .fb-score-chips { margin-bottom: 8px; }
       /* The column's heading already draws the rule over the list. */
       .fb-score-compact .fb-score-list { border-top: 0; }
       .fb-score-compact .fb-score-list .scoreboard-item { padding: 7px 2px; font-size: 0.86rem; }
@@ -6946,11 +6944,11 @@ function homeSozcuHTML(assigned) {
 
 // ── HAFTALIK SKOR TABLOSU ──
 // The week's board (scoreboard.js, the same points model every game page
-// uses), one game at a time: today's lineup as chips, the first one
-// chosen. Top ten; the reader's own row is marked. A row is an
-// .author-link, so pressing it opens that member's sheet.
+// uses): ONE board, every game's week added up per member, each game
+// scored by its own rule. It used to be one board per game behind a row of
+// chips, which read as two scoreboards. The reader's own row is marked. A
+// row is an .author-link, so pressing it opens that member's sheet.
 let homeGameLineup = [];
-let scoreGame = null;
 function scoreDistrictNames() { return Object.assign({}, NB_NAMES, homeNbNames || {}); }
 function renderScoreSheet() {
   const body = document.getElementById('fb-score-body');
@@ -6964,17 +6962,12 @@ const scoreSeqs = new WeakMap();
 async function renderScoreBoard(body, opts) {
   opts = opts || {};
   const t = (k) => (window.I18N && I18N.t) ? I18N.t(k) : k;
-  const games = homeGameLineup.length ? homeGameLineup : ['sozcel'];
-  if (!scoreGame || !games.includes(scoreGame)) scoreGame = games[0];
   const lang = planEnglish() ? 'en' : 'tr';
   body.innerHTML =
     '<div class="fb-score' + (opts.compact ? ' fb-score-compact' : '') + '" lang="' + lang + '">' +
       (opts.compact ? '' :
         '<h2 class="ui-h">' + esc(t('home.score')) + '</h2>' +
         '<p class="ui-sub">' + esc(t('home.score.sub')) + '</p>') +
-      (games.length > 1 ? '<div class="ui-chips fb-score-chips" role="radiogroup">' + games.map(k =>
-        '<button type="button" class="ui-chip' + (k === scoreGame ? ' on' : '') + '" role="radio" aria-checked="' +
-        (k === scoreGame) + '" data-score-game="' + k + '">' + esc(GAME_CATALOG[k].title) + '</button>').join('') + '</div>' : '') +
       '<ol class="fb-score-list"><li class="fb-score-note">' + esc(t('home.score.loading')) + '</li></ol>' +
     '</div>';
   const list = body.querySelector('.fb-score-list');
@@ -6990,7 +6983,7 @@ async function renderScoreBoard(body, opts) {
   }
   if (!window.IstScoreboard || !window.IstRouter || !IstRouter.sb) return note('home.score.failed');
   let res;
-  try { res = await IstScoreboard.weekly(IstRouter.sb, { game: scoreGame }); }
+  try { res = await IstScoreboard.weekly(IstRouter.sb); }
   catch (e) { res = { rows: null, error: e }; }
   if (!current()) return;
   if (!res || res.error || !res.rows) return note('home.score.failed');
@@ -7019,14 +7012,6 @@ function wireScoreSheet() {
   if (backdrop) backdrop.addEventListener('click', closeScoreSheet);
   const x = document.getElementById('fb-score-close');
   if (x) x.addEventListener('click', closeScoreSheet);
-  const body = document.getElementById('fb-score-body');
-  if (body) body.addEventListener('click', (e) => {
-    const chip = e.target.closest && e.target.closest('[data-score-game]');
-    if (!chip || chip.dataset.scoreGame === scoreGame) return;
-    scoreGame = chip.dataset.scoreGame;
-    renderScoreSheet();
-    if (wide) renderDeskScore();
-  });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && IstSheet.isOpen('fb-score-overlay')) closeScoreSheet();
   });
@@ -7575,12 +7560,6 @@ function ensureDeskPanels() {
       '<div class="fb-dk-head fb-dk-head-2"><div class="fb-dk-head-l"><b id="fb-dk-scorehead"></b></div></div>' +
       '<div class="fb-dk-scroll fb-dk-score" id="fb-dk-score"></div>';
     home.appendChild(tonight);
-    tonight.querySelector('#fb-dk-score').addEventListener('click', (e) => {
-      const chip = e.target.closest && e.target.closest('[data-score-game]');
-      if (!chip || chip.dataset.scoreGame === scoreGame) return;
-      scoreGame = chip.dataset.scoreGame;
-      renderDeskScore();
-    });
   }
   return { week, tonight };
 }
