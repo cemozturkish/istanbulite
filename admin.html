@@ -2149,6 +2149,22 @@
     .pk-float .pk-hex { fill: var(--paper); stroke: var(--ink-red); stroke-width: 3; }
     .pk-float text { fill: var(--ink); font-family: var(--font-ui); font-weight: 700; text-anchor: middle; }
     .pk-board.pk-dragging .pk-cell { cursor: grabbing; }
+    .pk-ghost.pk-place { fill: color-mix(in srgb, var(--ink-red) 8%, transparent); stroke: var(--ink-red); stroke-width: 1.6; cursor: pointer; }
+    .pk-ghost.pk-place:hover { fill: color-mix(in srgb, var(--ink-red) 22%, transparent); stroke-width: 2.6; }
+    .pk-tray { margin-bottom: 14px; }
+    .pk-tray-pick { font-size: 0.85rem; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pk-tray-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow-y: auto; }
+    .pk-chip {
+      font: 700 0.8rem var(--font-ui);
+      padding: 5px 10px;
+      border: 2px solid var(--ink);
+      background: var(--paper-card, var(--paper));
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .pk-chip span { font-weight: 400; color: var(--muted); }
+    .pk-chip.on { background: var(--ink); color: var(--paper); }
+    .pk-chip.on span { color: var(--paper); }
     .pk-note { font-size: 0.78rem; color: var(--muted); text-align: center; margin-top: 6px; min-height: 1.2em; }
     .pk-note b { color: var(--ink); }
     .pk-note .pk-red { color: var(--ink-red); font-weight: 700; }
@@ -3721,8 +3737,17 @@
         kalmayan petekten düşer. Bırakmadan önce ne olacağı çizimin altında
         yazar, onaylamadan hiçbir şey değişmez.
       </div>
+      <div class="setting-row-sub" style="margin-bottom:10px;">
+        <b>Peteğe eklemek için</b> (db/admin_hive_v3_place.sql) aşağıdaki
+        "Petekte olmayanlar" listesinden bir üye seç: her peteğin çevresindeki
+        kesikli yerler kırmızılaşır, birine dokunup onaylarsan üye oraya konur
+        ve yanında duran herkese bağlanır. Seçiliyken listeden başka bir üyeye
+        dokunursan ikisi yeni bir petek kurar. Bir petekteki üyeyi başka bir
+        peteğe taşımak için satırındaki "Başka peteğe koy"u kullan.
+      </div>
       <input type="text" id="petek-filter" placeholder="Üye ara…" style="margin-bottom:12px;"/>
       <div id="petek-summary" class="setting-row-sub" style="margin-bottom:10px;"></div>
+      <div id="petek-tray" class="pk-tray"></div>
       <div class="articles-list" id="petek-list">
         <div class="empty-state"><span class="spinner"></span></div>
       </div>
@@ -6211,13 +6236,18 @@ async function loadPetekTab(opts) {
   }
   petekState.cells = c.data || [];
   petekState.bonds = b.data || [];
-  const { count } = await sb.from('profiles').select('id', { count: 'exact', head: true });
-  petekState.memberCount = count || 0;
+  // Everybody, so the members standing on no petek can be put on one.
+  const { data: ps } = await sb.from('profiles').select('id, first_name, last_name, neighborhood');
+  petekState.profiles = {};
+  (ps || []).forEach(p => { petekState.profiles[p.id] = p; });
+  petekState.memberCount = (ps || []).length;
+  // A picked member who has meanwhile vanished is no longer picked.
+  if (petekState.pick && !petekState.profiles[petekState.pick]) petekState.pick = null;
   renderPetekList();
 }
 
 function petekName(id) {
-  const c = petekState.cells.find(x => x.user_id === id);
+  const c = petekState.cells.find(x => x.user_id === id) || petekState.profiles[id];
   const n = c ? capitalizeName(((c.first_name || '') + ' ' + (c.last_name || '')).trim()) : '';
   return n || '(isimsiz)';
 }
@@ -6233,7 +6263,8 @@ function renderPetekList() {
   sumEl.textContent = ids.length + ' petek · ' + cells.length + ' üye peteğe bağlı' +
     (petekState.memberCount ? ' · toplam ' + petekState.memberCount + ' üye' : '') +
     ' · ' + bonds.length + ' bağ';
-  if (!ids.length) { listEl.innerHTML = '<div class="empty-state">Henüz kimse kimseye bağlanmamış.</div>'; return; }
+  renderPetekTray(q);
+  if (!ids.length) { listEl.innerHTML = '<div class="empty-state">Henüz kimse kimseye bağlanmamış. Yukarıdan iki üye seçerek ilk peteği kurabilirsin.</div>'; return; }
 
   const html = ids.map(mid => {
     const members = maps[mid];
@@ -6250,7 +6281,10 @@ function renderPetekList() {
         <div style="padding:8px 0;border-top:1px solid var(--rule, rgba(0,0,0,0.15));${lit ? 'font-weight:700;' : ''}">
           <div style="display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;">
             <div>${escapeHtml(nameOf(c))} <span style="color:var(--muted);">· ${escapeHtml(nb)} · (${c.q}, ${c.r})</span></div>
-            <button class="btn btn-danger" data-petek-remove="${escapeHtml(c.user_id)}">Petekten çıkar</button>
+            <span style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn${petekState.pick === c.user_id ? ' btn-primary' : ''}" data-petek-pick="${escapeHtml(c.user_id)}">${petekState.pick === c.user_id ? 'Seçili — vazgeç' : 'Başka peteğe koy'}</button>
+              <button class="btn btn-danger" data-petek-remove="${escapeHtml(c.user_id)}">Petekten çıkar</button>
+            </span>
           </div>
           ${partners.length ? `<div style="color:var(--muted);font-size:0.8rem;margin-top:4px;">
             ${partners.map(pid => `${escapeHtml(petekName(pid))}
@@ -6283,6 +6317,8 @@ function renderPetekList() {
     if (error) { alert('Olmadı: ' + error.message); btn.disabled = false; return; }
     loadPetekTab();
   };
+  listEl.querySelectorAll('[data-petek-pick]').forEach(btn => btn.addEventListener('click', () =>
+    petekPick(btn.dataset.petekPick)));
   listEl.querySelectorAll('[data-petek-remove]').forEach(btn => btn.addEventListener('click', () =>
     act(btn, () => sb.rpc('admin_hive_remove_member', { p_member: btn.dataset.petekRemove }),
       petekName(btn.dataset.petekRemove) + ' petekten çıkarılsın mı? Tüm bağları ve açık kodları silinir; hesabı kalır.')));
@@ -6296,6 +6332,102 @@ function renderPetekList() {
       'Bu petek tamamen dağıtılsın mı? İçindeki herkes tek altıgene döner.')));
 }
 document.getElementById('petek-filter')?.addEventListener('input', () => renderPetekList());
+
+// ── Putting a member on a petek (db/admin_hive_v3_place.sql) ──
+// One member is PICKED at a time (petekState.pick). While one is, every
+// petek they are not already standing on draws its empty border places
+// as targets (pkRender), and a press on one puts them there. Picking a
+// second member who stands on no petek starts a new petek of the two.
+const PK_PLACE_ERR = {
+  no_map: 'Bu petek artık yok.',
+  taken: 'O yerde artık biri duruyor.',
+  same_map: 'Üye zaten bu petekte — taşımak için altıgenini sürükle.',
+  alone: 'Orada yanında (engellemediği) kimse olmazdı.',
+  placed: 'İkisinden biri artık bir petekte.',
+  blocked: 'Biri diğerini engellemiş; bağlanamazlar.',
+  self: 'Aynı üye iki kez seçildi.',
+};
+
+function petekCellOf(id) { return petekState.cells.find(x => x.user_id === id) || null; }
+
+function renderPetekTray(q) {
+  const el = document.getElementById('petek-tray');
+  if (!el) return;
+  const placed = new Set(petekState.cells.map(c => c.user_id));
+  const all = Object.values(petekState.profiles)
+    .filter(p => !placed.has(p.id))
+    .map(p => ({ id: p.id, name: petekName(p.id), nb: NEIGHBORHOOD_NAMES[p.neighborhood] || p.neighborhood || '' }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'tr'));
+  const shown = q ? all.filter(p => p.name.toLocaleLowerCase('tr-TR').includes(q)) : all;
+  const pick = petekState.pick;
+  const pickCell = pick ? petekCellOf(pick) : null;
+  const head = pick
+    ? `<div class="pk-tray-pick"><b>Seçili: ${escapeHtml(petekName(pick))}</b> —
+        bir peteğin kırmızı kesikli yerine dokun${pickCell ? '' : ', ya da yeni petek kurmak için aşağıdan bir üye daha seç'}.
+        <button class="btn" data-tray-cancel>Vazgeç</button></div>`
+    : '';
+  el.innerHTML = `
+    <div class="ui-label" style="margin-bottom:6px;">Petekte olmayanlar · ${all.length}</div>
+    ${head}
+    <div class="pk-tray-chips">
+      ${shown.length ? shown.map(p => `
+        <button type="button" class="pk-chip${p.id === pick ? ' on' : ''}" data-tray-pick="${escapeHtml(p.id)}">
+          ${escapeHtml(p.name)}${p.nb ? ` <span>· ${escapeHtml(p.nb)}</span>` : ''}
+        </button>`).join('') : `<span class="setting-row-sub">${all.length ? 'Eşleşen yok.' : 'Herkes bir petekte.'}</span>`}
+    </div>`;
+  el.querySelector('[data-tray-cancel]')?.addEventListener('click', () => petekPick(null));
+  el.querySelectorAll('[data-tray-pick]').forEach(b => b.addEventListener('click', () => {
+    const id = b.dataset.trayPick;
+    // A second unplaced member while an unplaced one is picked: a new petek.
+    if (pick && pick !== id && !petekCellOf(pick)) { petekPair(pick, id); return; }
+    petekPick(id);
+  }));
+}
+
+function petekPick(id) {
+  petekState.pick = (id && id !== petekState.pick) ? id : null;
+  renderPetekList();
+}
+
+async function petekPair(a, b) {
+  if (!confirm(petekName(a) + ' ile ' + petekName(b) + ' yan yana konup yeni bir petek kursun mu?')) return;
+  const { data, error } = await sb.rpc('admin_hive_pair', { p_a: a, p_b: b });
+  if (error) {
+    alert('Olmadı: ' + error.message +
+      (/admin_hive_pair|function/.test(error.message) ? '\n(db/admin_hive_v3_place.sql çalıştırıldı mı?)' : ''));
+    return;
+  }
+  if (data !== 'ok') { alert(PK_PLACE_ERR[data] || ('Olmadı: ' + data)); return; }
+  petekState.pick = null;
+  deskToast('Yeni petek kuruldu');
+  loadPetekTab({ quiet: true });
+}
+
+async function petekPlace(board, q, r) {
+  const d = board._pk;
+  const id = petekState.pick;
+  if (!id || !d || d.busy) return;
+  const beside = d.members.filter(c => pkAdjacent(c, { q, r })).map(c => petekName(c.user_id));
+  const from = petekCellOf(id);
+  const msg = petekName(id) + ' bu peteğe konsun mu?\n\nYanında duracak ve bağlanacak: ' + beside.join(', ') +
+    (from ? '\n\nŞu an durduğu petekten çıkar; oradaki bağları kopar.' : '') +
+    '\n\n(Biri diğerini engellemişse o ikisi bağlanmaz.)';
+  if (!confirm(msg)) return;
+  d.busy = true;
+  pkRender(board);
+  const { data, error } = await sb.rpc('admin_hive_place', { p_member: id, p_map: board.dataset.map, p_q: q, p_r: r });
+  d.busy = false;
+  if (error) {
+    alert('Olmadı: ' + error.message +
+      (/admin_hive_place|function/.test(error.message) ? '\n(db/admin_hive_v3_place.sql çalıştırıldı mı?)' : ''));
+    pkRender(board);
+    return;
+  }
+  if (data !== 'ok') { alert(PK_PLACE_ERR[data] || ('Olmadı: ' + data)); pkRender(board); return; }
+  petekState.pick = null;
+  deskToast('Peteğe kondu');
+  loadPetekTab({ quiet: true });
+}
 
 // ── The drawing, and moving a member on it (db/admin_hive_v2_move.sql) ──
 // Every petek card carries its honeycomb: one hexagon per member, a short
@@ -6467,6 +6599,13 @@ function pkRender(board) {
   const posOf = (m) => (preview ? o.next.get(m) : d.pos.get(m));
 
   let ghosts = '';
+  const placing = !live && !d.pending && d.placing;
+  if (placing) {
+    d.ring.forEach(cell => {
+      const ctr = pkCenter(cell.q, cell.r);
+      ghosts += `<polygon class="pk-ghost pk-place" data-q="${cell.q}" data-r="${cell.r}" points="${pkHexPoints(ctr.x, ctr.y, PK_R * 0.92)}"/>`;
+    });
+  }
   if (live) {
     d.ring.forEach(cell => {
       const ctr = pkCenter(cell.q, cell.r);
@@ -6507,6 +6646,7 @@ function pkRender(board) {
   else if (live && o && o.same) note.textContent = 'Yerine geri bırakırsan hiçbir şey değişmez.';
   else if (live && o && o.alone) note.innerHTML = '<span class="pk-red">Burada yanında kimse olmaz — buraya bırakılamaz.</span>';
   else if (live) note.textContent = 'Bırakacağın yerin üstüne getir…';
+  else if (placing) note.innerHTML = '<span class="pk-red">' + escapeHtml(petekName(petekState.pick)) + '</span> için kesikli bir yere dokun.';
   else note.textContent = d.members.length > 1 ? 'Bir altıgeni basılı tut ve sürükle.' : '';
 }
 
@@ -6529,6 +6669,9 @@ function pkSetup(board, members, bonds, lit) {
     busy: false,
   };
   board._pk = d;
+  // A picked member can be put on any petek but the one it stands on.
+  const pk = petekState.pick;
+  d.placing = !!pk && !members.some(c => c.user_id === pk);
 
   // Where a hexagon may be dropped: every member's place (a swap) and every
   // empty place touching the petek. Fixed for the board's lifetime, so the
@@ -6553,6 +6696,10 @@ function pkSetup(board, members, bonds, lit) {
   svg.setAttribute('height', Math.round(h * PK_SCALE));
   pkRender(board);
   if (members.length > 1) pkWire(board);
+  svg.addEventListener('click', (e) => {
+    const t = e.target.closest('.pk-place');
+    if (t && d.placing) petekPlace(board, Number(t.dataset.q), Number(t.dataset.r));
+  });
 }
 
 function pkWire(board) {
