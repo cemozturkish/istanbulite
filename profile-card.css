@@ -2195,10 +2195,9 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
   filter: none;
   pointer-events: none;
 }
-.ist-hive-page .ist-hive-cell .ist-hive-hex.ist-hive-half-l { clip-path: inset(-10% 50% -10% -10%); }
-.ist-hive-page .ist-hive-cell .ist-hive-hex.ist-hive-half-r { clip-path: inset(-10% -10% -10% 50%); }
-.ist-hive-page.ist-hive-game2-on .ist-hive-cell[data-ev="half"][data-ev-l="go"] .ist-hive-half-l,
-.ist-hive-page.ist-hive-game2-on .ist-hive-cell[data-ev="half"][data-ev-r="go"] .ist-hive-half-r { display: block; }
+/* Each part's slice is its inline clip-path (applyHiveEventStatesNow):
+   halves for two games, thirds for three. */
+.ist-hive-page.ist-hive-game2-on .ist-hive-cell[data-ev="half"] .ist-hive-half.on { display: block; }
 .ist-hive-page.ist-hive-game2-on .ist-hive-cell .ist-hive-half use {
   stroke: var(--hive-red);
   stroke-width: var(--hive-line-w, 34);
@@ -2217,6 +2216,7 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
   align-items: center;
   padding: 0.1em 0.25em;
 }
+.ist-hive-gg3 .ist-hive-gg-half { flex-basis: 33.3%; padding: 0.1em 0.12em; }
 .ist-hive-gg-half + .ist-hive-gg-half { border-left: 1px dashed color-mix(in srgb, var(--hive-on, currentColor) 45%, transparent); }
 .ist-hive-gg-half.none { opacity: 0.55; font-size: 0.8em; letter-spacing: 0.06em; }
 /* Tonight's Sözcü picked the word, so their Sözcel is said, not dimmed. */
@@ -2232,6 +2232,12 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
   font-size: min(0.72rem, calc(var(--ist-hive-cell-w) * 0.075));
 }
 .ist-hive-page.ist-hive-game2-on .ist-hive-gg-row i + i { margin-left: 0.5px; }
+/* Three games: every part is a third of the hexagon, so its type and
+   Sözcel's guess hexagons step down again. */
+.ist-hive-page.ist-hive-game2-on .ist-hive-gg3 {
+  --gg-w: max(3.5px, calc(var(--ist-hive-cell-w) * 0.038));
+  font-size: min(0.6rem, calc(var(--ist-hive-cell-w) * 0.06));
+}
 
 /* ── Boards come and go smoothly ──
    Turning tonight's board (or an evening's guest list) on or off used to

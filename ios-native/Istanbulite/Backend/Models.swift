@@ -86,6 +86,7 @@ struct GameRef: Identifiable, Equatable {
         "sozcel": .init(key: "sozcel", title: "Sözcel", file: "sozcel.html"),
         "tumcel": .init(key: "tumcel", title: "Tümcel", file: "tumcel.html"),
         "bulmaca": .init(key: "bulmaca", title: "Çengel", file: "bulmaca.html"),
+        "guncel": .init(key: "guncel", title: "Güncel", file: "guncel.html"),
     ]
     static let defaultLineup = ["sozcel", "tumcel"]
 }

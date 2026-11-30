@@ -3437,6 +3437,8 @@
   // in project.html). It is passed rather than hardcoded server-side
   // precisely because a hardcoded copy drifts.
   const HIVE_GAMES = ['sozcel', 'tumcel'];
+  // At most this many games stand on one night's board (db/game_night_slots_v2_three.sql).
+  const HIVE_BOARD_MAX = 3;
   async function hiveGamesFor(sb, night) {
     try {
       const { data, error } = await sb.from('game_night_slots')
@@ -3742,7 +3744,7 @@
   // -- the same left/right order the games stand in on the drawer under
   // the petek, so "Sözcel done, Tümcel not" reads off one hexagon.
   async function paintHiveGamesStates(sb, games, seed, labels) {
-    const list = (games || []).filter(Boolean).slice(0, 2);
+    const list = (games || []).filter(Boolean).slice(0, HIVE_BOARD_MAX);
     if (!list.length) list.push('sozcel');
     const token = {};
     _hiveEv = list.length > 1
@@ -3846,7 +3848,7 @@
     return entry.promise;
   }
   function prefetchHiveGames(sb, games, seed) {
-    const list = (games || []).filter(Boolean).slice(0, 2);
+    const list = (games || []).filter(Boolean).slice(0, HIVE_BOARD_MAX);
     if (!sb || !list.length) return;
     hiveGameRows(sb, list, seed, HIVE_GAME_ROWS_FRESH).catch(() => {});
   }
@@ -3981,33 +3983,44 @@
     // are put in on the way in and taken out on the way out, and put back
     // after every renderHive, which rebuilds the cells.
     if (_hiveEv && _hiveEv.games) {
-      const [gL, gR] = _hiveEv.games;
+      // Two or three games: the hexagon is cut into that many upright
+      // slices, left to right in the order the games stand on the drawer.
+      const games = _hiveEv.games;
+      const n = games.length;
       mount.querySelectorAll('.ist-hive-cell[data-member-id], .ist-hive-cell[data-me]').forEach(cell => {
         const id = cell.dataset.me ? meId : String(cell.dataset.memberId || '');
-        const rL = id ? _hiveEv.byGame.get(gL).get(id) : null;
-        const rR = id ? _hiveEv.byGame.get(gR).get(id) : null;
-        // Tonight's Sözcü has no Sözcel to play: that half says SÖZCÜ and
+        // Tonight's Sözcü has no Sözcel to play: that part says SÖZCÜ and
         // counts as dealt with, never as "not played".
         const isSozcu = !!(id && _hiveEv.sozcuId && id === _hiveEv.sozcuId);
-        const sL = isSozcu && gL === 'sozcel' && !rL;
-        const sR = isSozcu && gR === 'sozcel' && !rR;
-        const dL = !!(rL || sL), dR = !!(rR || sR);
-        cell.dataset.ev = (dL && dR) ? 'go' : (dL || dR) ? 'half' : 'none';
-        cell.dataset.evL = dL ? 'go' : 'none';
-        cell.dataset.evR = dR ? 'go' : 'none';
-        if (isSozcu && !rL && !rR) cell.dataset.sozcuOnly = '1'; else delete cell.dataset.sozcuOnly;
-        if (!cell.querySelector(':scope > .ist-hive-half')) {
+        const parts = games.map(g => {
+          const r = id ? _hiveEv.byGame.get(g).get(id) : null;
+          const sz = isSozcu && g === 'sozcel' && !r;
+          return { g, r, sz, done: !!(r || sz) };
+        });
+        const doneN = parts.filter(p => p.done).length;
+        cell.dataset.ev = doneN === n ? 'go' : doneN ? 'half' : 'none';
+        if (isSozcu && parts.every(p => !p.r)) cell.dataset.sozcuOnly = '1'; else delete cell.dataset.sozcuOnly;
+        let cuts = cell.querySelectorAll(':scope > .ist-hive-half');
+        if (cuts.length !== n) {
+          cuts.forEach(h => h.remove());
           const hex = cell.querySelector(':scope > .ist-hive-hex');
-          if (hex) hex.insertAdjacentHTML('afterend',
-            hiveHexSVG('ist-hive-half ist-hive-half-l') + hiveHexSVG('ist-hive-half ist-hive-half-r'));
+          if (hex) hex.insertAdjacentHTML('afterend', games.map(() => hiveHexSVG('ist-hive-half')).join(''));
+          cuts = cell.querySelectorAll(':scope > .ist-hive-half');
+          cuts.forEach((h, i) => {
+            // -10% beyond the outer edges so the stroke is not clipped there.
+            const l = i === 0 ? -10 : (i / n) * 100;
+            const r = i === n - 1 ? -10 : ((n - 1 - i) / n) * 100;
+            h.style.clipPath = `inset(-10% ${r}% -10% ${l}%)`;
+          });
         }
+        cuts.forEach((h, i) => h.classList.toggle('on', doneN > 0 && doneN < n && parts[i].done));
         const ev = cell.querySelector('.ist-hive-name-ev');
         if (ev) {
           const none = _hiveEv.labels.none || '';
-          const half = (g, r, sz) => sz
+          const part = (p) => p.sz
             ? `<span class="ist-hive-gg-half ist-hive-gg-sozcu">${esc(hiveSozcuLabel())}</span>`
-            : `<span class="ist-hive-gg-half${r ? '' : ' none'}">${r ? hiveGameScoreHTML(g, r) : esc(none)}</span>`;
-          setHiveEvHTML(ev, `<span class="ist-hive-gg2">${half(gL, rL, sL)}${half(gR, rR, sR)}</span>`);
+            : `<span class="ist-hive-gg-half${p.r ? '' : ' none'}">${p.r ? hiveGameScoreHTML(p.g, p.r) : esc(none)}</span>`;
+          setHiveEvHTML(ev, `<span class="ist-hive-gg2${n > 2 ? ' ist-hive-gg3' : ''}">${parts.map(part).join('')}</span>`);
         }
         const pill = cell.querySelector('.ist-hive-kefil-pill');
         if (pill) pill.remove();
@@ -4015,9 +4028,6 @@
       return;
     }
     mount.querySelectorAll('.ist-hive-half').forEach(h => h.remove());
-    mount.querySelectorAll('.ist-hive-cell[data-ev-l], .ist-hive-cell[data-ev-r]').forEach(cell => {
-      delete cell.dataset.evL; delete cell.dataset.evR;
-    });
     mount.querySelectorAll('.ist-hive-cell[data-member-id], .ist-hive-cell[data-me]').forEach(cell => {
       let st = null;
       if (_hiveEv) {

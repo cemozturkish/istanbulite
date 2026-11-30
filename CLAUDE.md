@@ -846,9 +846,13 @@ sb.from('articles').delete().eq('id', id)
   - **A slot is a STACK.** One baskı can carry three İstanbul stories or three evenings on
     the same night, and the reader goes through them one at a time in the admin's own
     `edition_order` — chips carry ▲▼ to move one step.
-  - **A SLOT IS NOT A GAME** (`db/game_night_slots.sql`). The Oyunlar column has **two
-    slots** (1. Oyun / 2. Oyun) and either takes **any** of the three games, one game per
-    slot — so at most two games are on on any night. The lineup is its own table
+  - **A SLOT IS NOT A GAME** (`db/game_night_slots.sql`). A night has **two slots, and an
+    optional third** (`db/game_night_slots_v2_three.sql`, `GAME_SLOT_COUNT = 3` in admin.html
+    and project.html); any game may stand in any slot, one game per slot. A night with its
+    third slot empty is written as two (`writeGameLineup`), so a database without v2 still
+    saves it. With three games the home screen's row is four places (game, Sözcü, game, game —
+    `.fb-g4`) and tonight's board cuts every hexagon into thirds (`paintHiveGamesStates`, each
+    part an inline clip-path). The lineup is its own table
     (`game_night_slots`, `(game_date, slot)` PK, both rows always written, `game` nullable);
     a night with no rows falls back to Sözcel / Tümcel (`GAME_DEFAULT_LINEUP`, in admin.html
     and project.html alike). `writeGameLineup` then brings `game_day_toggles` in line —

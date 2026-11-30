@@ -2,7 +2,7 @@ import SwiftUI
 
 /// The launch app is one screen (project.html with HOME_SCREEN on): the
 /// İstanbul drawing with the week's evenings on it, the petek standing in the
-/// sea under the coast, the plan button and today's two games at the foot,
+/// sea under the coast, the plan button and today's games (two, or three) at the foot,
 /// between the two charcoal bars.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
@@ -116,7 +116,7 @@ struct HomeView: View {
                 }
                 .buttonStyle(BoxButtonStyle())
             }
-            HStack(spacing: 12) {
+            HStack(spacing: model.games.count > 2 ? 8 : 12) {
                 ForEach(model.games.isEmpty ? [GameSlot(index: 0, game: nil, state: .off), GameSlot(index: 1, game: nil, state: .off)] : model.games) { slot in
                     gameButton(slot)
                 }
@@ -131,8 +131,10 @@ struct HomeView: View {
         } label: {
             VStack(spacing: 2) {
                 Text(slot.game?.title.trUpper ?? "—").font(.system(size: 17, weight: .black))
+                    .lineLimit(1).minimumScaleFactor(0.7)
                 Text(L.t(slot.state == .off ? "home.off" : slot.state == .done ? "home.played" : "home.play", lang).trUpper)
                     .font(.system(size: 10, weight: .heavy)).foregroundStyle(slot.state == .play ? theme.red : theme.muted)
+                    .lineLimit(1).minimumScaleFactor(0.7)
             }
             .frame(height: 54)
         }

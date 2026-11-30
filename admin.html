@@ -2827,7 +2827,7 @@
            they can never disagree. -->
       <div class="panel-title">Günün Oyunları</div>
       <p style="margin-bottom:10px;font-size:0.78rem;color:var(--muted);font-style:italic;line-height:1.45;">
-        Sağdaki baskıya sürükleyin. İki oyun yuvası var ve her yuvaya istediğiniz
+        Sağdaki baskıya sürükleyin. Üç oyun yuvası var (üçüncüsü isteğe bağlı) ve her yuvaya istediğiniz
         oyun konabilir; yuvada olan oyun o gün (gece yarısından gece yarısına) oynanır, olmayan kapalıdır.
       </p>
       <div class="articles-list" id="games-drag-list" style="margin-bottom:22px;"></div>
@@ -9435,7 +9435,8 @@ const GAME_STATUS_GAMES = [
 // at most two of the three are on. A night with no rows falls back to
 // GAME_DEFAULT_LINEUP — what every night showed before the table existed —
 // and must match project.html's own copy of it.
-const GAME_SLOT_COUNT = 2;
+// Three slots (db/game_night_slots_v2_three.sql); a night may use two.
+const GAME_SLOT_COUNT = 3;
 const GAME_DEFAULT_LINEUP = ['sozcel', 'tumcel'];
 
 // The lineup per date, as arrays of GAME_SLOT_COUNT (game key or null).
@@ -9459,7 +9460,7 @@ async function gameLineups(dates) {
       lineup = Array(GAME_SLOT_COUNT).fill(null);
       rows.forEach(r => { if (r.slot >= 0 && r.slot < GAME_SLOT_COUNT) lineup[r.slot] = r.game || null; });
     } else {
-      lineup = GAME_DEFAULT_LINEUP.slice();
+      lineup = GAME_DEFAULT_LINEUP.concat(Array(GAME_SLOT_COUNT).fill(null)).slice(0, GAME_SLOT_COUNT);
     }
     out[d] = lineup.map(g => (g && !off.has(g) ? g : null));
   });
@@ -9475,7 +9476,14 @@ async function gameLineup(date) {
 // game-locks.js and the game pages, which read only the toggles, agree
 // with what the app's column shows.
 async function writeGameLineup(date, lineup) {
-  const { error } = await sb.rpc('admin_set_game_lineup', { p_date: date, p_lineup: lineup });
+  // A night with an empty third slot is sent as two, so a database that
+  // has not run db/game_night_slots_v2_three.sql still saves it.
+  const send = lineup.slice(0, GAME_SLOT_COUNT);
+  while (send.length > 2 && send[send.length - 1] == null) send.pop();
+  const { error } = await sb.rpc('admin_set_game_lineup', { p_date: date, p_lineup: send });
+  if (error && error.code === '22023' && send.length > 2) {
+    return { error: new Error('Üçüncü oyun yuvası için önce db/game_night_slots_v2_three.sql çalıştırılmalı.') };
+  }
   return { error: adminGameSaveError(error) };
 }
 
@@ -9524,7 +9532,7 @@ async function loadGameStatusBoard() {
     return;
   }
 
-  // On = standing in one of that night's two slots.
+  // On = standing in one of that night's slots.
   wrap.innerHTML = GAME_STATUS_GAMES.map(({ game, label }) => `
     <div class="game-status-group">
       <div class="game-status-group-title">${escapeHtml(label)}</div>
@@ -9557,7 +9565,7 @@ async function toggleGameDay(game, date, currentlyOff) {
   catch (err) { alert('Hata: ' + err.message); return; }
   if (currentlyOff) {
     const free = lineup.indexOf(null);
-    if (free < 0) { alert('O günün iki yuvası da dolu — önce bir oyunu kapatın.'); return; }
+    if (free < 0) { alert('O günün üç yuvası da dolu — önce bir oyunu kapatın.'); return; }
     lineup[free] = game;
   } else {
     lineup = lineup.map(g => (g === game ? null : g));
