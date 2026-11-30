@@ -35,11 +35,28 @@
   const NEIGHBORHOOD_FIRST_BONUS = 5;
 
   // ── What a day of play is worth ──
+  // ── What a win is worth, per game ──
+  // All four games are added up on ONE weekly board, so no game may be
+  // worth more than another just for being the easier one. The ladders are
+  // set so that an ORDINARY win pays about the same everywhere, and only a
+  // really good one pays more:
+  //
+  //   Sözcel  guesses 1..6     20 17 14 11  8  5   (a usual solve is 3-4)
+  //   Çengel  checks  1..6     20 17 14 11  8  5
+  //   Güncel  mistakes 0..3    14 10  7  4         (4 lives, 9 cards)
+  //   Tümcel  mistakes 0..3    14 10  7  4         (4 lives, 4 groups)
+  //
+  // A clean Güncel/Tümcel board is worth what a three-guess Sözcel is: with
+  // four lives and a board in plain sight, a clean board is the usual
+  // result, where a one- or two-guess word is luck on top of skill. A game
+  // played and lost is 1 everywhere. The first-solver bonuses (+10 İstanbul,
+  // +5 the district) are the same in every game.
+  const LADDER_LONG  = [20, 17, 14, 11, 8, 5];   // by tries, 1..6+
+  const LADDER_LIVES = [14, 10, 7, 4];           // by mistakes, 0..3
+
+  // Sözcel's own ladder (and Çengel's): attempts = guesses / checks.
   function gamePoints(attempts, won) {
-    if (won) {
-      const pts = [20, 12, 8, 6, 4, 2];
-      return pts[attempts - 1] ?? 2;
-    }
+    if (won) return LADDER_LONG[Math.min(Math.max(attempts, 1), 6) - 1];
     return attempts >= 1 ? 1 : 0;
   }
 
@@ -51,10 +68,10 @@
   // Tümcel row through the Sözcel ladder gave a clean board 6 points and
   // a three-mistake board 20.
   function pointsFor(game, attempts, won) {
-    if (game === 'tumcel') {
-      if (won) return Math.max(5, (attempts || 0) * 5);
-      return attempts >= 1 ? 1 : 0;
-    }
+    if (!won) return attempts >= 1 ? 1 : 0;
+    // Güncel stores mistakes + 1, Tümcel 4 − mistakes.
+    if (game === 'guncel') return LADDER_LIVES[Math.min(Math.max(attempts - 1, 0), 3)];
+    if (game === 'tumcel') return LADDER_LIVES[Math.min(Math.max(4 - attempts, 0), 3)];
     return gamePoints(attempts, won);
   }
 
@@ -129,11 +146,22 @@
     const neighborhoodFilter = opts.neighborhoodFilter || null;
     // `game` narrows the board to one game; left out, it is THE board:
     // every game's week, each scored by its own rule, added up per member.
+    const t = await totals(sb, weekDates(weekCutoff()), { game: opts.game, neighborhoodFilter });
+    if (t.error) return { rows: null, error: t.error };
+    const scores = t.scores;
+    if (scores.size === 0) return { rows: [], error: null };
+    return named(sb, scores);
+  }
+
+  // Every game's points over the given days, added up per member:
+  // uid -> { score, neighborhood, lastDate }. The same sum the board makes.
+  async function totals(sb, dates, opts) {
+    opts = opts || {};
     const games = opts.game ? [opts.game] : ALL_GAMES;
     const scores = new Map();
     for (const game of games) {
-      const r = await gameScores(sb, game, neighborhoodFilter);
-      if (r.error) return { rows: null, error: r.error };
+      const r = await gameScores(sb, game, opts.neighborhoodFilter || null, dates);
+      if (r.error) return { scores: null, error: r.error };
       r.scores.forEach((v, uid) => {
         const prev = scores.get(uid);
         if (!prev) { scores.set(uid, { ...v }); return; }
@@ -144,16 +172,14 @@
         }
       });
     }
-    if (scores.size === 0) return { rows: [], error: null };
-    return named(sb, scores);
+    return { scores, error: null };
   }
 
   // One game's week: uid -> { score, neighborhood, lastDate }.
-  async function gameScores(sb, game, neighborhoodFilter) {
+  // `dates` are padded ISO days (a page that shows a past week, like the
+  // Instagram post, hands its own).
+  async function gameScores(sb, game, neighborhoodFilter, dates) {
     const parseYMD = global.IstDate.parseYMD;
-
-    const cutoff = weekCutoff();
-    const dates = weekDates(cutoff);
     const keys = [...new Set(dates.flatMap(d => [d, d.split('-').map(Number).join('-')]))];
     let results;
     try {
@@ -255,7 +281,7 @@
             if (!sozcuId || sozcuId === r.user_id) return;
             const dedupKey = r.user_id + '|' + d.getTime();
             const existing = creditedPlayerDay.get(dedupKey);
-            if (!existing || gamePoints(r.attempts, true) > gamePoints(existing.attempts, true)) {
+            if (!existing || r.attempts < existing.attempts) {
               creditedPlayerDay.set(dedupKey, { sozcuId, attempts: r.attempts });
             }
           });
@@ -334,7 +360,7 @@
     }).join('');
   }
 
-  global.IstScoreboard = { weekly, rowsHTML, weekCutoff, gamePoints, pointsFor, ALL_GAMES, firstSolverBonus, sozcuPoints,
+  global.IstScoreboard = { weekly, rowsHTML, weekCutoff, gamePoints, pointsFor, totals, ALL_GAMES, firstSolverBonus, sozcuPoints,
                            TOP_N, ISTANBUL_FIRST_BONUS, NEIGHBORHOOD_FIRST_BONUS };
 })(window);
 

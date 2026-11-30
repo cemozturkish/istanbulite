@@ -19,7 +19,7 @@
   <script src="ist-date.js?v=9"></script>
   <script src="game-storage.js?v=2"></script>
   <script src="i18n.js?v=40"></script>
-  <script src="scoreboard.js?v=3"></script>
+  <script src="scoreboard.js?v=4"></script>
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <script src="avatar.js?v=5"></script>
@@ -1593,11 +1593,10 @@ async function restoreState() {
 
 // ── Daily neighborhood scoreboard ──
 // The left bar shows each neighborhood's share of today's Tümcel points.
-// Scoring: attempts is stored as (4 − mistakes) so a clean win is 4 → 20 pts,
-// each mistake costs 5 pts, a loss is 1 pt for participation.
+// Scoring is the weekly board's own (IstScoreboard.pointsFor), so a day's
+// bar and the week's board can never disagree about what a row is worth.
 function _tumcelPointsForRow(attempts, won) {
-  if (won) return Math.max(5, attempts * 5);
-  return attempts >= 0 ? 1 : 0;
+  return IstScoreboard.pointsFor('tumcel', attempts, won);
 }
 
 async function renderStats() {

@@ -7,7 +7,8 @@
 <title>Instagram Şablonları</title>
 <link rel="icon" href="assets/favicon.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="scoreboard.js?v=3"></script>
+<script src="ist-date.js?v=9"></script>
+<script src="scoreboard.js?v=4"></script>
 <!--
   THE DAILY INSTAGRAM ROW — three templates that fill themselves.
 
@@ -154,7 +155,7 @@
     <div>
       <div class="k">2</div>
       <h2>Skor tahtası</h2>
-      <p class="sub">Haftanın Sözcel puanları (uygulamadaki Skor Tahtası'nın hesabı), pazartesiden oyun gününe kadar, ilçelere göre toplanmış; sağ üstte haftanın tamamı (pazartesi–pazar) yazar. Her satır <i>Kadıköy 412</i>; en fazla 8 ilçe. Altında haftanın ilk 5 oyuncusu, <i>Sarıyer'den Deniz 86</i> diye. İsimler gönderide büyük harfle yazılır. Oyuncular kutusu boşsa o bölüm çizilmez.</p>
+      <p class="sub">Haftanın puanları, bütün oyunlar toplanmış (uygulamadaki Skor Tahtası'nın hesabı), pazartesiden oyun gününe kadar, ilçelere göre toplanmış; sağ üstte haftanın tamamı (pazartesi–pazar) yazar. Her satır <i>Kadıköy 412</i>; en fazla 8 ilçe. Altında haftanın ilk 5 oyuncusu, <i>Sarıyer'den Deniz 86</i> diye. İsimler gönderide büyük harfle yazılır. Oyuncular kutusu boşsa o bölüm çizilmez.</p>
       <label class="f"><span>Başlık</span><input data-k="p2.head" placeholder="Bu hafta Kadıköy önde."></label>
       <label class="f"><span>İlçeler</span><textarea data-k="p2.districts" rows="6" placeholder="Kadıköy 412&#10;Beşiktaş 388&#10;Üsküdar 301&#10;Şişli 266&#10;Beyoğlu 240"></textarea></label>
       <label class="f"><span>Oyuncular <em>(isteğe bağlı, en fazla 5)</em></span><textarea data-k="p2.players" rows="4" placeholder="Sarıyer'den Deniz 86&#10;Beşiktaş'tan Bihter 80"></textarea></label>
@@ -1353,50 +1354,19 @@
   }
 
   // The week's board, Monday to the game day, on the app's own points
-  // model (IstScoreboard): best result per member per day, the first
-  // solvers' bonuses, and the Sözcü's credit — then summed by district.
+  // model (IstScoreboard.totals): every game's week added up per member,
+  // each game scored by its own ladder, the first solvers' bonuses and the
+  // Sözcü's credit included — the same sum the app's own board makes —
+  // then summed by district.
   async function fillBoard(D, S, N) {
     const SB = window.IstScoreboard;
     const mon = mondayOf(D);
     const dates = []; for (let i = mon; i <= D; i = addDays(i, 1)) dates.push(i);
-    const rows = await results('sozcel', dates);
     const names = await nbNames();
-
-    const firstIst = new Map(), firstNb = new Map();
-    rows.filter(r => r.won).forEach(r => {
-      const a = firstIst.get(r.date);
-      if (!a || r.created_at < a.created_at) firstIst.set(r.date, r);
-      if (r.neighborhood) {
-        const k = r.date + '|' + r.neighborhood, b = firstNb.get(k);
-        if (!b || r.created_at < b.created_at) firstNb.set(k, r);
-      }
-    });
-    const tier = (r) => firstIst.get(r.date)?.user_id === r.user_id ? 'istanbul'
-      : (r.neighborhood && firstNb.get(r.date + '|' + r.neighborhood)?.user_id === r.user_id ? 'neighborhood' : null);
-    const best = new Map();
-    rows.forEach(r => {
-      if (!r.user_id) return;
-      const pts = SB.gamePoints(r.attempts, r.won) + SB.firstSolverBonus(tier(r));
-      const k = r.user_id + '|' + r.date, e = best.get(k);
-      if (!e || pts > e.pts) best.set(k, { uid: r.user_id, nb: r.neighborhood, date: r.date, pts, r });
-    });
+    const t = await SB.totals(sb, dates);
+    if (t.error) throw t.error;
     const score = new Map();
-    best.forEach(e => {
-      const s = score.get(e.uid) || { pts: 0, nb: null, last: '' };
-      s.pts += e.pts;
-      if (e.nb && e.date >= s.last) { s.nb = e.nb; s.last = e.date; }
-      score.set(e.uid, s);
-    });
-    // The Sözcü's credit: what every solver earned off the word they set.
-    const { data: sozcu } = await sb.from('sozcel_used_answers').select('used_on, sozcul_id').in('used_on', dates);
-    const setter = new Map((sozcu || []).filter(r => r.sozcul_id).map(r => [r.used_on, r.sozcul_id]));
-    best.forEach(e => {
-      const sid = setter.get(e.date);
-      if (!sid || sid === e.uid || !e.r.won) return;
-      const s = score.get(sid) || { pts: 0, nb: null, last: '' };
-      s.pts += SB.sozcuPoints(e.r.attempts, true);
-      score.set(sid, s);
-    });
+    t.scores.forEach((v, uid) => score.set(uid, { pts: v.score, nb: v.neighborhood }));
     // Names and districts for every member who scored.
     const ids = [...score.keys()], prof = new Map();
     for (let i = 0; i < ids.length; i += 100) {

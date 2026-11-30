@@ -907,7 +907,7 @@
   <script src="ist-date.js?v=9"></script>
   <script src="game-storage.js?v=2"></script>
   <script src="i18n.js?v=40"></script>
-  <script src="scoreboard.js?v=3"></script>
+  <script src="scoreboard.js?v=4"></script>
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <script src="avatar.js?v=5"></script>
@@ -1665,15 +1665,10 @@ document.getElementById('clear-btn').addEventListener('click', () => {
 // ── Daily neighborhood scoreboard ──
 // The left bar shows each neighborhood's share of today's Bulmaca points.
 // Scoring: `attempts` = number of check-button presses on the winning row.
-// Fewer checks → higher score (20/12/8/6/4 for 1–5 checks, 2 for more).
-// A loss / unfinished row earns 1 pt for participation.
+// Scoring is the weekly board's own (IstScoreboard.pointsFor): fewer checks
+// score higher, a loss earns 1 for participation.
 function _bulmacaPointsForRow(attempts, won) {
-  if (won) {
-    const ladder = [20, 12, 8, 6, 4];
-    const idx = Math.max(0, Math.min(ladder.length - 1, (attempts || 1) - 1));
-    return ladder[idx] ?? 2;
-  }
-  return attempts >= 0 ? 1 : 0;
+  return IstScoreboard.pointsFor('bulmaca', attempts, won);
 }
 
 async function renderStats() {

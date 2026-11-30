@@ -44,7 +44,7 @@
   <script src="ist-date.js?v=9"></script>
   <script src="game-storage.js?v=2"></script>
   <script src="i18n.js?v=40"></script>
-  <script src="scoreboard.js?v=3"></script>
+  <script src="scoreboard.js?v=4"></script>
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <script src="avatar.js?v=5"></script>
@@ -5593,7 +5593,7 @@ function checkWord(guess) {
 // ── Daily neighborhood scoreboard ──
 // The left bar shows each neighborhood's share of today's Sözcel points,
 // styled like the Kahvehane scoreboard. Points per row come from
-// gamePoints() (20/12/8/6/4/2 for win in 1–6 guesses; 1 for played);
+// gamePoints() (20/17/14/11/8/5 for win in 1–6 guesses; 1 for played);
 // each neighborhood's share of the day's total is shown as a 0.XX ratio.
 async function renderStats() {
   const el = document.getElementById('stats-left');
@@ -5671,7 +5671,7 @@ function escapeHtml(s) { return I18N.escapeHtml(s); }
 // A 'YYYY-MM-DD' key as a Date. One implementation, in ist-date.js.
 function parseGameDate(s) { return IstDate.parseYMD(s); }
 
-// Points awarded per game: 20/12/8/6/4/2 for win in 1–6 guesses; 1 for playing without winning.
+// Points awarded per game: 20/17/14/11/8/5 for win in 1–6 guesses; 1 for playing without winning.
 
 // First-solver bonuses: Istanbul's first solver of the day (10) also counts
 // as their district's first solver, so the separate district bonus (5) only
