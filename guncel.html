@@ -28,7 +28,7 @@
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <link rel="stylesheet" href="palette.css?v=19">
-  <link rel="stylesheet" href="ui.css?v=2">
+  <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
   <script src="game-help.js?v=3" data-game="guncel" defer></script>
   <link rel="stylesheet" href="frames.css?v=34">
@@ -310,6 +310,8 @@
       overscroll-behavior: contain;
       padding-bottom: 4px;
     }
+    /* A 3×3 that had to scroll keeps its three columns (fitAll). */
+    .gn-grid.gn-scroll.gn-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .gn-grid.gn-scroll .gn-card { min-height: 64px; overflow: visible; }
     .gn-grid.gn-scroll .gn-t { flex: none; overflow: visible; }
 
@@ -406,8 +408,31 @@
       transition: opacity 0.25s ease;
     }
     html.ist-inline.ist-inline-in .gn-page { opacity: 1; transition: opacity 0.35s ease; }
-    /* The question stands clear of the controls in the corner. */
-    html.ist-inline .gn-head { padding: 0 84px; }
+    /* The question stands clear of the controls in the corners -- but
+       only beside them. It used to be padded 84px in from BOTH edges all
+       the way down, which on a 320px screen left a 150px column: a long
+       question ran to four lines, its longest word ran under the share
+       button, and the board under it was squeezed until its sentences
+       were clipped. Two floats, each exactly as tall as the controls'
+       row and as wide as its own corner's controls, keep the first lines
+       clear; every line below them has the whole width. The type steps
+       down with the screen as well. */
+    html.ist-inline .gn-head { display: block; padding: 0; text-align: center; }
+    html.ist-inline .gn-head::before,
+    html.ist-inline #gn-q::before {
+      content: '';
+      height: 36px;
+    }
+    html.ist-inline .gn-head::before { float: left; width: 38px; }
+    html.ist-inline #gn-q::before { float: right; width: 78px; }
+    html.ist-inline .gn-head .ui-h {
+      font-size: min(1.3rem, 5.4vw);
+      /* No break inside a word: one too long to stand beside a corner's
+         controls drops below them, where the line is the full width. */
+      overflow-wrap: normal;
+    }
+    html.ist-inline .gn-head .ui-sub { margin-top: 4px; }
+    html.ist-inline .gn-head .gn-meta { margin-top: 4px; }
     /* ── Arriving: the board is laid in card by card ──
        The page waits for the board (gnReady) before it comes in, so it
        never fades in empty and then has the cards drop in all at once.
@@ -702,12 +727,35 @@ function fitAll() {
   if (!grid || !grid.classList.contains('gn-grid')) return;
   const cards = Array.from(grid.querySelectorAll('.gn-card'));
   if (!cards.length || grid.clientHeight === 0) return;
-  // A 3×3 never changes shape: nine cards always stand three across, and
-  // a long sentence is set smaller (down to FIT_MIN, and only then let a
-  // word break) rather than sending the board to two columns.
+  // A 3×3 keeps its shape: nine cards always stand three across, and a
+  // long sentence is set smaller (down to FIT_MIN, and only then let a
+  // word break) rather than sending the board to two columns. Only when
+  // even that cannot fit -- a short screen, a phone on Display Zoom or
+  // Safari's page zoom, where a card is ~50px tall -- does the board
+  // scroll, three across at a readable size: a sentence clipped half way
+  // down its card is a card nobody can answer.
   if (CARD_COUNT <= 9) {
-    setGridMode(0);
-    cards.forEach(c => fitCard(c, FIT_MIN, true));
+    if (gridMode !== 2) {
+      setGridMode(0);
+      grid.classList.remove('gn-three');
+      if (cards.map(c => fitCard(c, FIT_MIN, true)).every(Boolean)) return;
+    }
+    setGridMode(2);
+    grid.classList.add('gn-three');
+    cards.forEach(c => {
+      const t = c.querySelector('.gn-t');
+      t.classList.remove('gn-break');
+      // Height is free now (the board scrolls); only a word wider than
+      // the card steps the size down, and only one too wide even then
+      // is let break.
+      let size = READ_MIN;
+      t.style.fontSize = size + 'px';
+      while (size > FIT_MIN && t.scrollWidth > t.clientWidth + 1) {
+        size -= 0.5;
+        t.style.fontSize = size + 'px';
+      }
+      if (t.scrollWidth > t.clientWidth + 1) t.classList.add('gn-break');
+    });
     return;
   }
   setGridMode(gridMode);

@@ -49,10 +49,10 @@
   <script src="palette.js?v=6"></script>
   <script src="avatar.js?v=5"></script>
   <link rel="stylesheet" href="palette.css?v=19">
-  <link rel="stylesheet" href="ui.css?v=2">
+  <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
   <script src="game-help.js?v=3" data-game="sozcel" defer></script>
-  <link rel="stylesheet" href="profile-card.css?v=101">
+  <link rel="stylesheet" href="profile-card.css?v=102">
   <link rel="stylesheet" href="profile-bar.css?v=6" media="(max-width: 768px)">
   <script src="profile-card.js?v=104" defer></script>
   <script src="sheet.js?v=7"></script>
@@ -464,12 +464,23 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
+      /* Centred while it fits, and SCROLLING from the top when it does
+         not (a short screen, Display Zoom, Safari's page zoom): centred
+         with overflow hidden, the card's head was cut off above and the
+         word ran under the keyboard below. The auto margins centre it;
+         they collapse to nothing once the content is taller. */
+      justify-content: flex-start;
       gap: 16px;
       padding: 8px 0 14px;
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      -webkit-overflow-scrolling: touch;
       font-family: var(--font-ui);
     }
+    #sozcu-screen > :first-child { margin-top: auto; }
+    #sozcu-screen > :last-child { margin-bottom: auto; }
+    #sozcu-screen > * { flex-shrink: 0; }
     #sozcu-screen[hidden] { display: none; }
     .szw-card {
       box-sizing: border-box;
@@ -488,6 +499,14 @@
     .szw-card .ui-label { color: var(--ink-red, #B93631); }
     .szw-card .ui-title { margin: 0; }
     .szw-card .ui-sub { margin: 0; }
+    /* A short screen: the card says the same in less height, so the
+       word under it keeps room to be drawn. */
+    @media (max-height: 560px) {
+      .szw-card { padding: 8px 10px 7px; gap: 3px; }
+      .szw-card .ui-title { font-size: 0.9rem; }
+      .szw-card .ui-sub { font-size: 0.76rem; line-height: 1.3; }
+      #sozcu-screen { gap: 10px; }
+    }
     .szw-count { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em; color: var(--muted); }
     .szw-count.urgent { color: var(--ink-red, #B93631); }
     .szw-word { position: relative; flex: 0 0 auto; }
@@ -2160,7 +2179,7 @@
       height: 96px;
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr);
-      gap: 8px;
+      gap: clamp(5px, 2vw, 8px);
     }
     html.ist-inline .ib-box {
       min-width: 0;
@@ -2171,8 +2190,14 @@
       color: var(--ink);
     }
     html.ist-inline .ib-k {
-      font: 800 0.52rem/1 var(--font-ui);
-      letter-spacing: 0.14em;
+      font: 800 min(0.52rem, 2.5vw)/1 var(--font-ui);
+      /* "TAHMİNLER" is the long one: the tracking gives way on a narrow
+         screen, and what still does not fit is clipped inside the box,
+         never printed over its frame. */
+      letter-spacing: min(0.14em, 0.25vw);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: clip;
       color: var(--ink-red, #B93631);
       margin-bottom: 5px;
       flex: 0 0 auto;
@@ -2183,7 +2208,15 @@
       gap: 6px;
       text-align: center;
     }
-    html.ist-inline .ib-mid .attempt-pips { gap: 10px; }
+    /* Six pips share the middle box with nothing else, and on a 320px
+       screen that box is ~90px across: the gap is sized to the screen and
+       the row may wrap, so a pip is never cut off at the box's edge. */
+    html.ist-inline .ib-mid .attempt-pips {
+      gap: clamp(3px, 1.8vw, 10px);
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+    html.ist-inline .ib-mid .attempt-pips span { flex: none; width: clamp(7px, 2.6vw, 10px); height: clamp(7px, 2.6vw, 10px); box-sizing: border-box; }
     html.ist-inline .ib-mid .attempt-pips span { border-color: var(--ink); }
     html.ist-inline .ib-mid .attempt-pips span.used { background: var(--ink); opacity: 1; }
     html.ist-inline .ib-mid .game-status {
@@ -6601,7 +6634,17 @@ function openSozcuWordScreen(status) {
     sylls.forEach((sy, i) => { halfCols = Math.max(halfCols, st[i] + 2 * sy.length); });
     const gapR = 0.06;
     const availW = Math.max(120, (area.clientWidth || 320) - 16);
-    const tileW = Math.max(26, Math.min(58, Math.floor(availW / (halfCols * (1 + gapR) / 2))));
+    let tileW = Math.max(26, Math.min(58, Math.floor(availW / (halfCols * (1 + gapR) / 2))));
+    // And to the HEIGHT the card leaves: on a short screen a width-sized
+    // word stood taller than the room under the card and ran under the
+    // keyboard. Never below a size a letter can be read in.
+    const card = screen.querySelector('.szw-card');
+    if (screen.clientHeight) {
+      // The screen's padding, two gaps and the line under the word.
+      const roomH = screen.clientHeight - (card ? card.offsetHeight : 0) - 22 - 16 * 2 - 20;
+      const rows = (sylls.length - 1) * (1 + gapR) * Math.sqrt(3) / 2 + 1155 / 1000;
+      tileW = Math.max(22, Math.min(tileW, Math.floor(roomH / rows)));
+    }
     const gap = tileW * gapR;
     const half = (tileW + gap) / 2;
     const tileH = tileW * 1155 / 1000;

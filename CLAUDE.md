@@ -5153,6 +5153,18 @@ after the page it belongs to.
     the exact `src` string, so one page left on `i18n.js` while another says `i18n.js?v=3` makes a
     swipe load and re-execute the module a second time.
 
+14. **Every member screen works at 320px wide and ~480px tall.** That is an iPhone on Display
+    Zoom ("Larger Text" — a 393pt phone reports 320 CSS px), the small iPhones, and Safari's
+    page zoom; it is how members with weaker eyes see the app. Inconvenient (smaller type, a
+    scroll) is acceptable there; clipped or unusable is not. The rules that keep it so:
+    a grid track that holds content is `minmax(0, 1fr)`, never a bare `1fr` or an implicit
+    track (a bare one grows to its widest child and pushes the whole column off-screen);
+    a box sized to "what is left of the height" has a floor and scrolls below it (Çengel's
+    `BOARD_MIN_CELL`, Güncel's scrolling 3×3, Tümcel's and the Sözcü screen's scroll) rather
+    than shrinking past pressable or clipping text; and a one-line label gives up its
+    tracking and size (`min(…, Nvw)`) before it wraps, with an ellipsis as the last resort.
+    Check a change at 320×500 as well as at a normal phone.
+
 ---
 
 ## Security Notes
