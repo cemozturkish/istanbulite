@@ -1425,14 +1425,19 @@
     const d = fromIso(D);
 
     if (game === 'guncel') {
-      const { data } = await sb.from('guncel_puzzles').select('cards').eq('puzzle_date', D).maybeSingle();
+      // `answer_from` is optional (db/guncel_puzzles_v3_question.sql): ask
+      // for it, and fall back to the cards alone on a database without it.
+      let { data, error } = await sb.from('guncel_puzzles').select('cards, answer_from').eq('puzzle_date', D).maybeSingle();
+      if (error) ({ data } = await sb.from('guncel_puzzles').select('cards').eq('puzzle_date', D).maybeSingle());
       if (!data) { N.push('<span class="warn">Güncel: bu güne tahta yok.</span>'); return; }
-      // A card is an answer when it is dated the board's day or the day
-      // before. The cards are labelled with the day before ("16 KASIM");
-      // one dated the board's own day carries its own label.
+      // A card is an answer exactly when the game calls it one (whenOf in
+      // guncel.html): dated from the board's answer_from (the day before
+      // when it has none) through the board's own day. Asking only for the
+      // day before dropped every answer of a board widened to the weekend.
       const yest = addDays(D, -1);
+      const from = data.answer_from && data.answer_from < D ? data.answer_from : yest;
       const cards = (data.cards || []).map((c, i) => ({ ...c, i }));
-      const ans = cards.filter(c => c && (c.date === D || c.date === yest));
+      const ans = cards.filter(c => c && c.date && c.date >= from && c.date <= D);
       // How many finished boards picked each card (db/guncel_pick_rates.sql).
       const rates = new Map();
       const { data: pr, error: prErr } = await sb.rpc('guncel_pick_rates', { p_seed: seedOf(D), p_iso: D });
@@ -1448,7 +1453,8 @@
       const byDate = new Map();
       ans.forEach(c => byDate.set(c.date, (byDate.get(c.date) || 0) + 1));
       const main = [...byDate.keys()].sort((a, b) => byDate.get(b) - byDate.get(a) || (a === yest ? -1 : 1))[0] || yest;
-      const head = byDate.size > 1 ? spanHead(fromIso(yest), d) : eventHead(fromIso(main));
+      const first = [...byDate.keys()].sort()[0] || yest, last = [...byDate.keys()].sort().pop() || yest;
+      const head = byDate.size > 1 ? spanHead(fromIso(first), fromIso(last)) : eventHead(fromIso(main));
       Object.assign(S, presetFor('guncel', D), {
         'p3.preset': 'guncel',
         'p3.date': dayLabel(d),
