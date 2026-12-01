@@ -31,7 +31,7 @@ in mind.
 | **The sun meter** | *(removed, not parked)* | The ring chain under the top bar (`skyChartHTML`, `startSky`, `.ist-sky`) and its tour beat are deleted. The sections describing it are history. |
 | **The three-lane strip** | `HOME_SCREEN = true` in `project.html` | The app is ONE screen — see "The home screen" under project.html. The Kahvehane columns are left out of `CAST`, `LANE_MAX` caps the strip at the middle (with `LANE_MIN`, nothing to walk to either side), the wash over the map is off, the book's own drag bails (`onDown`), and both bottom-bar words are hidden (`#fb-nav.fb-home-nav`). |
 | **The petek's day glyph** | `HIVE_DAY_GLYPH = false` in `profile-card.js` | A neighbour's caption is their district, not the two-screen glyph, and nothing asks `hive_member_status`. |
-| **Friends' districts lit** | `FRIEND_DISTRICTS_LIT = true` in `project.html` | ON. It is the resting fill that was once abandoned for misregistration; the fills are now cut from the drawing's own faces (see "The fills used to misregister"), so that reason is gone. |
+| **Friends' districts lit** | `FRIEND_DISTRICTS_LIT = false` in `project.html` | OFF. The petek neighbours' districts (and the reader's own) are no longer tinted on the map at rest; on the vector map and the PNG alike. The member named on the bar still darkens their district, and the open evening's is still red. |
 | **The layered home** | `HOME_LAYERS = true` in `project.html` | ON (phones only). The home screen is three stops on one vertical axis -- the map, the petek, the games -- drawn on the vector map. See "The layered home" under "The home screen". Off, a phone is the one screen described there, on the PNG and its tracing, exactly as a desktop still is. |
 | **The kefil gate** | `KEFIL_REQUIRED = false` in `index.html` + the `kefil_default_admin` trigger (`db/kefil_parked.sql`) | Kayıt Ol opens the sign-up form directly, no code is sent, and a BEFORE INSERT trigger on `auth.users` fills in the admin's own `referral_code` so `handle_new_user` makes the admin every new member's kefil. The kefil form and `verify_kefil_code` are untouched. |
 | **The admin's sections** | `ADMIN_PARKED` in `admin.html` | Haber, Olay, Anket, Mektup, Raflar, Ülkeler, Alıntılar, Kahve Endeksi, Kişiler, Koltuklar, TBMM and Balon (the old login mascot bubble, `admin_notifications`) are folded into the "Parktakiler" list at the foot of the rail (`railPark`); their formes leave the press bar and their columns leave the baskı board. The desk opens on Etkinlik (`ADMIN_DEFAULT_TAB`). Every parked section still opens and works. |
@@ -2750,7 +2750,7 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
   The reader's own hexagon comes from the page (`setHiveEventMine`), since both RPCs answer only
   for everybody else. Kept in the module and re-applied after every `renderHive`. The tapped
   district goes red on the map.
-- **Friends' districts are lit at rest** (`FRIEND_DISTRICTS_LIT`): the petek announces every map
+- **Friends' districts are lit at rest** (`FRIEND_DISTRICTS_LIT`, parked off — see "Launch state"): the petek announces every map
   it lands (`ist-hive-map` event / `hiveMapCells()`), ring-1 neighbours' districts go light gray
   and the reader's own (from their profile — `hive_map()` leaves the caller out) darker.
   `paintHomeDistricts` merges that with the red below; `ensureDistrictLayer` keeps the
