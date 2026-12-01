@@ -22,11 +22,16 @@
 -- a note everybody who can see the note can see, and the note's own
 -- author can take any reply on it down.
 --
--- A NOTE LEAVES ON ITS OWN after NOTE_DAYS (seven: the week the map
--- shows). Nothing deletes it; the read policy simply stops letting it
--- through once expires_at has passed, and its replies go with it. Its
--- author can take it back sooner. There are no edits: a note that could
--- be rewritten under its replies would make the replies lie.
+-- A NOTE STANDS FOR 24 HOURS, and its replies with it. Nothing deletes
+-- it; the read policy simply stops letting it through once expires_at
+-- has passed, and its replies go with it. Its author can take it back
+-- sooner. There are no edits: a note that could be rewritten under its
+-- replies would make the replies lie.
+--
+-- A NOTE STANDS IN ITS WRITER'S OWN DISTRICT. "Bakırköy'den Cem" writes
+-- from Bakırköy, so there is no district to pick: a BEFORE INSERT
+-- trigger stamps the writer's current profiles.neighborhood (and the
+-- 24 hours) whatever the client sends.
 --
 -- At most THREE notes standing per member at once -- a few things said
 -- about the city, not a channel to fill.
@@ -50,8 +55,31 @@ create table if not exists public.map_notes (
   body         text not null check (char_length(btrim(body)) between 1 and 280),
   reach        text not null default 'petek' check (reach in ('petek', 'petek2', 'istanbul')),
   created_at   timestamptz not null default now(),
-  expires_at   timestamptz not null default (now() + interval '7 days')
+  expires_at   timestamptz not null default (now() + interval '24 hours')
 );
+
+-- A database that ran the first cut of this file (seven days) moves to 24 hours.
+alter table public.map_notes alter column expires_at set default (now() + interval '24 hours');
+
+-- Where and how long are the server's, never the client's.
+create or replace function public.map_notes_stamp()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  select p.neighborhood into new.neighborhood from public.profiles p where p.id = new.created_by;
+  new.created_at := now();
+  new.expires_at := now() + interval '24 hours';
+  return new;
+end;
+$$;
+
+drop trigger if exists map_notes_stamp on public.map_notes;
+create trigger map_notes_stamp
+  before insert on public.map_notes
+  for each row execute function public.map_notes_stamp();
 
 create index if not exists map_notes_live_idx on public.map_notes (expires_at desc);
 create index if not exists map_notes_creator_idx on public.map_notes (created_by, expires_at);
@@ -127,8 +155,8 @@ create policy "map_notes insert own"
   to authenticated
   with check (
     created_by = auth.uid()
-    and neighborhood <> 'istanbul_disi'
-    and expires_at <= now() + interval '7 days 1 minute'
+    and neighborhood = (select p.neighborhood from public.profiles p where p.id = auth.uid())
+    and expires_at <= now() + interval '24 hours 1 minute'
     and expires_at > now()
     and (
       select count(*) from public.map_notes n

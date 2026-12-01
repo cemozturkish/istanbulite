@@ -1310,16 +1310,24 @@
       transition: transform 0.18s ease, opacity 0.2s ease;
     }
     .fb-ntdot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    /* Unread: an ink bubble with the writer's initial in paper. Read: it
+       steps back to an outline. Open: red. */
     .fb-ntdot .bg {
-      fill: var(--lit-hi, #fff);
+      fill: var(--map-ink, var(--ink));
       stroke: var(--map-ink, var(--ink));
-      stroke-width: 2.2;
+      stroke-width: 2;
       stroke-linejoin: round;
     }
-    .fb-ntdot .ln { fill: none; stroke: var(--map-ink, var(--ink)); stroke-width: 2; stroke-linecap: round; }
-    .fb-ntdot.on { transform: scale(1.25); }
+    .fb-ntdot .ln { fill: none; stroke: var(--lit-hi, #fff); stroke-width: 2; stroke-linecap: round; }
+    .fb-ntdot .ch { fill: var(--lit-hi, #fff); font: 900 10.5px var(--font-ui); }
+    .fb-ntdot.seen { opacity: 0.75; }
+    .fb-ntdot.seen .bg { fill: var(--lit-hi, #fff); }
+    .fb-ntdot.seen .ln { stroke: var(--map-ink, var(--ink)); }
+    .fb-ntdot.seen .ch { fill: var(--map-ink, var(--ink)); }
+    .fb-ntdot.on { transform: scale(1.25); opacity: 1; }
     .fb-ntdot.on .bg { fill: var(--fb-home-red, var(--ink-red, #B93631)); stroke: var(--fb-home-red, var(--ink-red, #B93631)); }
     .fb-ntdot.on .ln { stroke: #fff; }
+    .fb-ntdot.on .ch { fill: #fff; }
     .fb-ntdot.dim { opacity: 0.3; }
     .fb-ntdot b {
       position: absolute;
@@ -1424,6 +1432,9 @@
     .fb-note-compose textarea, .fb-note-what { resize: vertical; min-height: 2.8em; font-family: inherit; }
     .fb-note-compose .ui-err { grid-column: 1 / -1; margin: 0; }
     .fb-note-count { text-align: right; margin-top: -2px; }
+    .fb-note-where { display: flex; align-items: baseline; gap: 10px; padding: 2px 0 4px; }
+    .fb-note-where b { font-size: 1rem; font-weight: 900; letter-spacing: 0.06em; }
+    .fb-note-where span { font-size: 0.8rem; color: var(--muted); }
     .fbl-adds { display: flex; gap: 14px; flex: none; }
     body.fb-note-on #member-sheet { z-index: 520; }
 
@@ -6249,7 +6260,7 @@ async function renderHomeDots() {
         ' aria-label="' + esc(nb + ' · ' + n) + '">';
       const sc = ' ' + shoreClass(d);
       dots.push(kind === 'n'
-        ? noteDotHTML(sc, n, attrs + at)
+        ? noteDotHTML(sc, list, attrs + at)
         : kind === 'p'
         ? '<button type="button" class="fb-pldot' + sc + (isToday ? ' t' : '') + (n > 1 ? ' n' : '') + '"' + attrs + at +
           (n > 1 ? '<b>' + n + '</b>' : '') + '</button>'
@@ -6674,7 +6685,7 @@ function refreshHomeDots() {
 const NOTE_DOT_OX = 15, NOTE_DOT_OY = -19;   // beside an evening's mark
 const NOTE_MAX = 3;                          // standing at once, per member
 const NOTE_BODY_MAX = 280, NOTE_REPLY_MAX = 500;
-let homeNotes = { rows: [], open: false, replies: new Map() };
+let homeNotes = { rows: [], open: false, replies: new Map(), uid: null };
 let homeNotesPromise = null;
 let notePop = null;     // { district, list, idx }
 let noteSheet = null;   // { note, replies, failed, ask, done }
@@ -6683,7 +6694,7 @@ let noteDraft = null;
 function homeNotesData() {
   if (homeNotesPromise) return homeNotesPromise;
   homeNotesPromise = (async () => {
-    const out = { rows: [], open: false, replies: new Map() };
+    const out = { rows: [], open: false, replies: new Map(), uid: null };
     const sb = IstRouter.sb;
     try {
       const { data, error } = await sb.from('map_notes').select('*')
@@ -6697,7 +6708,9 @@ function homeNotesData() {
       return out;
     }
     const uid = await doneUid().catch(() => null);
+    out.uid = uid || null;
     out.rows.forEach(n => { n._mine = !!uid && String(n.created_by) === String(uid); });
+    noteSeenPrune(out);
     const ids = [...new Set(out.rows.map(n => n.created_by).filter(Boolean))];
     if (ids.length) {
       try {
@@ -6720,6 +6733,38 @@ function homeNotesData() {
     return out;
   })();
   return homeNotesPromise;
+}
+
+// ── Read, once ──
+// A note stays up its 24 hours (its replies live under it), but a note
+// the reader has opened steps back on the map: the mark of what they have
+// not read yet is the dark one. Kept per member in this browser -- it is
+// the reader's own working state, like the news deck's dealt list.
+function noteSeenKey(uid) { return 'ist_note_seen_' + (uid || 'anon'); }
+function noteSeenSet(uid) {
+  try { return new Set(JSON.parse(localStorage.getItem(noteSeenKey(uid)) || '[]')); }
+  catch (_) { return new Set(); }
+}
+function noteSeenSave(uid, set) {
+  try { localStorage.setItem(noteSeenKey(uid), JSON.stringify([...set])); } catch (_) {}
+}
+// Only notes still standing are remembered.
+function noteSeenPrune(data) {
+  const seen = noteSeenSet(data.uid);
+  const live = new Set(data.rows.map(n => n.id));
+  const kept = new Set([...seen].filter(id => live.has(id)));
+  if (kept.size !== seen.size) noteSeenSave(data.uid, kept);
+  data.rows.forEach(n => { n._seen = n._mine || kept.has(n.id); });
+}
+function noteMarkSeen(nt) {
+  if (!nt || nt._seen) return;
+  nt._seen = true;
+  const set = noteSeenSet(homeNotes.uid);
+  set.add(nt.id);
+  noteSeenSave(homeNotes.uid, set);
+  const d = nt.neighborhood || 'istanbul';
+  const unread = noteRowsFor(d).some(n => !n._seen);
+  document.querySelectorAll('#fb-home-dots .fb-ntdot[data-d="' + CSS.escape(d) + '"]').forEach(el => el.classList.toggle('seen', !unread));
 }
 
 function noteRowsFor(d) {
@@ -6753,10 +6798,18 @@ function noteWhoHTML(p, mine) {
 // The mark: a little speech bubble in the map's own ink and paper, with
 // a count when one district holds several. `rest` is the attributes, the
 // style and the closing '>' renderHomeDots builds for every mark.
-function noteDotHTML(sc, n, rest) {
-  return '<button type="button" class="fb-ntdot' + sc + (n > 1 ? ' n' : '') + '"' + rest +
-    '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="bg" d="M3.5 4.5h17v11.5h-9.2l-5.3 4v-4H3.5z"/>' +
-    '<path class="ln" d="M7.5 8.6h9M7.5 12h6"/></svg>' +
+// An evening's mark is the city's own logo; a note's is a PERSON: the
+// bubble carries the initial of whoever wrote the newest note there.
+// Unread is ink with the letter in paper; read steps back to an outline.
+function noteDotHTML(sc, list, rest) {
+  const n = list.length;
+  const unread = list.some(nt => !nt._seen);
+  const who = list[0] && list[0]._who;
+  const ch = who && (who.first_name || '').trim() ? (who.first_name || '').trim().charAt(0).toLocaleUpperCase('tr-TR') : '';
+  return '<button type="button" class="fb-ntdot' + sc + (n > 1 ? ' n' : '') + (unread ? '' : ' seen') + '"' + rest +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="bg" d="M3 3.5h18v13H11.4L5.8 21v-4.5H3z"/>' +
+    (ch ? '<text class="ch" x="12" y="10.4" text-anchor="middle" dominant-baseline="central">' + esc(ch) + '</text>'
+        : '<path class="ln" d="M7.5 8h9M7.5 11.6h6"/>') + '</svg>' +
     (n > 1 ? '<b>' + n + '</b>' : '') + '</button>';
 }
 
@@ -6831,6 +6884,7 @@ function renderNotePop(layerIn) {
   el._w = el.offsetWidth;
   el._h = el.offsetHeight;
   placeNotePop();
+  noteMarkSeen(nt);
   markHomeDots();
 }
 function turnNotePop(step) {
@@ -7086,12 +7140,11 @@ function readNoteForm() {
   if (!form) return null;
   const reach = form.querySelector('#fb-note-reach');
   return {
-    nb: (form.querySelector('#fb-note-nb') || {}).value || '',
     what: (form.querySelector('#fb-note-what') || {}).value || '',
     reach: reach ? Number(reach.dataset.value) || 0 : 0,
   };
 }
-function openNoteForm(nb) {
+function openNoteForm() {
   const overlay = noteSheetEl();
   const body = document.getElementById('fb-note-body');
   if (!overlay || !body || !homeNotes.open) return;
@@ -7101,13 +7154,15 @@ function openNoteForm(nb) {
   const reach = Number.isInteger(d.reach) ? Math.max(0, Math.min(d.reach, PLAN_REACH.length - 1)) : 0;
   const reachNames = PLAN_REACH.map(r => tEv('plan.reach.' + r));
   const full = noteMineCount() >= NOTE_MAX;
-  const pick = nb || d.nb || homeMeNb || 'kadikoy';
   body.innerHTML =
     '<form class="fb-plan" id="fb-note-form" novalidate lang="' + (noteEnglish() ? 'en' : 'tr') + '">' +
       '<h2 class="ui-h fb-plan-h">' + esc(tEv('note.title')) + '</h2>' +
       '<p class="ui-sub">' + esc(tEv('note.sub')) + '</p>' +
-      '<label class="ui-label fb-plan-lab" for="fb-note-nb">' + esc(tEv('note.where')) + '</label>' +
-      '<select class="ui-field" id="fb-note-nb">' + planDistrictOptions(homeNbNames || NB_NAMES, pick) + '</select>' +
+      // No district to pick: a note stands where its writer lives (the
+      // database stamps it, map_notes_stamp).
+      '<div class="ui-label fb-plan-lab">' + esc(tEv('note.where')) + '</div>' +
+      '<div class="fb-note-where"><b lang="tr">' + esc(homeMeNb ? noteUp(nbName(homeMeNb)) : '—') + '</b>' +
+        '<span>' + esc(tEv('note.where.mine')) + '</span></div>' +
       '<label class="ui-label fb-plan-lab" for="fb-note-what">' + esc(tEv('note.what')) + '</label>' +
       '<textarea class="ui-field fb-note-what" id="fb-note-what" rows="3" maxlength="' + NOTE_BODY_MAX + '"' +
         ' placeholder="' + esc(tEv('note.what.ph')) + '">' + esc(d.what || '') + '</textarea>' +
@@ -7154,20 +7209,22 @@ async function submitNote(e) {
   const v = readNoteForm();
   const what = (v.what || '').trim();
   if (!what) { say(tEv('note.err.what')); return; }
-  if (!v.nb) { say(tEv('plan.err.district')); return; }
   if (noteMineCount() >= NOTE_MAX) { say(tEv('note.err.full')); return; }
   const uid = await doneUid().catch(() => null);
   if (!uid) { say(tEv('note.err')); return; }
   if (errEl) errEl.hidden = true;
   go.disabled = true;
   go.textContent = tEv('note.sending');
-  const row = { created_by: uid, neighborhood: v.nb, body: what.slice(0, NOTE_BODY_MAX) };
+  // The district and the 24 hours are stamped by the database; the
+  // neighbourhood sent here only satisfies the NOT NULL until it does.
+  const row = { created_by: uid, neighborhood: homeMeNb || 'kadikoy', body: what.slice(0, NOTE_BODY_MAX) };
   if (homeData.reachOpen) row.reach = PLAN_REACH[v.reach] || 'petek';
-  let id = null;
+  let id = null, nb = null;
   try {
-    const { data, error } = await IstRouter.sb.from('map_notes').insert([row]).select('id').single();
+    const { data, error } = await IstRouter.sb.from('map_notes').insert([row]).select('id, neighborhood').single();
     if (error) throw error;
     id = data && data.id;
+    nb = data && data.neighborhood;
   } catch (err) {
     console.error('[proje not]', err);
     go.disabled = false;
@@ -7185,7 +7242,7 @@ async function submitNote(e) {
     if (typeof hl !== 'undefined' && hl.agenda > 0.01) agendaTo(0);
     if (Math.round(hl.pos) !== -1) layersGo(-1);
   }
-  if (id) openNotePop(v.nb, id);
+  if (id && nb) openNotePop(nb, id);
 }
 
 function wireNotes() {

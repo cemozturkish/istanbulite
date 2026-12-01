@@ -1770,10 +1770,19 @@ git diff            # Check changes before committing
 
 #### Notes on the map — a member's few words about a place (`db/map_notes.sql`)
 
-A note ("Moda sahili bu akşam çok güzel") is the plan's sibling: a member leaves it in a district,
-and **only its mark shows on the map** — a small speech bubble (`.fb-ntdot`, `data-k="n"` in
-`#fb-home-dots`, placed by `renderHomeDots` / `layersPlaceDots` like every other mark, standing up
-and to the right of an evening's mark in the same district). Its words are read by pressing it.
+A note ("Moda sahili bu akşam çok güzel") is the plan's sibling: a member leaves it, and **only its
+mark shows on the map** — a small speech bubble (`.fb-ntdot`, `data-k="n"` in `#fb-home-dots`,
+placed by `renderHomeDots` / `layersPlaceDots` like every other mark, standing up and to the right
+of an evening's mark in the same district). Its words are read by pressing it.
+
+- **It stands in its writer's own district**, never a picked one: "Bakırköy'den Cem" writes from
+  Bakırköy. A BEFORE INSERT trigger (`map_notes_stamp`) stamps `profiles.neighborhood` and the
+  24 hours whatever the client sends, and the form only says where it will appear.
+- **An evening's mark is the city's logo; a note's mark is a person** — the bubble carries the
+  initial of whoever wrote the newest note there. **Unread is ink, read is an outline**
+  (`.seen`, `ist_note_seen_<uid>` in localStorage, `noteMarkSeen` when its window shows): the note
+  stays up its 24 hours because its replies live under it, but what the reader has already seen
+  steps back.
 
 - **Pressed, it opens a small window pinned to the mark** (`#fb-notepop`, `openNotePop` /
   `placeNotePop`): the district and age, the words, who wrote it (a `.kefil-link`), and
@@ -1786,9 +1795,9 @@ and to the right of an evening's mark in the same district). Its words are read 
   breaks the bond, as `report_plan` does); under your own: **Sil**. A note's author can take down
   any reply on it.
 - **Written from "+ YORUM"** beside "+ YENİ PLAN" (the drawer's head on a phone, the week column's
-  head on a desktop) — `openNoteForm`: district, words (1–280), and the plan's own reach slider.
-  At most three standing per member; a note comes down by itself after seven days
-  (`expires_at`), and there are no edits (a rewritten note would make its replies lie).
+  head on a desktop) — `openNoteForm`: words (1–280) and the plan's own reach slider. At most
+  three standing per member; a note and its replies come down after **24 hours** (`expires_at`),
+  and there are no edits (a rewritten note would make its replies lie).
 - **Who sees it is the plan's fence** (`map_note_readable` → `hive_reaches` with the note's reach;
   blocks win). Replies are read by whoever can read the note, minus anybody either side of a block
   with the replier. The admin reads none through the client; reports carry a copy, and
