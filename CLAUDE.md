@@ -2762,15 +2762,17 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
   the buttons. On a desktop they stand at the head of the right-hand column (see "The home
   screen on a desktop" below).
 - **Sözcel is played ON the home screen, not in a sheet** (phones; `openInlineGame` /
-  `closeInlineGame`, `.fb-ingame`, `INLINE_GAMES`). Pressing it fades the petek's people and
+  `closeInlineGame`, `.fb-ingame`, `INLINE_GAMES`) — and on a desktop too, laid in the petek's
+  middle column between the two side columns (`.fb-inline-game` in THE DESKTOP, the frame taking
+  keyboard focus once it loads). Pressing it fades the petek's people and
   touches NOTHING else — no shores parting, no change of ground, no lit bar (the logo, untouched,
   is still the way back; Escape too) — and lays `sozcel.html?inline=1` between the two bars with
   a transparent ground (`html.ist-inline`, "THE INLINE GAME" in sozcel.html): the word's hexagons where the
   people were, the keyboard on a sheet of paper rising from behind the bottom bar (the iframe's
   foot is the bar's top edge). The day's Sözcü is posted up (`ist-inline-sozcu`) and named on the
   top bar as "Sözcü: …" (`IstProfileCard.setBarMember(member, { prefix, quiet })`). Leaving posts
-  `ist-inline-leave` (keyboard down, board out) before the frame goes. A desktop and the other
-  games keep the game sheet. frames.css paints an embedded game's canvas at (0,1,2), which is why
+  `ist-inline-leave` (keyboard down, board out) before the frame goes. The other games keep the
+  game sheet. frames.css paints an embedded game's canvas at (0,1,2), which is why
   the transparent rule doubles its class.
 - **Renewal**: the evenings and the games are the Kahvehane side's, so `refreshEditionColumns`
   re-reads them when that side's day turns (midnight, see "Launch state"), and a language flip
@@ -4425,12 +4427,13 @@ columns under it on one dock line.
   (`deskVmapOn()` / `vmapOn()`, `.fb-dvmap` on the book, `deskVmapLayout` / `deskVmapRender`).
   The landscape PNG and its tracing are hidden; `ensureVmap` builds the same two-shore SVG a phone
   stands on and `sea-brush.js` paints the sea behind it (and the whole petek's ground). Avrupa is
-  held to the left and Anadolu to the right (`vmap.desk.apart`, a slight diagonal like the phone's),
-  the channel between them a little over half the petek's column wide, opening over the reader.
-  It is sized so the land fills the hero under the top bar (`DVM_LAND_T`..`DVM_SHOW` of the
-  drawing's height) and placed with the Bosphorus (`DVM_DIVIDE_X`) on the window's centre; each
-  shore fades out at its cut end (where the drawing's canvas stops) and by the band's top
-  (`--dvm-fade`), so the three columns stand on sea. A district is the phone's button
+  held to the left and Anadolu to the right (`vmap.desk.apart`), the channel open over the
+  reader. **Nothing fades**: each shore's cut end (where the drawing's canvas stops) stands on the
+  window's own edge, or past it, so the land goes as far as it goes. It is sized so the land spans
+  the window with a channel of at most `DVM_GAP_MAX` of its width (never smaller than the
+  `DVM_LAND_T`..`DVM_FOOT` run fits the hero), with the Bosphorus (`DVM_DIVIDE_X`) on the window's
+  centre and `DVM_FOOT` on the band's top; what is taller runs up under the top bar, and the
+  outer coasts reach a little under the two side columns. A district is the phone's button
   (`wireDeskVmapPress`: it sinks, and one with an evening opens it), the marks are the phone's
   "ist" marks, and red is the open evening alone. The logo sends the two shores off the window's
   sides (`layersWhole` runs here too, `vmap.desk.whole`) while the painted ground comes up.

@@ -3431,9 +3431,8 @@
          map, laid over the painted sea, its two shores held apart: Avrupa
          to the left, Anadolu to the right, the channel open over the
          petek's column. The box is the viewBox's own shape, placed by the
-         script (--dvm-*); each shore fades out at its cut end (the
-         canvas's side, where the land simply stops) and by the top of the
-         band, so the three columns stand on sea. */
+         script (--dvm-*). Nothing fades: each shore runs out to the
+         window's own edge, where the drawing's canvas stops. */
       .fb.fb-dvmap > img,
       .fb.fb-dvmap > .fb-side,
       .fb.fb-dvmap > .fb-districts { visibility: hidden !important; }
@@ -3464,17 +3463,14 @@
         overflow: visible;
         will-change: transform;
         pointer-events: none;
-        --dvm-v: linear-gradient(to bottom, #000 calc(var(--dvm-fade, 100%) - 70px), transparent var(--dvm-fade, 100%));
-        -webkit-mask-composite: source-in;
-                mask-composite: intersect;
       }
-      .fb.fb-dvmap .fb-vmap > .fbv-shore:first-child {
-        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 14%), var(--dvm-v);
-                mask-image: linear-gradient(to right, transparent 0%, #000 14%), var(--dvm-v);
-      }
-      .fb.fb-dvmap .fb-vmap > .fbv-shore:last-child {
-        -webkit-mask-image: linear-gradient(to left, transparent 0%, #000 14%), var(--dvm-v);
-                mask-image: linear-gradient(to left, transparent 0%, #000 14%), var(--dvm-v);
+      /* ── A game, played in the petek's column ──
+         The phone's inline game (openInlineGame), laid between the two
+         side columns from under the top bar to the bottom bar: the word's
+         hexagons over the channel, the keyboard rising from the bar. */
+      .fb-inline-game {
+        left: calc(var(--dk-edge) + var(--dk-side-w) + var(--dk-mid-gap));
+        right: calc(var(--dk-edge) + var(--dk-side-w) + var(--dk-mid-gap));
       }
       /* An evening's mark, as on a phone: the "ist" mark in the palette's
          own ink, red while its card is open. */
@@ -7150,8 +7146,8 @@ function wireHome() {
     if (e.target.closest && e.target.closest('#fb-planbtn')) { openPlanWeek(); return; }
     if (e.target.closest && e.target.closest('#fb-scorebtn')) { openScoreSheet(); return; }
     if (e.target.closest && e.target.closest('.fb-gbtn[data-sozcu]')) {
-      // On a phone the Sözcü's word screen stands on the home screen the
-      // way Sözcel and Güncel do (openInlineGame); a desktop keeps the sheet.
+      // The Sözcü's word screen stands on the home screen the way Sözcel
+      // and Güncel do (openInlineGame), at every width.
       if (inlineGameFits('sozcel')) { openInlineGame('sozcel', 'sozcel.html?sozcu=1'); return; }
       openGameOverlay('sozcel.html?sozcu=1');
       return;
@@ -7387,17 +7383,19 @@ function vmapPoint(d) {
   return { x: m.x + m.s * dd.cx, y: m.y + m.s * dd.cy };
 }
 // ── THE DESKTOP'S MAP: two shores, the channel open between them ──
-// The drawing's land runs from DVM_LAND_T to DVM_LAND_B (its Black Sea
-// coast to the furthest Marmara shore) and is cut by the canvas at both
-// sides; the Bosphorus stands about DVM_DIVIDE_X across it. On a desktop
-// it is laid over the hero -- from under the top bar to the top of the
-// band the three columns stand in -- with Avrupa held to the left and
-// Anadolu to the right, so the strait opens into a channel over the
-// petek's column. How big: big enough that the land reaches out toward
-// the window's sides (their cut ends fade into the sea, see .fb-dvmap
-// .fbv-shore), never so big that less than DVM_SHOW of the land's height
-// is above the band -- the rest fades into the sea under the columns.
-const DVM_LAND_T = 178, DVM_LAND_B = 946, DVM_DIVIDE_X = 545, DVM_SHOW = 680;
+// The drawing's land runs from DVM_LAND_T (its Black Sea coast) down to
+// about DVM_FOOT (the Marmara shore under the old city) and is cut by the
+// canvas at both sides; the Bosphorus stands about DVM_DIVIDE_X across it.
+// On a desktop it is laid over the hero with Avrupa held to the left and
+// Anadolu to the right, the strait opened into a channel over the petek's
+// column -- and NOTHING FADES: each shore runs out to the window's own
+// edge, its cut end on (or past) that edge, so the land goes as far as it
+// goes and the screen is what stops it. Sized so the land spans the
+// window with a channel of at most DVM_GAP_MAX of its width, and never
+// smaller than the whole north-south run fits the hero; its foot stands
+// on the top of the band and whatever is taller runs up under the top bar.
+const DVM_LAND_T = 178, DVM_FOOT = 850, DVM_DIVIDE_X = 545, DVM_LAND_W = 1080;
+const DVM_GAP_MIN = 0.12, DVM_GAP_MAX = 0.36;
 let dvmGeo = null;
 function deskVmapLayout() {
   if (!deskVmapOn() || !vmap || !vmap.svg.isConnected) return;
@@ -7408,32 +7406,26 @@ function deskVmapLayout() {
   const panel = document.getElementById('fb-dk-week');
   const pr = panel && panel.getBoundingClientRect();
   const bandTop = pr && pr.height ? pr.top - b.top : b.height * 0.55;
-  const top = barBottom + 18;
   const foot = bandTop - 6;
-  const H = Math.max(120, foot - top);
+  const H = Math.max(120, foot - barBottom - 12);
   const W = b.width;
-  // The channel: a little over half the petek's own column, so the strait opens
-  // over the reader rather than across the whole window -- a strait, not
-  // an ocean.
-  const col = document.getElementById('fb-map');
-  const colW = col && col.offsetWidth ? col.offsetWidth : W * 0.3;
-  const gap = Math.min(W * 0.22, Math.max(W * 0.1, colW * 0.6));
-  const s = Math.max(H / (DVM_LAND_B - DVM_LAND_T), Math.min(H / DVM_SHOW, (W - gap) / 1000));
+  const s = Math.max(H / (DVM_FOOT - DVM_LAND_T), (W * (1 - DVM_GAP_MAX)) / DVM_LAND_W);
   const [vx, vy, vw] = VMAP_VIEW.split(' ').map(Number);
   const left = W / 2 - (DVM_DIVIDE_X - vx) * s;
-  const tp = top - (DVM_LAND_T - vy) * s;
+  const tp = foot - (DVM_FOOT - vy) * s;
   box.style.setProperty('--dvm-l', left.toFixed(1) + 'px');
   box.style.setProperty('--dvm-t', tp.toFixed(1) + 'px');
   box.style.setProperty('--dvm-w', (vw * s).toFixed(1) + 'px');
-  // Where the land has gone by, in the shore's own box: the band's top.
-  box.style.setProperty('--dvm-fade', (foot - tp).toFixed(1) + 'px');
-  // In the drawing's own pixels, as VMAP_APART is. Anadolu a little lower
-  // than Avrupa, the phone's diagonal said quietly.
-  const half = gap / 2 / s;
+  // Each shore's cut end on the window's edge: Avrupa's x=0 on the left
+  // edge and Anadolu's far side on the right one -- or, where the land is
+  // wider than that leaves room for, past them, with the channel kept.
+  const westPx = Math.max(W * DVM_GAP_MIN / 2, W / 2 - DVM_DIVIDE_X * s);
+  const eastPx = Math.max(W * DVM_GAP_MIN / 2, W / 2 - (DVM_LAND_W - DVM_DIVIDE_X) * s);
+  // In the drawing's own pixels, as VMAP_APART is.
   vmap.desk = {
-    apart: { w: [-half, -8], e: [half, 18] },
+    apart: { w: [-westPx / s, 0], e: [eastPx / s, 0] },
     // The whole petek (the logo): off the window's two sides.
-    whole: { w: [-half - W / s, -60], e: [half + W / s, 140] },
+    whole: { w: [-(westPx + W) / s, -60], e: [(eastPx + W) / s, 140] },
   };
   dvmGeo = { w: W, h: b.height, barBottom };
   vmap.svg.style.opacity = '';
@@ -12460,16 +12452,17 @@ function paintBarLit(on) {
 function openPetek() { petekFlag = true; goHome(); setHiveWhole(true); petekFillTo(true); paintBarLit(true); }
 
 // ── SÖZCEL, PLAYED ON THE HOME SCREEN ──
-// (see .fb-inline-game in the stylesheet). Phones only: a desktop's petek
-// stands in its own middle column with no shores to part, so it keeps the
-// game sheet. The way out is the logo (petekIsOpen's sibling below),
+// (see .fb-inline-game in the stylesheet). At every width: on a desktop
+// the game stands in the petek's own middle column, between the week and
+// tonight's games, the same page a phone plays (THE DESKTOP's own rule
+// places it). The way out is the logo (petekIsOpen's sibling below),
 // Escape, or the game itself asking (ist-close-game-overlay).
 let inlineGame = null;          // the game key while one is standing
 let inlineGameTimer = 0;
 const INLINE_GAMES = new Set(['sozcel', 'guncel']);
 const INLINE_GAME_V = 8;
 function inlineGameFits(key) {
-  return HOME_SCREEN && !wide && INLINE_GAMES.has(key) && !!document.getElementById('fb-inline-frame');
+  return HOME_SCREEN && INLINE_GAMES.has(key) && !!document.getElementById('fb-inline-frame');
 }
 // `file` overrides the game's own page -- the Sözcü's word screen is
 // sozcel.html?sozcu=1, laid on the home screen exactly like the game.
@@ -12499,6 +12492,16 @@ function openInlineGame(key, file) {
   frame.src = src + (src.includes('?') ? '&' : '?') + 'inline=1&v=' + INLINE_GAME_V;
   layer.hidden = false;
   if (!file) introFirst('game.' + key, () => inlineGame === key);
+  // A reader at a keyboard types the word (the game sheet's own rule, see
+  // openGameOverlay): the frame takes focus once it is in, only where a
+  // pointer hovers.
+  if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const take = () => {
+      frame.removeEventListener('load', take);
+      if (inlineGame === key && frame.src !== 'about:blank') frame.focus();
+    };
+    frame.addEventListener('load', take);
+  }
 }
 function closeInlineGame(immediate) {
   const layer = document.getElementById('fb-inline-game');
