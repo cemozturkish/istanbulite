@@ -2776,6 +2776,13 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
 - **The districts' red is the MAP's at night** (`--fb-home-red` on `.fb`): after sunset
   `--ink-red` is walked down for the night paper and on the night land a red district was all but
   the colour of the ones around it, so the fill takes the drawing's own night red instead.
+- **The date at the right end of the top bar opens the MONTH** (`ist-bar-date` from
+  profile-card.js, `openMonthSheet` in project.html, `#fb-month-overlay`): THE sheet, a calendar
+  page of the İstanbul month (Monday first, today red, a red mark under every day with an evening,
+  pressing one scrolls to it) and under it **BU AY** — the evenings from today to the month's end,
+  a heading per day. City evenings come from the baskı in force (writing is not publishing), plans
+  from what the events policy lets the reader see. A row in the map's week opens its card there;
+  one further on is only listed.
 - **Today's two games are buttons at the foot** (`renderHomeGames`, off `gamesStateToday()`): the
   reader's own state only (OYNA / BİTTİ ✓ / Bugün yok), never anybody else's score. A button is
   the game's NAME over its state and nothing else — no Sözcel or Çengel mark beside it, so the

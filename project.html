@@ -21,9 +21,9 @@
   <link rel="stylesheet" href="palette.css?v=19">
   <link rel="stylesheet" href="ui.css?v=2">
   <link rel="stylesheet" href="profile-card.css?v=103">
-  <link rel="stylesheet" href="profile-bar.css?v=6">
+  <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=5" defer></script>
-  <script src="profile-card.js?v=106" defer></script>
+  <script src="profile-card.js?v=107" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=7"></script>
@@ -1773,6 +1773,63 @@
     .fb-week-st em { font-style: normal; color: var(--ink); letter-spacing: 0.08em; text-transform: uppercase; }
     .fb-week-row.own .fb-week-st { color: var(--ink); }
     .fb-week-empty { margin: 6px 0 4px; }
+
+    /* ── BU AY: the month the bar's date opens ──
+       A calendar page (Monday first, the way an İstanbul wall calendar
+       is printed) with a red mark under every day that has an evening,
+       today in red, the days already gone a step back; then the month's
+       evenings from today on, a heading per day. The rows are the week's
+       own (.fb-week-row). */
+    .fb-month { display: grid; gap: 14px; width: 100%; }
+    .fb-month-h { margin: 4px 0 -4px; }
+    .fb-cal {
+      border: 2px solid var(--ink); border-bottom-width: 5px;
+      background: var(--lit-hi, var(--paper));
+    }
+    .fb-cal-top {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 8px 12px; background: var(--ink); color: var(--paper);
+    }
+    .fb-cal-top b { font-size: 1.1rem; font-weight: 900; letter-spacing: 0.06em; }
+    .fb-cal-top span { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; }
+    .fb-cal-grid {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 2px; padding: 8px;
+    }
+    .fb-cal-wd {
+      text-align: center; font-size: 0.62rem; font-weight: 800;
+      letter-spacing: 0.1em; color: var(--muted); padding: 2px 0 6px;
+    }
+    .fb-cal-d {
+      position: relative; aspect-ratio: 1 / 1; min-width: 0;
+      display: flex; align-items: center; justify-content: center;
+      border: 0; padding: 0; margin: 0; background: transparent;
+      font: inherit; font-size: 0.95rem; font-weight: 800;
+      font-variant-numeric: tabular-nums; color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fb-cal-d.past { color: color-mix(in srgb, var(--ink) 35%, transparent); }
+    .fb-cal-d.wknd:not(.past) { color: var(--muted); }
+    .fb-cal-d.t { background: var(--ink-red, #B93631); color: var(--paper); }
+    .fb-cal-d.ev { cursor: pointer; }
+    .fb-cal-d.ev::after {
+      content: ''; position: absolute; left: 50%; bottom: 14%;
+      width: 6px; height: 6px; margin-left: -3px; border-radius: 50%;
+      background: var(--ink-red, #B93631);
+    }
+    .fb-cal-d.t.ev::after { background: var(--paper); }
+    .fb-cal-d.ev:active { transform: translateY(2px); }
+    .fb-month-list { display: grid; gap: 12px; }
+    .fb-month-day { display: grid; gap: 6px; scroll-margin-top: 56px; }
+    .fb-month-day .fb-week-dh { color: var(--ink); }
+    .fb-month-day.t .fb-week-dh { color: var(--ink-red, #B93631); }
+    .fb-month-row:not([data-id]) { cursor: default; }
+    .fb-month-row:not([data-id]):active { border-bottom-width: 5px; transform: none; }
+    .fb-month-flash { animation: fb-month-flash 0.9s ease; }
+    @keyframes fb-month-flash {
+      0%, 40% { background: color-mix(in srgb, var(--ink-red, #B93631) 14%, transparent); }
+      100% { background: transparent; }
+    }
 
     /* ── Today's games, on the dock line ── */
     .fb-home-games {
@@ -4124,6 +4181,18 @@
   <div class="ist-sheet ist-sheet-head fb-plan-sheet">
     <button type="button" class="ist-sheet-close" id="fb-plan-close" aria-label="Kapat" title="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
     <div class="ist-sheet-body" id="fb-plan-body"></div>
+  </div>
+</div>
+
+<!-- ── BU AY ──
+     The date at the right end of the top bar opens the month here: a
+     calendar page with the month's evenings marked on it, and under it
+     the evenings themselves, day by day (openMonthSheet). -->
+<div class="ist-sheet-overlay ist-sheet-under-bars" id="fb-month-overlay" hidden>
+  <div class="ist-sheet-backdrop" id="fb-month-backdrop"></div>
+  <div class="ist-sheet ist-sheet-head fb-month-sheet">
+    <button type="button" class="ist-sheet-close" id="fb-month-close" aria-label="Kapat" title="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
+    <div class="ist-sheet-body" id="fb-month-body"></div>
   </div>
 </div>
 
@@ -7192,6 +7261,182 @@ function wireScoreSheet() {
   });
 }
 
+// ── BU AY: the month, opened by the date on the top bar ──
+// The city's evenings come out of the baskı in force, exactly as the
+// week's do (homeCityEvents) -- writing is not publishing, so an evening
+// not yet curated into a paper is not in the month either -- and the
+// plans are the ones the reader may see (the events policy decides).
+// From today to the end of the İstanbul month; the days already gone
+// stand on the calendar, a step back, with nothing on them.
+function monthBounds() {
+  const today = IstDate.iso(0);
+  const [y, m] = today.split('-').map(Number);
+  const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+  return {
+    y, m, today,
+    days: new Date(Date.UTC(y, m, 0)).getUTCDate(),
+    from: new Date(today + 'T00:00:00+03:00').toISOString(),
+    to: new Date(ny + '-' + String(nm).padStart(2, '0') + '-01T00:00:00+03:00').toISOString(),
+  };
+}
+async function monthEvenings(plansOpen) {
+  const b = monthBounds();
+  const city = (async () => {
+    const { date: editionDate, missing } = await editionInForce('events_current_edition', heldDay('kahvehane'));
+    if (!missing && !editionDate) return [];
+    let q = IstRouter.sb.from('events').select('*');
+    if (!missing) q = q.eq('edition_date', editionDate);
+    const { data, error } = await q.gte('event_date', b.from).lt('event_date', b.to)
+      .order('event_date', { ascending: true });
+    if (error) throw error;
+    return (data || []).filter(e => e.audience !== 'petek');
+  })();
+  const plans = (async () => {
+    if (!plansOpen) return [];
+    const { data, error } = await IstRouter.sb.from('events').select('*')
+      .eq('audience', 'petek').gte('event_date', b.from).lt('event_date', b.to)
+      .order('event_date', { ascending: true });
+    if (error) return [];
+    return (data || []).map(p => Object.assign(p, { _plan: true }));
+  })();
+  const [c, p] = await Promise.all([city, plans]);
+  return c.concat(p).sort((a, z) => new Date(a.event_date) - new Date(z.event_date));
+}
+let _monthSeq = 0;
+function monthSheetHTML(rows, failed) {
+  const en = planEnglish();
+  const lang = en ? 'en' : 'tr';
+  const loc = en ? 'en-GB' : 'tr-TR';
+  const up = (x) => String(x || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
+  const b = monthBounds();
+  const mm = String(b.m).padStart(2, '0');
+  const noonOf = (d) => new Date(b.y + '-' + mm + '-' + String(d).padStart(2, '0') + 'T12:00:00+03:00');
+  const monthName = noonOf(1).toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', month: 'long' });
+  const todayN = Number(b.today.slice(8, 10));
+  const evDays = new Set(rows === null ? [] : rows.map(ev => Number(homeEventDay(ev).slice(8, 10))));
+  // Monday first: getUTCDay() is 0 on a Sunday.
+  const lead = (new Date(Date.UTC(b.y, b.m - 1, 1)).getUTCDay() + 6) % 7;
+  const wd = en ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM', 'CMT', 'PAZ'];
+  let grid = wd.map(w => '<span class="fb-cal-wd">' + w + '</span>').join('');
+  for (let i = 0; i < lead; i++) grid += '<span></span>';
+  for (let d = 1; d <= b.days; d++) {
+    const col = (lead + d - 1) % 7;
+    const cls = ['fb-cal-d'];
+    if (d < todayN) cls.push('past');
+    if (d === todayN) cls.push('t');
+    if (col >= 5) cls.push('wknd');
+    const has = evDays.has(d);
+    if (has) cls.push('ev');
+    grid += has
+      ? '<button type="button" class="' + cls.join(' ') + '" data-day="' + d + '">' + d + '</button>'
+      : '<span class="' + cls.join(' ') + '">' + d + '</span>';
+  }
+  let list;
+  if (rows === null) {
+    list = '<p class="ui-sub">' + esc(en ? 'Loading…' : 'Yükleniyor…') + '</p>';
+  } else if (!rows.length) {
+    list = '<div class="ui-empty">' + esc(failed ? tEv('events.failed')
+      : (en ? 'Nothing on for the rest of the month yet.' : 'Bu ayın geri kalanında henüz etkinlik yok.')) + '</div>';
+  } else {
+    const week = new Set(homeWeekList().map(ev => String(ev.id)));
+    const groups = [];
+    rows.forEach(ev => {
+      const day = homeEventDay(ev);
+      let g = groups.find(x => x.day === day);
+      if (!g) groups.push(g = { day, items: [] });
+      g.items.push(ev);
+    });
+    list = groups.map(g => {
+      const d = Number(g.day.slice(8, 10));
+      const noon = noonOf(d);
+      const name = g.day === b.today ? (en ? 'Today' : 'Bugün')
+        : g.day === IstDate.iso(1) ? (en ? 'Tomorrow' : 'Yarın')
+        : noon.toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', weekday: 'long' });
+      const date = noon.toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' });
+      return '<section class="fb-month-day' + (g.day === b.today ? ' t' : '') + '" data-day="' + d + '">' +
+        '<h3 class="ui-label fb-week-dh"><span>' + esc(up(name)) + '</span><span>' + esc(up(date)) + '</span></h3>' +
+        g.items.map(ev => {
+          const title = ev._plan ? ev.title : newsText(ev, 'title');
+          const where = nbName(ev.neighborhood) + (ev.location ? ' · ' + ev.location : '');
+          // An evening of the week the map shows opens there; one further
+          // on is only listed -- the map has no mark for it yet.
+          const open = week.has(String(ev.id));
+          const tag = ev._plan ? 'PLAN' : '';
+          return '<button type="button" class="ui-box ui-foot ui-rail fb-week-row fb-month-row"' +
+            (open ? ' data-id="' + esc(ev.id) + '" data-k="' + (ev._plan ? 'p' : 'c') + '" data-d="' + esc(ev.neighborhood || 'istanbul') + '"' : '') + '>' +
+            '<span class="fb-week-tm">' + esc(eventTimeOnly(ev.event_date)) + '</span>' +
+            '<span class="fb-week-tx"><b>' + esc(title || '') + '</b><i>' + esc(where) + '</i></span>' +
+            '<span class="fb-week-st">' + esc(tag) + (open ? '<em>' + esc(en ? 'Map' : 'Harita') + ' ›</em>' : '') + '</span>' +
+          '</button>';
+        }).join('') +
+      '</section>';
+    }).join('');
+  }
+  return '<div class="fb-month" lang="' + lang + '">' +
+    '<div class="fb-cal">' +
+      '<div class="fb-cal-top"><b>' + esc(up(monthName)) + '</b><span>' + b.y + '</span></div>' +
+      '<div class="fb-cal-grid">' + grid + '</div>' +
+    '</div>' +
+    '<h2 class="ui-h fb-month-h">' + esc(en ? 'THIS MONTH' : 'BU AY') + '</h2>' +
+    '<div class="fb-month-list">' + list + '</div>' +
+  '</div>';
+}
+function renderMonthSheet(rows, failed) {
+  const body = document.getElementById('fb-month-body');
+  if (!body) return;
+  body.innerHTML = monthSheetHTML(rows, failed);
+  body.querySelectorAll('.fb-cal-d.ev').forEach(btn => btn.addEventListener('click', () => {
+    const sec = body.querySelector('.fb-month-day[data-day="' + btn.dataset.day + '"]');
+    if (!sec) return;
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    sec.classList.remove('fb-month-flash');
+    void sec.offsetWidth;
+    sec.classList.add('fb-month-flash');
+  }));
+  body.querySelectorAll('.fb-month-row[data-id]').forEach(row => row.addEventListener('click', () => {
+    closeMonthSheet();
+    openHomeCard(row.dataset.k, row.dataset.d, row.dataset.id);
+  }));
+}
+async function openMonthSheet() {
+  const overlay = document.getElementById('fb-month-overlay');
+  if (!overlay) return;
+  if (homeOpen) closeHomeCard();
+  const seq = ++_monthSeq;
+  renderMonthSheet(null);
+  const body = document.getElementById('fb-month-body');
+  if (body) body.scrollTop = 0;
+  if (overlay.hidden || !overlay.classList.contains('open')) IstSheet.open(overlay);
+  // The week's data first: it says whether plans are open and which
+  // evenings the map can open.
+  const week = await homeEventsData().catch(() => null);
+  let rows = [], failed = false;
+  try { rows = await monthEvenings(!!(week && week.plansOpen)); }
+  catch (err) { console.error('[proje ay]', err); failed = true; }
+  if (seq !== _monthSeq || overlay.hidden) return;
+  renderMonthSheet(rows, failed);
+}
+function closeMonthSheet() {
+  _monthSeq++;
+  const overlay = document.getElementById('fb-month-overlay');
+  if (overlay && !overlay.hidden) IstSheet.close(overlay);
+}
+function wireMonthSheet() {
+  if (document.body.dataset.fbMonthWired) return;
+  document.body.dataset.fbMonthWired = '1';
+  const backdrop = document.getElementById('fb-month-backdrop');
+  if (backdrop) backdrop.addEventListener('click', closeMonthSheet);
+  const x = document.getElementById('fb-month-close');
+  if (x) x.addEventListener('click', closeMonthSheet);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && IstSheet.isOpen('fb-month-overlay')) closeMonthSheet();
+  });
+  document.addEventListener('ist-bar-date', () => {
+    if (!document.getElementById('fb-month-overlay')) return;
+    if (IstSheet.isOpen('fb-month-overlay')) closeMonthSheet(); else openMonthSheet();
+  });
+}
+
 function refreshHome() {
   if (!HOME_SCREEN) return;
   homeEventsPromise = null;
@@ -7208,6 +7453,7 @@ function wireHome() {
   if (!HOME_SCREEN) return;
   wirePlanForm();
   wireScoreSheet();
+  wireMonthSheet();
   wireInlineGame();
   // A red district is the bigger target for the same card its dot opens:
   // the city's evening first where a district has both kinds.
@@ -8751,7 +8997,7 @@ function agendaDrag(d, dy) {
 function layersLocked() {
   if (!layersOn() || hiveWhole || inlineGame) return true;
   if (document.body.classList.contains('ist-onb-locked') && !document.body.classList.contains('ist-onb-passthru')) return true;
-  return ['fb-plan-overlay', 'fb-game-overlay', 'fb-score-overlay', 'fb-page-overlay', 'profile-overlay', 'member-sheet']
+  return ['fb-plan-overlay', 'fb-game-overlay', 'fb-score-overlay', 'fb-month-overlay', 'fb-page-overlay', 'profile-overlay', 'member-sheet']
     .some(id => { const o = document.getElementById(id); return o && !o.hidden; });
 }
 function scrollerAt(el) {
