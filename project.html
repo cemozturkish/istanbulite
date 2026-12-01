@@ -11,7 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="router.js?v=15"></script>
-  <script src="i18n.js?v=41"></script>
+  <script src="i18n.js?v=42"></script>
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
@@ -21,9 +21,9 @@
   <link rel="stylesheet" href="palette.css?v=19">
   <link rel="stylesheet" href="ui.css?v=2">
   <link rel="stylesheet" href="profile-card.css?v=103">
-  <link rel="stylesheet" href="profile-bar.css?v=6">
+  <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=5" defer></script>
-  <script src="profile-card.js?v=106" defer></script>
+  <script src="profile-card.js?v=107" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=7"></script>
@@ -1291,6 +1291,142 @@
     }
     .fb-evedge.t i.hx { background: var(--ink-red, #B93631); }
 
+    /* ── A NOTE on the map (db/map_notes.sql) ──
+       A small speech bubble in the map's own ink and paper: it says
+       "somebody wrote something here" and nothing more. The words wait
+       for a press (#fb-notepop). Red while its window is open. */
+    .fb-ntdot {
+      position: absolute;
+      box-sizing: border-box;
+      width: 40px; height: 40px;
+      margin: -20px 0 0 -20px;
+      padding: 8px;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      pointer-events: auto;
+      -webkit-tap-highlight-color: transparent;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
+      transition: transform 0.18s ease, opacity 0.2s ease;
+    }
+    .fb-ntdot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .fb-ntdot .bg {
+      fill: var(--lit-hi, #fff);
+      stroke: var(--map-ink, var(--ink));
+      stroke-width: 2.2;
+      stroke-linejoin: round;
+    }
+    .fb-ntdot .ln { fill: none; stroke: var(--map-ink, var(--ink)); stroke-width: 2; stroke-linecap: round; }
+    .fb-ntdot.on { transform: scale(1.25); }
+    .fb-ntdot.on .bg { fill: var(--fb-home-red, var(--ink-red, #B93631)); stroke: var(--fb-home-red, var(--ink-red, #B93631)); }
+    .fb-ntdot.on .ln { stroke: #fff; }
+    .fb-ntdot.dim { opacity: 0.3; }
+    .fb-ntdot b {
+      position: absolute;
+      top: 1px; right: 0;
+      min-width: 14px; height: 14px;
+      padding: 0 3px;
+      box-sizing: border-box;
+      border-radius: 7px;
+      background: var(--map-ink, var(--ink));
+      color: var(--lit-hi, #fff);
+      font: 800 9px/14px var(--font-ui);
+      text-align: center;
+    }
+    .fb-evedge i.nt {
+      width: 9px; height: 7px;
+      border-radius: 1px;
+      border: 1.5px solid currentColor;
+      background: var(--lit-hi, #fff);
+    }
+
+    /* The window a note opens: small, pinned to its mark, the card's own
+       paper and frame. Never in the drawer and never at the foot. */
+    .fb-notepop {
+      position: absolute;
+      left: 0; top: 0;
+      width: min(250px, calc(100% - 20px));
+      box-sizing: border-box;
+      padding: 9px 12px 9px 14px;
+      background: var(--lit-hi, #fff);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-bottom-width: 4px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
+      display: grid;
+      gap: 6px;
+      pointer-events: auto;
+      z-index: 3;
+      font-family: var(--font-ui);
+      animation: fb-np-in 0.16s ease-out;
+    }
+    @keyframes fb-np-in { from { opacity: 0; transform: translateY(4px) scale(0.97); } }
+    @media (prefers-reduced-motion: reduce) { .fb-notepop { animation: none; } }
+    .fb-np-top {
+      display: flex; justify-content: space-between; gap: 10px;
+      padding-right: 16px;
+      font-size: 0.62rem; font-weight: 800; letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-red, #B93631);
+    }
+    .fb-np-top .w { color: var(--muted); font-weight: 700; letter-spacing: 0.06em; text-transform: none; white-space: nowrap; }
+    .fb-np-b {
+      font-size: 0.92rem; line-height: 1.3; font-weight: 600;
+      overflow-wrap: anywhere;
+      display: -webkit-box;
+      -webkit-line-clamp: 6;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .fb-np-who { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.1em; color: var(--muted); }
+    .fb-np-who .fb-kefil-link, .fb-note-who .fb-kefil-link, .fb-note-rtop .fb-kefil-link { color: var(--ink-red, #B93631); }
+    .fb-np-me { color: var(--ink); }
+    .fb-np-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .fb-np-rep {
+      background: none; border: 0; padding: 4px 0; cursor: pointer;
+      font: 900 0.64rem/1 var(--font-ui); letter-spacing: 0.12em; color: var(--ink);
+      text-decoration: underline; text-underline-offset: 3px;
+    }
+    .fb-np-pager { display: flex; align-items: center; gap: 6px; font-size: 0.66rem; font-weight: 700; color: var(--muted); }
+    .fb-np-pager button, .fb-np-x {
+      border: 0; background: none; color: var(--ink); cursor: pointer;
+      font-family: inherit; font-size: 1rem; font-weight: 700; line-height: 1; padding: 2px 5px;
+    }
+    .fb-np-pager button:disabled { opacity: 0.25; cursor: default; }
+    .fb-np-x { position: absolute; top: 3px; right: 3px; color: var(--muted); }
+    .fb-np-tail {
+      position: absolute;
+      width: 11px; height: 11px;
+      background: var(--lit-hi, #fff);
+      border: 2px solid var(--ink);
+      transform: rotate(45deg);
+    }
+    .fb-np-tail.dn { bottom: -8px; border-top: 0; border-left: 0; }
+    .fb-np-tail.up { top: -8px; border-bottom: 0; border-right: 0; }
+
+    /* The sheet: the note, its replies, a place to reply. */
+    .fb-note-text { margin: 4px 0 0; font-size: 1.05rem; line-height: 1.35; font-weight: 600; overflow-wrap: anywhere; }
+    .fb-note-who { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.1em; color: var(--muted); }
+    .fb-note-flag { justify-content: flex-start; }
+    .fb-note-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 0.8rem; font-weight: 700; }
+    .fb-note-ask span { flex: 1 1 100%; }
+    .fb-note-replab { margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--ink); }
+    .fb-note-replies { display: grid; gap: 10px; }
+    .fb-note-reply { display: grid; gap: 3px; padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
+    .fb-note-reply p { margin: 0; overflow-wrap: anywhere; }
+    .fb-note-reply .fb-evcard-flag { justify-content: flex-start; font-size: 0.68rem; }
+    .fb-note-rtop {
+      display: flex; justify-content: space-between; gap: 8px;
+      font-size: 0.6rem; font-weight: 800; letter-spacing: 0.1em; color: var(--muted);
+    }
+    .fb-note-rtop span { font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
+    .fb-note-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-top: 10px; }
+    .fb-note-compose textarea, .fb-note-what { resize: vertical; min-height: 2.8em; font-family: inherit; }
+    .fb-note-compose .ui-err { grid-column: 1 / -1; margin: 0; }
+    .fb-note-count { text-align: right; margin-top: -2px; }
+    .fbl-adds { display: flex; gap: 14px; flex: none; }
+    body.fb-note-on #member-sheet { z-index: 520; }
+
     /* ── + BİR YERE GİDİYORUM, under the petek ──
        Above the games, the full width of the band, and only once the
        database has plans at all (.fb-plans-on on the book, set in the
@@ -1773,6 +1909,63 @@
     .fb-week-st em { font-style: normal; color: var(--ink); letter-spacing: 0.08em; text-transform: uppercase; }
     .fb-week-row.own .fb-week-st { color: var(--ink); }
     .fb-week-empty { margin: 6px 0 4px; }
+
+    /* ── BU AY: the month the bar's date opens ──
+       A calendar page (Monday first, the way an İstanbul wall calendar
+       is printed) with a red mark under every day that has an evening,
+       today in red, the days already gone a step back; then the month's
+       evenings from today on, a heading per day. The rows are the week's
+       own (.fb-week-row). */
+    .fb-month { display: grid; gap: 14px; width: 100%; }
+    .fb-month-h { margin: 4px 0 -4px; }
+    .fb-cal {
+      border: 2px solid var(--ink); border-bottom-width: 5px;
+      background: var(--lit-hi, var(--paper));
+    }
+    .fb-cal-top {
+      display: flex; justify-content: space-between; align-items: baseline;
+      padding: 8px 12px; background: var(--ink); color: var(--paper);
+    }
+    .fb-cal-top b { font-size: 1.1rem; font-weight: 900; letter-spacing: 0.06em; }
+    .fb-cal-top span { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; }
+    .fb-cal-grid {
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 2px; padding: 8px;
+    }
+    .fb-cal-wd {
+      text-align: center; font-size: 0.62rem; font-weight: 800;
+      letter-spacing: 0.1em; color: var(--muted); padding: 2px 0 6px;
+    }
+    .fb-cal-d {
+      position: relative; aspect-ratio: 1 / 1; min-width: 0;
+      display: flex; align-items: center; justify-content: center;
+      border: 0; padding: 0; margin: 0; background: transparent;
+      font: inherit; font-size: 0.95rem; font-weight: 800;
+      font-variant-numeric: tabular-nums; color: var(--ink);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fb-cal-d.past { color: color-mix(in srgb, var(--ink) 35%, transparent); }
+    .fb-cal-d.wknd:not(.past) { color: var(--muted); }
+    .fb-cal-d.t { background: var(--ink-red, #B93631); color: var(--paper); }
+    .fb-cal-d.ev { cursor: pointer; }
+    .fb-cal-d.ev::after {
+      content: ''; position: absolute; left: 50%; bottom: 14%;
+      width: 6px; height: 6px; margin-left: -3px; border-radius: 50%;
+      background: var(--ink-red, #B93631);
+    }
+    .fb-cal-d.t.ev::after { background: var(--paper); }
+    .fb-cal-d.ev:active { transform: translateY(2px); }
+    .fb-month-list { display: grid; gap: 12px; }
+    .fb-month-day { display: grid; gap: 6px; scroll-margin-top: 56px; }
+    .fb-month-day .fb-week-dh { color: var(--ink); }
+    .fb-month-day.t .fb-week-dh { color: var(--ink-red, #B93631); }
+    .fb-month-row:not([data-id]) { cursor: default; }
+    .fb-month-row:not([data-id]):active { border-bottom-width: 5px; transform: none; }
+    .fb-month-flash { animation: fb-month-flash 0.9s ease; }
+    @keyframes fb-month-flash {
+      0%, 40% { background: color-mix(in srgb, var(--ink-red, #B93631) 14%, transparent); }
+      100% { background: transparent; }
+    }
 
     /* ── Today's games, on the dock line ── */
     .fb-home-games {
@@ -3485,9 +3678,8 @@
          map, laid over the painted sea, its two shores held apart: Avrupa
          to the left, Anadolu to the right, the channel open over the
          petek's column. The box is the viewBox's own shape, placed by the
-         script (--dvm-*); each shore fades out at its cut end (the
-         canvas's side, where the land simply stops) and by the top of the
-         band, so the three columns stand on sea. */
+         script (--dvm-*). Nothing fades: each shore runs out to the
+         window's own edge, where the drawing's canvas stops. */
       .fb.fb-dvmap > img,
       .fb.fb-dvmap > .fb-side,
       .fb.fb-dvmap > .fb-districts { visibility: hidden !important; }
@@ -3518,17 +3710,14 @@
         overflow: visible;
         will-change: transform;
         pointer-events: none;
-        --dvm-v: linear-gradient(to bottom, #000 calc(var(--dvm-fade, 100%) - 70px), transparent var(--dvm-fade, 100%));
-        -webkit-mask-composite: source-in;
-                mask-composite: intersect;
       }
-      .fb.fb-dvmap .fb-vmap > .fbv-shore:first-child {
-        -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 14%), var(--dvm-v);
-                mask-image: linear-gradient(to right, transparent 0%, #000 14%), var(--dvm-v);
-      }
-      .fb.fb-dvmap .fb-vmap > .fbv-shore:last-child {
-        -webkit-mask-image: linear-gradient(to left, transparent 0%, #000 14%), var(--dvm-v);
-                mask-image: linear-gradient(to left, transparent 0%, #000 14%), var(--dvm-v);
+      /* ── A game, played in the petek's column ──
+         The phone's inline game (openInlineGame), laid between the two
+         side columns from under the top bar to the bottom bar: the word's
+         hexagons over the channel, the keyboard rising from the bar. */
+      .fb-inline-game {
+        left: calc(var(--dk-edge) + var(--dk-side-w) + var(--dk-mid-gap));
+        right: calc(var(--dk-edge) + var(--dk-side-w) + var(--dk-mid-gap));
       }
       /* An evening's mark, as on a phone: the "ist" mark in the palette's
          own ink, red while its card is open. */
@@ -4131,6 +4320,29 @@
   </div>
 </div>
 
+<!-- ── A NOTE ON THE MAP (db/map_notes.sql) ──
+     The note, its replies and a place to reply (openNoteSheet), or the
+     form a new note is written in (openNoteForm), in the same body. -->
+<div class="ist-sheet-overlay ist-sheet-under-bars" id="fb-note-overlay" hidden>
+  <div class="ist-sheet-backdrop" id="fb-note-backdrop"></div>
+  <div class="ist-sheet ist-sheet-head fb-plan-sheet">
+    <button type="button" class="ist-sheet-close" id="fb-note-close" aria-label="Kapat" title="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
+    <div class="ist-sheet-body" id="fb-note-body"></div>
+  </div>
+</div>
+
+<!-- ── BU AY ──
+     The date at the right end of the top bar opens the month here: a
+     calendar page with the month's evenings marked on it, and under it
+     the evenings themselves, day by day (openMonthSheet). -->
+<div class="ist-sheet-overlay ist-sheet-under-bars" id="fb-month-overlay" hidden>
+  <div class="ist-sheet-backdrop" id="fb-month-backdrop"></div>
+  <div class="ist-sheet ist-sheet-head fb-month-sheet">
+    <button type="button" class="ist-sheet-close" id="fb-month-close" aria-label="Kapat" title="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
+    <div class="ist-sheet-body" id="fb-month-body"></div>
+  </div>
+</div>
+
 <!-- ── HAFTALIK SKOR TABLOSU ──
      The button standing between today's two games opens the week's board
      here: THE sheet, under the bars, one game at a time (openScoreSheet). -->
@@ -4351,8 +4563,9 @@ const HOME_SCREEN = true;
 // the traced SVG and the drawn borders do not line up exactly (CLAUDE.md,
 // "Tried and abandoned"); this is the same fill the event page has always
 // used, behind its own switch so it can go again if it looks wrong on a
-// phone.
-const FRIEND_DISTRICTS_LIT = true;
+// phone. Off: the neighbours' districts are not coloured; the reader's
+// own district always is (homeFriendsFromMap).
+const FRIEND_DISTRICTS_LIT = false;
 // How far ahead the map shows evenings, in Istanbul days counting today.
 const HOME_DAYS = 7;
 
@@ -5741,14 +5954,14 @@ async function paintHomeDistricts() {
   if (vmapOn()) {
     // The petek's districts and the member named on the bar, as ever;
     // an evening is its mark, and only the OPEN one is red.
-    const fills = Object.assign({}, FRIEND_DISTRICTS_LIT ? homeFriendFills : {});
+    const fills = Object.assign({}, homeFriendFills);
     if (homePickDistrict) fills[homePickDistrict] = HOME_FILL_PICK;
     paintVmapDistricts(fills, new Set([homeEventDistrict].filter(Boolean)));
     return;
   }
   const layer = await ensureDistrictLayer();
   if (!layer) return;
-  const fills = Object.assign({}, FRIEND_DISTRICTS_LIT ? homeFriendFills : {});
+  const fills = Object.assign({}, homeFriendFills);
   const evs = homeEventDistricts();
   evs.forEach(d => { fills[d] = HOME_FILL_EVENT; });
   if (homePickDistrict) fills[homePickDistrict] = HOME_FILL_PICK;
@@ -5822,7 +6035,7 @@ function homeFriendsFromMap(detail) {
     if (me && String(c.member_id) === me) return;   // hive_map leaves the caller out anyway
     const ring = (Math.abs(c.q) + Math.abs(c.r) + Math.abs(c.q + c.r)) / 2;
     if (ring < 1 || ring > 1) return;
-    fills[c.neighborhood] = HOME_FILL_FRIEND;
+    if (FRIEND_DISTRICTS_LIT) fills[c.neighborhood] = HOME_FILL_FRIEND;
   });
   // The reader's own district, from their profile: darker, and over a
   // neighbour who lives there too.
@@ -5968,9 +6181,10 @@ function homeDistrictVisiblePoint(d, boxRect, b) {
 async function renderHomeDots() {
   const layer = document.getElementById('fb-home-dots');
   if (!layer || !box) return;
-  const [data] = await Promise.all([homeEventsData(), ensureDistrictLayer(), homeNbList(), vmapOn() ? ensureVmap() : null]);
+  const [data, notes] = await Promise.all([homeEventsData(), homeNotesData(), ensureDistrictLayer(), homeNbList(), vmapOn() ? ensureVmap() : null]);
   if (!layer.isConnected) return;
   homeData = data;
+  homeNotes = notes;
   // One marker per KIND per district: a dot with paper in it for the
   // city's evenings there ('c'), a solid red dot for the petek's plans
   // there ('p').
@@ -5982,6 +6196,9 @@ async function renderHomeDots() {
   };
   data.events.forEach(ev => add('c', ev));
   data.plans.forEach(ev => add('p', ev));
+  // A member's note on the map ('n'): only its mark shows; its words
+  // wait for a press (openNotePop).
+  notes.rows.forEach(nt => add('n', nt));
   const rect = box.getBoundingClientRect();
   const bar = document.getElementById('ist-pc-mount');
   const top = bar ? Math.max(0, bar.getBoundingClientRect().bottom - rect.top) : 0;
@@ -5992,7 +6209,7 @@ async function renderHomeDots() {
   const dots = [], edges = [];
   groups.forEach((list, key) => {
     const kind = key.slice(0, 1), d = key.slice(2);
-    const isToday = list.some(ev => homeEventDay(ev) === today);
+    const isToday = kind !== 'n' && list.some(ev => homeEventDay(ev) === today);
     const n = list.length;
     const nb = nbName(d === 'istanbul' ? null : d);
     let pt = d === 'istanbul' ? null : homeDistrictPoint(d, rect);
@@ -6017,18 +6234,23 @@ async function renderHomeDots() {
     }
     // A district carrying both kinds stands them side by side, the
     // evening to the left of the plan, rather than one over the other.
-    if (pt && groups.has((kind === 'c' ? 'p' : 'c') + ':' + d)) {
-      pt = { x: pt.x + (kind === 'c' ? -9 : 9), y: pt.y };
-    }
+    // A note stands up and to the right of whatever else is there.
+    const shared = kind !== 'n' && groups.has((kind === 'c' ? 'p' : 'c') + ':' + d);
+    const pair = shared ? (kind === 'c' ? -9 : 9) : 0;
+    const crowd = kind === 'n' && (groups.has('c:' + d) || groups.has('p:' + d));
+    const nox = crowd ? NOTE_DOT_OX : 0, noy = crowd ? NOTE_DOT_OY : 0;
+    if (pt) pt = { x: pt.x + pair + nox, y: pt.y + noy };
     const onScreen = pt && pt.x >= HOME_DOT_EDGE && pt.x <= rect.width - HOME_DOT_EDGE &&
       pt.y >= top + HOME_DOT_EDGE && pt.y <= rect.height - HOME_DOT_EDGE;
-    const pair = groups.has((kind === 'c' ? 'p' : 'c') + ':' + d) ? (kind === 'c' ? -9 : 9) : 0;
-    const attrs = ' data-k="' + kind + '" data-d="' + esc(d) + '"' + (pair ? ' data-ox="' + pair + '"' : '');
+    const ox = pair + nox;
+    const attrs = ' data-k="' + kind + '" data-d="' + esc(d) + '"' + (ox ? ' data-ox="' + ox + '"' : '') + (noy ? ' data-oy="' + noy + '"' : '');
     if (onScreen) {
       const at = ' style="left:' + pt.x.toFixed(1) + 'px;top:' + pt.y.toFixed(1) + 'px"' +
         ' aria-label="' + esc(nb + ' · ' + n) + '">';
       const sc = ' ' + shoreClass(d);
-      dots.push(kind === 'p'
+      dots.push(kind === 'n'
+        ? noteDotHTML(sc, n, attrs + at)
+        : kind === 'p'
         ? '<button type="button" class="fb-pldot' + sc + (isToday ? ' t' : '') + (n > 1 ? ' n' : '') + '"' + attrs + at +
           (n > 1 ? '<b>' + n + '</b>' : '') + '</button>'
         : '<button type="button" class="fb-evdot' + sc + (isToday ? ' t' : '') + (n > 1 ? ' n' : '') + '"' + attrs + (n > 1 ? ' data-n="' + n + '"' : '') + at +
@@ -6056,7 +6278,7 @@ async function renderHomeDots() {
     });
   });
   const tag = (e) => {
-    const mark = '<i' + (e.kind === 'p' ? ' class="hx"' : '') + '></i>';
+    const mark = '<i' + (e.kind === 'p' ? ' class="hx"' : e.kind === 'n' ? ' class="nt"' : '') + '></i>';
     // A tag leaves with the edge it stands on.
     return '<button type="button" class="fb-evedge fb-evedge-' + e.side + ' fb-shore-' + (e.side === 'l' ? 'w' : 'e') + (e.isToday ? ' t' : '') + '"' +
       e.attrs + ' style="top:' + e.y.toFixed(1) + 'px">' +
@@ -6064,6 +6286,9 @@ async function renderHomeDots() {
                       : mark + esc(e.nb) + (e.n > 1 ? ' · ' + e.n : '') + ' →') + '</button>';
   };
   layer.innerHTML = dots.join('') + edges.map(tag).join('');
+  // The open note's window rides in the marks' own layer (it fades and
+  // stops taking presses with them), so the rebuild puts it back.
+  reseatNotePop(layer);
   markHomeDots();
   // The districts follow the week's rows, and the tag for a member's
   // undrawn district went with the markers it was standing among.
@@ -6087,6 +6312,11 @@ async function renderHomeDots() {
 
 function markHomeDots() {
   document.querySelectorAll('#fb-home-dots [data-d]').forEach(el => {
+    if (el.dataset.k === 'n') {
+      el.classList.toggle('on', !!notePop && el.dataset.d === notePop.district);
+      el.classList.toggle('dim', !!homeOpen);
+      return;
+    }
     const on = !!homeOpen && el.dataset.d === homeOpen.district && el.dataset.k === homeOpen.kind;
     el.classList.toggle('on', on);
     el.classList.toggle('dim', !!homeOpen && !on);
@@ -6129,6 +6359,7 @@ function openHomeCard(kind, d, id) {
   if (at < 0) return;
   // The same dot again is the way back out, like every hexagon.
   if (!id && homeOpen && homeOpen.district === d && homeOpen.kind === kind) { closeHomeCard(); return; }
+  if (notePop) closeNotePop();
   homeOpen = { kind, district: d, list, idx: at };
   renderHomeCard(true);
   introFirst('event', () => !!homeOpen);
@@ -6426,7 +6657,559 @@ let _homeAnswers = 0;
 function refreshHomeDots() {
   if (!HOME_SCREEN) return Promise.resolve();
   homeEventsPromise = null;
+  homeNotesPromise = null;
   return renderHomeDots();
+}
+
+// ── NOTES ON THE MAP (db/map_notes.sql) ──
+// A member's few words about a place. On the map a note is only a small
+// speech-bubble mark in its district; its words show when the mark is
+// pressed, in a small window pinned to the mark (never in the drawer, and
+// never in a sheet). Under that window, "Yanıtlar" opens THE sheet with
+// the note's replies and a place to write one. Who sees a note is the
+// plan's own fence (its reach along the petek's bonds, blocks winning),
+// stated by the database. Gated on the database: until map_notes.sql has
+// been run the fetch answers an error, and there is no mark, no window
+// and no "+ Yorum".
+const NOTE_DOT_OX = 15, NOTE_DOT_OY = -19;   // beside an evening's mark
+const NOTE_MAX = 3;                          // standing at once, per member
+const NOTE_BODY_MAX = 280, NOTE_REPLY_MAX = 500;
+let homeNotes = { rows: [], open: false, replies: new Map() };
+let homeNotesPromise = null;
+let notePop = null;     // { district, list, idx }
+let noteSheet = null;   // { note, replies, failed, ask, done }
+let noteDraft = null;
+
+function homeNotesData() {
+  if (homeNotesPromise) return homeNotesPromise;
+  homeNotesPromise = (async () => {
+    const out = { rows: [], open: false, replies: new Map() };
+    const sb = IstRouter.sb;
+    try {
+      const { data, error } = await sb.from('map_notes').select('*')
+        .gt('expires_at', new Date().toISOString())
+        .order('created_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      out.rows = data || [];
+      out.open = true;
+    } catch (err) {
+      console.warn('[proje not] notes are not open on this database', err && (err.code || err.message));
+      return out;
+    }
+    const uid = await doneUid().catch(() => null);
+    out.rows.forEach(n => { n._mine = !!uid && String(n.created_by) === String(uid); });
+    const ids = [...new Set(out.rows.map(n => n.created_by).filter(Boolean))];
+    if (ids.length) {
+      try {
+        const { data: ps, error } = await sb.from('profiles')
+          .select('id, first_name, last_name, neighborhood').in('id', ids);
+        if (error) throw error;
+        const byId = {};
+        (ps || []).forEach(p => { byId[p.id] = p; });
+        out.rows.forEach(n => { n._who = byId[n.created_by] || null; });
+      } catch (err) { console.error('[proje not kim]', err); }
+    }
+    const nids = out.rows.map(n => n.id);
+    if (nids.length) {
+      try {
+        const { data: rs, error } = await sb.from('map_note_replies').select('note_id').in('note_id', nids);
+        if (error) throw error;
+        (rs || []).forEach(r => out.replies.set(r.note_id, (out.replies.get(r.note_id) || 0) + 1));
+      } catch (err) { console.error('[proje not yanıt sayısı]', err); }
+    }
+    return out;
+  })();
+  return homeNotesPromise;
+}
+
+function noteRowsFor(d) {
+  return (homeNotes.rows || []).filter(n => (n.neighborhood || 'istanbul') === d);
+}
+function noteEnglish() { return planEnglish(); }
+function noteUp(s) { return String(s || '').toLocaleUpperCase(noteEnglish() ? 'en' : 'tr-TR'); }
+// How long ago, said short: "şimdi", "12 dk önce", "3 sa önce", "2 gün önce".
+function noteAgo(t) {
+  const ms = Date.now() - new Date(t).getTime();
+  if (!isFinite(ms) || ms < 60000) return tEv('note.ago.now');
+  const m = Math.floor(ms / 60000);
+  if (m < 60) return tEv('note.ago.m').replace('{n}', m);
+  const h = Math.floor(m / 60);
+  if (h < 24) return tEv('note.ago.h').replace('{n}', h);
+  return tEv('note.ago.d').replace('{n}', Math.floor(h / 24));
+}
+// "BEŞİKTAŞ'TAN AYŞE", pressable: profile-card.js's member sheet listens
+// for .kefil-link on the document, as it does for a plan's kefil.
+function noteWhoHTML(p, mine) {
+  if (mine) return '<b class="fb-np-me">' + esc(noteUp(tEv('note.mine'))) + '</b>';
+  if (!p) return '';
+  const en = noteEnglish();
+  const name = (p.first_name || '').trim() || '—';
+  const nb = p.neighborhood ? nbName(p.neighborhood) : '';
+  const who = nb ? (en ? name + ' from ' + nb : trFrom(nb) + ' ' + name) : name;
+  return p.id
+    ? '<button type="button" class="kefil-link fb-kefil-link" data-user-id="' + esc(p.id) + '">' + esc(noteUp(who)) + '</button>'
+    : '<b>' + esc(noteUp(who)) + '</b>';
+}
+// The mark: a little speech bubble in the map's own ink and paper, with
+// a count when one district holds several. `rest` is the attributes, the
+// style and the closing '>' renderHomeDots builds for every mark.
+function noteDotHTML(sc, n, rest) {
+  return '<button type="button" class="fb-ntdot' + sc + (n > 1 ? ' n' : '') + '"' + rest +
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="bg" d="M3.5 4.5h17v11.5h-9.2l-5.3 4v-4H3.5z"/>' +
+    '<path class="ln" d="M7.5 8.6h9M7.5 12h6"/></svg>' +
+    (n > 1 ? '<b>' + n + '</b>' : '') + '</button>';
+}
+
+// ── The little window ──
+function toggleNotePop(d) {
+  if (notePop && notePop.district === d) { closeNotePop(); return; }
+  openNotePop(d);
+}
+function openNotePop(d, id) {
+  const list = noteRowsFor(d);
+  if (!list.length) return;
+  if (homeOpen) closeHomeCard();
+  const at = id ? Math.max(0, list.findIndex(n => n.id === id)) : 0;
+  notePop = { district: d, list, idx: at, arriving: layersOn() && hl.pos > -0.5 };
+  renderNotePop();
+}
+function closeNotePop() {
+  notePop = null;
+  const el = document.getElementById('fb-notepop');
+  if (el) el.remove();
+  markHomeDots();
+}
+// After the marks are rebuilt: the window goes back into their layer,
+// following its note by id (a note taken down or expired leaves it).
+function reseatNotePop(layer) {
+  if (!notePop) return;
+  const list = noteRowsFor(notePop.district);
+  if (!list.length) { closeNotePop(); return; }
+  const was = notePop.list[notePop.idx];
+  const at = was ? list.findIndex(n => n.id === was.id) : -1;
+  notePop.list = list;
+  notePop.idx = at >= 0 ? at : Math.min(notePop.idx, list.length - 1);
+  renderNotePop(layer);
+}
+function renderNotePop(layerIn) {
+  const layer = layerIn || document.getElementById('fb-home-dots');
+  if (!layer || !notePop) return;
+  let el = document.getElementById('fb-notepop');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'fb-notepop';
+    el.className = 'fb-notepop';
+    el.setAttribute('role', 'dialog');
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest && e.target.closest('button');
+      if (!b || !notePop) return;
+      if (b.dataset.step) { turnNotePop(Number(b.dataset.step)); return; }
+      if (b.dataset.np === 'replies') { openNoteSheet(notePop.list[notePop.idx]); return; }
+      if (b.classList.contains('fb-np-x')) closeNotePop();
+    });
+  }
+  if (el.parentNode !== layer) layer.appendChild(el);
+  const { list, idx } = notePop;
+  const nt = list[idx];
+  const n = homeNotes.replies.get(nt.id) || 0;
+  el.lang = noteEnglish() ? 'en' : 'tr';
+  el.innerHTML =
+    '<div class="fb-np-top"><span class="d">' + esc(nbName(nt.neighborhood)) + '</span><span class="w">' + esc(noteAgo(nt.created_at)) + '</span></div>' +
+    '<div class="fb-np-b">' + esc(nt.body) + '</div>' +
+    '<div class="fb-np-who">' + noteWhoHTML(nt._who, nt._mine) + '</div>' +
+    '<div class="fb-np-foot">' +
+      '<button type="button" class="fb-np-rep" data-np="replies">' +
+        esc(noteUp(n ? tEv('note.replies.open').replace('{n}', n) : tEv('note.replies.none'))) + ' ›</button>' +
+      (list.length > 1
+        ? '<span class="fb-np-pager"><button type="button" data-step="-1" aria-label="‹"' + (idx === 0 ? ' disabled' : '') + '>‹</button>' +
+          '<span>' + (idx + 1) + ' / ' + list.length + '</span>' +
+          '<button type="button" data-step="1" aria-label="›"' + (idx === list.length - 1 ? ' disabled' : '') + '>›</button></span>'
+        : '') +
+    '</div>' +
+    '<button type="button" class="fb-np-x" aria-label="✕">×</button>' +
+    '<span class="fb-np-tail"></span>';
+  el._w = el.offsetWidth;
+  el._h = el.offsetHeight;
+  placeNotePop();
+  markHomeDots();
+}
+function turnNotePop(step) {
+  if (!notePop) return;
+  const to = notePop.idx + step;
+  if (to < 0 || to >= notePop.list.length) return;
+  notePop.idx = to;
+  renderNotePop();
+}
+// Pinned to its mark: above it where there is room under the top bar,
+// below it otherwise, never off either side. Called every frame the
+// marks move (layersPlaceDots), so it reads the mark's own style and the
+// window's size from its last render rather than off the layout.
+function placeNotePop(geo) {
+  const el = document.getElementById('fb-notepop');
+  if (!el || !notePop || !box) return;
+  const layer = el.parentNode;
+  if (!layer) return;
+  const dot = layer.querySelector('.fb-ntdot[data-d="' + CSS.escape(notePop.district) + '"]') ||
+              layer.querySelector('[data-k="n"][data-d="' + CSS.escape(notePop.district) + '"]');
+  const W = geo ? geo.w : layer.clientWidth || box.clientWidth;
+  let barTop = 0;
+  if (geo && Number.isFinite(geo.barBottom)) barTop = geo.barBottom;
+  else {
+    const bar = document.getElementById('ist-pc-mount');
+    const lr = layer.getBoundingClientRect();
+    barTop = bar ? Math.max(0, bar.getBoundingClientRect().bottom - lr.top) : 0;
+  }
+  let x = W / 2, y = barTop + 60;
+  if (dot && dot.classList.contains('fb-ntdot') && dot.style.left) {
+    x = parseFloat(dot.style.left); y = parseFloat(dot.style.top);
+  } else if (dot) {
+    const lr = layer.getBoundingClientRect(), r = dot.getBoundingClientRect();
+    x = r.left + r.width / 2 - lr.left; y = r.top + r.height / 2 - lr.top;
+  }
+  const w = el._w || el.offsetWidth, h = el._h || el.offsetHeight;
+  const gap = 20, edge = 10;
+  const above = y - gap - h >= barTop + 6;
+  const top = above ? y - gap - h : y + gap;
+  const left = Math.min(Math.max(x - w / 2, edge), Math.max(edge, W - edge - w));
+  el.style.left = left.toFixed(1) + 'px';
+  el.style.top = top.toFixed(1) + 'px';
+  const tail = el.querySelector('.fb-np-tail');
+  if (tail) {
+    tail.className = 'fb-np-tail ' + (above ? 'dn' : 'up');
+    tail.style.left = Math.min(Math.max(x - left - 7, 10), w - 24).toFixed(1) + 'px';
+  }
+}
+
+// ── The sheet: the note, its replies, and a place to reply ──
+function noteSheetEl() { return document.getElementById('fb-note-overlay'); }
+function openNoteSheet(nt) {
+  const overlay = noteSheetEl();
+  if (!overlay || !nt) return;
+  noteSheet = { note: nt, replies: null, failed: false, ask: null, done: new Set() };
+  renderNoteSheet();
+  document.body.classList.add('fb-note-on');
+  if (overlay.hidden || !overlay.classList.contains('open')) IstSheet.open(overlay);
+  loadNoteReplies();
+}
+function closeNoteSheet() {
+  const overlay = noteSheetEl();
+  if (!overlay || overlay.hidden) return;
+  const ta = document.getElementById('fb-note-what');
+  if (ta && document.getElementById('fb-note-form')) noteDraft = readNoteForm();
+  noteSheet = null;
+  const active = document.activeElement;
+  if (active && overlay.contains(active)) active.blur();
+  IstSheet.close(overlay, () => document.body.classList.remove('fb-note-on'));
+}
+async function loadNoteReplies() {
+  const s = noteSheet;
+  if (!s) return;
+  const sb = IstRouter.sb;
+  try {
+    const { data, error } = await sb.from('map_note_replies')
+      .select('id, note_id, author_id, body, created_at')
+      .eq('note_id', s.note.id).order('created_at', { ascending: true });
+    if (error) throw error;
+    const rows = data || [];
+    const ids = [...new Set(rows.map(r => r.author_id))];
+    if (ids.length) {
+      const { data: ps } = await sb.from('profiles')
+        .select('id, first_name, last_name, neighborhood').in('id', ids);
+      const byId = {};
+      (ps || []).forEach(p => { byId[p.id] = p; });
+      rows.forEach(r => { r._who = byId[r.author_id] || null; });
+    }
+    const uid = await doneUid().catch(() => null);
+    rows.forEach(r => { r._mine = !!uid && String(r.author_id) === String(uid); });
+    if (noteSheet !== s) return;
+    s.replies = rows;
+    s.failed = false;
+    // The count on the window follows what the sheet actually read.
+    homeNotes.replies.set(s.note.id, rows.length);
+    if (notePop) renderNotePop();
+  } catch (err) {
+    console.error('[proje not yanıtlar]', err);
+    if (noteSheet !== s) return;
+    s.failed = true;
+  }
+  renderNoteSheet();
+}
+// The two small links under something somebody else wrote, or the one
+// under your own -- and each asks once before it does anything.
+function noteActsHTML(target, mine, canDelete) {
+  const s = noteSheet;
+  if (s.done.has(target)) return '<div class="fb-evcard-flag done">' + esc(tEv('plan.flag.thanks')) + '</div>';
+  if (s.ask && s.ask.target === target) {
+    const what = s.ask.what;
+    const q = what === 'delete' ? 'note.delete.sure' : what === 'block' ? 'note.block.sure' : 'note.report.sure';
+    const yes = what === 'delete' ? 'note.yes' : what === 'block' ? 'plan.block' : 'plan.report';
+    return '<div class="fb-note-ask"><span>' + esc(tEv(q)) + '</span>' +
+      '<button type="button" class="ui-btn ui-small ui-danger" data-na="send" data-t="' + esc(target) + '">' + esc(tEv(yes)) + '</button>' +
+      '<button type="button" class="ui-btn ui-small ui-ghost" data-na="cancel">' + esc(tEv('plan.flag.cancel')) + '</button></div>';
+  }
+  const links = [];
+  if (!mine) {
+    links.push('<button type="button" data-na="report" data-t="' + esc(target) + '">' + esc(tEv('plan.report')) + '</button>');
+    links.push('<button type="button" data-na="block" data-t="' + esc(target) + '">' + esc(tEv('plan.block')) + '</button>');
+  }
+  if (canDelete) links.push('<button type="button" data-na="delete" data-t="' + esc(target) + '">' + esc(tEv('note.delete')) + '</button>');
+  if (!links.length) return '';
+  return '<div class="fb-evcard-flag fb-note-flag">' + links.join('<span aria-hidden="true">·</span>') + '</div>';
+}
+function renderNoteSheet() {
+  const body = document.getElementById('fb-note-body');
+  const s = noteSheet;
+  if (!body || !s) return;
+  const nt = s.note;
+  const en = noteEnglish();
+  // Keep a half-typed reply across a redraw.
+  const old = document.getElementById('fb-note-reply');
+  const typed = old ? old.value : '';
+  let list;
+  if (s.failed) list = '<p class="ui-note ui-err">' + esc(tEv('note.replies.failed')) + '</p>';
+  else if (!s.replies) list = '<p class="ui-note">' + esc(tEv('note.replies.loading')) + '</p>';
+  else if (!s.replies.length) list = '<p class="ui-empty fb-note-empty">' + esc(tEv('note.replies.empty')) + '</p>';
+  else list = s.replies.map(r =>
+    '<div class="fb-note-reply">' +
+      '<div class="fb-note-rtop">' + noteWhoHTML(r._who, r._mine) + '<span>' + esc(noteAgo(r.created_at)) + '</span></div>' +
+      '<p class="ui-body">' + esc(r.body) + '</p>' +
+      noteActsHTML(r.id, r._mine, r._mine || nt._mine) +
+    '</div>').join('');
+  body.innerHTML =
+    '<div class="fb-plan fb-note" lang="' + (en ? 'en' : 'tr') + '">' +
+      '<div class="ui-label">' + esc(nbName(nt.neighborhood)) + ' · ' + esc(noteAgo(nt.created_at)) + '</div>' +
+      '<p class="fb-note-text">' + esc(nt.body) + '</p>' +
+      '<div class="fb-note-who">' + noteWhoHTML(nt._who, nt._mine) + '</div>' +
+      noteActsHTML('note', nt._mine, nt._mine) +
+      '<div class="ui-label fb-note-replab">' + esc(tEv('note.replies')) + '</div>' +
+      '<div class="fb-note-replies">' + list + '</div>' +
+      '<form class="fb-note-compose" id="fb-note-replyform" novalidate>' +
+        '<textarea class="ui-field" id="fb-note-reply" rows="2" maxlength="' + NOTE_REPLY_MAX + '"' +
+          ' placeholder="' + esc(tEv('note.reply.ph')) + '" aria-label="' + esc(tEv('note.reply.ph')) + '"></textarea>' +
+        '<button type="submit" class="ui-btn" id="fb-note-replygo">' + esc(tEv('note.reply.send')) + '</button>' +
+        '<p class="ui-note ui-err" id="fb-note-replyerr" role="alert" hidden></p>' +
+      '</form>' +
+    '</div>';
+  const ta = document.getElementById('fb-note-reply');
+  if (ta && typed) ta.value = typed;
+  body.querySelectorAll('[data-na]').forEach(b => b.addEventListener('click', () => noteAct(b.dataset.na, b.dataset.t)));
+  const form = document.getElementById('fb-note-replyform');
+  if (form) form.addEventListener('submit', sendNoteReply);
+}
+async function noteAct(what, target) {
+  const s = noteSheet;
+  if (!s) return;
+  if (what === 'cancel') { s.ask = null; renderNoteSheet(); return; }
+  if (what !== 'send') { s.ask = { target, what }; renderNoteSheet(); return; }
+  const ask = s.ask;
+  if (!ask) return;
+  const isNote = ask.target === 'note';
+  const sb = IstRouter.sb;
+  document.querySelectorAll('#fb-note-body [data-na]').forEach(b => { b.disabled = true; });
+  try {
+    if (ask.what === 'delete') {
+      const q = isNote
+        ? sb.from('map_notes').delete().eq('id', s.note.id)
+        : sb.from('map_note_replies').delete().eq('id', ask.target);
+      const { error } = await q;
+      if (error) throw error;
+    } else {
+      const { error } = await sb.rpc('report_map_note', {
+        p_note_id: s.note.id, p_reply_id: isNote ? null : ask.target, p_block: ask.what === 'block',
+      });
+      if (error) throw error;
+    }
+  } catch (err) {
+    console.error('[proje not işlem]', err);
+    s.ask = null;
+    renderNoteSheet();
+    alert(tEv('plan.flag.err'));
+    return;
+  }
+  s.ask = null;
+  if (ask.what === 'delete' && !isNote) { loadNoteReplies(); return; }
+  if (ask.what === 'report') { s.done.add(ask.target); renderNoteSheet(); return; }
+  // The note gone, or its writer blocked: the sheet and the window go,
+  // and the map is read again (a block also takes them off the petek).
+  closeNoteSheet();
+  closeNotePop();
+  refreshHomeDots();
+  if (ask.what === 'block' && window.IstProfileCard && IstProfileCard.refreshHive) IstProfileCard.refreshHive();
+}
+async function sendNoteReply(e) {
+  e.preventDefault();
+  const s = noteSheet;
+  const ta = document.getElementById('fb-note-reply');
+  const go = document.getElementById('fb-note-replygo');
+  const err = document.getElementById('fb-note-replyerr');
+  if (!s || !ta || !go || go.disabled) return;
+  const text = ta.value.trim();
+  if (!text) { ta.focus(); return; }
+  const uid = await doneUid().catch(() => null);
+  if (!uid) return;
+  go.disabled = true;
+  if (err) err.hidden = true;
+  const { error } = await IstRouter.sb.from('map_note_replies')
+    .insert([{ note_id: s.note.id, author_id: uid, body: text.slice(0, NOTE_REPLY_MAX) }]);
+  if (noteSheet !== s) return;
+  go.disabled = false;
+  if (error) {
+    console.error('[proje not yanıt]', error);
+    if (err) { err.textContent = tEv('note.reply.err'); err.hidden = false; }
+    return;
+  }
+  ta.value = '';
+  await loadNoteReplies();
+  const list = document.querySelector('#fb-note-body .fb-note-replies');
+  const sheetBody = document.getElementById('fb-note-body');
+  if (list && sheetBody) {
+    const sc = sheetBody.closest('.ist-sheet-body') || sheetBody;
+    sc.scrollTop = sc.scrollHeight;
+  }
+}
+
+// ── The form: where, and what ──
+function noteMineCount() { return (homeNotes.rows || []).filter(n => n._mine).length; }
+function noteWhoLine(idx) {
+  if (!homeData.reachOpen) return esc(tEv('note.nq'));
+  const r = PLAN_REACH[idx] || 'petek';
+  const counts = homeData.reachCounts;
+  let n = counts && Number.isFinite(counts[r]) ? counts[r] : null;
+  if (n == null && r === 'petek') n = homeAttached;
+  const say = esc(tEv('plan.reach.say.' + r));
+  if (n == null) return say + ' ' + esc(tEv('note.nq'));
+  if (!n) return say + ' ' + esc(tEv('note.n0'));
+  return say + ' ' + esc(tEv('note.n')).replace('{n}', '<b>' + n + '</b>');
+}
+function readNoteForm() {
+  const form = document.getElementById('fb-note-form');
+  if (!form) return null;
+  const reach = form.querySelector('#fb-note-reach');
+  return {
+    nb: (form.querySelector('#fb-note-nb') || {}).value || '',
+    what: (form.querySelector('#fb-note-what') || {}).value || '',
+    reach: reach ? Number(reach.dataset.value) || 0 : 0,
+  };
+}
+function openNoteForm(nb) {
+  const overlay = noteSheetEl();
+  const body = document.getElementById('fb-note-body');
+  if (!overlay || !body || !homeNotes.open) return;
+  if (homeOpen) closeHomeCard();
+  noteSheet = null;
+  const d = noteDraft || {};
+  const reach = Number.isInteger(d.reach) ? Math.max(0, Math.min(d.reach, PLAN_REACH.length - 1)) : 0;
+  const reachNames = PLAN_REACH.map(r => tEv('plan.reach.' + r));
+  const full = noteMineCount() >= NOTE_MAX;
+  const pick = nb || d.nb || homeMeNb || 'kadikoy';
+  body.innerHTML =
+    '<form class="fb-plan" id="fb-note-form" novalidate lang="' + (noteEnglish() ? 'en' : 'tr') + '">' +
+      '<h2 class="ui-h fb-plan-h">' + esc(tEv('note.title')) + '</h2>' +
+      '<p class="ui-sub">' + esc(tEv('note.sub')) + '</p>' +
+      '<label class="ui-label fb-plan-lab" for="fb-note-nb">' + esc(tEv('note.where')) + '</label>' +
+      '<select class="ui-field" id="fb-note-nb">' + planDistrictOptions(homeNbNames || NB_NAMES, pick) + '</select>' +
+      '<label class="ui-label fb-plan-lab" for="fb-note-what">' + esc(tEv('note.what')) + '</label>' +
+      '<textarea class="ui-field fb-note-what" id="fb-note-what" rows="3" maxlength="' + NOTE_BODY_MAX + '"' +
+        ' placeholder="' + esc(tEv('note.what.ph')) + '">' + esc(d.what || '') + '</textarea>' +
+      '<div class="ui-note fb-note-count" id="fb-note-count">' + (d.what || '').length + ' / ' + NOTE_BODY_MAX + '</div>' +
+      (homeData.reachOpen
+        ? '<div class="ui-label fb-plan-lab" id="fb-note-reach-lab">' + esc(tEv('plan.reach')) + '</div>' +
+          stopsHTML(reachNames, reach, { id: 'fb-note-reach', cls: 'fb-plan-reach', labelId: 'fb-note-reach-lab' })
+        : '') +
+      '<p class="ui-note fb-plan-who" id="fb-note-who">' + noteWhoLine(reach) + '</p>' +
+      '<p class="ui-note ui-err fb-plan-err" id="fb-note-err" role="alert"' + (full ? '' : ' hidden') + '>' +
+        (full ? esc(tEv('note.err.full')) : '') + '</p>' +
+      '<button type="submit" class="ui-btn ui-block fb-plan-go" id="fb-note-go"' + (full ? ' disabled' : '') + '>' +
+        esc(tEv('note.send')) + '</button>' +
+    '</form>';
+  const sheetBody = body.closest('.ist-sheet-body') || body;
+  sheetBody.scrollTop = 0;
+  const form = body.querySelector('#fb-note-form');
+  const ta = form.querySelector('#fb-note-what');
+  const cnt = form.querySelector('#fb-note-count');
+  ta.addEventListener('input', () => { cnt.textContent = ta.value.length + ' / ' + NOTE_BODY_MAX; });
+  wireStops(form.querySelector('#fb-note-reach'), reachNames, (v) => {
+    const who = form.querySelector('#fb-note-who');
+    if (who) who.innerHTML = noteWhoLine(v);
+  });
+  form.addEventListener('submit', submitNote);
+  document.body.classList.add('fb-note-on');
+  if (overlay.hidden || !overlay.classList.contains('open')) IstSheet.open(overlay);
+  if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    setTimeout(() => { const w = document.getElementById('fb-note-what'); if (w) w.focus(); }, 60);
+  }
+}
+function noteErrorText(err) {
+  const code = err && err.code;
+  if (code === '42501') return tEv('note.err.full');
+  if (code === 'PGRST205' || code === '42P01' || code === 'PGRST204' || code === '42703') return tEv('note.err.missing');
+  return tEv('note.err');
+}
+async function submitNote(e) {
+  e.preventDefault();
+  const go = document.getElementById('fb-note-go');
+  const errEl = document.getElementById('fb-note-err');
+  if (!go || go.disabled) return;
+  const say = (text) => { if (errEl) { errEl.textContent = text; errEl.hidden = false; } };
+  const v = readNoteForm();
+  const what = (v.what || '').trim();
+  if (!what) { say(tEv('note.err.what')); return; }
+  if (!v.nb) { say(tEv('plan.err.district')); return; }
+  if (noteMineCount() >= NOTE_MAX) { say(tEv('note.err.full')); return; }
+  const uid = await doneUid().catch(() => null);
+  if (!uid) { say(tEv('note.err')); return; }
+  if (errEl) errEl.hidden = true;
+  go.disabled = true;
+  go.textContent = tEv('note.sending');
+  const row = { created_by: uid, neighborhood: v.nb, body: what.slice(0, NOTE_BODY_MAX) };
+  if (homeData.reachOpen) row.reach = PLAN_REACH[v.reach] || 'petek';
+  let id = null;
+  try {
+    const { data, error } = await IstRouter.sb.from('map_notes').insert([row]).select('id').single();
+    if (error) throw error;
+    id = data && data.id;
+  } catch (err) {
+    console.error('[proje not]', err);
+    go.disabled = false;
+    go.textContent = tEv('note.send');
+    say(noteErrorText(err));
+    return;
+  }
+  noteDraft = null;
+  const overlay = noteSheetEl();
+  if (overlay) IstSheet.close(overlay, () => document.body.classList.remove('fb-note-on'));
+  await refreshHomeDots();
+  // Shown where it now stands: on the layered home that is the city's
+  // stop, the week's drawer folded back down.
+  if (layersOn()) {
+    if (typeof hl !== 'undefined' && hl.agenda > 0.01) agendaTo(0);
+    if (Math.round(hl.pos) !== -1) layersGo(-1);
+  }
+  if (id) openNotePop(v.nb, id);
+}
+
+function wireNotes() {
+  if (document.body.dataset.fbNotesWired) return;
+  document.body.dataset.fbNotesWired = '1';
+  const backdrop = document.getElementById('fb-note-backdrop');
+  if (backdrop) backdrop.addEventListener('click', closeNoteSheet);
+  const x = document.getElementById('fb-note-close');
+  if (x) x.addEventListener('click', closeNoteSheet);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const member = document.getElementById('member-sheet');
+    if (member && !member.hidden) return;
+    if (IstSheet.isOpen('fb-note-overlay')) { closeNoteSheet(); return; }
+    if (notePop) closeNotePop();
+  });
+  // A press anywhere but the window, a note's mark, the sheet over it or
+  // the bars puts the window away.
+  document.addEventListener('pointerdown', (e) => {
+    if (!notePop) return;
+    const t = e.target;
+    if (t && t.closest && t.closest('#fb-notepop, #fb-home-dots [data-k="n"], #fb-note-overlay, #member-sheet, #ist-pc-mount')) return;
+    closeNotePop();
+  }, true);
 }
 
 // ── Taking a plan back ──
@@ -7196,6 +7979,182 @@ function wireScoreSheet() {
   });
 }
 
+// ── BU AY: the month, opened by the date on the top bar ──
+// The city's evenings come out of the baskı in force, exactly as the
+// week's do (homeCityEvents) -- writing is not publishing, so an evening
+// not yet curated into a paper is not in the month either -- and the
+// plans are the ones the reader may see (the events policy decides).
+// From today to the end of the İstanbul month; the days already gone
+// stand on the calendar, a step back, with nothing on them.
+function monthBounds() {
+  const today = IstDate.iso(0);
+  const [y, m] = today.split('-').map(Number);
+  const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+  return {
+    y, m, today,
+    days: new Date(Date.UTC(y, m, 0)).getUTCDate(),
+    from: new Date(today + 'T00:00:00+03:00').toISOString(),
+    to: new Date(ny + '-' + String(nm).padStart(2, '0') + '-01T00:00:00+03:00').toISOString(),
+  };
+}
+async function monthEvenings(plansOpen) {
+  const b = monthBounds();
+  const city = (async () => {
+    const { date: editionDate, missing } = await editionInForce('events_current_edition', heldDay('kahvehane'));
+    if (!missing && !editionDate) return [];
+    let q = IstRouter.sb.from('events').select('*');
+    if (!missing) q = q.eq('edition_date', editionDate);
+    const { data, error } = await q.gte('event_date', b.from).lt('event_date', b.to)
+      .order('event_date', { ascending: true });
+    if (error) throw error;
+    return (data || []).filter(e => e.audience !== 'petek');
+  })();
+  const plans = (async () => {
+    if (!plansOpen) return [];
+    const { data, error } = await IstRouter.sb.from('events').select('*')
+      .eq('audience', 'petek').gte('event_date', b.from).lt('event_date', b.to)
+      .order('event_date', { ascending: true });
+    if (error) return [];
+    return (data || []).map(p => Object.assign(p, { _plan: true }));
+  })();
+  const [c, p] = await Promise.all([city, plans]);
+  return c.concat(p).sort((a, z) => new Date(a.event_date) - new Date(z.event_date));
+}
+let _monthSeq = 0;
+function monthSheetHTML(rows, failed) {
+  const en = planEnglish();
+  const lang = en ? 'en' : 'tr';
+  const loc = en ? 'en-GB' : 'tr-TR';
+  const up = (x) => String(x || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
+  const b = monthBounds();
+  const mm = String(b.m).padStart(2, '0');
+  const noonOf = (d) => new Date(b.y + '-' + mm + '-' + String(d).padStart(2, '0') + 'T12:00:00+03:00');
+  const monthName = noonOf(1).toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', month: 'long' });
+  const todayN = Number(b.today.slice(8, 10));
+  const evDays = new Set(rows === null ? [] : rows.map(ev => Number(homeEventDay(ev).slice(8, 10))));
+  // Monday first: getUTCDay() is 0 on a Sunday.
+  const lead = (new Date(Date.UTC(b.y, b.m - 1, 1)).getUTCDay() + 6) % 7;
+  const wd = en ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM', 'CMT', 'PAZ'];
+  let grid = wd.map(w => '<span class="fb-cal-wd">' + w + '</span>').join('');
+  for (let i = 0; i < lead; i++) grid += '<span></span>';
+  for (let d = 1; d <= b.days; d++) {
+    const col = (lead + d - 1) % 7;
+    const cls = ['fb-cal-d'];
+    if (d < todayN) cls.push('past');
+    if (d === todayN) cls.push('t');
+    if (col >= 5) cls.push('wknd');
+    const has = evDays.has(d);
+    if (has) cls.push('ev');
+    grid += has
+      ? '<button type="button" class="' + cls.join(' ') + '" data-day="' + d + '">' + d + '</button>'
+      : '<span class="' + cls.join(' ') + '">' + d + '</span>';
+  }
+  let list;
+  if (rows === null) {
+    list = '<p class="ui-sub">' + esc(en ? 'Loading…' : 'Yükleniyor…') + '</p>';
+  } else if (!rows.length) {
+    list = '<div class="ui-empty">' + esc(failed ? tEv('events.failed')
+      : (en ? 'Nothing on for the rest of the month yet.' : 'Bu ayın geri kalanında henüz etkinlik yok.')) + '</div>';
+  } else {
+    const week = new Set(homeWeekList().map(ev => String(ev.id)));
+    const groups = [];
+    rows.forEach(ev => {
+      const day = homeEventDay(ev);
+      let g = groups.find(x => x.day === day);
+      if (!g) groups.push(g = { day, items: [] });
+      g.items.push(ev);
+    });
+    list = groups.map(g => {
+      const d = Number(g.day.slice(8, 10));
+      const noon = noonOf(d);
+      const name = g.day === b.today ? (en ? 'Today' : 'Bugün')
+        : g.day === IstDate.iso(1) ? (en ? 'Tomorrow' : 'Yarın')
+        : noon.toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', weekday: 'long' });
+      const date = noon.toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' });
+      return '<section class="fb-month-day' + (g.day === b.today ? ' t' : '') + '" data-day="' + d + '">' +
+        '<h3 class="ui-label fb-week-dh"><span>' + esc(up(name)) + '</span><span>' + esc(up(date)) + '</span></h3>' +
+        g.items.map(ev => {
+          const title = ev._plan ? ev.title : newsText(ev, 'title');
+          const where = nbName(ev.neighborhood) + (ev.location ? ' · ' + ev.location : '');
+          // An evening of the week the map shows opens there; one further
+          // on is only listed -- the map has no mark for it yet.
+          const open = week.has(String(ev.id));
+          const tag = ev._plan ? 'PLAN' : '';
+          return '<button type="button" class="ui-box ui-foot ui-rail fb-week-row fb-month-row"' +
+            (open ? ' data-id="' + esc(ev.id) + '" data-k="' + (ev._plan ? 'p' : 'c') + '" data-d="' + esc(ev.neighborhood || 'istanbul') + '"' : '') + '>' +
+            '<span class="fb-week-tm">' + esc(eventTimeOnly(ev.event_date)) + '</span>' +
+            '<span class="fb-week-tx"><b>' + esc(title || '') + '</b><i>' + esc(where) + '</i></span>' +
+            '<span class="fb-week-st">' + esc(tag) + (open ? '<em>' + esc(en ? 'Map' : 'Harita') + ' ›</em>' : '') + '</span>' +
+          '</button>';
+        }).join('') +
+      '</section>';
+    }).join('');
+  }
+  return '<div class="fb-month" lang="' + lang + '">' +
+    '<div class="fb-cal">' +
+      '<div class="fb-cal-top"><b>' + esc(up(monthName)) + '</b><span>' + b.y + '</span></div>' +
+      '<div class="fb-cal-grid">' + grid + '</div>' +
+    '</div>' +
+    '<h2 class="ui-h fb-month-h">' + esc(en ? 'THIS MONTH' : 'BU AY') + '</h2>' +
+    '<div class="fb-month-list">' + list + '</div>' +
+  '</div>';
+}
+function renderMonthSheet(rows, failed) {
+  const body = document.getElementById('fb-month-body');
+  if (!body) return;
+  body.innerHTML = monthSheetHTML(rows, failed);
+  body.querySelectorAll('.fb-cal-d.ev').forEach(btn => btn.addEventListener('click', () => {
+    const sec = body.querySelector('.fb-month-day[data-day="' + btn.dataset.day + '"]');
+    if (!sec) return;
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    sec.classList.remove('fb-month-flash');
+    void sec.offsetWidth;
+    sec.classList.add('fb-month-flash');
+  }));
+  body.querySelectorAll('.fb-month-row[data-id]').forEach(row => row.addEventListener('click', () => {
+    closeMonthSheet();
+    openHomeCard(row.dataset.k, row.dataset.d, row.dataset.id);
+  }));
+}
+async function openMonthSheet() {
+  const overlay = document.getElementById('fb-month-overlay');
+  if (!overlay) return;
+  if (homeOpen) closeHomeCard();
+  const seq = ++_monthSeq;
+  renderMonthSheet(null);
+  const body = document.getElementById('fb-month-body');
+  if (body) body.scrollTop = 0;
+  if (overlay.hidden || !overlay.classList.contains('open')) IstSheet.open(overlay);
+  // The week's data first: it says whether plans are open and which
+  // evenings the map can open.
+  const week = await homeEventsData().catch(() => null);
+  let rows = [], failed = false;
+  try { rows = await monthEvenings(!!(week && week.plansOpen)); }
+  catch (err) { console.error('[proje ay]', err); failed = true; }
+  if (seq !== _monthSeq || overlay.hidden) return;
+  renderMonthSheet(rows, failed);
+}
+function closeMonthSheet() {
+  _monthSeq++;
+  const overlay = document.getElementById('fb-month-overlay');
+  if (overlay && !overlay.hidden) IstSheet.close(overlay);
+}
+function wireMonthSheet() {
+  if (document.body.dataset.fbMonthWired) return;
+  document.body.dataset.fbMonthWired = '1';
+  const backdrop = document.getElementById('fb-month-backdrop');
+  if (backdrop) backdrop.addEventListener('click', closeMonthSheet);
+  const x = document.getElementById('fb-month-close');
+  if (x) x.addEventListener('click', closeMonthSheet);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && IstSheet.isOpen('fb-month-overlay')) closeMonthSheet();
+  });
+  document.addEventListener('ist-bar-date', () => {
+    if (!document.getElementById('fb-month-overlay')) return;
+    if (IstSheet.isOpen('fb-month-overlay')) closeMonthSheet(); else openMonthSheet();
+  });
+}
+
 function refreshHome() {
   if (!HOME_SCREEN) return;
   homeEventsPromise = null;
@@ -7211,7 +8170,9 @@ function wireHome() {
   home.hidden = !HOME_SCREEN;
   if (!HOME_SCREEN) return;
   wirePlanForm();
+  wireNotes();
   wireScoreSheet();
+  wireMonthSheet();
   wireInlineGame();
   // A red district is the bigger target for the same card its dot opens:
   // the city's evening first where a district has both kinds.
@@ -7224,12 +8185,16 @@ function wireHome() {
   });
   home.addEventListener('click', (e) => {
     const dot = e.target.closest && e.target.closest('[data-d]');
-    if (dot && dot.closest('#fb-home-dots')) { openHomeCard(dot.dataset.k || 'c', dot.dataset.d); return; }
+    if (dot && dot.closest('#fb-home-dots')) {
+      if (dot.dataset.k === 'n') { toggleNotePop(dot.dataset.d); return; }
+      openHomeCard(dot.dataset.k || 'c', dot.dataset.d);
+      return;
+    }
     if (e.target.closest && e.target.closest('#fb-planbtn')) { openPlanWeek(); return; }
     if (e.target.closest && e.target.closest('#fb-scorebtn')) { openScoreSheet(); return; }
     if (e.target.closest && e.target.closest('.fb-gbtn[data-sozcu]')) {
-      // On a phone the Sözcü's word screen stands on the home screen the
-      // way Sözcel and Güncel do (openInlineGame); a desktop keeps the sheet.
+      // The Sözcü's word screen stands on the home screen the way Sözcel
+      // and Güncel do (openInlineGame), at every width.
       if (inlineGameFits('sozcel')) { openInlineGame('sozcel', 'sozcel.html?sozcu=1'); return; }
       openGameOverlay('sozcel.html?sozcu=1');
       return;
@@ -7465,17 +8430,19 @@ function vmapPoint(d) {
   return { x: m.x + m.s * dd.cx, y: m.y + m.s * dd.cy };
 }
 // ── THE DESKTOP'S MAP: two shores, the channel open between them ──
-// The drawing's land runs from DVM_LAND_T to DVM_LAND_B (its Black Sea
-// coast to the furthest Marmara shore) and is cut by the canvas at both
-// sides; the Bosphorus stands about DVM_DIVIDE_X across it. On a desktop
-// it is laid over the hero -- from under the top bar to the top of the
-// band the three columns stand in -- with Avrupa held to the left and
-// Anadolu to the right, so the strait opens into a channel over the
-// petek's column. How big: big enough that the land reaches out toward
-// the window's sides (their cut ends fade into the sea, see .fb-dvmap
-// .fbv-shore), never so big that less than DVM_SHOW of the land's height
-// is above the band -- the rest fades into the sea under the columns.
-const DVM_LAND_T = 178, DVM_LAND_B = 946, DVM_DIVIDE_X = 545, DVM_SHOW = 680;
+// The drawing's land runs from DVM_LAND_T (its Black Sea coast) down to
+// about DVM_FOOT (the Marmara shore under the old city) and is cut by the
+// canvas at both sides; the Bosphorus stands about DVM_DIVIDE_X across it.
+// On a desktop it is laid over the hero with Avrupa held to the left and
+// Anadolu to the right, the strait opened into a channel over the petek's
+// column -- and NOTHING FADES: each shore runs out to the window's own
+// edge, its cut end on (or past) that edge, so the land goes as far as it
+// goes and the screen is what stops it. Sized so the land spans the
+// window with a channel of at most DVM_GAP_MAX of its width, and never
+// smaller than the whole north-south run fits the hero; its foot stands
+// on the top of the band and whatever is taller runs up under the top bar.
+const DVM_LAND_T = 178, DVM_FOOT = 850, DVM_DIVIDE_X = 545, DVM_LAND_W = 1080;
+const DVM_GAP_MIN = 0.12, DVM_GAP_MAX = 0.36;
 let dvmGeo = null;
 function deskVmapLayout() {
   if (!deskVmapOn() || !vmap || !vmap.svg.isConnected) return;
@@ -7486,32 +8453,26 @@ function deskVmapLayout() {
   const panel = document.getElementById('fb-dk-week');
   const pr = panel && panel.getBoundingClientRect();
   const bandTop = pr && pr.height ? pr.top - b.top : b.height * 0.55;
-  const top = barBottom + 18;
   const foot = bandTop - 6;
-  const H = Math.max(120, foot - top);
+  const H = Math.max(120, foot - barBottom - 12);
   const W = b.width;
-  // The channel: a little over half the petek's own column, so the strait opens
-  // over the reader rather than across the whole window -- a strait, not
-  // an ocean.
-  const col = document.getElementById('fb-map');
-  const colW = col && col.offsetWidth ? col.offsetWidth : W * 0.3;
-  const gap = Math.min(W * 0.22, Math.max(W * 0.1, colW * 0.6));
-  const s = Math.max(H / (DVM_LAND_B - DVM_LAND_T), Math.min(H / DVM_SHOW, (W - gap) / 1000));
+  const s = Math.max(H / (DVM_FOOT - DVM_LAND_T), (W * (1 - DVM_GAP_MAX)) / DVM_LAND_W);
   const [vx, vy, vw] = VMAP_VIEW.split(' ').map(Number);
   const left = W / 2 - (DVM_DIVIDE_X - vx) * s;
-  const tp = top - (DVM_LAND_T - vy) * s;
+  const tp = foot - (DVM_FOOT - vy) * s;
   box.style.setProperty('--dvm-l', left.toFixed(1) + 'px');
   box.style.setProperty('--dvm-t', tp.toFixed(1) + 'px');
   box.style.setProperty('--dvm-w', (vw * s).toFixed(1) + 'px');
-  // Where the land has gone by, in the shore's own box: the band's top.
-  box.style.setProperty('--dvm-fade', (foot - tp).toFixed(1) + 'px');
-  // In the drawing's own pixels, as VMAP_APART is. Anadolu a little lower
-  // than Avrupa, the phone's diagonal said quietly.
-  const half = gap / 2 / s;
+  // Each shore's cut end on the window's edge: Avrupa's x=0 on the left
+  // edge and Anadolu's far side on the right one -- or, where the land is
+  // wider than that leaves room for, past them, with the channel kept.
+  const westPx = Math.max(W * DVM_GAP_MIN / 2, W / 2 - DVM_DIVIDE_X * s);
+  const eastPx = Math.max(W * DVM_GAP_MIN / 2, W / 2 - (DVM_LAND_W - DVM_DIVIDE_X) * s);
+  // In the drawing's own pixels, as VMAP_APART is.
   vmap.desk = {
-    apart: { w: [-half, -8], e: [half, 18] },
+    apart: { w: [-westPx / s, 0], e: [eastPx / s, 0] },
     // The whole petek (the logo): off the window's two sides.
-    whole: { w: [-half - W / s, -60], e: [half + W / s, 140] },
+    whole: { w: [-(westPx + W) / s, -60], e: [(eastPx + W) / s, 140] },
   };
   dvmGeo = { w: W, h: b.height, barBottom };
   vmap.svg.style.opacity = '';
@@ -7644,7 +8605,8 @@ function ensureDrawers() {
       '<div class="fbl-grip" aria-hidden="true"></div>' +
       '<div class="fbl-evlist" id="fb-evlist">' +
         '<div class="fbl-head"><div class="fbl-head-l"><b id="fb-evhead"></b><span id="fb-evcount"></span></div>' +
-          '<button type="button" class="fbl-add" id="fb-evadd" hidden></button></div>' +
+          '<div class="fbl-adds"><button type="button" class="fbl-add" id="fb-noteadd" hidden></button>' +
+          '<button type="button" class="fbl-add" id="fb-evadd" hidden></button></div></div>' +
         // Two faces in one place: the evenings there are (what the drawer
         // shows at its peek) and the reader's whole week, day by day (what
         // it becomes pulled all the way up). They cross over as it rises.
@@ -7668,6 +8630,11 @@ function ensureDrawers() {
       if (!homeData.plansOpen) return;
       if (homeOpen) closeHomeCard();
       openPlanForm(null, null);
+    });
+    ev.querySelector('#fb-noteadd').addEventListener('click', () => {
+      if (!homeNotes.open) return;
+      if (notePop) closeNotePop();
+      openNoteForm();
     });
   }
   return { ev };
@@ -7724,6 +8691,8 @@ function layersRenderList() {
   if (tag) tag.textContent = en ? 'FILE' : 'DOSYA';
   const add = document.getElementById('fb-evadd');
   if (add) { add.hidden = !homeData.plansOpen; add.textContent = up(tEv('plan.week.new')); add.lang = lang; }
+  const nadd = document.getElementById('fb-noteadd');
+  if (nadd) { nadd.hidden = !homeNotes.open; nadd.textContent = up(tEv('note.add')); nadd.lang = lang; }
   const week = weekEveningsHTML();
   const count = document.getElementById('fb-evcount');
   if (count) count.textContent = week.countText;
@@ -7830,7 +8799,8 @@ function ensureDeskPanels() {
     week.className = 'fb-dk-panel fb-dk-week';
     week.innerHTML =
       '<div class="fb-dk-head"><div class="fb-dk-head-l"><b id="fb-dk-weekhead"></b><span id="fb-dk-weekcount"></span></div>' +
-        '<button type="button" class="fbl-add" id="fb-dk-add" hidden></button></div>' +
+        '<div class="fbl-adds"><button type="button" class="fbl-add" id="fb-dk-noteadd" hidden></button>' +
+        '<button type="button" class="fbl-add" id="fb-dk-add" hidden></button></div></div>' +
       '<div class="fb-dk-scroll" id="fb-dk-weekrows"></div>';
     home.appendChild(week);
     week.querySelector('#fb-dk-weekrows').addEventListener('click', (e) => {
@@ -7856,6 +8826,11 @@ function ensureDeskPanels() {
       if (!homeData.plansOpen) return;
       if (homeOpen) closeHomeCard();
       openPlanForm(null, null);
+    });
+    week.querySelector('#fb-dk-noteadd').addEventListener('click', () => {
+      if (!homeNotes.open) return;
+      if (notePop) closeNotePop();
+      openNoteForm();
     });
   }
   let tonight = document.getElementById('fb-dk-tonight');
@@ -7885,6 +8860,12 @@ function renderDeskWeek() {
     add.hidden = !homeData.plansOpen;
     add.textContent = String(tEv('plan.week.new') || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
     add.lang = lang;
+  }
+  const nadd = document.getElementById('fb-dk-noteadd');
+  if (nadd) {
+    nadd.hidden = !homeNotes.open;
+    nadd.textContent = String(tEv('note.add') || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
+    nadd.lang = lang;
   }
   const week = deskWeekHTML();
   const count = document.getElementById('fb-dk-weekcount');
@@ -8136,6 +9117,12 @@ function layersRender() {
     // stands in front of the map, so a mark never sits on a hexagon.
     dots.style.opacity = (clamp01(-p) * (1 - hl.whole)).toFixed(3);
     dots.style.pointerEvents = p < -0.5 ? '' : 'none';
+    // A note's window belongs to the city's stop: walking off it puts it
+    // away -- unless it was opened on the way there (a note just written).
+    if (notePop) {
+      if (p < -0.5) notePop.arriving = false;
+      else if (!notePop.arriving) closeNotePop();
+    }
     layersPlaceDots();
   }
   // ── the petek ──
@@ -8271,7 +9258,7 @@ function layersPlaceDots(geo) {
   geo = geo || hl.geo;
   if (!vmap || !box || !geo) return;
   const rect = { left: 0, top: 0, width: geo.w, height: geo.h };
-  document.querySelectorAll('#fb-home-dots .fb-evdot[data-d], #fb-home-dots .fb-pldot[data-d]').forEach(dot => {
+  document.querySelectorAll('#fb-home-dots .fb-evdot[data-d], #fb-home-dots .fb-pldot[data-d], #fb-home-dots .fb-ntdot[data-d]').forEach(dot => {
     let pt = vmapPoint(dot.dataset.d);
     if (!pt) return;
     // A centroid off the screen: the mark stands on the part that shows
@@ -8288,10 +9275,11 @@ function layersPlaceDots(geo) {
         y: Math.min(Math.max(seen.y, top + inY), rect.height - inY),
       };
     }
-    const ox = Number(dot.dataset.ox) || 0;
+    const ox = Number(dot.dataset.ox) || 0, oy = Number(dot.dataset.oy) || 0;
     dot.style.left = (pt.x + ox).toFixed(1) + 'px';
-    dot.style.top = pt.y.toFixed(1) + 'px';
+    dot.style.top = (pt.y + oy).toFixed(1) + 'px';
   });
+  if (notePop) placeNotePop(geo);
 }
 
 // Settling on a stop. Ease out with a breath of settle, like the
@@ -8759,7 +9747,7 @@ function agendaDrag(d, dy) {
 function layersLocked() {
   if (!layersOn() || hiveWhole || inlineGame) return true;
   if (document.body.classList.contains('ist-onb-locked') && !document.body.classList.contains('ist-onb-passthru')) return true;
-  return ['fb-plan-overlay', 'fb-game-overlay', 'fb-score-overlay', 'fb-page-overlay', 'profile-overlay', 'member-sheet']
+  return ['fb-plan-overlay', 'fb-note-overlay', 'fb-game-overlay', 'fb-score-overlay', 'fb-month-overlay', 'fb-page-overlay', 'profile-overlay', 'member-sheet']
     .some(id => { const o = document.getElementById(id); return o && !o.hidden; });
 }
 function scrollerAt(el) {
@@ -8854,6 +9842,9 @@ function layersUp(e) {
   // ── A tap ──
   const t = d.target;
   const inside = (sel) => !!(t && t.closest && t.closest(sel));
+  // An open note's window goes with any tap that is not on it or a note's
+  // own mark (that mark's click toggles it itself).
+  if (notePop && !inside('#fb-notepop, #fb-home-dots [data-k="n"]')) closeNotePop();
   // The drawer's head (its grip and its title) is the agenda's handle:
   // pressed, the week comes up; pressed again, it goes back.
   if (d.agenda && inside('#fb-evdrawer .fbl-grip, #fb-evdrawer .fbl-head') && !inside('.fbl-add')) {
@@ -12553,16 +13544,17 @@ function paintBarLit(on) {
 function openPetek() { petekFlag = true; goHome(); setHiveWhole(true); petekFillTo(true); paintBarLit(true); }
 
 // ── SÖZCEL, PLAYED ON THE HOME SCREEN ──
-// (see .fb-inline-game in the stylesheet). Phones only: a desktop's petek
-// stands in its own middle column with no shores to part, so it keeps the
-// game sheet. The way out is the logo (petekIsOpen's sibling below),
+// (see .fb-inline-game in the stylesheet). At every width: on a desktop
+// the game stands in the petek's own middle column, between the week and
+// tonight's games, the same page a phone plays (THE DESKTOP's own rule
+// places it). The way out is the logo (petekIsOpen's sibling below),
 // Escape, or the game itself asking (ist-close-game-overlay).
 let inlineGame = null;          // the game key while one is standing
 let inlineGameTimer = 0;
 const INLINE_GAMES = new Set(['sozcel', 'guncel']);
 const INLINE_GAME_V = 8;
 function inlineGameFits(key) {
-  return HOME_SCREEN && !wide && INLINE_GAMES.has(key) && !!document.getElementById('fb-inline-frame');
+  return HOME_SCREEN && INLINE_GAMES.has(key) && !!document.getElementById('fb-inline-frame');
 }
 // `file` overrides the game's own page -- the Sözcü's word screen is
 // sozcel.html?sozcu=1, laid on the home screen exactly like the game.
@@ -12592,6 +13584,16 @@ function openInlineGame(key, file) {
   frame.src = src + (src.includes('?') ? '&' : '?') + 'inline=1&v=' + INLINE_GAME_V;
   layer.hidden = false;
   if (!file) introFirst('game.' + key, () => inlineGame === key);
+  // A reader at a keyboard types the word (the game sheet's own rule, see
+  // openGameOverlay): the frame takes focus once it is in, only where a
+  // pointer hovers.
+  if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    const take = () => {
+      frame.removeEventListener('load', take);
+      if (inlineGame === key && frame.src !== 'about:blank') frame.focus();
+    };
+    frame.addEventListener('load', take);
+  }
 }
 function closeInlineGame(immediate) {
   const layer = document.getElementById('fb-inline-game');
@@ -13040,6 +14042,14 @@ function unmount() {
       plan.hidden = true;
       IstSheet.syncDim();
     }
+  }
+  {
+    const note = document.getElementById('fb-note-overlay');
+    if (note && !note.hidden) { note.classList.remove('open'); note.hidden = true; IstSheet.syncDim(); }
+    document.body.classList.remove('fb-note-on');
+    noteSheet = null;
+    notePop = null;
+    homeNotesPromise = null;
   }
   traveling = false;
   if (laneRun) { cancelAnimationFrame(laneRun); laneRun = null; }

@@ -121,6 +121,7 @@
     const metaEl = el.querySelector('.ist-pc-meta');
     if (nameEl) nameEl.textContent = `${d.getDate()} ${BAR_MONTHS[lang][d.getMonth()]}`;
     if (metaEl) metaEl.textContent = BAR_WEEKDAYS[lang][d.getDay()];
+    el.setAttribute('aria-label', lang === 'en' ? 'This month' : 'Bu ay');
     el.setAttribute('lang', lang);
 
     // Repaint just after the next İstanbul midnight.
@@ -1024,8 +1025,10 @@
             </div>
           </div>
           <!-- Today's date over its weekday. Shown only by the app's own
-               layout (.ist-pc-seat-date); painted by paintBarDate. -->
-          <div class="ist-pc-date" id="ist-pc-date" aria-hidden="true">
+               layout (.ist-pc-seat-date); painted by paintBarDate. Pressed,
+               it asks the page for the month (an 'ist-bar-date' event --
+               project.html answers it with its calendar sheet). -->
+          <div class="ist-pc-date" id="ist-pc-date" role="button" tabindex="0">
             <div class="ist-pc-id">
               <div class="ist-pc-name"></div>
               <div class="ist-pc-meta"></div>
@@ -1083,6 +1086,16 @@
         },
       });
     };
+    // The date at the other end opens the month. What the month IS is the
+    // page's (its evenings), so the bar only says it was pressed.
+    const dateEl = document.getElementById('ist-pc-date');
+    if (dateEl) {
+      const openMonth = () => document.dispatchEvent(new CustomEvent('ist-bar-date'));
+      dateEl.addEventListener('click', openMonth);
+      dateEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMonth(); }
+      });
+    }
     meEl.addEventListener('click', openMine);
     // It is a div wearing role="button" (a real <button> around a portrait
     // and two lines of type fights the bar's own type rules), so the keys a
@@ -3911,6 +3924,7 @@
   // of the check button), so each is read the way its own page writes it.
   function hiveGameScoreHTML(game, r) {
     if (game === 'sozcel') return hiveGameResultHTML(r);
+    if (game === 'guncel' && hiveGuncelGrid(r)) return hiveGuncelGridHTML(r);
     if (!r.won) return '<span class="ist-hive-gg-score">✗</span>';
     const a = Number(r.attempts) || 0;
     const miss = game === 'tumcel' ? Math.max(0, 4 - a) : game === 'guncel' ? Math.max(0, a - 1) : 0;
@@ -3956,6 +3970,26 @@
       (Array.isArray(row) ? row : []).map(x => `<i class="${cls[x] || 'a'}"></i>`).join('') +
       '</span>').join('');
     return `${head}<span class="ist-hive-gg">${rows}</span>`;
+  }
+
+  // A finished Güncel, drawn the way its share does: the board, one small
+  // square per card in the board's own order -- ink a find, red a wrong
+  // press, pale a card never pressed -- under the score (found/answers, X
+  // on a lost board). guncel.html records it as rows of those three
+  // words; rows from before that (a flat list of presses) answer null and
+  // keep the ✓/✗ marks.
+  function hiveGuncelGrid(r) {
+    const g = r && r.guesses;
+    return Array.isArray(g) && g.length && g.every(Array.isArray) ? g : null;
+  }
+  function hiveGuncelGridHTML(r) {
+    const g = hiveGuncelGrid(r);
+    const found = g.reduce((n, row) => n + row.filter(x => x === 'correct').length, 0);
+    const head = `<span class="ist-hive-gg-score">${r.won ? found + '/' + found : 'X'}</span>`;
+    const cls = { correct: 'c', present: 'p' };
+    const rows = g.map(row => '<span class="ist-hive-gg-row">' +
+      row.map(x => `<i class="${cls[x] || 'a'}"></i>`).join('') + '</span>').join('');
+    return `${head}<span class="ist-hive-gg ist-hive-gg-sq">${rows}</span>`;
   }
 
   // ── Swapping what is written on the hexagons, smoothly ──

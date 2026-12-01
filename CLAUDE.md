@@ -31,7 +31,7 @@ in mind.
 | **The sun meter** | *(removed, not parked)* | The ring chain under the top bar (`skyChartHTML`, `startSky`, `.ist-sky`) and its tour beat are deleted. The sections describing it are history. |
 | **The three-lane strip** | `HOME_SCREEN = true` in `project.html` | The app is ONE screen — see "The home screen" under project.html. The Kahvehane columns are left out of `CAST`, `LANE_MAX` caps the strip at the middle (with `LANE_MIN`, nothing to walk to either side), the wash over the map is off, the book's own drag bails (`onDown`), and both bottom-bar words are hidden (`#fb-nav.fb-home-nav`). |
 | **The petek's day glyph** | `HIVE_DAY_GLYPH = false` in `profile-card.js` | A neighbour's caption is their district, not the two-screen glyph, and nothing asks `hive_member_status`. |
-| **Friends' districts lit** | `FRIEND_DISTRICTS_LIT = true` in `project.html` | ON. It is the resting fill that was once abandoned for misregistration; the fills are now cut from the drawing's own faces (see "The fills used to misregister"), so that reason is gone. |
+| **Friends' districts lit** | `FRIEND_DISTRICTS_LIT = false` in `project.html` | OFF. The petek neighbours' districts are no longer tinted on the map at rest (the reader's own district still is, darker gray); on the vector map and the PNG alike. The member named on the bar still darkens their district, and the open evening's is still red. |
 | **The layered home** | `HOME_LAYERS = true` in `project.html` | ON (phones only). The home screen is three stops on one vertical axis -- the map, the petek, the games -- drawn on the vector map. See "The layered home" under "The home screen". Off, a phone is the one screen described there, on the PNG and its tracing, exactly as a desktop still is. |
 | **The kefil gate** | `KEFIL_REQUIRED = false` in `index.html` + the `kefil_default_admin` trigger (`db/kefil_parked.sql`) | Kayıt Ol opens the sign-up form directly, no code is sent, and a BEFORE INSERT trigger on `auth.users` fills in the admin's own `referral_code` so `handle_new_user` makes the admin every new member's kefil. The kefil form and `verify_kefil_code` are untouched. |
 | **The admin's sections** | `ADMIN_PARKED` in `admin.html` | Haber, Olay, Anket, Mektup, Raflar, Ülkeler, Alıntılar, Kahve Endeksi, Kişiler, Koltuklar, TBMM and Balon (the old login mascot bubble, `admin_notifications`) are folded into the "Parktakiler" list at the foot of the rail (`railPark`); their formes leave the press bar and their columns leave the baskı board. The desk opens on Etkinlik (`ADMIN_DEFAULT_TAB`). Every parked section still opens and works. |
@@ -1765,6 +1765,35 @@ git diff            # Check changes before committing
 
 ---
 
+#### Notes on the map — a member's few words about a place (`db/map_notes.sql`)
+
+A note ("Moda sahili bu akşam çok güzel") is the plan's sibling: a member leaves it in a district,
+and **only its mark shows on the map** — a small speech bubble (`.fb-ntdot`, `data-k="n"` in
+`#fb-home-dots`, placed by `renderHomeDots` / `layersPlaceDots` like every other mark, standing up
+and to the right of an evening's mark in the same district). Its words are read by pressing it.
+
+- **Pressed, it opens a small window pinned to the mark** (`#fb-notepop`, `openNotePop` /
+  `placeNotePop`): the district and age, the words, who wrote it (a `.kefil-link`), and
+  "YANITLAR · n ›". It is never laid in the drawer and never rises from the foot. It lives inside
+  the marks' own layer, so it fades and stops taking presses with them; leaving the city stop, a
+  press anywhere else or Escape puts it away. Several notes in one district are paged ‹ 1/2 ›.
+- **The replies open in THE sheet** (`#fb-note-overlay`, `openNoteSheet`): the note, its replies
+  oldest first, and a place to reply (`map_note_replies`, 1–500 characters). Under anything
+  somebody else wrote: **Şikayet et · Engelle** (`report_map_note`, Guideline 1.2 — a block also
+  breaks the bond, as `report_plan` does); under your own: **Sil**. A note's author can take down
+  any reply on it.
+- **Written from "+ YORUM"** beside "+ YENİ PLAN" (the drawer's head on a phone, the week column's
+  head on a desktop) — `openNoteForm`: district, words (1–280), and the plan's own reach slider.
+  At most three standing per member; a note comes down by itself after seven days
+  (`expires_at`), and there are no edits (a rewritten note would make its replies lie).
+- **Who sees it is the plan's fence** (`map_note_readable` → `hive_reaches` with the note's reach;
+  blocks win). Replies are read by whoever can read the note, minus anybody either side of a block
+  with the replier. The admin reads none through the client; reports carry a copy, and
+  admin.html → Üyeler → Şikayetler can take a reported note or reply down
+  (`admin_remove_map_note`).
+- **Gated on the database**: until `db/map_notes.sql` has been run, the fetch answers an error and
+  there is no mark, no window and no "+ YORUM".
+
 ## Push notifications — `push.js` + `db/push_notifications.sql` + `supabase/functions/send-push`
 
 iOS lock-screen pushes, and **only five kinds, each about a real person going to a real place**
@@ -2752,7 +2781,7 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
   The reader's own hexagon comes from the page (`setHiveEventMine`), since both RPCs answer only
   for everybody else. Kept in the module and re-applied after every `renderHive`. The tapped
   district goes red on the map.
-- **Friends' districts are lit at rest** (`FRIEND_DISTRICTS_LIT`): the petek announces every map
+- **Friends' districts are lit at rest** (`FRIEND_DISTRICTS_LIT`, parked off — see "Launch state"): the petek announces every map
   it lands (`ist-hive-map` event / `hiveMapCells()`), ring-1 neighbours' districts go light gray
   and the reader's own (from their profile — `hive_map()` leaves the caller out) darker.
   `paintHomeDistricts` merges that with the red below; `ensureDistrictLayer` keeps the
@@ -2778,6 +2807,13 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
 - **The districts' red is the MAP's at night** (`--fb-home-red` on `.fb`): after sunset
   `--ink-red` is walked down for the night paper and on the night land a red district was all but
   the colour of the ones around it, so the fill takes the drawing's own night red instead.
+- **The date at the right end of the top bar opens the MONTH** (`ist-bar-date` from
+  profile-card.js, `openMonthSheet` in project.html, `#fb-month-overlay`): THE sheet, a calendar
+  page of the İstanbul month (Monday first, today red, a red mark under every day with an evening,
+  pressing one scrolls to it) and under it **BU AY** — the evenings from today to the month's end,
+  a heading per day. City evenings come from the baskı in force (writing is not publishing), plans
+  from what the events policy lets the reader see. A row in the map's week opens its card there;
+  one further on is only listed.
 - **Today's two games are buttons at the foot** (`renderHomeGames`, off `gamesStateToday()`): the
   reader's own state only (OYNA / BİTTİ ✓ / Bugün yok), never anybody else's score. A button is
   the game's NAME over its state and nothing else — no Sözcel or Çengel mark beside it, so the
@@ -2786,15 +2822,17 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
   the buttons. On a desktop they stand at the head of the right-hand column (see "The home
   screen on a desktop" below).
 - **Sözcel is played ON the home screen, not in a sheet** (phones; `openInlineGame` /
-  `closeInlineGame`, `.fb-ingame`, `INLINE_GAMES`). Pressing it fades the petek's people and
+  `closeInlineGame`, `.fb-ingame`, `INLINE_GAMES`) — and on a desktop too, laid in the petek's
+  middle column between the two side columns (`.fb-inline-game` in THE DESKTOP, the frame taking
+  keyboard focus once it loads). Pressing it fades the petek's people and
   touches NOTHING else — no shores parting, no change of ground, no lit bar (the logo, untouched,
   is still the way back; Escape too) — and lays `sozcel.html?inline=1` between the two bars with
   a transparent ground (`html.ist-inline`, "THE INLINE GAME" in sozcel.html): the word's hexagons where the
   people were, the keyboard on a sheet of paper rising from behind the bottom bar (the iframe's
   foot is the bar's top edge). The day's Sözcü is posted up (`ist-inline-sozcu`) and named on the
   top bar as "Sözcü: …" (`IstProfileCard.setBarMember(member, { prefix, quiet })`). Leaving posts
-  `ist-inline-leave` (keyboard down, board out) before the frame goes. A desktop and the other
-  games keep the game sheet. frames.css paints an embedded game's canvas at (0,1,2), which is why
+  `ist-inline-leave` (keyboard down, board out) before the frame goes. The other games keep the
+  game sheet. frames.css paints an embedded game's canvas at (0,1,2), which is why
   the transparent rule doubles its class.
 - **Renewal**: the evenings and the games are the Kahvehane side's, so `refreshEditionColumns`
   re-reads them when that side's day turns (midnight, see "Launch state"), and a language flip
@@ -4449,12 +4487,13 @@ columns under it on one dock line.
   (`deskVmapOn()` / `vmapOn()`, `.fb-dvmap` on the book, `deskVmapLayout` / `deskVmapRender`).
   The landscape PNG and its tracing are hidden; `ensureVmap` builds the same two-shore SVG a phone
   stands on and `sea-brush.js` paints the sea behind it (and the whole petek's ground). Avrupa is
-  held to the left and Anadolu to the right (`vmap.desk.apart`, a slight diagonal like the phone's),
-  the channel between them a little over half the petek's column wide, opening over the reader.
-  It is sized so the land fills the hero under the top bar (`DVM_LAND_T`..`DVM_SHOW` of the
-  drawing's height) and placed with the Bosphorus (`DVM_DIVIDE_X`) on the window's centre; each
-  shore fades out at its cut end (where the drawing's canvas stops) and by the band's top
-  (`--dvm-fade`), so the three columns stand on sea. A district is the phone's button
+  held to the left and Anadolu to the right (`vmap.desk.apart`), the channel open over the
+  reader. **Nothing fades**: each shore's cut end (where the drawing's canvas stops) stands on the
+  window's own edge, or past it, so the land goes as far as it goes. It is sized so the land spans
+  the window with a channel of at most `DVM_GAP_MAX` of its width (never smaller than the
+  `DVM_LAND_T`..`DVM_FOOT` run fits the hero), with the Bosphorus (`DVM_DIVIDE_X`) on the window's
+  centre and `DVM_FOOT` on the band's top; what is taller runs up under the top bar, and the
+  outer coasts reach a little under the two side columns. A district is the phone's button
   (`wireDeskVmapPress`: it sinks, and one with an evening opens it), the marks are the phone's
   "ist" marks, and red is the open evening alone. The logo sends the two shores off the window's
   sides (`layersWhole` runs here too, `vmap.desk.whole`) while the painted ground comes up.

@@ -224,7 +224,8 @@ html.ist-native #ist-pc-mount::before {
    labels (neither does the tab bar at the other edge), so the press is
    acknowledged by the type brightening rather than by a button lighting
    up under it. */
-.ist-pc-me:active .ist-pc-meta { color: var(--navbar-ink-label-active); }
+.ist-pc-me:active .ist-pc-meta,
+.ist-pc-date:active .ist-pc-meta { color: var(--navbar-ink-label-active); }
 
 /* ── The other end of the bar: the seat ──
    The bar names the two people who matter on the page you are looking
@@ -331,7 +332,8 @@ html.ist-native #ist-pc-mount::before {
 /* The app (project.html): you at the left edge, today at the right —
    the date where a name stands, the weekday where a district stands, in
    the same two lines of type (see paintBarDate in profile-card.js). The
-   date is not pressable; only your own name opens anything. */
+   date opens the month (project.html's calendar sheet), as your own
+   name opens your profile. */
 .ist-pc-date { display: none; }
 .ist-pc-seat-date .ist-pc-me { order: 1; flex: 1 1 auto; justify-content: flex-start; text-align: left; }
 .ist-pc-seat-date .ist-pc-date {
@@ -341,7 +343,8 @@ html.ist-native #ist-pc-mount::before {
   flex: 0 0 auto;
   justify-content: flex-end;
   text-align: right;
-  pointer-events: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 .ist-pc-seat-date .ist-pc-date .ist-pc-id { flex: 0 0 auto; }
 
