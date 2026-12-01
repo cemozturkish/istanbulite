@@ -331,6 +331,12 @@
   // for a few minutes: every profile opened in that time reads the same
   // answer.
   const HISTORY_TTL = 5 * 60 * 1000;
+  // The record starts with the board's public life: the first week whose
+  // scoreboard went out on Instagram. Nothing played before this Monday
+  // counts toward a total or a win. It is a Monday on purpose -- a start
+  // mid-week would make that first week a stub somebody could "win" with
+  // a single day.
+  const HISTORY_START = '2026-11-16';
   let _history = null, _historyAt = 0;
   function history(sb) {
     if (_history && Date.now() - _historyAt < HISTORY_TTL) return _history;
@@ -360,14 +366,14 @@
         const rowsByWeek = new Map(), sozcuByWeek = new Map();
         results.forEach(r => {
           const d = global.IstDate.parseYMD(r.date);
-          if (!d || isoOf(d) > today) return;
+          if (!d || isoOf(d) > today || isoOf(d) < HISTORY_START) return;
           const w = weekOf(isoOf(d));
           if (!rowsByWeek.has(w)) rowsByWeek.set(w, []);
           rowsByWeek.get(w).push(r);
         });
         sozcuRows.forEach(r => {
           const w = weekOf(r.used_on);
-          if (!w) return;
+          if (!w || w < HISTORY_START) return;
           if (!sozcuByWeek.has(w)) sozcuByWeek.set(w, []);
           sozcuByWeek.get(w).push(r);
         });
@@ -465,6 +471,6 @@
   }
 
   global.IstScoreboard = { weekly, rowsHTML, weekCutoff, gamePoints, pointsFor, totals, history, memberRecord, ALL_GAMES, firstSolverBonus, sozcuPoints,
-                           TOP_N, ISTANBUL_FIRST_BONUS, NEIGHBORHOOD_FIRST_BONUS };
+                           TOP_N, ISTANBUL_FIRST_BONUS, NEIGHBORHOOD_FIRST_BONUS, HISTORY_START };
 })(window);
 
