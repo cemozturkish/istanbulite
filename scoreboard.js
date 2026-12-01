@@ -179,9 +179,8 @@
   // `dates` are padded ISO days (a page that shows a past week, like the
   // Instagram post, hands its own).
   async function gameScores(sb, game, neighborhoodFilter, dates) {
-    const parseYMD = global.IstDate.parseYMD;
     const keys = [...new Set(dates.flatMap(d => [d, d.split('-').map(Number).join('-')]))];
-    let results;
+    let results, sozcuRows = [];
     try {
       results = await readPages(() => sb
         .from('game_results')
@@ -189,10 +188,26 @@
         .eq('game', game)
         .in('date', keys)
         .gte('attempts', 1));
+      if (results.length && !neighborhoodFilter && game === 'sozcel') {
+        sozcuRows = await readPages(() => sb
+          .from('sozcel_used_answers')
+          .select('used_on, sozcul_id')
+          .in('used_on', dates), 'used_on');
+      }
     } catch (e) {
       return { scores: null, error: e };
     }
-    if (results.length === 0) return { scores: new Map(), error: null };
+    return { scores: scoreRows(game, results, neighborhoodFilter, sozcuRows), error: null };
+  }
+
+  // One game's rows, already fetched, scored: uid -> { score, neighborhood,
+  // lastDate }. Pure, so a page that holds many weeks of rows at once
+  // (history below) scores each week by exactly the rule the board uses.
+  // sozcuRows is that game's sozcel_used_answers over the same days (empty
+  // for any other game, or for a district-filtered view).
+  function scoreRows(game, results, neighborhoodFilter, sozcuRows) {
+    const parseYMD = global.IstDate.parseYMD;
+    if (!results || results.length === 0) return new Map();
     // A padded and unpadded date represent the same player/day.
     const weeklyAll = results.map(r => ({ ...r, date: isoOf(parseYMD(r.date)) }));
 
@@ -203,33 +218,33 @@
     // just the one being viewed. Istanbul's first solver is necessarily also
     // their district's first solver, so the district bonus only ever applies
     // to someone who isn't the Istanbul winner.
-  const istanbulFirstByDate = new Map();
-  const districtFirstByDate = new Map(); // date -> Map(neighborhood -> { user_id, created_at })
-  weeklyAll.filter(r => r.won).forEach(r => {
-    const existing = istanbulFirstByDate.get(r.date);
-    if (!existing || r.created_at < existing.created_at) {
-      istanbulFirstByDate.set(r.date, { user_id: r.user_id, created_at: r.created_at });
-    }
-    if (r.neighborhood) {
-      if (!districtFirstByDate.has(r.date)) districtFirstByDate.set(r.date, new Map());
-      const nbMap = districtFirstByDate.get(r.date);
-      const nbExisting = nbMap.get(r.neighborhood);
-      if (!nbExisting || r.created_at < nbExisting.created_at) {
-        nbMap.set(r.neighborhood, { user_id: r.user_id, created_at: r.created_at });
+    const istanbulFirstByDate = new Map();
+    const districtFirstByDate = new Map(); // date -> Map(neighborhood -> { user_id, created_at })
+    weeklyAll.filter(r => r.won).forEach(r => {
+      const existing = istanbulFirstByDate.get(r.date);
+      if (!existing || r.created_at < existing.created_at) {
+        istanbulFirstByDate.set(r.date, { user_id: r.user_id, created_at: r.created_at });
       }
+      if (r.neighborhood) {
+        if (!districtFirstByDate.has(r.date)) districtFirstByDate.set(r.date, new Map());
+        const nbMap = districtFirstByDate.get(r.date);
+        const nbExisting = nbMap.get(r.neighborhood);
+        if (!nbExisting || r.created_at < nbExisting.created_at) {
+          nbMap.set(r.neighborhood, { user_id: r.user_id, created_at: r.created_at });
+        }
+      }
+    });
+    function firstTierFor(r) {
+      if (istanbulFirstByDate.get(r.date)?.user_id === r.user_id) return 'istanbul';
+      const nbMap = districtFirstByDate.get(r.date);
+      if (r.neighborhood && nbMap?.get(r.neighborhood)?.user_id === r.user_id) return 'neighborhood';
+      return null;
     }
-  });
-  function firstTierFor(r) {
-    if (istanbulFirstByDate.get(r.date)?.user_id === r.user_id) return 'istanbul';
-    const nbMap = districtFirstByDate.get(r.date);
-    if (r.neighborhood && nbMap?.get(r.neighborhood)?.user_id === r.user_id) return 'neighborhood';
-    return null;
-  }
 
     const inScope = neighborhoodFilter
       ? weeklyAll.filter(r => r.neighborhood === neighborhoodFilter)
       : weeklyAll;
-    if (inScope.length === 0) return { scores: new Map(), error: null };
+    if (inScope.length === 0) return new Map();
 
     // Deduplicate per (user, date): keep the best (highest-scoring) result per day.
     const byUserDate = new Map();
@@ -260,41 +275,130 @@
     // enjoy pays off on the same weekly board as playing does. Skipped for
     // the per-neighborhood filtered view -- that list is about who solved
     // the puzzle from that neighborhood, not who set the word.
-    if (!neighborhoodFilter && game === 'sozcel') {
-      try {
-        const sozcuRows = await readPages(() => sb
-          .from('sozcel_used_answers')
-          .select('used_on, sozcul_id')
-          .in('used_on', dates), 'used_on');
-        const sozcuByDay = new Map();
-        (sozcuRows || []).forEach(r => {
-          const d = parseYMD(r.used_on);
-          if (d && r.sozcul_id) sozcuByDay.set(d.getTime(), r.sozcul_id);
+    if (!neighborhoodFilter && game === 'sozcel' && sozcuRows && sozcuRows.length) {
+      const sozcuByDay = new Map();
+      sozcuRows.forEach(r => {
+        const d = parseYMD(r.used_on);
+        if (d && r.sozcul_id) sozcuByDay.set(d.getTime(), r.sozcul_id);
+      });
+      if (sozcuByDay.size > 0) {
+        const creditedPlayerDay = new Map();
+        inScope.forEach(r => {
+          if (!r.user_id || !r.won) return;
+          const d = parseYMD(r.date);
+          if (!d) return;
+          const sozcuId = sozcuByDay.get(d.getTime());
+          if (!sozcuId || sozcuId === r.user_id) return;
+          const dedupKey = r.user_id + '|' + d.getTime();
+          const existing = creditedPlayerDay.get(dedupKey);
+          if (!existing || r.attempts < existing.attempts) {
+            creditedPlayerDay.set(dedupKey, { sozcuId, attempts: r.attempts });
+          }
         });
-        if (sozcuByDay.size > 0) {
-          const creditedPlayerDay = new Map();
-          inScope.forEach(r => {
-            if (!r.user_id || !r.won) return;
-            const d = parseYMD(r.date);
-            if (!d) return;
-            const sozcuId = sozcuByDay.get(d.getTime());
-            if (!sozcuId || sozcuId === r.user_id) return;
-            const dedupKey = r.user_id + '|' + d.getTime();
-            const existing = creditedPlayerDay.get(dedupKey);
-            if (!existing || r.attempts < existing.attempts) {
-              creditedPlayerDay.set(dedupKey, { sozcuId, attempts: r.attempts });
-            }
-          });
-          creditedPlayerDay.forEach(({ sozcuId, attempts }) => {
-            const bonus = sozcuPoints(attempts, true);
-            const prev = scores.get(sozcuId) || { score: 0, neighborhood: null, lastDate: null };
-            prev.score += bonus;
-            scores.set(sozcuId, prev);
-          });
-        }
-      } catch (e) { return { scores: null, error: e }; }
+        creditedPlayerDay.forEach(({ sozcuId, attempts }) => {
+          const bonus = sozcuPoints(attempts, true);
+          const prev = scores.get(sozcuId) || { score: 0, neighborhood: null, lastDate: null };
+          prev.score += bonus;
+          scores.set(sozcuId, prev);
+        });
+      }
     }
-    return { scores, error: null };
+    return scores;
+  }
+
+  // Monday of the Istanbul week a padded ISO day belongs to, as ISO.
+  function weekOf(iso) {
+    const d = global.IstDate.parseYMD(iso);
+    if (!d) return null;
+    const dow = d.getDay();
+    return isoOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() - (dow === 0 ? 6 : dow - 1)));
+  }
+
+  // ── Every week there has ever been ──
+  // What a profile prints: a member's points over all time, and how many
+  // weeks they finished first on the city's board. Each week is scored
+  // separately by scoreRows -- the same rule, the same bonuses, the same
+  // Sözcü credit the weekly board gives -- and only then added up, because
+  // a first-solver bonus is a fact about one day's field and a week's
+  // winner is a fact about one week's board.
+  //
+  // Returns { totals: Map(uid -> points), wins: Map(uid -> weeks won),
+  // error }. A week counts as won only once it is OVER (before this
+  // Monday); this week's leader has not won anything yet. A tie at the top
+  // is a shared first: both members won that week.
+  //
+  // It reads the whole game_results table, so it is asked once and kept
+  // for a few minutes: every profile opened in that time reads the same
+  // answer.
+  const HISTORY_TTL = 5 * 60 * 1000;
+  let _history = null, _historyAt = 0;
+  function history(sb) {
+    if (_history && Date.now() - _historyAt < HISTORY_TTL) return _history;
+    _historyAt = Date.now();
+    _history = loadHistory(sb).then(r => {
+      if (r.error) { _history = null; }
+      return r;
+    });
+    return _history;
+  }
+
+  async function loadHistory(sb) {
+    const today = isoOf(global.IstDate.now());
+    const thisWeek = isoOf(weekCutoff());
+    const weeks = new Map();              // week -> Map(uid -> score)
+    try {
+      for (const game of ALL_GAMES) {
+        const results = await readPages(() => sb
+          .from('game_results')
+          .select('id, user_id, neighborhood, date, won, attempts, created_at')
+          .eq('game', game)
+          .gte('attempts', 1));
+        const sozcuRows = game === 'sozcel' && results.length
+          ? await readPages(() => sb.from('sozcel_used_answers').select('used_on, sozcul_id'), 'used_on')
+          : [];
+        // Bucket by week. A row dated in the future is not a day of play.
+        const rowsByWeek = new Map(), sozcuByWeek = new Map();
+        results.forEach(r => {
+          const d = global.IstDate.parseYMD(r.date);
+          if (!d || isoOf(d) > today) return;
+          const w = weekOf(isoOf(d));
+          if (!rowsByWeek.has(w)) rowsByWeek.set(w, []);
+          rowsByWeek.get(w).push(r);
+        });
+        sozcuRows.forEach(r => {
+          const w = weekOf(r.used_on);
+          if (!w) return;
+          if (!sozcuByWeek.has(w)) sozcuByWeek.set(w, []);
+          sozcuByWeek.get(w).push(r);
+        });
+        rowsByWeek.forEach((rows, w) => {
+          const scores = scoreRows(game, rows, null, sozcuByWeek.get(w) || []);
+          if (!weeks.has(w)) weeks.set(w, new Map());
+          const wk = weeks.get(w);
+          scores.forEach((v, uid) => wk.set(uid, (wk.get(uid) || 0) + v.score));
+        });
+      }
+    } catch (e) {
+      return { totals: null, wins: null, error: e };
+    }
+    const totals = new Map(), wins = new Map();
+    weeks.forEach((wk, w) => {
+      let best = 0;
+      wk.forEach((score, uid) => {
+        totals.set(uid, (totals.get(uid) || 0) + score);
+        if (score > best) best = score;
+      });
+      if (w >= thisWeek || best <= 0) return;
+      wk.forEach((score, uid) => { if (score === best) wins.set(uid, (wins.get(uid) || 0) + 1); });
+    });
+    return { totals, wins, error: null };
+  }
+
+  // One member's line of the history: { points, weeksWon } or null.
+  async function memberRecord(sb, uid) {
+    const h = await history(sb);
+    if (h.error) return null;
+    return { points: h.totals.get(uid) || 0, weeksWon: h.wins.get(uid) || 0 };
   }
 
   // Names the members on the board and cuts it to the top.
@@ -360,7 +464,7 @@
     }).join('');
   }
 
-  global.IstScoreboard = { weekly, rowsHTML, weekCutoff, gamePoints, pointsFor, totals, ALL_GAMES, firstSolverBonus, sozcuPoints,
+  global.IstScoreboard = { weekly, rowsHTML, weekCutoff, gamePoints, pointsFor, totals, history, memberRecord, ALL_GAMES, firstSolverBonus, sozcuPoints,
                            TOP_N, ISTANBUL_FIRST_BONUS, NEIGHBORHOOD_FIRST_BONUS };
 })(window);
 

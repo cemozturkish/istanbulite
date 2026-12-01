@@ -1409,6 +1409,44 @@
   // IstProfileCard.initMemberSheet({ sb, I18N }) once; it used to be a
   // centred modal copy-pasted into five pages, each with its own CSS.
   // ══════════════════════════════════════════════════════════════
+  // ── The member's record ──
+  // Every point they have ever scored and how many weeks they finished
+  // first on the city's board (IstScoreboard.history -- the board's own
+  // points model, week by week). One block, on your own profile and on
+  // anybody else's; drawn with dashes first and filled when the history
+  // lands, so the sheet does not move. A page that does not load
+  // scoreboard.js simply does not print it.
+  function recordSectionHTML(I18N, mountId) {
+    if (!window.IstScoreboard || !IstScoreboard.memberRecord) return '';
+    const t = (k) => (I18N && I18N.t) ? I18N.t(k) : k;
+    return `
+        <section class="po-sec">
+          <div class="ui-label">${esc(t('profile.record'))}</div>
+          <div class="ui-box ui-rows" id="${mountId}">
+            <div class="ui-row">
+              <div class="ui-row-k">${esc(t('profile.totalpoints'))}</div>
+              <div class="ui-row-v" data-rec="points">—</div>
+            </div>
+            <div class="ui-row">
+              <div class="ui-row-k">${esc(t('profile.weekswon'))}</div>
+              <div class="ui-row-v" data-rec="weeks">—</div>
+            </div>
+          </div>
+        </section>`;
+  }
+
+  function fillRecord(sb, uid, I18N, mountId) {
+    if (!window.IstScoreboard || !IstScoreboard.memberRecord || !document.getElementById(mountId)) return;
+    const t = (k) => (I18N && I18N.t) ? I18N.t(k) : k;
+    IstScoreboard.memberRecord(sb, uid).then(rec => {
+      const box = document.getElementById(mountId);
+      if (!box || !rec || box.getAttribute('data-uid') !== uid) return;
+      const n = (v) => v.toLocaleString((I18N.isEnglish && I18N.isEnglish()) ? 'en-US' : 'tr-TR');
+      box.querySelector('[data-rec="points"]').textContent = `${n(rec.points)} ${t('profile.points')}`;
+      box.querySelector('[data-rec="weeks"]').textContent = `${n(rec.weeksWon)} ${t('profile.times')}`;
+    }).catch(() => {});
+  }
+
   let _member = null;          // { sb, I18N } — set by initMemberSheet
   let _memberDelegated = false;
 
@@ -1492,6 +1530,7 @@
           <div class="ui-label">${esc(I18N.t('profile.thisweek'))}</div>
           <div class="ui-box po-week">${weekGridHTML(weekStatus, I18N)}</div>
         </section>
+        ${recordSectionHTML(I18N, 'member-record')}
         ${memberEventsHTML(memberEvents, I18N)}
         ${kefilName ? `
         <section class="po-sec">
@@ -1504,6 +1543,8 @@
         </section>` : ''}
       </div>
     `;
+    const recBox = document.getElementById('member-record');
+    if (recBox) { recBox.setAttribute('data-uid', userId); fillRecord(sb, userId, I18N, 'member-record'); }
   }
 
   // The evenings a member stands behind, from today on: the city evenings
@@ -4588,6 +4629,8 @@
           <div class="ui-box po-week" id="po-weekgrid-mount"></div>
         </section>` : ''}
 
+        ${recordSectionHTML(I18N, 'po-record')}
+
         ${show.account ? `
         <section class="po-sec">
           <div class="ui-label">${esc(t('profile.account'))}</div>
@@ -4632,6 +4675,8 @@
         if (m) m.innerHTML = weekGridHTML(status, I18N);
       });
     }
+    const recBox = document.getElementById('po-record');
+    if (recBox) { recBox.setAttribute('data-uid', user.id); fillRecord(sb, user.id, I18N, 'po-record'); }
     const customizeBtn = document.getElementById('po-customize');
     // Kişiselleştir and ‹ Geri swap the sheet between its two faces:
     // the account, and the avatar + colours.
