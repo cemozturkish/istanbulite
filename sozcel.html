@@ -2444,8 +2444,357 @@
       html.ist-inline .letter-box { animation: none !important; }
     }
   </style>
+  <style>
+    /* ══════════════════════════════════════════════════════════════
+       THE KEYBOARD — paper keys
+       ──────────────────────────────────────────────────────────────
+       The keys used to be hexagons whose four states were four fills of
+       the same shape: grey for "not tried", and PAPER for "not in the
+       word" -- so a ruled-out letter was the brightest key on the board
+       and read as the most pressable one. They are the house's own keys
+       now (ui.css: ink on paper, square corners, a 2px ink line on a
+       3px ink foot), and every state reads as a different OBJECT rather
+       than a different paint:
+
+         untried    raised paper key, ink letter -- still to press
+         in place   solid ink, paper letter
+         in word    the house red, white letter
+         not in it  SUNK into the sheet: no foot, a faint line, a faint
+                    letter -- spent, not pressable-looking
+
+       A key sinks under the finger and springs back on release; a state
+       that lands flips the key over (kb-land); the keys rise into place
+       in a wave when the game opens (kb-enter); GİR turns red the moment
+       there is a whole guess to send (kb-ready). Written after frames.css
+       and the inline block, at (0,2,2) with !important, so the hexagon
+       mask, ring and fill from both are switched off here. */
+    html .keyboard { --kb-foot: 3px; perspective: 600px; }
+    html .keyboard button.key {
+      -webkit-mask: none !important;
+      mask: none !important;
+      clip-path: none !important;
+      position: relative;
+      box-sizing: border-box;
+      height: var(--kb-key-h, 40px) !important;
+      background: var(--lit-hi, var(--paper)) !important;
+      color: var(--ink) !important;
+      border: 2px solid var(--ink) !important;
+      border-radius: 0 !important;
+      box-shadow: 0 var(--kb-foot) 0 var(--ink);
+      font-family: var(--font-ui);
+      font-weight: 800;
+      line-height: 1;
+      transform: translateY(0);
+      transition: transform 0.08s ease, box-shadow 0.08s ease,
+                  background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    html .keyboard button.key::before,
+    html .keyboard button.key::after { content: none !important; display: none !important; }
+    html .keyboard button.key.wide { letter-spacing: 0.06em; }
+    html .keyboard button.key:hover { background: var(--lit-hi, var(--paper)) !important; }
+    /* Pressed: the face sinks onto its foot. */
+    html .keyboard button.key.kb-down {
+      transform: translateY(var(--kb-foot));
+      box-shadow: 0 0 0 var(--ink);
+      transition-duration: 0.04s;
+    }
+    @keyframes kb-spring {
+      0%   { transform: translateY(var(--kb-foot)); box-shadow: 0 0 0 var(--ink); }
+      45%  { transform: translateY(-3px) scale(1.06); box-shadow: 0 calc(var(--kb-foot) + 3px) 0 var(--ink); }
+      100% { transform: translateY(0); box-shadow: 0 var(--kb-foot) 0 var(--ink); }
+    }
+    html .keyboard button.key.kb-spring { animation: kb-spring 0.26s cubic-bezier(0.3, 1.4, 0.5, 1); }
+
+    html .keyboard button.key.correct {
+      background: var(--ink) !important;
+      color: var(--lit-hi, var(--paper)) !important;
+    }
+    html .keyboard button.key.present {
+      background: var(--ink-red, #B93631) !important;
+      color: #fff !important;
+    }
+    html .keyboard button.key.absent {
+      background: transparent !important;
+      color: color-mix(in srgb, var(--ink) 30%, transparent) !important;
+      border-color: color-mix(in srgb, var(--ink) 22%, transparent) !important;
+      box-shadow: none;
+      transform: translateY(var(--kb-foot));
+    }
+    html .keyboard button.key.absent.kb-down { transform: translateY(var(--kb-foot)); }
+    @keyframes kb-spring-sunk {
+      0%, 100% { transform: translateY(var(--kb-foot)); }
+      50% { transform: translateY(calc(var(--kb-foot) + 1px)) scale(0.94); }
+    }
+    html .keyboard button.key.absent.kb-spring { animation-name: kb-spring-sunk; }
+    /* Q / W / X: never in a Turkish word -- barely there at all. */
+    html .keyboard button.key:disabled,
+    html .keyboard button.key.key-disabled {
+      opacity: 1;
+      background: transparent !important;
+      color: color-mix(in srgb, var(--ink) 14%, transparent) !important;
+      border: 2px dashed color-mix(in srgb, var(--ink) 14%, transparent) !important;
+      box-shadow: none;
+      transform: translateY(var(--kb-foot));
+      cursor: default;
+    }
+    /* A whole guess to send: GİR goes red and breathes once. */
+    @keyframes kb-ready {
+      0% { transform: translateY(0) scale(1); }
+      40% { transform: translateY(-2px) scale(1.07); }
+      100% { transform: translateY(0) scale(1); }
+    }
+    html .keyboard button.key.kb-ready {
+      background: var(--ink-red, #B93631) !important;
+      color: #fff !important;
+      animation: kb-ready 0.35s cubic-bezier(0.3, 1.4, 0.5, 1);
+    }
+    html .keyboard button.key.kb-ready.kb-down { animation: none; }
+    /* A state landing: the key flips over and comes up in its new colour. */
+    @keyframes kb-land {
+      0%   { transform: rotateX(0deg); }
+      50%  { transform: rotateX(90deg); }
+      100% { transform: rotateX(0deg); }
+    }
+    @keyframes kb-land-sunk {
+      0%   { transform: translateY(0) rotateX(0deg); }
+      50%  { transform: translateY(1px) rotateX(90deg); }
+      100% { transform: translateY(var(--kb-foot)) rotateX(0deg); }
+    }
+    html .keyboard button.key.kb-land { animation: kb-land 0.42s ease-in-out; }
+    html .keyboard button.key.absent.kb-land { animation-name: kb-land-sunk; }
+    /* The entrance: every key rises into place, a wave out from the
+       middle of each row, row by row. */
+    @keyframes kb-rise {
+      0%   { opacity: 0; transform: translateY(18px) scale(0.7); }
+      70%  { opacity: 1; transform: translateY(-3px) scale(1.04); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes kb-rise-sunk {
+      0%   { opacity: 0; transform: translateY(18px) scale(0.7); }
+      100% { opacity: 1; transform: translateY(var(--kb-foot)) scale(1); }
+    }
+    html .keyboard.kb-enter button.key {
+      animation: kb-rise 0.5s cubic-bezier(0.25, 1, 0.5, 1) both;
+      animation-delay: calc(var(--kr, 0) * 70ms + var(--ki, 0) * 28ms);
+    }
+    html .keyboard.kb-enter button.key:is(.absent, :disabled, .key-disabled) { animation-name: kb-rise-sunk; }
+    /* The inline keyboard's sheet of paper stands a step back from the
+       keys, so a raised key reads against it. */
+    html.ist-inline .keyboard::before { background: var(--lit, var(--paper-card, #fff)) !important; }
+    html.ist-inline .keyboard { padding: 11px 0 14px !important; }
+    @media (prefers-reduced-motion: reduce) {
+      html .keyboard button.key,
+      html .keyboard.kb-enter button.key { animation: none !important; transition: none !important; }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+       THE INTRO — every time the game is opened (#sz-intro)
+       ──────────────────────────────────────────────────────────────
+       Not onboarding (that is said once, by project.html): this is the
+       night's front page, said on every opening -- the name, the shape
+       of tonight's word, who the Sözcü is, where the reader stands, and
+       what the key colours mean. While it stands (html.sz-intro-on) the
+       board, the band and the keyboard wait under it; a tap, GİR or
+       Enter lets them in, and the keyboard rises in its wave. */
+    #sz-intro {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px var(--screen-inset, 18px);
+      background: color-mix(in srgb, var(--paper) 72%, transparent);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+      overflow-y: auto;
+    }
+    #sz-intro[hidden] { display: none; }
+    html:not(.ist-inline) #sz-intro { background: var(--paper); }
+    #sz-intro.szi-in { opacity: 1; }
+    #sz-intro.szi-out { opacity: 0; transition-duration: 0.35s; pointer-events: none; }
+    .szi-card {
+      box-sizing: border-box;
+      width: min(100%, 340px);
+      margin: auto;
+      padding: 18px 18px 16px;
+      background: var(--lit, var(--paper-card, #fff));
+      border: 2px solid var(--ink);
+      border-bottom-width: 5px;
+      color: var(--ink);
+      font-family: var(--font-ui);
+      text-align: center;
+      transform: translateY(26px) scale(0.96);
+      transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #sz-intro.szi-in .szi-card { transform: none; }
+    #sz-intro.szi-out .szi-card { transform: translateY(40px) scale(0.94); transition: transform 0.35s ease-in; }
+    .szi-k {
+      font: 800 0.66rem/1 var(--font-ui);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-red, #B93631);
+    }
+    /* SÖZCEL, one letter per hexagon, dropped in one after the other. */
+    .szi-title {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      margin: 12px 0 4px;
+    }
+    .szi-hex {
+      width: min(44px, 12vw);
+      aspect-ratio: 1000 / 1155;
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      background: var(--ink);
+      color: var(--lit-hi, var(--paper));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 900 min(1.35rem, 6vw)/1 var(--font-ui);
+      opacity: 0;
+    }
+    .szi-hex:nth-child(even) { margin-top: 10px; }
+    .szi-hex.szi-red { background: var(--ink-red, #B93631); color: #fff; }
+    @keyframes szi-drop {
+      0%   { opacity: 0; transform: translateY(-34px) rotate(-14deg) scale(0.5); }
+      60%  { opacity: 1; transform: translateY(4px) rotate(3deg) scale(1.08); }
+      100% { opacity: 1; transform: none; }
+    }
+    #sz-intro.szi-in .szi-hex {
+      animation: szi-drop 0.55s cubic-bezier(0.25, 1, 0.5, 1) both;
+      animation-delay: calc(0.12s + var(--i) * 0.07s);
+    }
+    /* Tonight's word, as its shape: one small hexagon per letter, a step
+       down per syllable, the way the board stacks it. */
+    .szi-shape {
+      margin: 16px 0 6px;
+      min-height: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+    }
+    .szi-syl { display: flex; gap: 3px; }
+    .szi-tile {
+      width: 20px;
+      aspect-ratio: 1000 / 1155;
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      background: var(--ink);
+      position: relative;
+      opacity: 0;
+      color: var(--lit-hi, var(--paper));
+      font: 800 0.62rem/1 var(--font-ui);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .szi-tile::before {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      clip-path: inherit;
+      background: var(--lit-hi, var(--paper));
+    }
+    .szi-tile.szi-solved::before { display: none; }
+    .szi-tile > span { position: relative; }
+    @keyframes szi-pop {
+      0%   { opacity: 0; transform: scale(0.2); }
+      70%  { opacity: 1; transform: scale(1.18); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .szi-tile.szi-go { animation: szi-pop 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both; animation-delay: calc(var(--i) * 0.05s); }
+    .szi-wait { font-size: 0.8rem; color: var(--muted); padding-top: 18px; }
+    .szi-meta {
+      font: 800 0.66rem/1.3 var(--font-ui);
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .szi-sozcu { margin-top: 6px; color: var(--ink); min-height: 1.3em; }
+    .szi-sozcu b { color: var(--ink-red, #B93631); font-weight: 800; }
+    .szi-status { margin: 12px 0 2px; font-size: 0.92rem; line-height: 1.35; font-weight: 600; }
+    .szi-status small { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+    /* What the key colours mean, drawn with the keys themselves. */
+    .szi-legend {
+      margin: 14px 0 4px;
+      padding: 10px 4px 2px;
+      border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .szi-lg { display: flex; flex-direction: column; align-items: center; gap: 7px; opacity: 0; }
+    #sz-intro.szi-in .szi-lg { animation: szi-pop 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both; animation-delay: calc(0.75s + var(--i) * 0.09s); }
+    .szi-key {
+      width: 26px;
+      height: 32px;
+      box-sizing: border-box;
+      border: 2px solid var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 800 0.85rem/1 var(--font-ui);
+    }
+    .szi-key.k-correct { background: var(--ink); color: var(--lit-hi, var(--paper)); }
+    .szi-key.k-present { background: var(--ink-red, #B93631); color: #fff; }
+    .szi-key.k-absent {
+      background: transparent;
+      color: color-mix(in srgb, var(--ink) 30%, transparent);
+      border-color: color-mix(in srgb, var(--ink) 22%, transparent);
+      box-shadow: none;
+      transform: translateY(3px);
+    }
+    .szi-lg span { font: 800 0.56rem/1.25 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+    .szi-go-btn {
+      margin-top: 14px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      background: var(--ink);
+      color: var(--lit-hi, var(--paper));
+      border: 2px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink-red, #B93631);
+      font: 800 0.82rem/1 var(--font-ui);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.08s, box-shadow 0.08s;
+    }
+    .szi-go-btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink-red, #B93631); }
+    .szi-foot { margin-top: 10px; font: 700 0.56rem/1 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+
+    /* While the intro stands, everything it hands over to waits. */
+    html.sz-intro-on .keyboard,
+    html.sz-intro-on.ist-inline.ist-inline-in .keyboard { opacity: 0 !important; transform: translateY(28px) !important; }
+    html.sz-intro-on.ist-inline.ist-inline-in .inline-band { opacity: 0 !important; transform: translateY(14px) !important; }
+    html.sz-intro-on.ist-inline.ist-inline-in .board-row { opacity: 0 !important; }
+    @media (prefers-reduced-motion: reduce) {
+      #sz-intro, .szi-card { transition: none !important; }
+      .szi-hex, .szi-tile, .szi-lg { animation: none !important; opacity: 1 !important; }
+    }
+  </style>
 </head>
 <body>
+  <!-- The night's intro, said on every opening (see "THE INTRO"). -->
+  <div id="sz-intro" hidden role="dialog" aria-modal="true" aria-labelledby="szi-title">
+    <div class="szi-card">
+      <div class="szi-k" id="szi-kicker"></div>
+      <div class="szi-title" id="szi-title" aria-label="Sözcel"></div>
+      <div class="szi-shape" id="szi-shape"></div>
+      <div class="szi-meta" id="szi-shape-meta"></div>
+      <div class="szi-meta szi-sozcu" id="szi-sozcu"></div>
+      <div class="szi-status" id="szi-status"></div>
+      <div class="szi-legend" id="szi-legend"></div>
+      <button type="button" class="szi-go-btn" id="szi-go"></button>
+      <div class="szi-foot" id="szi-foot"></div>
+    </div>
+  </div>
 
   <aside class="col-left">
     <div class="nb-highlight" id="user-nb-badge"></div>
@@ -4781,9 +5130,9 @@ async function restoreState() {
         const keyBtn = document.getElementById(`key-${letter}`);
         if (keyBtn) {
           const cur = keyStates[letter] || '';
-          if (result[i] === 'correct') { keyStates[letter] = 'correct'; keyBtn.className = 'key correct'; }
-          else if (result[i] === 'present' && cur !== 'correct') { keyStates[letter] = 'present'; keyBtn.className = 'key present'; }
-          else if (!cur) { keyStates[letter] = 'absent'; keyBtn.className = 'key absent'; }
+          if (result[i] === 'correct') { keyStates[letter] = 'correct'; paintKey(keyBtn, 'correct'); }
+          else if (result[i] === 'present' && cur !== 'correct') { keyStates[letter] = 'present'; paintKey(keyBtn, 'present'); }
+          else if (!cur) { keyStates[letter] = 'absent'; paintKey(keyBtn, 'absent'); }
         }
       }
     });
@@ -5058,11 +5407,13 @@ function initWordGrid() {
 // exactly, since the silhouette covers 76.18% of the asset's width but
 // 82.42% of its height (see the .key mask-size rule in frames.css).
 // A key on the home screen is the same regular hexagon (height = width * 2/sqrt(3)).
-const KEY_ASPECT = INLINE_HEX ? 1155 / 1000 : (0.8242 / 0.7618) * (1536 / 1024);
+// Keys are the house's own paper keys now (see "THE KEYBOARD"), not
+// hexagons: a little taller than wide, like a phone's own keys.
+const KEY_ASPECT = 1.34;
 const KEY_MAX_W = 38;   // a key never needs to be wider than a thumb
 const KEY_MIN_W = 16;
-const KB_GAP = 3;       // between keys …
-const KB_ROW_GAP = 5;   // … and between rows
+const KB_GAP = 4;       // between keys …
+const KB_ROW_GAP = 8;   // … and between rows (room for each key's 3px foot)
 // Share of the panel the keyboard may take at most. The cap only bites on
 // a short screen (a landscape phone), where it is the thing that keeps a
 // full-width keyboard from leaving nothing to play on.
@@ -5102,8 +5453,8 @@ function layoutGame() {
     kb.style.setProperty('--kb-key-h', Math.round(keyW * KEY_ASPECT) + 'px');
     kb.style.setProperty('--kb-gap', KB_GAP + 'px');
     kb.style.setProperty('--kb-row-gap', KB_ROW_GAP + 'px');
-    kb.style.setProperty('--kb-font', Math.max(11, Math.round(keyW * 0.55)) + 'px');
-    kb.style.setProperty('--kb-font-wide', Math.max(9, Math.round(keyW * 0.40)) + 'px');
+    kb.style.setProperty('--kb-font', Math.max(11, Math.round(keyW * 0.5)) + 'px');
+    kb.style.setProperty('--kb-font-wide', Math.max(8, Math.round(keyW * 0.34)) + 'px');
   }
 
   layoutBoard();
@@ -5327,26 +5678,86 @@ function paintSkeleton(word, result) {
   renderGuessLog();
 }
 
+// A key's state is a class on it, and a state that LANDS (a guess being
+// revealed) flips the key over to show it, the same beat the tile on the
+// board flips. Restoring a saved board paints without the flip.
+function paintKey(btn, state, animate) {
+  btn.classList.remove('correct', 'present', 'absent');
+  btn.classList.add(state);
+  if (!animate) return;
+  btn.classList.remove('kb-land');
+  void btn.offsetWidth;
+  btn.classList.add('kb-land');
+}
+
+// The key gives under the finger and springs back when it is let go.
+// Pointer events, never :active, which sticks after a tap on iOS. A key
+// typed on a physical keyboard plays the same spring (flashKey).
+function springKey(btn) {
+  if (!btn) return;
+  btn.classList.remove('kb-spring');
+  void btn.offsetWidth;
+  btn.classList.add('kb-spring');
+}
+function flashKey(key) {
+  const btn = document.getElementById(`key-${key}`);
+  if (btn && !btn.disabled) springKey(btn);
+}
+
+// GİR lights up (red) the moment there is a whole guess to send, so the
+// one thing to press next is never in doubt.
+function paintEnterReady() {
+  const btn = document.getElementById('key-GİR');
+  if (!btn) return;
+  const ready = !gameOver && !revealing && !!TARGET_WORD &&
+    currentGuess.length > 0 && currentGuess.length === unlockedIndices().length;
+  btn.classList.toggle('kb-ready', ready);
+}
+
 function initKeyboard() {
   const keyboard = document.getElementById('keyboard');
-  KEYBOARD_LAYOUT.forEach(row => {
+  KEYBOARD_LAYOUT.forEach((row, r) => {
     const rowDiv = document.createElement('div');
     rowDiv.className = 'keyboard-row';
-    row.forEach(key => {
+    row.forEach((key, i) => {
       const btn = document.createElement('button');
       const disabled = DISABLED_KEYS.has(key);
       btn.className = 'key' + (WIDE_KEYS.has(key) ? ' wide' : '') + (disabled ? ' key-disabled' : '');
       btn.textContent = key;
       btn.id = `key-${key}`;
+      btn.type = 'button';
+      // Where the key stands, for the keyboard's entrance (a wave from
+      // the middle of each row outward, row by row).
+      btn.style.setProperty('--kr', r);
+      btn.style.setProperty('--ki', Math.abs(i - (row.length - 1) / 2));
       if (disabled) {
         btn.disabled = true;
       } else {
         btn.onclick = () => handleKey(key);
+        btn.addEventListener('pointerdown', () => btn.classList.add('kb-down'));
+        const up = () => { if (btn.classList.contains('kb-down')) { btn.classList.remove('kb-down'); springKey(btn); } };
+        btn.addEventListener('pointerup', up);
+        btn.addEventListener('pointerleave', () => btn.classList.remove('kb-down'));
+        btn.addEventListener('pointercancel', () => btn.classList.remove('kb-down'));
       }
+      btn.addEventListener('animationend', (e) => {
+        if (e.animationName === 'kb-land') btn.classList.remove('kb-land');
+        if (e.animationName === 'kb-spring') btn.classList.remove('kb-spring');
+      });
       rowDiv.appendChild(btn);
     });
     keyboard.appendChild(rowDiv);
   });
+}
+
+// Plays the keyboard's entrance: the keys rise into place in a wave.
+function keyboardEnter() {
+  const kb = document.getElementById('keyboard');
+  if (!kb) return;
+  kb.classList.remove('kb-enter');
+  void kb.offsetWidth;
+  kb.classList.add('kb-enter');
+  setTimeout(() => kb.classList.remove('kb-enter'), 1400);
 }
 
 // Physical keyboard — handle Turkish İ/I/ı/i properly
@@ -5360,8 +5771,8 @@ document.addEventListener('keydown', (e) => {
   const rawKey = e.key;
 
   // Turkish-specific mapping
-  if (rawKey === 'Backspace') { handleKey('←'); return; }
-  if (rawKey === 'Enter') { handleKey('GİR'); return; }
+  if (rawKey === 'Backspace') { flashKey('←'); handleKey('←'); return; }
+  if (rawKey === 'Enter') { flashKey('GİR'); handleKey('GİR'); return; }
 
   // Handle Turkish letters directly
   const turkishLetters = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZabcçdefgğhıijklmnoöprsştuüvyz';
@@ -5371,6 +5782,7 @@ document.addEventListener('keydown', (e) => {
     if (rawKey === 'i') upper = 'İ';
     else if (rawKey === 'ı') upper = 'I';
     else upper = rawKey.toUpperCase();
+    flashKey(upper);
     handleKey(upper);
   }
 });
@@ -5379,6 +5791,11 @@ document.addEventListener('keydown', (e) => {
 let SOZCU_KEY_HOOK = null;
 function handleKey(key) {
   if (SOZCU_KEY_HOOK) { SOZCU_KEY_HOOK(key); return; }
+  // The day's intro is standing: GİR is "begin", nothing else types.
+  if (document.documentElement.classList.contains('sz-intro-on')) {
+    if (key === 'GİR' && typeof closeSozcelIntro === 'function') closeSozcelIntro();
+    return;
+  }
   if (gameOver || revealing) return;
   if (!TARGET_WORD) return; // board not built yet — nothing to type into
 
@@ -5473,6 +5890,7 @@ function updateDisplay() {
     }
   }
   renderGuessLog();
+  paintEnterReady();
 }
 
 function submitGuess(fullGuess) {
@@ -5497,6 +5915,7 @@ function submitGuess(fullGuess) {
     currentGuess = '';
   }
   revealing = true;
+  paintEnterReady();
 
   // Flip the skeleton tiles one by one, coloring keys as they land.
   revealIndices.forEach((i, k) => {
@@ -5508,9 +5927,9 @@ function submitGuess(fullGuess) {
       const keyBtn = document.getElementById(`key-${letter}`);
       if (keyBtn) {
         const cs = keyStates[letter] || '';
-        if (result[i] === 'correct') { keyStates[letter] = 'correct'; keyBtn.className = 'key correct'; }
-        else if (result[i] === 'present' && cs !== 'correct') { keyStates[letter] = 'present'; keyBtn.className = 'key present'; }
-        else if (!cs) { keyStates[letter] = 'absent'; keyBtn.className = 'key absent'; }
+        if (result[i] === 'correct') { keyStates[letter] = 'correct'; paintKey(keyBtn, 'correct', true); }
+        else if (result[i] === 'present' && cs !== 'correct') { keyStates[letter] = 'present'; paintKey(keyBtn, 'present', true); }
+        else if (!cs) { keyStates[letter] = 'absent'; paintKey(keyBtn, 'absent', true); }
       }
     }, k * 100);
   });
@@ -5522,6 +5941,7 @@ function submitGuess(fullGuess) {
   const revealMs = revealIndices.length * 100 + 700;
   setTimeout(async () => {
     revealing = false;
+    paintEnterReady();
     revealIndices.forEach(i => { if (result[i] === 'correct') lockedLetters[i] = guessSnap[i]; });
     updatePips();
     // The guess that just landed joins the list beside the board — here
@@ -6291,6 +6711,8 @@ if (window.ResizeObserver) {
       msg.className = 'game-message';
     }
   }
+  if (typeof fillSozcelIntro === 'function') fillSozcelIntro();
+  paintEnterReady();
   renderStats();
   loadScoreboard();
   markPlayedGames();
@@ -6370,6 +6792,7 @@ async function loadSozcuOfTheDay() {
     const nbName = (typeof neighborhoodNames !== 'undefined' && neighborhoodNames[nbId]) || nbId || '';
     const label = nbName ? `${turkishLocative(nbName)} ${firstName}` : firstName;
     TODAY_SOZCU_LABEL = label;
+    if (typeof fillSozcelIntro === 'function') fillSozcelIntro();
     // Played on the home screen, the Sözcü is named on the app's own top
     // bar (project.html, setBarMember with a "Sözcü" prefix).
     if (document.documentElement.classList.contains('ist-inline')) {
@@ -7592,7 +8015,7 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
     // cover most of the empty paper, and a short allowlist of "bare" boxes
     // missed them. Pointer events, not click: iOS Safari does not deliver a
     // click to a document listener from a non-interactive element.
-    const SOLID = '.letter-box, .key, .keyboard, .ib-box, .szw-card, .szw-word, button, a, input, textarea, select, label, ' +
+    const SOLID = '#sz-intro, .letter-box, .key, .keyboard, .ib-box, .szw-card, .szw-word, button, a, input, textarea, select, label, ' +
                   '.result-overlay, .share-toast, .game-controls, .game-controls-left, [role="dialog"]';
     let tapStart = null;
     document.addEventListener('pointerdown', (e) => {
@@ -7611,6 +8034,167 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
     document.addEventListener('pointercancel', () => { tapStart = null; }, true);
   }
 </script>
+<script>
+  // ── THE INTRO: the night's front page, on every opening ──
+  // See "THE INTRO" in the stylesheet. Opened at once (before the word
+  // has arrived), filled in as the word, the saved board and the Sözcü
+  // land (fillSozcelIntro is called from the game's own init and from
+  // loadSozcuOfTheDay), and closed by a tap, the button, GİR or Enter.
+  (function () {
+    const root = document.documentElement;
+    const intro = document.getElementById('sz-intro');
+    if (!intro) return;
+    // The Sözcü's word screen is not the game: no intro there.
+    if (new URLSearchParams(location.search).get('sozcu') === '1') return;
+    const en = () => typeof I18N !== 'undefined' && I18N.lang === 'more_english';
+    const MAX = 6;
+    let openedAt = 0;
+    let closed = false;
+
+    function $(id) { return document.getElementById(id); }
+
+    function paintStatic() {
+      const E = en();
+      $('szi-kicker').textContent = E ? "Tonight's word" : 'Bu gecenin sözcüğü';
+      $('szi-title').innerHTML = 'SÖZCEL'.split('').map((ch, i) =>
+        '<div class="szi-hex' + (i === 1 ? ' szi-red' : '') + '" style="--i:' + i + '" aria-hidden="true">' + ch + '</div>'
+      ).join('');
+      const lg = E
+        ? [['k-correct', 'In place'], ['k-present', 'In the word'], ['k-absent', 'Not in it']]
+        : [['k-correct', 'Yerinde'], ['k-present', 'Var, yeri yanlış'], ['k-absent', 'Kelimede yok']];
+      $('szi-legend').innerHTML = lg.map((x, i) =>
+        '<div class="szi-lg" style="--i:' + i + '"><div class="szi-key ' + x[0] + '">A</div><span>' + x[1] + '</span></div>'
+      ).join('');
+      $('szi-go').textContent = E ? 'Start' : 'Başla';
+      $('szi-foot').textContent = E ? 'or tap anywhere' : 'ya da herhangi bir yere dokun';
+      $('szi-shape').innerHTML = '<div class="szi-wait">' + (E ? 'The word is on its way…' : 'Sözcük geliyor…') + '</div>';
+      // Every element under the window lang is TR; English text uppercases
+      // as English only if it says so.
+      intro.setAttribute('lang', E ? 'en' : 'tr');
+    }
+
+    function syllablesOf(word) {
+      if (Array.isArray(TODAY_SYLLABLES) && TODAY_SYLLABLES.join('') === word) return TODAY_SYLLABLES;
+      return typeof syllabifyTr === 'function' ? syllabifyTr(word) : [word];
+    }
+
+    // Filled in as things land. Safe to call any number of times.
+    window.fillSozcelIntro = function () {
+      if (closed) return;
+      const E = en();
+      const n = (typeof submittedGuesses !== 'undefined') ? submittedGuesses.length : 0;
+      const won = n > 0 && submittedGuesses[n - 1] === TARGET_WORD;
+      const shape = $('szi-shape');
+      if (TARGET_WORD && !shape.dataset.word) {
+        shape.dataset.word = TARGET_WORD;
+        const syl = syllablesOf(TARGET_WORD);
+        let k = 0;
+        shape.innerHTML = syl.map((s, r) =>
+          '<div class="szi-syl" style="margin-left:' + (r * 23) + 'px">' +
+            s.split('').map(ch => {
+              const i = k++;
+              return '<div class="szi-tile' + (won ? ' szi-solved' : '') + '" style="--i:' + i + '">' +
+                (won ? '<span>' + ch + '</span>' : '') + '</div>';
+            }).join('') +
+          '</div>'
+        ).join('');
+        // Centre the staircase as a whole (it leans right by its steps).
+        shape.style.paddingRight = ((syl.length - 1) * 23) + 'px';
+        const go = () => shape.querySelectorAll('.szi-tile').forEach(t => t.classList.add('szi-go'));
+        // After the title has dropped in, if it is still dropping.
+        const wait = Math.max(0, 650 - (performance.now() - openedAt));
+        setTimeout(go, wait);
+        $('szi-shape-meta').textContent = E
+          ? syl.length + ' syllables · ' + TARGET_WORD.length + ' letters'
+          : syl.length + ' hece · ' + TARGET_WORD.length + ' harf';
+      } else if (!TARGET_WORD && gameOver) {
+        shape.innerHTML = '';
+      }
+
+      if (typeof TODAY_SOZCU_LABEL === 'string' && TODAY_SOZCU_LABEL) {
+        $('szi-sozcu').innerHTML = (E ? "Tonight's sözcü · " : 'Sözcü · ') + '<b></b>';
+        $('szi-sozcu').querySelector('b').textContent = TODAY_SOZCU_LABEL;
+      }
+
+      const st = $('szi-status');
+      const btn = $('szi-go');
+      const msg = ($('game-message') || {}).textContent || '';
+      const next = typeof getTimeUntilNextNight === 'function' ? getTimeUntilNextNight() : '';
+      const small = (t) => t ? '<small></small>' : '';
+      if (!TARGET_WORD && !gameOver) return; // still loading
+      if (!TARGET_WORD) {
+        st.textContent = msg;
+        btn.textContent = E ? 'Close' : 'Tamam';
+      } else if (gameOver && won) {
+        st.innerHTML = (E ? 'You found it in ' + n + (n === 1 ? ' guess.' : ' guesses.')
+                          : 'Bugünkü sözcüğü ' + n + '. tahminde buldun.') + small(next);
+        btn.textContent = E ? 'See the board' : 'Tahtaya bak';
+      } else if (gameOver && n >= MAX) {
+        st.innerHTML = (E ? 'Not tonight.' : 'Bu gece olmadı.') + small(next);
+        btn.textContent = E ? 'See the board' : 'Tahtaya bak';
+      } else if (gameOver) {
+        st.textContent = msg;
+        btn.textContent = E ? 'See the board' : 'Tahtaya bak';
+      } else if (n > 0) {
+        st.textContent = E ? n + ' down, ' + (MAX - n) + ' guesses left.'
+                           : n + ' tahmin yaptın, ' + (MAX - n) + ' hakkın kaldı.';
+        btn.textContent = E ? 'Carry on' : 'Devam et';
+      } else {
+        st.textContent = E ? 'You have ' + MAX + ' guesses. Each one tells you something.'
+                           : MAX + ' hakkın var. Her tahmin sana bir şey söyler.';
+        btn.textContent = E ? 'Start' : 'Başla';
+      }
+      const sm = st.querySelector('small');
+      if (sm) sm.textContent = next;
+    };
+
+    function open() {
+      paintStatic();
+      root.classList.add('sz-intro-on');
+      intro.hidden = false;
+      openedAt = performance.now();
+      requestAnimationFrame(() => requestAnimationFrame(() => intro.classList.add('szi-in')));
+      // Anything that landed before this ran.
+      if (typeof TARGET_WORD !== 'undefined' && TARGET_WORD) window.fillSozcelIntro();
+    }
+
+    window.closeSozcelIntro = function () {
+      if (closed) return;
+      // The press that opened the game must not also close its intro.
+      if (performance.now() - openedAt < 400) return;
+      closed = true;
+      intro.classList.remove('szi-in');
+      intro.classList.add('szi-out');
+      root.classList.remove('sz-intro-on');
+      if (typeof keyboardEnter === 'function') keyboardEnter();
+      // The board's syllable-by-syllable arrival, replayed now that it
+      // is actually being seen (the same replay the inline arrival does).
+      document.querySelectorAll('#syl-board .letter-box').forEach(el => {
+        el.style.setProperty('animation', 'none', 'important');
+        void el.offsetWidth;
+        el.style.removeProperty('animation');
+      });
+      if (typeof requestGameLayout === 'function') requestGameLayout();
+      setTimeout(() => { intro.hidden = true; }, 380);
+    };
+
+    intro.addEventListener('click', (e) => { e.stopPropagation(); window.closeSozcelIntro(); });
+    // Enter / Space begin; nothing else reaches the game underneath. In
+    // the capture phase, because the game's own listener returns early
+    // on a finished board.
+    document.addEventListener('keydown', (e) => {
+      if (closed || intro.hidden) return;
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        window.closeSozcelIntro();
+      } else if (e.key !== 'Escape' && e.key !== 'Tab') {
+        e.stopImmediatePropagation();
+      }
+    }, true);
+
+    open();
+  })();
+</script>
 </body>
 </html>
-

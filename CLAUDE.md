@@ -1688,6 +1688,19 @@ coordinates that say where each paper hangs.
   **admin's**, entered through the pencil's full form (`renderTakeoverForm`), which is unchanged.
   A desktop keeps the game sheet, with the same screen inside it.
 - 6 attempts, color-coded feedback
+- **Every opening starts with the night's intro** (`#sz-intro`, "THE INTRO" in sozcel.html; not
+  onboarding, which is said once): SÖZCEL dropped in letter by letter, tonight's word as its shape
+  (a hexagon per letter, a step per syllable, the letters shown once it is solved), the Sözcü, where
+  the reader stands (attempts left / found / missed), and a three-key legend of the keyboard's
+  colours. While it stands (`html.sz-intro-on`) the board, band and keyboard wait; a tap, its
+  button, GİR or Enter lets them in (`closeSozcelIntro`) and the keyboard rises in a wave
+  (`keyboardEnter`). Filled as things land via `fillSozcelIntro()`. Not on `?sozcu=1`.
+- **The keyboard is paper keys, not hexagons** ("THE KEYBOARD" in sozcel.html): ink line on a 3px
+  ink foot. Untried = raised paper; in place = ink; in the word = red; not in it = SUNK (no foot,
+  faint line and letter); Q/W/X dashed. A key sinks under the finger and springs back
+  (`springKey`, also for a physical key via `flashKey`), a revealed state flips the key
+  (`paintKey(btn, state, true)` — always set states through it), and GİR turns red when a whole
+  guess is typed (`paintEnterReady`).
 - **The screen sizes itself, on every device.** `layoutGame()` owns every measurement on
   this page and works off what `.game-panel` *measures* — never a fraction of
   `window.innerHeight`. It sizes the keyboard first (the page's fixed furniture, one key
