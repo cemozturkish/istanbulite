@@ -8,6 +8,7 @@
 <link rel="icon" href="assets/favicon.png">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ist-date.js?v=9"></script>
+<script src="guncel-kinds.js?v=1"></script>
 <script src="scoreboard.js?v=7"></script>
 <!--
   THE DAILY INSTAGRAM ROW — three templates that fill themselves.
@@ -1432,17 +1433,16 @@
     if (game === 'guncel') {
       // `answer_from` is optional (db/guncel_puzzles_v3_question.sql): ask
       // for it, and fall back to the cards alone on a database without it.
-      let { data, error } = await sb.from('guncel_puzzles').select('cards, answer_from').eq('puzzle_date', D).maybeSingle();
-      if (error) ({ data } = await sb.from('guncel_puzzles').select('cards').eq('puzzle_date', D).maybeSingle());
+      const { data } = await sb.from('guncel_puzzles').select('*').eq('puzzle_date', D).maybeSingle();
       if (!data) { N.push('<span class="warn">Güncel: bu güne tahta yok.</span>'); return; }
       // A card is an answer exactly when the game calls it one (whenOf in
       // guncel.html): dated from the board's answer_from (the day before
       // when it has none) through the board's own day. Asking only for the
       // day before dropped every answer of a board widened to the weekend.
+      // The board's template (guncel-kinds.js) decides, as in the game.
       const yest = addDays(D, -1);
-      const from = data.answer_from && data.answer_from < D ? data.answer_from : yest;
       const cards = (data.cards || []).map((c, i) => ({ ...c, i }));
-      const ans = cards.filter(c => c && c.date && c.date >= from && c.date <= D);
+      const ans = cards.filter(c => c && IstGuncel.isAnswer(data, c.date));
       // How many finished boards picked each card (db/guncel_pick_rates.sql).
       const rates = new Map();
       const { data: pr, error: prErr } = await sb.rpc('guncel_pick_rates', { p_seed: seedOf(D), p_iso: D });
@@ -1459,7 +1459,9 @@
       ans.forEach(c => byDate.set(c.date, (byDate.get(c.date) || 0) + 1));
       const main = [...byDate.keys()].sort((a, b) => byDate.get(b) - byDate.get(a) || (a === yest ? -1 : 1))[0] || yest;
       const first = [...byDate.keys()].sort()[0] || yest, last = [...byDate.keys()].sort().pop() || yest;
-      const head = byDate.size > 1 ? spanHead(fromIso(first), fromIso(last)) : eventHead(fromIso(main));
+      const kind = IstGuncel.kindOf(data);
+      const head = (kind && IstGuncel.head(kind, D))
+        || (byDate.size > 1 ? spanHead(fromIso(first), fromIso(last)) : eventHead(fromIso(main)));
       // The wrong card most players fell for: the non-answer with the
       // highest pick rate, printed last with its real date and marked GEÇMİŞ.
       const ansIdx = new Set(ans.map(c => c.i));
