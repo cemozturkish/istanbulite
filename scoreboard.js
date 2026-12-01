@@ -175,6 +175,31 @@
     return { scores, error: null };
   }
 
+  // ── Off the board ──
+  // The admin plays the games to check them and sets the words, so a
+  // score of theirs on the city's board is the house competing with its
+  // own members. Their rows are dropped BEFORE scoring -- so the member
+  // who solved first after them takes the first-solver bonus -- and any
+  // Sözcü credit that would land on them is dropped after. Resolved once
+  // per session by email (profiles.email is readable to members); a
+  // failed lookup leaves the board as it was rather than breaking it.
+  const OFF_BOARD_EMAILS = ['cemwozturk@gmail.com'];
+  let _offBoard = null;
+  function offBoard(sb) {
+    if (!_offBoard) {
+      _offBoard = sb.from('profiles').select('id').in('email', OFF_BOARD_EMAILS)
+        .then(({ data, error }) => {
+          if (error) { _offBoard = null; return new Set(); }
+          return new Set((data || []).map(p => p.id));
+        }, () => { _offBoard = null; return new Set(); });
+    }
+    return _offBoard;
+  }
+  function dropOff(scores, off) {
+    off.forEach(uid => scores.delete(uid));
+    return scores;
+  }
+
   // One game's week: uid -> { score, neighborhood, lastDate }.
   // `dates` are padded ISO days (a page that shows a past week, like the
   // Instagram post, hands its own).
@@ -197,7 +222,9 @@
     } catch (e) {
       return { scores: null, error: e };
     }
-    return { scores: scoreRows(game, results, neighborhoodFilter, sozcuRows), error: null };
+    const off = await offBoard(sb);
+    const kept = results.filter(r => !off.has(r.user_id));
+    return { scores: dropOff(scoreRows(game, kept, neighborhoodFilter, sozcuRows), off), error: null };
   }
 
   // One game's rows, already fetched, scored: uid -> { score, neighborhood,
@@ -352,6 +379,7 @@
     const today = isoOf(global.IstDate.now());
     const thisWeek = isoOf(weekCutoff());
     const weeks = new Map();              // week -> Map(uid -> score)
+    const off = await offBoard(sb);
     try {
       for (const game of ALL_GAMES) {
         const results = await readPages(() => sb
@@ -366,7 +394,7 @@
         const rowsByWeek = new Map(), sozcuByWeek = new Map();
         results.forEach(r => {
           const d = global.IstDate.parseYMD(r.date);
-          if (!d || isoOf(d) > today || isoOf(d) < HISTORY_START) return;
+          if (!d || isoOf(d) > today || isoOf(d) < HISTORY_START || off.has(r.user_id)) return;
           const w = weekOf(isoOf(d));
           if (!rowsByWeek.has(w)) rowsByWeek.set(w, []);
           rowsByWeek.get(w).push(r);
@@ -378,7 +406,7 @@
           sozcuByWeek.get(w).push(r);
         });
         rowsByWeek.forEach((rows, w) => {
-          const scores = scoreRows(game, rows, null, sozcuByWeek.get(w) || []);
+          const scores = dropOff(scoreRows(game, rows, null, sozcuByWeek.get(w) || []), off);
           if (!weeks.has(w)) weeks.set(w, new Map());
           const wk = weeks.get(w);
           scores.forEach((v, uid) => wk.set(uid, (wk.get(uid) || 0) + v.score));
