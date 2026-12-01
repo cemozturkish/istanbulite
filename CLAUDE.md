@@ -1773,8 +1773,8 @@ of an evening's mark in the same district). Its words are read by pressing it.
 - **It stands in its writer's own district**, never a picked one: "Bakırköy'den Cem" writes from
   Bakırköy. A BEFORE INSERT trigger (`map_notes_stamp`) stamps `profiles.neighborhood` and the
   24 hours whatever the client sends, and the form only says where it will appear.
-- **An evening's mark is the city's logo; a note's mark is a person** — the bubble carries the
-  initial of whoever wrote the newest note there. **Unread is ink, read is an outline**
+- **An evening's mark is the city's logo; a note's mark is somebody's words** — a speech bubble
+  with a pair of quotation marks in it (`NOTE_QUOTE_PATH`). **Unread is ink, read is an outline**
   (`.seen`, `ist_note_seen_<uid>` in localStorage, `noteMarkSeen` when its window shows): the note
   stays up its 24 hours because its replies live under it, but what the reader has already seen
   steps back.
