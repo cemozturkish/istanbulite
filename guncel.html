@@ -817,11 +817,20 @@ function renderAll() {
 // answer left unfound on a lost board is white too. Only what the reader
 // DID is told, never which cards were the answers.
 const SHARE_HIT = '\u{1F7EB}', SHARE_MISS = '\u{1F7E7}', SHARE_NONE = '\u2B1C\uFE0F';
-function shareText() {
+// The same picture as words, row by row, for game_results.guesses: the
+// petek's board draws it exactly as the share does (profile-card.js,
+// hiveGuncelGridHTML) -- 'correct' a find, 'present' a wrong press,
+// 'absent' a card never pressed.
+function shareGrid() {
   const cols = BOARD_SIZES[CARD_COUNT] || 3;
-  const cells = order.map(i => !picks.includes(i) ? SHARE_NONE : (isAnswer(i) ? SHARE_HIT : SHARE_MISS));
+  const cells = order.map(i => !picks.includes(i) ? 'absent' : (isAnswer(i) ? 'correct' : 'present'));
   const rows = [];
-  for (let r = 0; r < cells.length; r += cols) rows.push(cells.slice(r, r + cols).join(''));
+  for (let r = 0; r < cells.length; r += cols) rows.push(cells.slice(r, r + cols));
+  return rows;
+}
+function shareText() {
+  const emoji = { correct: SHARE_HIT, present: SHARE_MISS, absent: SHARE_NONE };
+  const rows = shareGrid().map(row => row.map(x => emoji[x]).join(''));
   const won = found() === answers().length;
   const head = 'Güncel ' + (won ? found() : 'X') + '/' + answers().length;
   return head + '\n\n' + rows.join('\n') + '\n\nistanbulite.net';
@@ -932,7 +941,7 @@ async function recordResult() {
     const row = {
       user_id: session.user.id, game: GAME, date: SEED,
       attempts: won ? mistakes() + 1 : LIVES + 1, won, neighborhood: userNeighborhood,
-      guesses: picks.map(i => (isAnswer(i) ? 'correct' : 'absent')),
+      guesses: shareGrid(),
     };
     let { error } = await sb.from('game_results').insert([row]);
     // A database without game_results_v2 has no `guesses` column; the

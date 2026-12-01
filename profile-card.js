@@ -3870,6 +3870,7 @@
   // of the check button), so each is read the way its own page writes it.
   function hiveGameScoreHTML(game, r) {
     if (game === 'sozcel') return hiveGameResultHTML(r);
+    if (game === 'guncel' && hiveGuncelGrid(r)) return hiveGuncelGridHTML(r);
     if (!r.won) return '<span class="ist-hive-gg-score">✗</span>';
     const a = Number(r.attempts) || 0;
     const miss = game === 'tumcel' ? Math.max(0, 4 - a) : game === 'guncel' ? Math.max(0, a - 1) : 0;
@@ -3915,6 +3916,26 @@
       (Array.isArray(row) ? row : []).map(x => `<i class="${cls[x] || 'a'}"></i>`).join('') +
       '</span>').join('');
     return `${head}<span class="ist-hive-gg">${rows}</span>`;
+  }
+
+  // A finished Güncel, drawn the way its share does: the board, one small
+  // square per card in the board's own order -- ink a find, red a wrong
+  // press, pale a card never pressed -- under the score (found/answers, X
+  // on a lost board). guncel.html records it as rows of those three
+  // words; rows from before that (a flat list of presses) answer null and
+  // keep the ✓/✗ marks.
+  function hiveGuncelGrid(r) {
+    const g = r && r.guesses;
+    return Array.isArray(g) && g.length && g.every(Array.isArray) ? g : null;
+  }
+  function hiveGuncelGridHTML(r) {
+    const g = hiveGuncelGrid(r);
+    const found = g.reduce((n, row) => n + row.filter(x => x === 'correct').length, 0);
+    const head = `<span class="ist-hive-gg-score">${r.won ? found + '/' + found : 'X'}</span>`;
+    const cls = { correct: 'c', present: 'p' };
+    const rows = g.map(row => '<span class="ist-hive-gg-row">' +
+      row.map(x => `<i class="${cls[x] || 'a'}"></i>`).join('') + '</span>').join('');
+    return `${head}<span class="ist-hive-gg ist-hive-gg-sq">${rows}</span>`;
   }
 
   // ── Swapping what is written on the hexagons, smoothly ──
