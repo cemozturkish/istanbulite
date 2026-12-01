@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
   <script src="game-help.js?v=3" data-game="guncel" defer></script>
+  <script src="game-switch.js?v=1" data-game="guncel" defer></script>
   <link rel="stylesheet" href="frames.css?v=34">
   <style>
     /* ══════════════════════════════════════════════════════════════
@@ -425,6 +426,11 @@
     }
     html.ist-inline .gn-head::before { float: left; width: 38px; }
     html.ist-inline #gn-q::before { float: right; width: 78px; }
+    /* With the other game's tile beside the back arrow (game-switch.js),
+       the left corner reaches to where that tile ends. */
+    html.ist-inline.ist-has-gswitch .gn-head::before {
+      width: calc(var(--gsw-end, 150px) - var(--screen-inset, 18px) + 4px);
+    }
     html.ist-inline .gn-head .ui-h {
       font-size: min(1.3rem, 5.4vw);
       /* No break inside a word: one too long to stand beside a corner's
@@ -888,6 +894,8 @@ async function press(i) {
   // state carries whether the row landed, so a reopen retries if it did not.
   if (over) recorded = await recordResult();
   await saveState();
+  // Two lives gone: suggest the other game (game-switch.js).
+  if (!over && !right && mistakes() >= 2) if (window.IstGameSwitch) IstGameSwitch.nudge();
 }
 
 $('gn-grid').addEventListener('click', (e) => {

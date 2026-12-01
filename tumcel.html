@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
   <script src="game-help.js?v=3" data-game="tumcel" defer></script>
+  <script src="game-switch.js?v=1" data-game="tumcel" defer></script>
   <link rel="stylesheet" href="profile-card.css?v=103">
   <link rel="stylesheet" href="profile-bar.css?v=7" media="(max-width: 768px)">
   <script src="profile-card.js?v=107" defer></script>
@@ -1454,6 +1455,8 @@ async function checkGuess() {
     statusEl.style.color = 'var(--accent)';
     setTimeout(() => { statusEl.textContent = ''; }, 2000);
     saveState();
+    // Two hearts gone: suggest the other game (game-switch.js).
+    if (mistakes <= 2) if (window.IstGameSwitch) IstGameSwitch.nudge();
   }
 
   selectedFragments = [];
