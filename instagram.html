@@ -181,7 +181,7 @@
     <div>
       <div class="k">3</div>
       <h2>İkinci oyun</h2>
-      <p class="sub">O günkü dizilişin Sözcel dışındaki oyunu. Her satır bir kart; kaynak varsa <i>metin | kaynak</i>. Bir karta kendi etiketi <i>metin | 15 KASIM 2026</i> (etkinlikte <i>metin | yer | 23 KASIM PAZARTESİ · 18:30 | BEYOĞLU</i>: gün ve saat sol üste, tarih sağ üste, ilçe ve yer sol alta), seçilme oranı <i>metin | %62</i> diye eklenir; <i>metin | 12 EKİM 2026 | YANLIŞ | %40</i> en çok seçilen yanlış kartı en alta gri çizer (Güncel'de verilerden kendiliğinden gelir): oranı olan kartların tepesine kırmızı çubuk çizilir ve kartlar en çok seçilenden aşağı sıralanır. En fazla 6 kart. O gün Sözcel dışında oyun yoksa kendiliğinden <b>Etkinlikler</b> (haftanın akşamları), etkinlik de yoksa <b>Tahminler</b> (Sözcel'in kaç tahminde bulunduğu; her satır <i>3 | 4</i>, bulamayanlar <i>X | 2</i>) olur. <b>Petek</b> peteğin şu anki son halini çizer (bu hafta katılanlar kırmızı); oyun günü pazarsa ve Sözcel dışında oyun yoksa kendiliğinden o olur. Kartlar kutusu petekte kullanılmaz.</p>
+      <p class="sub">O günkü dizilişin Sözcel dışındaki oyunu. Her satır bir kart; kaynak varsa <i>metin | kaynak</i>. Bir karta kendi etiketi <i>metin | 15 KASIM 2026</i> (etkinlikte <i>metin | yer | 23 KASIM PAZARTESİ · 18:30 | BEYOĞLU</i>: gün ve saat sol üste, tarih sağ üste, ilçe ve yer sol alta), seçilme oranı <i>metin | %62</i> diye eklenir; <i>metin | 12 EKİM 2026 | GEÇMİŞ | %40</i> en çok seçilen yanlış kartı en alta gri çizer (Güncel'de verilerden kendiliğinden gelir): oranı olan kartların tepesine kırmızı çubuk çizilir ve kartlar en çok seçilenden aşağı sıralanır. En fazla 6 kart. O gün Sözcel dışında oyun yoksa kendiliğinden <b>Etkinlikler</b> (haftanın akşamları), etkinlik de yoksa <b>Tahminler</b> (Sözcel'in kaç tahminde bulunduğu; her satır <i>3 | 4</i>, bulamayanlar <i>X | 2</i>) olur. <b>Petek</b> peteğin şu anki son halini çizer (bu hafta katılanlar kırmızı); oyun günü pazarsa ve Sözcel dışında oyun yoksa kendiliğinden o olur. Kartlar kutusu petekte kullanılmaz.</p>
       <div class="chips" id="p3-presets">
         <button type="button" data-preset="guncel">Güncel</button>
         <button type="button" data-preset="tumcel">Tümcel</button>
@@ -977,7 +977,7 @@
       rest.filter(Boolean).forEach((x, i) => {
         const pm = x.match(/^%\s*(\d{1,3})$|^(\d{1,3})\s*%$/);
         if (pm) it.pct = Math.min(100, +(pm[1] || pm[2]));
-        else if (/^yanl[ıi]ş$/i.test(x)) it.wrong = true;
+        else if (/^(yanl[ıi]ş|ge[çc]m[iİı]ş)$/i.test(x)) it.wrong = true;
         else if (/\d/.test(x) && !/[a-zçğıöşüâîû]/.test(x)) { it.label = x; labelAt = i; }
         else srcs.push({ i, x });
       });
@@ -1001,7 +1001,7 @@
       return it;
     });
     // With pick rates, the most picked card stands on top.
-    // A card marked YANLIŞ (the wrong one most players picked) always stands last.
+    // A card marked GEÇMİŞ (the wrong one most players picked) always stands last.
     if (items.some(it => it.pct != null)) items.sort((a, b) => (a.wrong - b.wrong) || ((b.pct ?? -1) - (a.pct ?? -1)) || a.k - b.k);
     else items.sort((a, b) => (a.wrong - b.wrong) || a.k - b.k);
     items.splice(6);
@@ -1042,7 +1042,7 @@
       let ty = y + BAR + pad + 18;
       font(ctx, 800, 20); ctx.fillStyle = t.cardLabel;
       const lab = up(it.label || label || String(i + 1).padStart(2, '0'));
-      drawSpaced(ctx, it.wrong ? (it.label ? `YANLIŞ · ${lab}` : 'EN ÇOK SEÇİLEN YANLIŞ') : lab, tx, ty, 4.4);
+      drawSpaced(ctx, it.wrong ? (it.label ? `GEÇMİŞ · ${lab}` : 'GEÇMİŞ') : lab, tx, ty, 4.4);
       if (it.pct != null || it.right) {
         font(ctx, 800, 20); ctx.fillStyle = t.cardLabel;
         drawSpaced(ctx, it.pct != null ? `%${it.pct} ${it.wrong ? 'SEÇTİ' : 'BİLİNDİ'}` : up(it.right), x + w - 3 - pad, ty, 4.4, 'right');
@@ -1461,7 +1461,7 @@
       const first = [...byDate.keys()].sort()[0] || yest, last = [...byDate.keys()].sort().pop() || yest;
       const head = byDate.size > 1 ? spanHead(fromIso(first), fromIso(last)) : eventHead(fromIso(main));
       // The wrong card most players fell for: the non-answer with the
-      // highest pick rate, printed last with its real date and marked YANLIŞ.
+      // highest pick rate, printed last with its real date and marked GEÇMİŞ.
       const ansIdx = new Set(ans.map(c => c.i));
       const trap = hasRates ? cards.filter(c => c && c.text && !ansIdx.has(c.i) && (rates.get(c.i) || 0) > 0)
         .sort((a, b) => rates.get(b.i) - rates.get(a.i))[0] : null;
@@ -1473,7 +1473,7 @@
         'p3.items': ans.map(c => [c.text,
           c.date !== main ? dayLabel(fromIso(c.date)) : '',
           hasRates ? `%${rates.get(c.i) || 0}` : ''].filter(Boolean).join(' | ')).join('\n')
-          + (trap ? '\n' + [trap.text, trap.date ? dayLabel(fromIso(trap.date)) : '', 'YANLIŞ', `%${rates.get(trap.i)}`]
+          + (trap ? '\n' + [trap.text, trap.date ? dayLabel(fromIso(trap.date)) : '', 'GEÇMİŞ', `%${rates.get(trap.i)}`]
             .filter(Boolean).join(' | ') : '')
       });
       const { n, w } = tally(await results('guncel', [D]));
