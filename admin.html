@@ -9,6 +9,7 @@
   <title>Admin — istanbulite.net</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="ist-date.js?v=9"></script>
+  <script src="guncel-kinds.js?v=1"></script>
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <script src="avatar.js?v=5"></script>
@@ -3102,10 +3103,9 @@
       <div class="games-subpanel" id="games-guncel-panel" style="display:none;">
         <div class="panel-title" id="gn-form-mode-label">Yeni Güncel Tahtası</div>
         <p style="margin-bottom:14px;font-size:0.78rem;color:var(--muted);font-style:italic;line-height:1.45;">
-          9 olay yazın ve her birinin gerçekten olduğu tarihi girin. Tam 4 tanesi oyun gününden bir
-          gün önce (ya da oyun gününün kendisi) olmalı — "Cevaplar şu günden itibaren" seçilirse o günden oyun gününe
-          kadar olanların hepsi cevaptır; soruyu da kendiniz yazabilirsiniz. Doğru cevaplar onlardır, ayrıca işaretlemeniz
-          gerekmez. Diğer 5'ine basan üye "Bu geçen yıl oldu" gibi gerçek zamanını görür ve bir can
+          Bir şablon seçin, 9 olay yazın ve her birinin gerçekten olduğu tarihi girin. Şablon soruyu ve
+          cevap aralığını belirler (dün · geçen hafta sonu · geçen hafta · geçen ay · geçen yıl); tam 4 olay o
+          aralıkta olmalı. Doğru cevaplar onlardır, ayrıca işaretlemeniz gerekmez. Diğer 5'ine basan üye "Bu geçen yıl oldu" gibi gerçek zamanını görür ve bir can
           kaybeder. Olay metni kısa olsun: üç sütunlu bir telefon ekranına sığmalı.
         </p>
 
@@ -3114,22 +3114,13 @@
             <label style="margin-top:0;">Oyun günü</label>
             <input type="date" id="gn-date">
           </div>
-          <div style="flex:1;min-width:150px;">
-            <label style="margin-top:0;">Cevaplar şu günden itibaren</label>
-            <input type="date" id="gn-from">
+          <div style="flex:1;min-width:180px;">
+            <label style="margin-top:0;">Şablon</label>
+            <select id="gn-kind"></select>
           </div>
           <div class="gn-count" id="gn-count"></div>
         </div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-          <div style="flex:1;min-width:200px;">
-            <label style="margin-top:0;">Soru (Türkçe)</label>
-            <input type="text" id="gn-q-tr" maxlength="80" placeholder="Boş bırakılırsa: Hangileri dün oldu?">
-          </div>
-          <div style="flex:1;min-width:200px;">
-            <label style="margin-top:0;">Soru (English)</label>
-            <input type="text" id="gn-q-en" maxlength="80" placeholder="Which of these happened yesterday?">
-          </div>
-        </div>
+        <p id="gn-q-preview" style="margin:0 0 12px;font-size:0.85rem;"></p>
         <input type="hidden" id="gn-editing-date">
 
         <details class="sources-block" style="margin-bottom:12px;">
@@ -10817,40 +10808,53 @@ bzRenderClues();
 const GN_CARDS = 9;
 const GN_ANSWERS = 4;
 let gnCards = Array.from({ length: GN_CARDS }, () => ({ text: '', text_en: '', date: '' }));
-// Whether the board being edited carried a question or a window, so an
-// edit that empties them writes the nulls.
-let gnHadExtras = false;
+// The template picker: whether the admin has chosen one by hand (a date
+// picked afterwards then leaves it alone), and the options themselves.
+let gnKindTouched = false;
+(function fillGnKinds() {
+  const sel = document.getElementById('gn-kind');
+  sel.innerHTML = IstGuncel.KINDS.map(k => `<option value="${k}">${escapeHtml(IstGuncel.LABELS[k])}</option>`).join('');
+})();
 
 function gnDayNum(s) {
   const [y, m, d] = String(s).split('-').map(Number);
   return Math.round(Date.UTC(y, m - 1, d) / 86400000);
 }
-// `from` is the board's answer_from: answers reach back to it (null =
-// the day before), as guncel.html's answerSpan has it.
-function gnWhen(board, date, from) {
+// What the game will say about a card (guncel.html's whenOf, through the
+// same guncel-kinds.js). `row` is { puzzle_date, kind, answer_from }.
+function gnWhen(row, date) {
+  const board = row && row.puzzle_date;
   if (!board || !date) return null;
+  const answer = IstGuncel.isAnswer(row, date);
+  const kind = IstGuncel.kindOf(row);
   const days = gnDayNum(board) - gnDayNum(date);
+  if (days < 0) return { answer: false, bad: true, label: 'İleri tarih!' };
+  const own = kind && IstGuncel.cardWords(kind, board, date, answer, false);
+  if (own) return { answer, label: own.stamp + (answer ? ' · cevap' : '') };
+  if (answer) {
+    if (days === 0) return { answer, label: 'Bugün · cevap' };
+    if (days === 1) return { answer, label: 'Dün · cevap' };
+    const wd = new Date(gnDayNum(date) * 86400000).toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'UTC' });
+    return { answer, label: wd + ' · cevap' };
+  }
   const [py, pm] = board.split('-').map(Number);
   const [ey, em] = date.split('-').map(Number);
-  const span = from ? Math.max(0, gnDayNum(board) - gnDayNum(from)) : 1;
-  if (days >= 0 && days <= span) {
-    if (days === 0) return { answer: true, label: 'Bugün · cevap' };
-    if (days === 1) return { answer: true, label: 'Dün · cevap' };
-    const wd = new Date(Date.UTC(ey, em - 1, Number(date.split('-')[2])))
-      .toLocaleDateString('tr-TR', { weekday: 'long', timeZone: 'UTC' });
-    return { answer: true, label: wd + ' · cevap' };
-  }
-  if (days < 0) return { answer: false, bad: true, label: 'İleri tarih!' };
-  if (days === 2) return { answer: false, label: 'Evvelsi gün' };
-  if (days <= 6) return { answer: false, label: days + ' gün önce' };
-  if (days <= 13) return { answer: false, label: 'Geçen hafta' };
-  if (days <= 30) return { answer: false, label: Math.floor(days / 7) + ' hafta önce' };
+  if (days === 0) return { answer, label: 'Bugün' };
+  if (days === 1) return { answer, label: 'Dün' };
+  if (days === 2) return { answer, label: 'Evvelsi gün' };
+  if (days <= 6) return { answer, label: days + ' gün önce' };
+  if (days <= 13) return { answer, label: 'Geçen hafta' };
+  if (days <= 30) return { answer, label: Math.floor(days / 7) + ' hafta önce' };
   if (days < 365) {
     const m = (py * 12 + pm) - (ey * 12 + em);
-    return { answer: false, label: m <= 1 ? 'Geçen ay' : m + ' ay önce' };
+    return { answer, label: m <= 1 ? 'Geçen ay' : m + ' ay önce' };
   }
   const y = py - ey;
-  return { answer: false, label: y <= 1 ? 'Geçen yıl' : y + ' yıl önce' };
+  return { answer, label: y <= 1 ? 'Geçen yıl' : y + ' yıl önce' };
+}
+// The board as the form stands.
+function gnFormRow() {
+  return { puzzle_date: document.getElementById('gn-date').value, kind: document.getElementById('gn-kind').value };
 }
 
 function gnRenderRows() {
@@ -10869,12 +10873,20 @@ function gnRenderRows() {
 // The tags and the count, re-read off the form: what the game will say
 // about each card on the day the board is for.
 function gnPaintTags() {
-  const board = document.getElementById('gn-date').value;
+  const form = gnFormRow();
+  const board = form.puzzle_date;
   let n = 0;
+  // The question and the window the template gives this day.
+  const prev = document.getElementById('gn-q-preview');
+  if (board) {
+    const [a, b] = IstGuncel.windowFor(form.kind, board);
+    const q = IstGuncel.question(form.kind, board, false) || 'Hangileri dün oldu?';
+    prev.innerHTML = `<b>${escapeHtml(q)}</b> <span style="color:var(--muted);">· cevaplar ${escapeHtml(a)} – ${escapeHtml(b)}</span>`;
+  } else prev.textContent = '';
   document.querySelectorAll('#gn-rows .gn-row').forEach(row => {
     const c = gnCards[Number(row.dataset.i)];
     const tag = row.querySelector('.gn-tag');
-    const w = gnWhen(board, c.date, document.getElementById('gn-from').value);
+    const w = gnWhen(form, c.date);
     tag.className = 'gn-tag' + (w && w.answer ? ' ans' : '') + (w && w.bad ? ' bad' : '');
     tag.textContent = w ? w.label : (c.date ? 'Oyun günü seçin' : '—');
     if (w && w.answer) n++;
@@ -10892,8 +10904,12 @@ document.getElementById('gn-rows').addEventListener('input', (e) => {
   else if (e.target.classList.contains('gn-en')) c.text_en = e.target.value;
   else if (e.target.classList.contains('gn-d')) { c.date = e.target.value; gnPaintTags(); }
 });
-document.getElementById('gn-date').addEventListener('input', gnPaintTags);
-document.getElementById('gn-from').addEventListener('input', gnPaintTags);
+document.getElementById('gn-date').addEventListener('input', () => {
+  const d = document.getElementById('gn-date').value;
+  if (d && !gnKindTouched) document.getElementById('gn-kind').value = IstGuncel.suggest(d);
+  gnPaintTags();
+});
+document.getElementById('gn-kind').addEventListener('change', () => { gnKindTouched = true; gnPaintTags(); });
 
 // Paste many at once: "YYYY-MM-DD | text | english", one per line, from
 // the first row on.
@@ -10915,8 +10931,8 @@ document.getElementById('gn-bulk-btn').addEventListener('click', () => {
 function resetGuncelForm() {
   gnCards = Array.from({ length: GN_CARDS }, () => ({ text: '', text_en: '', date: '' }));
   document.getElementById('gn-date').value = '';
-  gnHadExtras = false;
-  ['gn-from', 'gn-q-tr', 'gn-q-en'].forEach(id => { document.getElementById(id).value = ''; });
+  gnKindTouched = false;
+  document.getElementById('gn-kind').value = 'dun';
   document.getElementById('gn-editing-date').value = '';
   document.getElementById('gn-bulk').value = '';
   gnRenderRows();
@@ -10927,10 +10943,14 @@ function resetGuncelForm() {
 
 function fillGuncelForm(p) {
   document.getElementById('gn-date').value = p.puzzle_date;
-  gnHadExtras = !!(p.answer_from || p.question_tr || p.question_en);
-  document.getElementById('gn-from').value = p.answer_from || '';
-  document.getElementById('gn-q-tr').value = p.question_tr || '';
-  document.getElementById('gn-q-en').value = p.question_en || '';
+  // A board from before templates: the one whose window it reads like.
+  let kind = IstGuncel.kindOf(p);
+  if (!kind) kind = IstGuncel.KINDS.find(k => {
+    const [a, b] = IstGuncel.windowFor(k, p.puzzle_date), [c, d] = IstGuncel.rowWindow(p);
+    return a === c && b === d;
+  }) || (p.answer_from ? IstGuncel.suggest(p.puzzle_date) : 'dun');
+  document.getElementById('gn-kind').value = kind;
+  gnKindTouched = true;
   document.getElementById('gn-editing-date').value = p.puzzle_date;
   gnCards = Array.from({ length: GN_CARDS }, (_, i) => {
     const c = (p.cards || [])[i] || {};
@@ -10962,16 +10982,17 @@ document.getElementById('gn-submit-btn').addEventListener('click', async () => {
   if (missing >= 0) return fail(`${missing + 1}. olayın metni ya da tarihi eksik — ${GN_CARDS}'u da dolu olmalı.`);
   const future = cards.findIndex(c => gnDayNum(c.date) > gnDayNum(board));
   if (future >= 0) return fail(`${future + 1}. olayın tarihi oyun gününden sonra.`);
-  const from = document.getElementById('gn-from').value || null;
-  if (from && gnDayNum(from) > gnDayNum(board)) return fail('"Cevaplar şu günden itibaren" oyun gününden sonra olamaz.');
-  const n = cards.filter(c => gnWhen(board, c.date, from).answer).length;
-  if (n !== GN_ANSWERS) return fail(`${n} cevap var — tam ${GN_ANSWERS} olay cevap aralığında olmalı.`);
-  // The question and the window are sent only when set, so a database
-  // without db/guncel_puzzles_v3_question.sql still saves an ordinary board.
-  const row = { cards };
-  const qTr = document.getElementById('gn-q-tr').value.trim();
-  const qEn = document.getElementById('gn-q-en').value.trim();
-  if (from || qTr || qEn || gnHadExtras) Object.assign(row, { answer_from: from, question_tr: qTr || null, question_en: qEn || null });
+  const kind = document.getElementById('gn-kind').value;
+  const form = { puzzle_date: board, kind };
+  const n = cards.filter(c => gnWhen(form, c.date).answer).length;
+  if (n !== GN_ANSWERS) return fail(`${n} cevap var — tam ${GN_ANSWERS} olay şablonun aralığında olmalı.`);
+  // The kind decides everything (db/guncel_puzzles_v4_kind.sql). The
+  // window's start and the question go along for an app still holding
+  // an older guncel.html, which reads only those.
+  const row = { cards, kind,
+    answer_from: kind === 'dun' ? null : IstGuncel.windowFor(kind, board)[0],
+    question_tr: IstGuncel.question(kind, board, false),
+    question_en: IstGuncel.question(kind, board, true) };
 
   statusEl.textContent = '';
   statusEl.className = 'status-msg';
@@ -10992,7 +11013,7 @@ document.getElementById('gn-submit-btn').addEventListener('click', async () => {
     const e = result.error;
     if (e.code === '42P01' || e.code === 'PGRST205') return fail('Tablo yok. Önce db/guncel_puzzles.sql çalıştırılmalı.');
     if (e.code === '23505') return fail('O gün için zaten bir tahta var — listeden düzenleyin.');
-    if (e.code === 'PGRST204' || e.code === '42703') return fail('Soru ve cevap aralığı için önce db/guncel_puzzles_v3_question.sql çalıştırılmalı.');
+    if (e.code === 'PGRST204' || e.code === '42703') return fail('Şablonlar için önce db/guncel_puzzles_v3_question.sql ve db/guncel_puzzles_v4_kind.sql çalıştırılmalı.');
     if (e.code === '23514') return fail('Veritabanı hâlâ 16 kart bekliyor. Önce db/guncel_puzzles_v2_nine.sql çalıştırılmalı.');
     return fail(e.message);
   }
@@ -11018,10 +11039,12 @@ async function loadGuncelPuzzles() {
   if (!data || !data.length) { listEl.innerHTML = '<div class="empty-state">Henüz tahta eklenmemiş.</div>'; return; }
   listEl.innerHTML = data.map(p => {
     const cards = Array.isArray(p.cards) ? p.cards : [];
-    const ans = cards.filter(c => { const w = gnWhen(p.puzzle_date, c.date, p.answer_from); return w && w.answer; });
+    const ans = cards.filter(c => { const w = gnWhen(p, c.date); return w && w.answer; });
+    const k = IstGuncel.kindOf(p);
+    const q = (k && IstGuncel.question(k, p.puzzle_date, false)) || p.question_tr || 'Hangileri dün oldu?';
     return `
       <div class="article-card">
-        <div class="a-neighborhood">${escapeHtml(p.puzzle_date)}</div>
+        <div class="a-neighborhood">${escapeHtml(p.puzzle_date)} · ${escapeHtml(q)}</div>
         <h4 style="font-size:0.8rem;line-height:1.4;">${ans.length} cevap: ${ans.map(c => escapeHtml(c.text)).join(' · ')}</h4>
         <div class="card-actions">
           <button class="btn-edit" data-gn-edit="${escapeHtml(p.puzzle_date)}">Edit</button>

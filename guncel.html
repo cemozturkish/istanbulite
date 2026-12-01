@@ -23,6 +23,7 @@
   <title>Güncel — istanbulite.net</title>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="ist-date.js?v=9"></script>
+  <script src="guncel-kinds.js?v=1"></script>
   <script src="game-storage.js?v=2"></script>
   <script src="i18n.js?v=42"></script>
   <script src="map-ink.js?v=10"></script>
@@ -565,15 +566,35 @@ function weekdayName(s) {
     { weekday: 'long', timeZone: 'UTC' });
 }
 
+// The board's template (guncel-kinds.js): dun, haftasonu, hafta, ay, yil.
+// Null on a board written before templates -- read the old way.
+function boardKind() { return (puzzle && window.IstGuncel) ? IstGuncel.kindOf(puzzle) : null; }
+
 function whenOf(cardDate) {
+  const kind = boardKind();
+  if (kind) {
+    const answer = IstGuncel.isAnswer(puzzle, cardDate);
+    const own = IstGuncel.cardWords(kind, NIGHT_DAY(), cardDate, answer, en());
+    if (own) return { answer, stamp: own.stamp, phrase: own.phrase };
+    const rel = relativeWhen(cardDate, answer);
+    return { answer, stamp: rel.stamp, phrase: rel.phrase };
+  }
+  return relativeWhen(cardDate, null);
+}
+
+// The plain relative words ("Dün", "2 ay önce"). `answer` is the
+// template's verdict, or null to work it out from the old answer span.
+function relativeWhen(cardDate, answer) {
   const days = dayNumber(NIGHT_DAY()) - dayNumber(cardDate);
   const P = ymd(NIGHT_DAY()), E = ymd(cardDate);
-  if (days >= 0 && days <= answerSpan()) {
+  if (answer === null ? (days >= 0 && days <= answerSpan()) : answer) {
     if (days === 0) return { answer: true, stamp: L('Bugün', 'Today'),   phrase: L('bugün', 'today') };
     if (days === 1) return { answer: true, stamp: L('Dün', 'Yesterday'), phrase: L('dün', 'yesterday') };
     const wd = weekdayName(cardDate);
     return { answer: true, stamp: wd, phrase: wd };
   }
+  if (days === 0) return { answer: false, stamp: L('Bugün', 'Today'),   phrase: L('bugün', 'today') };
+  if (days === 1) return { answer: false, stamp: L('Dün', 'Yesterday'), phrase: L('dün', 'yesterday') };
   if (days < 0)   return { answer: false, stamp: L('İleride', 'Not yet'), phrase: L('henüz olmadı', "hasn't happened yet") };
   if (days === 2) return { answer: false, stamp: L('Evvelsi gün', '2 days ago'), phrase: L('evvelsi gün', 'the day before yesterday') };
   if (days <= 6)  return { answer: false, stamp: L(days + ' gün önce', days + ' days ago'), phrase: L(days + ' gün önce', days + ' days ago') };
@@ -621,14 +642,17 @@ const TR_OF = { 1: "1'i", 2: "2'si", 3: "3'ü", 4: "4'ü", 5: "5'i", 6: "6'sı",
 
 // The admin's own question, if the board carries one.
 function customQuestion() {
-  if (!puzzle) return '';
+  if (!puzzle || boardKind()) return '';
   return ((en() && puzzle.question_en) || puzzle.question_tr || '').trim();
 }
 
 function question() {
+  const kind = boardKind();
+  const asked = kind && IstGuncel.question(kind, NIGHT_DAY(), en());
+  if (asked) return asked;
   const own = customQuestion();
   if (own) return own;
-  if (answerSpan() > 1) return L(
+  if (!kind && answerSpan() > 1) return L(
     'Hangileri ' + longDate(puzzle.answer_from) + ' ile ' + longDate(NIGHT_DAY()) + ' arasında oldu?',
     'Which of these happened between ' + longDate(puzzle.answer_from) + ' and ' + longDate(NIGHT_DAY()) + '?');
   const ds = answers().map(i => dayNumber(NIGHT_DAY()) - dayNumber(puzzle.cards[i].date));
@@ -803,7 +827,7 @@ function paintOver() {
     ? esc(L('Tebrikler! Hepsini buldun.', 'Well done! You found them all.')) +
       '<small>' + esc(L(mistakes() ? mistakes() + ' yanlış' : 'Hiç yanlış yok', mistakes() ? mistakes() + ' wrong' : 'Not one wrong')) + '</small>'
     : esc(L('Canın bitti.', 'Out of lives.')) +
-      '<small>' + esc((customQuestion() || answerSpan() > 1)
+      '<small>' + esc((customQuestion() || (boardKind() ? boardKind() !== 'dun' : answerSpan() > 1))
         ? L('Kırmızı çerçeveliler de cevaptı.', 'The ones ringed in red were answers too.')
         : L('Kırmızı çerçeveliler de dün oldu.', 'The ones ringed in red happened yesterday too.')) + '</small>',
     !won);
