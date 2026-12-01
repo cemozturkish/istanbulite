@@ -239,6 +239,12 @@
     // fallback, since t() hands back the key itself rather than nothing.
     'profile.phone':        { default: 'Telefon',             more_english: 'Phone' },
     'profile.thisweek':     { default: 'Bu Hafta',             more_english: 'This Week' },
+    // The member's record over every week there has been (scoreboard.js's
+    // history): all their points, and how many weeks they topped the board.
+    'profile.record':       { default: 'Skor',                 more_english: 'Score' },
+    'profile.totalpoints':  { default: 'Toplam Puan',          more_english: 'Total Points' },
+    'profile.points':       { default: 'puan',                 more_english: 'points' },
+    'profile.weekswon':     { default: 'Hafta Birinciliği',    more_english: 'Weeks Won' },
     // The petek — the shared grid opened from Anahane's map: your own
     // hexagon, its free sides, and everybody standing around you (see
     // hiveGridHTML in profile-card.js and db/hive_lattice_v4.sql).

@@ -52,6 +52,15 @@ as instagram.html adds them). Kept per browser (`istanbulite_week_seen`); a week
 marked said and shows nothing, a failed fetch is not marked. Never on an account's first launch,
 and never stacked with the edition notice (`showNotices` in project.html).
 
+**A member's record** is on both profile sheets (your own, under "Bu Hafta" on the account face, and
+anybody else's): **Toplam Puan** — every point they have ever scored — and **Hafta Birinciliği** —
+how many finished weeks they topped the city's board. Both come from `IstScoreboard.history(sb)`
+(scoreboard.js), which reads every `game_results` row once, buckets it by İstanbul week (Monday) and
+scores each week with the board's own rule (`scoreRows`: same ladders, first-solver bonuses and Sözcü
+credit), so the numbers always agree with the weekly board and the week notice. The current week
+counts toward the total but not toward wins; a tie at the top is a shared first. Cached five minutes
+per session (`HISTORY_TTL`). A page that does not load scoreboard.js prints no record block.
+
 **Members' own plans** ("I'll be here, this day, this time") are built and gated on the database,
 not on a flag: until `db/events_v2_plans.sql` has been run, the plan fetch answers an error, the
 "+ BİR YERE GİDİYORUM" button stays hidden and the home screen is exactly what it was without them.
