@@ -1390,11 +1390,14 @@
     .fb-np-who .fb-kefil-link, .fb-note-who .fb-kefil-link, .fb-note-rtop .fb-kefil-link { color: var(--ink-red, #B93631); }
     .fb-np-me { color: var(--ink); }
     .fb-np-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .fb-notepop .fb-note-flag, .fb-notepop .fb-note-ask { font-size: 0.68rem; }
+    .fb-notepop .fb-note-ask { gap: 6px; }
     .fb-np-rep {
       background: none; border: 0; padding: 4px 0; cursor: pointer;
       font: 900 0.64rem/1 var(--font-ui); letter-spacing: 0.12em; color: var(--ink);
       text-decoration: underline; text-underline-offset: 3px;
     }
+    .fb-np-rep.fb-np-rep-q { text-decoration: none; cursor: default; color: var(--muted); padding: 4px 0; }
     .fb-np-pager { display: flex; align-items: center; gap: 6px; font-size: 0.66rem; font-weight: 700; color: var(--muted); }
     .fb-np-pager button, .fb-np-x {
       border: 0; background: none; color: var(--ink); cursor: pointer;
@@ -4037,6 +4040,17 @@
       .fb.fb-layers #fb-evdrawer .fbl-evlist[hidden] { display: none; }
       /* The file is as tall as what it says: its peek is measured off it. */
       .fb.fb-layers #fb-evdrawer .fbl-evfile { align-self: start; }
+      .fb.fb-layers #fb-evdrawer .fbl-evfile[hidden] { display: none; }
+      /* A note's replies scroll inside their own face (its own scroll
+         container, so pan-y holds against the drawer's touch-action). */
+      .fbl-ntfile { display: grid; gap: 8px; }
+      .fbl-ntscroll {
+        max-height: min(46vh, 380px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+      }
+      .fb-note-drawer .fb-note-replab { margin-top: 0; padding-top: 0; border-top: 0; }
       .fb.fb-layers #fb-evdrawer .fbl-stack { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); }
       .fb.fb-layers #fb-evdrawer .fbl-stack > * { grid-area: 1 / 1; min-height: 0; min-width: 0; }
       .fb.fb-layers #fb-evdrawer .fbl-rows {
@@ -6814,6 +6828,15 @@ function noteDotHTML(sc, list, rest) {
 }
 
 // ── The little window ──
+// Pressing a note's mark opens two things at once, and they are one note:
+// a small window pinned to the mark (the words, who wrote them, and what
+// can be done about them -- Sil for your own, Şikayet et · Engelle for
+// anybody else's), and, on a phone, the week's drawer turning over to
+// that note's REPLIES (the agenda goes down, the replies come up in its
+// place, the way an evening's file does). There is no second window to
+// open for them. A desktop has no drawer, so there "Yanıtlar ›" still
+// opens THE sheet.
+function notesInDrawer() { return layersOn(); }
 function toggleNotePop(d) {
   if (notePop && notePop.district === d) { closeNotePop(); return; }
   openNotePop(d);
@@ -6824,13 +6847,44 @@ function openNotePop(d, id) {
   if (homeOpen) closeHomeCard();
   const at = id ? Math.max(0, list.findIndex(n => n.id === id)) : 0;
   notePop = { district: d, list, idx: at, arriving: layersOn() && hl.pos > -0.5 };
+  selectNote(list[at]);
+}
+// The note in hand: what the window, the drawer and the sheet all read.
+function selectNote(nt) {
+  if (!nt) return;
+  if (!noteSheet || noteSheet.note.id !== nt.id) {
+    noteSheet = { note: nt, replies: null, failed: false, ask: null, done: new Set(), where: notesInDrawer() ? 'drawer' : 'sheet' };
+    loadNoteReplies();
+  } else {
+    noteSheet.note = nt;
+  }
   renderNotePop();
+  if (noteSheet.where === 'drawer') {
+    renderNoteSheet();
+    showNoteFace(true);
+  } else if (IstSheet.isOpen('fb-note-overlay')) {
+    renderNoteSheet();
+  }
 }
 function closeNotePop() {
   notePop = null;
   const el = document.getElementById('fb-notepop');
   if (el) el.remove();
+  if (noteSheet && noteSheet.where === 'drawer') showNoteFace(false);
+  if (IstSheet.isOpen('fb-note-overlay') && !document.getElementById('fb-note-form')) closeNoteSheet();
+  noteSheet = null;
   markHomeDots();
+}
+// The drawer's third face: the open note's replies, where the agenda was.
+function showNoteFace(on) {
+  if (!layersOn()) return;
+  if (on) {
+    if (hl.face === 'note') { hl.fp = null; layersRender(); return; }
+    if (Math.round(hl.pos) !== -1 && !(notePop && notePop.arriving)) layersGo(-1);
+    layersSwap('note');
+  } else if (hl.face === 'note') {
+    layersSwap('list');
+  }
 }
 // After the marks are rebuilt: the window goes back into their layer,
 // following its note by id (a note taken down or expired leaves it).
@@ -6842,6 +6896,7 @@ function reseatNotePop(layer) {
   const at = was ? list.findIndex(n => n.id === was.id) : -1;
   notePop.list = list;
   notePop.idx = at >= 0 ? at : Math.min(notePop.idx, list.length - 1);
+  if (noteSheet) noteSheet.note = list[notePop.idx];
   renderNotePop(layer);
 }
 function renderNotePop(layerIn) {
@@ -6857,6 +6912,7 @@ function renderNotePop(layerIn) {
       const b = e.target.closest && e.target.closest('button');
       if (!b || !notePop) return;
       if (b.dataset.step) { turnNotePop(Number(b.dataset.step)); return; }
+      if (b.dataset.na) { noteAct(b.dataset.na, b.dataset.t); return; }
       if (b.dataset.np === 'replies') { openNoteSheet(notePop.list[notePop.idx]); return; }
       if (b.classList.contains('fb-np-x')) closeNotePop();
     });
@@ -6865,14 +6921,18 @@ function renderNotePop(layerIn) {
   const { list, idx } = notePop;
   const nt = list[idx];
   const n = homeNotes.replies.get(nt.id) || 0;
+  const drawer = noteSheet && noteSheet.where === 'drawer';
+  const repLabel = noteUp(n ? tEv('note.replies.open').replace('{n}', n) : tEv('note.replies.none'));
   el.lang = noteEnglish() ? 'en' : 'tr';
   el.innerHTML =
     '<div class="fb-np-top"><span class="d">' + esc(nbName(nt.neighborhood)) + '</span><span class="w">' + esc(noteAgo(nt.created_at)) + '</span></div>' +
     '<div class="fb-np-b">' + esc(nt.body) + '</div>' +
     '<div class="fb-np-who">' + noteWhoHTML(nt._who, nt._mine) + '</div>' +
+    (noteSheet ? noteActsHTML('note', nt._mine, nt._mine) : '') +
     '<div class="fb-np-foot">' +
-      '<button type="button" class="fb-np-rep" data-np="replies">' +
-        esc(noteUp(n ? tEv('note.replies.open').replace('{n}', n) : tEv('note.replies.none'))) + ' ›</button>' +
+      (drawer
+        ? '<span class="fb-np-rep fb-np-rep-q">' + esc(repLabel) + ' ↓</span>'
+        : '<button type="button" class="fb-np-rep" data-np="replies">' + esc(repLabel) + ' ›</button>') +
       (list.length > 1
         ? '<span class="fb-np-pager"><button type="button" data-step="-1" aria-label="‹"' + (idx === 0 ? ' disabled' : '') + '>‹</button>' +
           '<span>' + (idx + 1) + ' / ' + list.length + '</span>' +
@@ -6892,7 +6952,7 @@ function turnNotePop(step) {
   const to = notePop.idx + step;
   if (to < 0 || to >= notePop.list.length) return;
   notePop.idx = to;
-  renderNotePop();
+  selectNote(notePop.list[to]);
 }
 // Pinned to its mark: above it where there is room under the top bar,
 // below it otherwise, never off either side. Called every frame the
@@ -6939,18 +6999,21 @@ function noteSheetEl() { return document.getElementById('fb-note-overlay'); }
 function openNoteSheet(nt) {
   const overlay = noteSheetEl();
   if (!overlay || !nt) return;
-  noteSheet = { note: nt, replies: null, failed: false, ask: null, done: new Set() };
+  if (!noteSheet || noteSheet.note.id !== nt.id) {
+    noteSheet = { note: nt, replies: null, failed: false, ask: null, done: new Set(), where: 'sheet' };
+    loadNoteReplies();
+  }
+  noteSheet.where = 'sheet';
   renderNoteSheet();
   document.body.classList.add('fb-note-on');
   if (overlay.hidden || !overlay.classList.contains('open')) IstSheet.open(overlay);
-  loadNoteReplies();
 }
 function closeNoteSheet() {
   const overlay = noteSheetEl();
   if (!overlay || overlay.hidden) return;
   const ta = document.getElementById('fb-note-what');
   if (ta && document.getElementById('fb-note-form')) noteDraft = readNoteForm();
-  noteSheet = null;
+  // The note itself stays open on the map; only the sheet goes.
   const active = document.activeElement;
   if (active && overlay.contains(active)) active.blur();
   IstSheet.close(overlay, () => document.body.classList.remove('fb-note-on'));
@@ -7010,10 +7073,16 @@ function noteActsHTML(target, mine, canDelete) {
   if (!links.length) return '';
   return '<div class="fb-evcard-flag fb-note-flag">' + links.join('<span aria-hidden="true">·</span>') + '</div>';
 }
+// Where the replies are drawn: the drawer's note face on a phone, THE
+// sheet on a desktop.
+function noteBodyEl() {
+  return noteSheet && noteSheet.where === 'drawer' ? document.getElementById('fb-ntbody') : document.getElementById('fb-note-body');
+}
 function renderNoteSheet() {
-  const body = document.getElementById('fb-note-body');
   const s = noteSheet;
+  const body = noteBodyEl();
   if (!body || !s) return;
+  if (s.where === 'sheet' && document.getElementById('fb-note-form')) return;
   const nt = s.note;
   const en = noteEnglish();
   // Keep a half-typed reply across a redraw.
@@ -7029,13 +7098,18 @@ function renderNoteSheet() {
       '<p class="ui-body">' + esc(r.body) + '</p>' +
       noteActsHTML(r.id, r._mine, r._mine || nt._mine) +
     '</div>').join('');
+  // In the drawer the note itself is the window over the map; the drawer
+  // carries only what is said under it.
+  const drawer = s.where === 'drawer';
+  const n = s.replies ? s.replies.length : (homeNotes.replies.get(nt.id) || 0);
   body.innerHTML =
-    '<div class="fb-plan fb-note" lang="' + (en ? 'en' : 'tr') + '">' +
-      '<div class="ui-label">' + esc(nbName(nt.neighborhood)) + ' · ' + esc(noteAgo(nt.created_at)) + '</div>' +
-      '<p class="fb-note-text">' + esc(nt.body) + '</p>' +
-      '<div class="fb-note-who">' + noteWhoHTML(nt._who, nt._mine) + '</div>' +
-      noteActsHTML('note', nt._mine, nt._mine) +
-      '<div class="ui-label fb-note-replab">' + esc(tEv('note.replies')) + '</div>' +
+    '<div class="fb-plan fb-note' + (drawer ? ' fb-note-drawer' : '') + '" lang="' + (en ? 'en' : 'tr') + '">' +
+      (drawer ? '' :
+        '<div class="ui-label">' + esc(nbName(nt.neighborhood)) + ' · ' + esc(noteAgo(nt.created_at)) + '</div>' +
+        '<p class="fb-note-text">' + esc(nt.body) + '</p>' +
+        '<div class="fb-note-who">' + noteWhoHTML(nt._who, nt._mine) + '</div>' +
+        noteActsHTML('note', nt._mine, nt._mine)) +
+      '<div class="ui-label fb-note-replab">' + esc(tEv('note.replies')) + (n ? ' · ' + n : '') + '</div>' +
       '<div class="fb-note-replies">' + list + '</div>' +
       '<form class="fb-note-compose" id="fb-note-replyform" novalidate>' +
         '<textarea class="ui-field" id="fb-note-reply" rows="2" maxlength="' + NOTE_REPLY_MAX + '"' +
@@ -7046,6 +7120,7 @@ function renderNoteSheet() {
     '</div>';
   const ta = document.getElementById('fb-note-reply');
   if (ta && typed) ta.value = typed;
+  if (drawer && layersOn()) { hl.fp = null; layersRender(); }
   body.querySelectorAll('[data-na]').forEach(b => b.addEventListener('click', () => noteAct(b.dataset.na, b.dataset.t)));
   const form = document.getElementById('fb-note-replyform');
   if (form) form.addEventListener('submit', sendNoteReply);
@@ -7053,13 +7128,14 @@ function renderNoteSheet() {
 async function noteAct(what, target) {
   const s = noteSheet;
   if (!s) return;
-  if (what === 'cancel') { s.ask = null; renderNoteSheet(); return; }
-  if (what !== 'send') { s.ask = { target, what }; renderNoteSheet(); return; }
+  const redraw = () => { renderNoteSheet(); if (notePop) renderNotePop(); };
+  if (what === 'cancel') { s.ask = null; redraw(); return; }
+  if (what !== 'send') { s.ask = { target, what }; redraw(); return; }
   const ask = s.ask;
   if (!ask) return;
   const isNote = ask.target === 'note';
   const sb = IstRouter.sb;
-  document.querySelectorAll('#fb-note-body [data-na]').forEach(b => { b.disabled = true; });
+  document.querySelectorAll('[data-na]').forEach(b => { b.disabled = true; });
   try {
     if (ask.what === 'delete') {
       const q = isNote
@@ -7076,13 +7152,13 @@ async function noteAct(what, target) {
   } catch (err) {
     console.error('[proje not işlem]', err);
     s.ask = null;
-    renderNoteSheet();
+    redraw();
     alert(tEv('plan.flag.err'));
     return;
   }
   s.ask = null;
   if (ask.what === 'delete' && !isNote) { loadNoteReplies(); return; }
-  if (ask.what === 'report') { s.done.add(ask.target); renderNoteSheet(); return; }
+  if (ask.what === 'report') { s.done.add(ask.target); redraw(); return; }
   // The note gone, or its writer blocked: the sheet and the window go,
   // and the map is read again (a block also takes them off the petek).
   closeNoteSheet();
@@ -7114,9 +7190,8 @@ async function sendNoteReply(e) {
   }
   ta.value = '';
   await loadNoteReplies();
-  const list = document.querySelector('#fb-note-body .fb-note-replies');
-  const sheetBody = document.getElementById('fb-note-body');
-  if (list && sheetBody) {
+  const sheetBody = noteBodyEl();
+  if (sheetBody) {
     const sc = sheetBody.closest('.ist-sheet-body') || sheetBody;
     sc.scrollTop = sc.scrollHeight;
   }
@@ -7149,7 +7224,7 @@ function openNoteForm() {
   const body = document.getElementById('fb-note-body');
   if (!overlay || !body || !homeNotes.open) return;
   if (homeOpen) closeHomeCard();
-  noteSheet = null;
+  if (notePop) closeNotePop();
   const d = noteDraft || {};
   const reach = Number.isInteger(d.reach) ? Math.max(0, Math.min(d.reach, PLAN_REACH.length - 1)) : 0;
   const reachNames = PLAN_REACH.map(r => tEv('plan.reach.' + r));
@@ -7264,7 +7339,7 @@ function wireNotes() {
   document.addEventListener('pointerdown', (e) => {
     if (!notePop) return;
     const t = e.target;
-    if (t && t.closest && t.closest('#fb-notepop, #fb-home-dots [data-k="n"], #fb-note-overlay, #member-sheet, #ist-pc-mount')) return;
+    if (t && t.closest && t.closest('#fb-notepop, #fb-home-dots [data-k="n"], #fb-note-overlay, #fb-evdrawer, #member-sheet, #ist-pc-mount')) return;
     closeNotePop();
   }, true);
 }
@@ -8674,9 +8749,15 @@ function ensureDrawers() {
       '</div>' +
       '<div class="fbl-evfile" id="fb-evfile" hidden>' +
         '<div class="fbl-filehead"><button type="button" class="fbl-back" id="fb-evback"></button><span class="fbl-tag" id="fb-evtag"></span></div>' +
+      '</div>' +
+      // A note's replies, in the drawer the agenda was in (selectNote).
+      '<div class="fbl-evfile fbl-ntfile" id="fb-ntfile" hidden>' +
+        '<div class="fbl-filehead"><button type="button" class="fbl-back" id="fb-ntback"></button><span class="fbl-tag" id="fb-nttag"></span></div>' +
+        '<div class="fbl-ntscroll" id="fb-ntbody"></div>' +
       '</div>';
     home.appendChild(ev);
     ev.querySelector('#fb-evback').addEventListener('click', () => { if (homeOpen) closeHomeCard(); });
+    ev.querySelector('#fb-ntback').addEventListener('click', () => { if (notePop) closeNotePop(); });
     ev.querySelector('#fb-evrows').addEventListener('click', (e) => {
       const row = e.target.closest && e.target.closest('.fbl-row');
       if (row) openHomeCard(row.dataset.k, row.dataset.d, row.dataset.id);
@@ -8746,6 +8827,10 @@ function layersRenderList() {
   if (back) { back.textContent = '‹ ' + (en ? 'This week' : 'Bu hafta'); back.lang = lang; }
   const tag = document.getElementById('fb-evtag');
   if (tag) tag.textContent = en ? 'FILE' : 'DOSYA';
+  const ntback = document.getElementById('fb-ntback');
+  if (ntback) { ntback.textContent = '‹ ' + (en ? 'This week' : 'Bu hafta'); ntback.lang = lang; }
+  const nttag = document.getElementById('fb-nttag');
+  if (nttag) nttag.textContent = en ? 'NOTE' : 'NOT';
   const add = document.getElementById('fb-evadd');
   if (add) { add.hidden = !homeData.plansOpen; add.textContent = up(tEv('plan.week.new')); add.lang = lang; }
   const nadd = document.getElementById('fb-noteadd');
@@ -9004,7 +9089,8 @@ const hl = {
   anim: 0,             // the settling tween's token
   drag: null,
   file: 0,             // 0..1: the evening's file is open (the map steps back)
-  fileShown: false,    // which of the drawer's two faces is up
+  fileShown: false,    // a face other than the list is up (an evening's file or a note)
+  face: 'list',        // which of the drawer's faces is up: 'list' | 'file' | 'note'
   petekFile: false,    // the petek is standing as the open evening's guest list
   drop: 0,             // 0..1: the week's drawer gone down to swap its face
   agenda: 0,           // 0..1: the week's drawer pulled up into the whole agenda
@@ -9122,7 +9208,7 @@ function evPeek() {
   const padB = parseFloat(getComputedStyle(ev).paddingBottom) || 0;
   let bottom;
   if (hl.fileShown) {
-    const file = document.getElementById('fb-evfile');
+    const file = document.getElementById(hl.face === 'note' ? 'fb-ntfile' : 'fb-evfile');
     bottom = file ? file.offsetTop + file.offsetHeight : 0;
   } else {
     const rows = document.getElementById('fb-evrows');
@@ -9577,9 +9663,12 @@ function layersSwap(show, mid) {
   tween(170 * (1 - from), k => { hl.drop = from + (1 - from) * k * k; }, () => {
     const list = document.getElementById('fb-evlist');
     const file = document.getElementById('fb-evfile');
+    const note = document.getElementById('fb-ntfile');
     if (list) list.hidden = show !== 'list';
     if (file) file.hidden = show !== 'file';
-    hl.fileShown = show === 'file';
+    if (note) note.hidden = show !== 'note';
+    hl.fileShown = show !== 'list';
+    hl.face = show;
     // The face swaps while the paper is down: an agenda that was up comes
     // back as the file's own peek, and the list returns folded.
     hl.agendaAnim++;
@@ -9722,7 +9811,7 @@ function layersCardShown() {
   if (Math.round(hl.pos) !== -1 || hl.drag) layersGo(-1);
   if (hl.gamesOn) hl.gamesOn = false;
   // A file being put away is brought straight back, petek and all.
-  if (!hl.fileShown || hl.popOut) {
+  if (hl.face !== 'file' || hl.popOut) {
     layersSwap('file', () => {
       // Measured with the file's own height, once it is the face up.
       hl.fp = null;
@@ -9739,7 +9828,7 @@ function layersCardShown() {
 function layersCardHidden() {
   if (!layersOn()) return;
   layersPetekPop(false);
-  if (hl.fileShown) layersSwap('list');
+  if (hl.face === 'file') layersSwap('list');
   layersFileTween(0);
 }
 
@@ -9809,7 +9898,7 @@ function layersLocked() {
 }
 function scrollerAt(el) {
   for (let n = el; n && n !== box; n = n.parentElement) {
-    if (n.classList && n.classList.contains('fbl-rows') && n.scrollHeight > n.clientHeight + 2) return n;
+    if (n.classList && (n.classList.contains('fbl-rows') || n.classList.contains('fbl-ntscroll')) && n.scrollHeight > n.clientHeight + 2) return n;
   }
   return null;
 }
@@ -9901,7 +9990,7 @@ function layersUp(e) {
   const inside = (sel) => !!(t && t.closest && t.closest(sel));
   // An open note's window goes with any tap that is not on it or a note's
   // own mark (that mark's click toggles it itself).
-  if (notePop && !inside('#fb-notepop, #fb-home-dots [data-k="n"]')) closeNotePop();
+  if (notePop && !inside('#fb-notepop, #fb-home-dots [data-k="n"], #fb-evdrawer')) closeNotePop();
   // The drawer's head (its grip and its title) is the agenda's handle:
   // pressed, the week comes up; pressed again, it goes back.
   if (d.agenda && inside('#fb-evdrawer .fbl-grip, #fb-evdrawer .fbl-head') && !inside('.fbl-add')) {
@@ -9984,7 +10073,7 @@ function wireLayers() {
     hl.vvWired = true;
     visualViewport.addEventListener('resize', () => { if (layersOn() && !hiveWhole) layersLayout(); });
   }
-  hl.pos = 0; hl.file = 0; hl.drop = 0; hl.whole = 0; hl.agenda = 0; hl.shownLevel = null; hl.fileShown = false; hl.petekFile = false;
+  hl.pos = 0; hl.file = 0; hl.drop = 0; hl.whole = 0; hl.agenda = 0; hl.shownLevel = null; hl.fileShown = false; hl.face = 'list'; hl.petekFile = false;
   hl.fp = null; hl.gamesOn = false; hl.shown.pos = 0; hl.drag = null; hl.warmAt = 0;
   syncLayers();
   // The games stop is one pull away: have its board ready before it is.
@@ -14086,7 +14175,7 @@ function unmount() {
   if (window.IstSeaBrush) IstSeaBrush.unmount();
   hl.anim++; hl.swapId++; hl.wholeAnim++; hl.popId++; hl.popOut = false;
   { const m = document.getElementById('fb-map'); if (m) popClear(m); }
-  hl.drag = null; hl.petekFile = false; hl.fileShown = false; hl.gamesOn = false;
+  hl.drag = null; hl.petekFile = false; hl.fileShown = false; hl.face = 'list'; hl.gamesOn = false;
   if (window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
   // The plan form is body-level THE sheet: nothing left to slide in front
   // of, so it goes at once -- keeping what was typed, as a close does.

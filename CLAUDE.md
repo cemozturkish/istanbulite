@@ -1780,15 +1780,21 @@ of an evening's mark in the same district). Its words are read by pressing it.
   steps back.
 
 - **Pressed, it opens a small window pinned to the mark** (`#fb-notepop`, `openNotePop` /
-  `placeNotePop`): the district and age, the words, who wrote it (a `.kefil-link`), and
-  "YANITLAR · n ›". It is never laid in the drawer and never rises from the foot. It lives inside
-  the marks' own layer, so it fades and stops taking presses with them; leaving the city stop, a
-  press anywhere else or Escape puts it away. Several notes in one district are paged ‹ 1/2 ›.
-- **The replies open in THE sheet** (`#fb-note-overlay`, `openNoteSheet`): the note, its replies
-  oldest first, and a place to reply (`map_note_replies`, 1–500 characters). Under anything
-  somebody else wrote: **Şikayet et · Engelle** (`report_map_note`, Guideline 1.2 — a block also
-  breaks the bond, as `report_plan` does); under your own: **Sil**. A note's author can take down
-  any reply on it.
+  `selectNote` / `placeNotePop`): the district and age, the words, who wrote it (a `.kefil-link`),
+  and what can be done about it — **Sil** for your own, **Şikayet et · Engelle** for anybody
+  else's (`report_map_note`, Guideline 1.2 — a block also breaks the bond, as `report_plan` does).
+  It lives inside the marks' own layer, so it fades and stops taking presses with them; leaving
+  the city stop, a press outside it and the drawer, or Escape puts it away. Several notes in one
+  district are paged ‹ 1/2 ›.
+- **On a phone the same press turns the week's drawer over to the note's REPLIES** — the agenda
+  goes down and the replies come up in its place, the way an evening's file does (`#fb-ntfile`,
+  the drawer's third face: `hl.face` is `'list' | 'file' | 'note'`, `showNoteFace`). There is no
+  separate window to open for them. Oldest first, a place to reply (`map_note_replies`, 1–500
+  characters), Sil under your own reply and under any reply on your own note, Şikayet et ·
+  Engelle under anybody else's. "‹ Bu hafta" puts the note away. The face scrolls inside itself
+  (`.fbl-ntscroll`, its own scroll container so `pan-y` holds against the drawer's
+  `touch-action: none`; `scrollerAt` knows it). A desktop has no drawer, so there "Yanıtlar ›"
+  opens THE sheet (`#fb-note-overlay`, `openNoteSheet`) instead.
 - **Written from "+ YORUM"** beside "+ YENİ PLAN" (the drawer's head on a phone, the week column's
   head on a desktop) — `openNoteForm`: words (1–280) and the plan's own reach slider. At most
   three standing per member; a note and its replies come down after **24 hours** (`expires_at`),
