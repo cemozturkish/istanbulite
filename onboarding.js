@@ -41,8 +41,8 @@
   // falls back to the text written here.
   const COPY = {
     petek: {
-      tr: 'Burası peteğin. Ortadaki altıgen sensin; etrafındakiler, yanına eklemlenen İstanbulitler.\n\nEklemlenmek yüz yüze olur: boş bir +’ya bas, çıkan kodu yanındakine söyle; o da kendi altıgenine basıp kodu yazsın — artık yan yanasınız.\n\nAşağıdaki İstanbulite logosuna basarsan bütün peteği görürsün; bir daha basınca geri döner.',
-      en: 'This is your petek. The hexagon in the middle is you; around it, the Istanbulites attached to you.\n\nAttaching happens face to face: press an empty +, read the code out to the person beside you, and they press their own hexagon and type it in — now you stand side by side.\n\nPress the İstanbulite logo at the bottom to see the whole petek; press it again to come back.',
+      tr: 'Burası peteğin. Ortadaki altıgen sensin; etrafındakiler, yanına eklemlenen İstanbulitler.\n\nYanına biri yüz yüze eklemlenir: boş bir +’ya bas, çıkan kodu ona söyle, o da kendi altıgenine basıp yazsın.\n\nLogoya basarsan bütün peteği görürsün.',
+      en: 'This is your petek. The hexagon in the middle is you; around it, the Istanbulites attached to you.\n\nSomebody attaches face to face: press an empty +, read them the code, and they press their own hexagon and type it in.\n\nPress the logo to see the whole petek.',
     },
     whole: {
       tr: 'Bu bütün petek: birbirine bağlı herkes. Herkes yanındakiyle yüz yüze tanıştı; sen de öyle büyüteceksin.\n\nLogoya bir daha bas, geri dön. Logoyu basılı tutarsan da uygulama Türkçe ile İngilizce arasında geçiş yapar.',
@@ -69,8 +69,8 @@
       en: 'This is the city. The marks on the map are this week’s evenings; the one with a red halo is today. Press one: what, where, who is going.\n\nYour weekly agenda sits at the bottom — pull it up for the whole week.',
     },
     games: {
-      tr: 'Burası oyunlar. Her gece yarısı iki yeni oyun gelir; bu gece {games} var.\n\nPeteğindekilerin sonuçları altıgenlerinde görünür. Günün skorları da İstanbulite’in Instagram hesabından paylaşılıyor.',
-      en: 'These are the games. Two new ones every midnight; tonight it is {games}.\n\nYour petek’s results show on their hexagons. The day’s scores are also shared on Istanbulite’s Instagram account.',
+      tr: 'Burası oyunlar. Her gece yarısı yenileri gelir; bu gece {games} var.\n\nPeteğindekilerin sonuçları altıgenlerinde görünür. Günün skorları da İstanbulite’in Instagram hesabından paylaşılıyor.',
+      en: 'These are the games. New ones every midnight; tonight it is {games}.\n\nYour petek’s results show on their hexagons. The day’s scores are also shared on Istanbulite’s Instagram account.',
     },
     'game.sozcel': {
       tr: 'Sözcel: günün kelimesini bul. Altı tahminin var. Yerindeki harf koyu, kelimede olup yeri yanlış olan kırmızı.\n\nKelimeyi her gün bir İstanbulite seçer: Günün Sözcüsü.',
@@ -118,17 +118,23 @@
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const PETEK_CELLS = '#fb-petek .ist-hive-cell[data-me], #fb-petek .ist-hive-cell[data-member-id], #fb-petek .ist-hive-cell[data-dir]';
+  // The petek's hexagons are cut out one by one, each in its own shape
+  // ({ hex: el } instead of a group), so the wash between them stays dark
+  // and the petek reads as the petek rather than as a grey rectangle.
+  const hexes = () => $$(PETEK_CELLS).map(c => ({ hex: c }));
+  // Tonight's games, not the Sözcü's button standing among them.
+  const GAME_BTNS = '#fb-home-games .fb-gbtn:not(.fb-sozbtn):not([data-sozcu])';
   const sheetOf = (id) => $('#' + id + ':not([hidden]) .ist-sheet');
   const FOCUS = {
-    petek:   () => [$$(PETEK_CELLS), [$('#fb-logo-btn')]],
+    petek:   () => hexes().concat([[$('#fb-logo-btn')]]),
     whole:   () => [[$('#fb-map')], [$('#fb-logo-btn')]],
-    seat:    () => [[$('#fb-petek .ist-hive-cell-open[data-dir]')]],
-    self:    () => [[$('#fb-petek .ist-hive-cell[data-me]')]],
-    member:  () => [[$('#ist-pc-me')], [$('#fb-petek .ist-hive-picked')]],
+    seat:    () => [{ hex: $('#fb-petek .ist-hive-cell-open[data-dir]') }],
+    self:    () => [{ hex: $('#fb-petek .ist-hive-cell[data-me]') }],
+    member:  () => [[$('#ist-pc-me')], { hex: $('#fb-petek .ist-hive-picked') }],
     profile: () => [[sheetOf('profile-overlay')]],
     city:    () => [[$('#fb-evdrawer')]].concat($$('#fb-home-dots > *').map(d => [d])),
-    games:   () => $$('#fb-home-games .fb-gbtn').map(b => [b]),
-    event:   () => [[$('#fb-evdrawer') || $('#fb-evcard:not([hidden])')], $$(PETEK_CELLS)],
+    games:   () => $$(GAME_BTNS).map(b => [b]).concat(hexes()),
+    event:   () => [[$('#fb-evdrawer') || $('#fb-evcard:not([hidden])')]].concat(hexes()),
     agenda:  () => [[sheetOf('fb-plan-overlay') || $('#fb-evdrawer')]],
     plan:    () => [[sheetOf('fb-plan-overlay')]],
   };
@@ -221,17 +227,28 @@
     // app underneath -- not even where a hole shows a button through the
     // wash: a drag that starts on it starts nothing, and the click that
     // ends the press is the dismissal.
-    ['pointerdown', 'pointerup', 'touchstart', 'mousedown'].forEach(t => {
-      root.addEventListener(t, (e) => { e.stopPropagation(); }, { passive: true });
+    //
+    // Caught on the WINDOW in the capture phase, the first place any event
+    // reaches: the app has capture listeners of its own on the document
+    // (profile-card.js puts your own name back on a press elsewhere, the
+    // map note window closes, ...), and stopping the press at the card was
+    // too late for them -- dismissing the card about a member named on the
+    // bar took the name off the bar with it. Same for the keys: Escape put
+    // the card away AND closed the evening it was about.
+    const mine = (e) => root && !root.hidden && e.target && root.contains(e.target);
+    ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'touchstart', 'touchmove',
+     'touchend', 'mousedown', 'mouseup'].forEach(t => {
+      global.addEventListener(t, (e) => { if (mine(e)) e.stopPropagation(); }, { capture: true, passive: true });
     });
-    root.addEventListener('click', (e) => {
+    global.addEventListener('click', (e) => {
+      if (!mine(e)) return;
       e.preventDefault();
       e.stopPropagation();
       hideCard();
-    });
-    document.addEventListener('keydown', (e) => {
+    }, true);
+    global.addEventListener('keydown', (e) => {
       if (showing && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) {
-        e.preventDefault(); hideCard();
+        e.preventDefault(); e.stopPropagation(); hideCard();
       }
     }, true);
     return root;
@@ -239,7 +256,18 @@
 
   // The rect around everything in one group, or null if none of it is on
   // the screen (hidden, faded right out, or of no size).
-  function groupRect(els) {
+  function groupRect(g) {
+    if (g && !Array.isArray(g)) {
+      // One hexagon: its own pointy-top silhouette, which fills the cell's
+      // box exactly (profile-card.css, THE FLAT PETEK). Only a couple of
+      // pixels of air: the gap to the next hexagon is small, and two holes
+      // that overlapped would fill each other back in (even-odd).
+      const q = groupRect([g.hex]);
+      if (!q) return null;
+      const d = HOLE_PAD - 2;
+      return { x0: q.x0 + d, y0: q.y0 + d, x1: q.x1 - d, y1: q.y1 - d, hex: true };
+    }
+    const els = g;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     (els || []).forEach(el => {
       if (!el || !el.isConnected) return;
@@ -255,36 +283,57 @@
     x1 = Math.min(innerWidth, x1 + HOLE_PAD); y1 = Math.min(innerHeight, y1 + HOLE_PAD);
     return (x1 - x0 > 1 && y1 - y0 > 1) ? { x0, y0, x1, y1 } : null;
   }
+  function holePath(q) {
+    if (!q.hex) return roundRect(q);
+    const cx = (q.x0 + q.x1) / 2, h4 = (q.y1 - q.y0) / 4;
+    return `M${cx},${q.y0}L${q.x1},${q.y0 + h4}L${q.x1},${q.y1 - h4}` +
+           `L${cx},${q.y1}L${q.x0},${q.y1 - h4}L${q.x0},${q.y0 + h4}Z`;
+  }
   function roundRect(q) {
     const R = Math.min(HOLE_R, (q.x1 - q.x0) / 2, (q.y1 - q.y0) / 2);
     return `M${q.x0 + R},${q.y0}H${q.x1 - R}A${R},${R} 0 0 1 ${q.x1},${q.y0 + R}` +
            `V${q.y1 - R}A${R},${R} 0 0 1 ${q.x1 - R},${q.y1}H${q.x0 + R}` +
            `A${R},${R} 0 0 1 ${q.x0},${q.y1 - R}V${q.y0 + R}A${R},${R} 0 0 1 ${q.x0 + R},${q.y0}Z`;
   }
-  // Where the card stands: under the top bar, at the foot, or in the
-  // middle -- whichever covers least of what it is about. A tie keeps it
-  // where it was, so it does not jump about while the holes follow a
-  // move (the game buttons stepping up, a drawer rising).
-  let cardAt = 'top';
+  // Where the card stands. Its room runs from under the top bar to above
+  // the bottom bar; inside it the card goes into the tallest strip none of
+  // the holes reaches (hugging the bar that strip touches, else centred in
+  // it), so it never covers what it is about. Only when no strip is tall
+  // enough does it settle for the place that covers least (under the top
+  // bar on a tie). It ignores moves of a few pixels, so it stands still
+  // while the holes follow a target that is still settling.
+  let cardY = null;
   function placeCard(holes) {
     const card = root.querySelector('.ist-intro-card');
     const H = innerHeight, h = card.offsetHeight;
     const bar = document.getElementById('ist-pc-mount');
-    const top = Math.max(12, bar ? bar.getBoundingClientRect().bottom + 14 : 60);
-    const spots = {
-      top:    top,
-      bottom: Math.max(top, H - h - 24),
-      middle: Math.max(top, (H - h) / 2),
-    };
-    const cost = (y) => holes.reduce((n, q) =>
-      n + Math.max(0, Math.min(q.y1, y + h) - Math.max(q.y0, y)) * (q.x1 - q.x0), 0);
-    let best = cardAt, bestCost = cost(spots[cardAt]);
-    ['top', 'bottom', 'middle'].forEach(k => {
-      const c = cost(spots[k]);
-      if (c < bestCost - 1) { best = k; bestCost = c; }
+    const nav = document.querySelector('.section-rule > header');
+    const navTop = nav ? nav.getBoundingClientRect().top : H;
+    const lo = Math.max(12, bar ? bar.getBoundingClientRect().bottom + 12 : 60);
+    const hi = Math.max(lo, (navTop > H * 0.6 ? navTop : H) - 12);
+    const free = [];
+    let y = lo;
+    holes.map(q => [q.y0, q.y1]).sort((a, b) => a[0] - b[0]).forEach(([a, b]) => {
+      if (a > y) free.push([y, Math.min(a, hi)]);
+      y = Math.max(y, b);
     });
-    cardAt = best;
-    card.style.top = Math.round(spots[best]) + 'px';
+    if (y < hi) free.push([y, hi]);
+    const fits = free.filter(([a, b]) => b - a >= h + 12);
+    let want;
+    if (fits.length) {
+      const [a, b] = fits.reduce((m, f) => (f[1] - f[0] > m[1] - m[0] ? f : m));
+      want = a <= lo + 1 ? a : b >= hi - 1 ? b - h : (a + b - h) / 2;
+    } else {
+      const cost = (t) => holes.reduce((n, q) =>
+        n + Math.max(0, Math.min(q.y1, t + h) - Math.max(q.y0, t)) * (q.x1 - q.x0), 0);
+      want = lo;
+      [Math.max(lo, hi - h), Math.max(lo, (lo + hi - h) / 2)].forEach(t => {
+        if (cost(t) < cost(want) - 1) want = t;
+      });
+    }
+    want = Math.max(8, Math.min(want, H - h - 8));
+    if (cardY == null || Math.abs(want - cardY) > 24) cardY = want;
+    card.style.top = Math.round(cardY) + 'px';
   }
   // While a card stands, the holes follow what they are cut around, every
   // frame: a stop settling, the game buttons stepping up, a sheet sliding
@@ -298,7 +347,7 @@
     const svg = root.querySelector('.ist-intro-wash');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
     svg.querySelector('path').setAttribute('d',
-      `M0,0H${W}V${H}H0Z` + holes.map(roundRect).join(''));
+      `M0,0H${W}V${H}H0Z` + holes.map(holePath).join(''));
     placeCard(holes);
     washRaf = requestAnimationFrame(paintWash);
   }
@@ -331,7 +380,7 @@
     writeServer();
     el.hidden = false;
     el.classList.remove('show');
-    cardAt = 'top';
+    cardY = null;
     cancelAnimationFrame(washRaf);
     paintWash();
     void el.offsetWidth;
@@ -355,7 +404,7 @@
   // the text names exactly what is lit.
   function fillVars(text, l) {
     if (text.indexOf('{games}') < 0) return text;
-    const names = $$('#fb-home-games .fb-gbtn .nm').map(n => n.textContent.trim()).filter(Boolean);
+    const names = $$(GAME_BTNS + ' .nm').map(n => n.textContent.trim()).filter(Boolean);
     const and = l === 'en' ? ' and ' : ' ve ';
     const games = names.length
       ? (names.length > 2 ? names.slice(0, -1).join(', ') + and + names[names.length - 1] : names.join(and))
