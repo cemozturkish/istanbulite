@@ -1774,7 +1774,7 @@ of an evening's mark in the same district). Its words are read by pressing it.
   Bakırköy. A BEFORE INSERT trigger (`map_notes_stamp`) stamps `profiles.neighborhood` and the
   24 hours whatever the client sends, and the form only says where it will appear.
 - **An evening's mark is the city's logo; a note's mark is somebody's words** — a speech bubble
-  with a pair of quotation marks in it (`NOTE_QUOTE_PATH`). **Unread is ink, read is an outline**
+  with an opening “ top-left and a closing ” bottom-right in it (`NOTE_QUOTE_PATH`, the second turned 180°). **Unread is ink, read is an outline**
   (`.seen`, `ist_note_seen_<uid>` in localStorage, `noteMarkSeen` when its window shows): the note
   stays up its 24 hours because its replies live under it, but what the reader has already seen
   steps back.
@@ -2660,7 +2660,9 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   in the paper, outline in `--map-ink`, red while its file is open; a red halo is today. The marks
   are still `#fb-home-dots`, placed off the vector map (`vmapPoint`) and re-placed every frame
   (`layersPlaceDots`), so the tour's selectors are unchanged.
-- **The week's drawer IS the weekly agenda** (`hl.agenda`, `agendaDrag` / `agendaTo`). There is no
+- **The week's drawer IS the weekly agenda** (`hl.agenda`, `agendaDrag` / `agendaTo`). It stands
+  `--fb-inset` in from both edges, exactly as wide as the row of game buttons under the petek, and
+  at night its paper is a step lighter than the street (`--paper` mixed toward `--lit`). There is no
   Haftalık Ajanda button on a phone (`#fb-planbtn` stays home, hidden): the drawer's paper runs from
   under the top bar to the foot of the screen, at the city only its head and first evenings show
   (`evPeek`, at most `AGENDA_PEEK_MAX`), and a pull up on it — or a press on its head — brings the

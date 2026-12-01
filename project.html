@@ -3950,16 +3950,20 @@
         gap: 8px;
         align-content: start;
         position: absolute;
-        left: 0; right: 0; bottom: 0;
+        /* Not the screen's width: its two sides stand on the game buttons'
+           own outer edges (.fb-home-games is inset by --fb-inset), so the
+           drawer and the buttons read as one column. */
+        left: var(--fb-inset, 16px); right: var(--fb-inset, 16px); bottom: 0;
         z-index: 6;
         box-sizing: border-box;
-        padding: 9px var(--fb-inset, 16px) calc(var(--fb-dock) + 12px);
+        padding: 9px 12px calc(var(--fb-dock) + 12px);
         /* A step DARKER than the page's paper, so the event rows (lifted
            toward white) stand off it. Mono's day paper is already #fff,
            so lightening the rows alone changed nothing there. */
         background: var(--paper);
         background: color-mix(in srgb, var(--paper) 91%, var(--ink));
-        border-top: 2px solid var(--ink);
+        border: 2px solid var(--ink);
+        border-bottom: 0;
         box-shadow: 0 -6px 0 -4px color-mix(in srgb, var(--ink) 10%, transparent);
         pointer-events: auto;
         will-change: transform;
@@ -3967,6 +3971,11 @@
         -webkit-tap-highlight-color: transparent;
       }
       html.ist-native .fb.fb-layers .fbl-drawer { padding-bottom: calc(var(--fb-dock) + env(safe-area-inset-bottom) + 12px); }
+      /* After sunset the step darker than the paper was too dark: the
+         drawer is a lit surface at night, a notch toward --lit. */
+      :root[data-theme="dark"] .fb.fb-layers .fbl-drawer {
+        background: color-mix(in srgb, var(--paper) 62%, var(--lit, var(--paper)));
+      }
       .fbl-grip { justify-self: center; width: 44px; height: 4px; background: var(--muted); opacity: 0.55; }
       /* Washed out with everything else while the whole petek stands or
          a game is being played. */
@@ -6812,7 +6821,8 @@ function noteWhoHTML(p, mine) {
 // a count when one district holds several. `rest` is the attributes, the
 // style and the closing '>' renderHomeDots builds for every mark.
 // An evening's mark is the city's own logo; a note's is somebody's WORDS:
-// a bubble with a pair of quotation marks in it. Unread is ink with the
+// a bubble with an opening “ in its top-left corner and a closing ” in
+// its bottom-right one (the same pair, turned half a circle). Unread is ink with the
 // marks in paper; read steps back to an outline.
 // Each mark is a filled dot with a tail curling up, like a “ glyph.
 const NOTE_QUOTE_PATH =
@@ -6823,7 +6833,8 @@ function noteDotHTML(sc, list, rest) {
   const unread = list.some(nt => !nt._seen);
   return '<button type="button" class="fb-ntdot' + sc + (n > 1 ? ' n' : '') + (unread ? '' : ' seen') + '"' + rest +
     '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="bg" d="M3 3.5h18v13H11.4L5.8 21v-4.5H3z"/>' +
-    '<path class="qm" transform="translate(1.2 0)" d="' + NOTE_QUOTE_PATH + '"/></svg>' +
+    '<path class="qm" transform="translate(7.6 7.4) scale(0.56) translate(-10.55 -10)" d="' + NOTE_QUOTE_PATH + '"/>' +
+    '<path class="qm" transform="translate(16.4 12.6) rotate(180) scale(0.56) translate(-10.55 -10)" d="' + NOTE_QUOTE_PATH + '"/></svg>' +
     (n > 1 ? '<b>' + n + '</b>' : '') + '</button>';
 }
 
