@@ -4416,7 +4416,8 @@ const HOME_SCREEN = true;
 // the traced SVG and the drawn borders do not line up exactly (CLAUDE.md,
 // "Tried and abandoned"); this is the same fill the event page has always
 // used, behind its own switch so it can go again if it looks wrong on a
-// phone. Off: the map no longer colours the neighbours' districts.
+// phone. Off: the neighbours' districts are not coloured; the reader's
+// own district always is (homeFriendsFromMap).
 const FRIEND_DISTRICTS_LIT = false;
 // How far ahead the map shows evenings, in Istanbul days counting today.
 const HOME_DAYS = 7;
@@ -5806,14 +5807,14 @@ async function paintHomeDistricts() {
   if (vmapOn()) {
     // The petek's districts and the member named on the bar, as ever;
     // an evening is its mark, and only the OPEN one is red.
-    const fills = Object.assign({}, FRIEND_DISTRICTS_LIT ? homeFriendFills : {});
+    const fills = Object.assign({}, homeFriendFills);
     if (homePickDistrict) fills[homePickDistrict] = HOME_FILL_PICK;
     paintVmapDistricts(fills, new Set([homeEventDistrict].filter(Boolean)));
     return;
   }
   const layer = await ensureDistrictLayer();
   if (!layer) return;
-  const fills = Object.assign({}, FRIEND_DISTRICTS_LIT ? homeFriendFills : {});
+  const fills = Object.assign({}, homeFriendFills);
   const evs = homeEventDistricts();
   evs.forEach(d => { fills[d] = HOME_FILL_EVENT; });
   if (homePickDistrict) fills[homePickDistrict] = HOME_FILL_PICK;
@@ -5887,7 +5888,7 @@ function homeFriendsFromMap(detail) {
     if (me && String(c.member_id) === me) return;   // hive_map leaves the caller out anyway
     const ring = (Math.abs(c.q) + Math.abs(c.r) + Math.abs(c.q + c.r)) / 2;
     if (ring < 1 || ring > 1) return;
-    fills[c.neighborhood] = HOME_FILL_FRIEND;
+    if (FRIEND_DISTRICTS_LIT) fills[c.neighborhood] = HOME_FILL_FRIEND;
   });
   // The reader's own district, from their profile: darker, and over a
   // neighbour who lives there too.
