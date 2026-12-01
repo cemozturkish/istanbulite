@@ -6186,14 +6186,15 @@ async function loadReportsList() {
   const when = (t) => t ? new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
   listEl.innerHTML = data.map(r => `
       <div class="article-card"${r.resolved_at ? ' style="opacity:0.55;"' : ''}>
-        <div class="a-neighborhood">${r.reason === 'block' ? 'ENGELLEME' : 'ŞİKAYET'} · ${escapeHtml(when(r.created_at))}${r.resolved_at ? ' · kapandı' : ''}</div>
-        <h4>${escapeHtml(r.title || '(plan metni yok)')}</h4>
+        <div class="a-neighborhood">${r.reason === 'block' ? 'ENGELLEME' : 'ŞİKAYET'}${r.reply_id ? ' · HARİTA NOTUNA YANIT' : r.note_id ? ' · HARİTA NOTU' : ''} · ${escapeHtml(when(r.created_at))}${r.resolved_at ? ' · kapandı' : ''}</div>
+        <h4>${escapeHtml(r.title || '(metin yok)')}</h4>
         <p>
-          ${r.location ? escapeHtml(r.location) + ' · ' : ''}${escapeHtml(when(r.event_date))}<br>
+          ${r.note_id || r.reply_id ? '' : (r.location ? escapeHtml(r.location) + ' · ' : '') + escapeHtml(when(r.event_date)) + '<br>'}
           <span style="color:var(--muted);">Yazan: ${escapeHtml(names[r.reported_user] || '(silinmiş)')} · Bildiren: ${escapeHtml(names[r.reporter] || '(silinmiş)')}</span>
         </p>
         ${r.resolved_at ? '' : `<div style="display:flex;gap:8px;">
           ${r.event_id ? `<button class="btn btn-danger" data-report-remove="${escapeHtml(r.event_id)}">Planı kaldır</button>` : ''}
+          ${r.note_id ? `<button class="btn btn-danger" data-note-remove="${escapeHtml(r.note_id)}" data-reply="${escapeHtml(r.reply_id || '')}">${r.reply_id ? 'Yanıtı kaldır' : 'Notu kaldır'}</button>` : ''}
           <button class="btn" data-report-close="${escapeHtml(r.id)}">Kapat</button>
         </div>`}
       </div>`).join('');
@@ -6201,6 +6202,15 @@ async function loadReportsList() {
     if (!confirm('Bu plan herkesten kaldırılsın mı?')) return;
     b.disabled = true;
     const { error: e } = await sb.rpc('admin_remove_plan', { p_event_id: b.dataset.reportRemove });
+    if (e) { alert('Kaldırılamadı: ' + e.message); b.disabled = false; return; }
+    loadReportsList();
+  }));
+  // A map note or one reply on it (db/map_notes.sql).
+  listEl.querySelectorAll('[data-note-remove]').forEach(b => b.addEventListener('click', async () => {
+    const reply = b.dataset.reply || null;
+    if (!confirm(reply ? 'Bu yanıt herkesten kaldırılsın mı?' : 'Bu not (ve yanıtları) herkesten kaldırılsın mı?')) return;
+    b.disabled = true;
+    const { error: e } = await sb.rpc('admin_remove_map_note', { p_note_id: b.dataset.noteRemove, p_reply_id: reply });
     if (e) { alert('Kaldırılamadı: ' + e.message); b.disabled = false; return; }
     loadReportsList();
   }));
