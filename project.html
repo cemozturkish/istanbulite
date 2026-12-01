@@ -8306,21 +8306,49 @@ const VMAP_DIVIDE = [[600, -600], [600, 230], [610, 240], [598, 260], [593, 280]
 const VMAP_APART = { w: [-55, -24], e: [55, 82] };
 // Where they go while the whole petek stands (the logo): off the screen.
 const VMAP_WHOLE = { w: [-760, -60], e: [760, 140] };
-let vmapPromise = null;
-let vmap = null;          // { svg, shores, faces: Map(id -> [el]), byId, press }
-function loadVmap() {
-  if (!vmapPromise) {
-    vmapPromise = fetch(VMAP_SRC).then(r => (r.ok ? r.json() : null)).catch(() => null)
-      .then(j => { if (!j) vmapPromise = null; return j; });
+// ── THE DESKTOP'S drawing is the LANDSCAPE one ──
+// The phone's vectors are traced off the portrait drawing, which is the
+// city cropped to its middle; on a desktop window its two cut ends stood in
+// the middle of the screen. assets/map/istanbul-map-vector-wide.json
+// (scripts/make-vector-map-wide.py) is the landscape drawing, Silivri to
+// Şile, through the same vectorizer, and it carries its own Bosphorus line
+// (`divide`) and land bounds. Same ids, same paths, same shapes on the page:
+// only which file, which viewBox and which divide differ (vmapSpec).
+const VMAP_SRC_WIDE = 'assets/map/istanbul-map-vector-wide.json?v=1';
+const vmapPromises = {};
+let vmap = null;          // { svg, shores, faces: Map(id -> [el]), byId, press, mode, view }
+function vmapMode() { return layersOn() ? 'phone' : 'desk'; }
+function loadVmap(mode) {
+  const src = mode === 'desk' ? VMAP_SRC_WIDE : VMAP_SRC;
+  if (!vmapPromises[src]) {
+    vmapPromises[src] = fetch(src).then(r => (r.ok ? r.json() : null)).catch(() => null)
+      .then(j => { if (!j) delete vmapPromises[src]; return j; });
   }
-  return vmapPromise;
+  return vmapPromises[src];
+}
+// What a drawing is cut and framed by: the phone's fixed constants, or what
+// the wide file says about itself.
+function vmapSpec(mode, data) {
+  if (mode !== 'desk') return { view: VMAP_VIEW, divide: VMAP_DIVIDE };
+  const vb = data.viewBox || [0, 0, 2119, 966];
+  return { view: vb.join(' '), divide: data.divide || [] };
 }
 async function ensureVmap() {
   if (!vmapOn()) return null;
-  if (vmap && vmap.svg.isConnected) return vmap;
-  const data = await loadVmap();
-  if (!data || !vmapOn()) return null;
-  if (vmap && vmap.svg.isConnected) return vmap;
+  const mode = vmapMode();
+  // A window crossing into or out of THE DESKTOP changes which drawing it
+  // is: the other one's SVG goes, with everything cached off its paths.
+  if (vmap && (vmap.mode !== mode || !vmap.svg.isConnected)) {
+    if (vmap.svg.isConnected) vmap.svg.remove();
+    vmap = null;
+    vmapRings.clear();
+  }
+  if (vmap) return vmap;
+  const data = await loadVmap(mode);
+  if (!data || !vmapOn() || vmapMode() !== mode) return null;
+  if (vmap && vmap.svg.isConnected && vmap.mode === mode) return vmap;
+  const spec = vmapSpec(mode, data);
+  const [svx, , svw] = spec.view.split(' ').map(Number);
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs) => {
     const n = document.createElementNS(NS, tag);
@@ -8348,8 +8376,8 @@ async function ensureVmap() {
   wrap.setAttribute('aria-hidden', 'true');
   const pts = (list) => list.map(p => p.join(',')).join(' ');
   const clipPts = {
-    w: pts([[-900, -600], ...VMAP_DIVIDE, [-900, 2600]]),
-    e: pts([...VMAP_DIVIDE, [2000, 2600], [2000, -600]]),
+    w: pts([[svx - svw, -3000], ...spec.divide, [svx - svw, 5000]]),
+    e: pts([...spec.divide, [svx + 2 * svw, 5000], [svx + 2 * svw, -3000]]),
   };
   const byId = {};
   (data.districts || []).forEach(d => { byId[d.id] = d; });
@@ -8357,7 +8385,7 @@ async function ensureVmap() {
   const shores = {};
   const press = {};
   ['w', 'e'].forEach(side => {
-    const svg = el('svg', { class: 'fbv-shore', viewBox: VMAP_VIEW, preserveAspectRatio: 'xMidYMin meet' });
+    const svg = el('svg', { class: 'fbv-shore', viewBox: spec.view, preserveAspectRatio: 'xMidYMin meet' });
     const defs = el('defs');
     const clip = el('clipPath', { id: 'fbv-clip-' + side });
     clip.appendChild(el('polygon', { points: clipPts[side] }));
@@ -8393,7 +8421,11 @@ async function ensureVmap() {
   const mapEl = document.getElementById('fb-map');
   if (mapEl && mapEl.parentNode === box) box.insertBefore(wrap, mapEl);
   else box.appendChild(wrap);
-  vmap = { svg: wrap, shores, faces, byId, press, at: { w: [0, 0], e: [0, 0] }, y: 0, frame: null };
+  // The box is the viewBox's own shape, so `meet` is one uniform scale; the
+  // phone's is stated in its stylesheet, the desktop's comes with its file.
+  if (mode === 'desk') wrap.style.aspectRatio = spec.view.split(' ').slice(2).join(' / ');
+  vmap = { svg: wrap, shores, faces, byId, press, at: { w: [0, 0], e: [0, 0] }, y: 0, frame: null,
+    mode, view: spec.view, data };
   if (window.IstSeaBrush) IstSeaBrush.mount(box);
   if (layersOn()) layersLayout(); else deskVmapLayout();
   paintHomeDistricts();
@@ -8408,7 +8440,7 @@ function vmapMeasure() {
   const b = box.getBoundingClientRect();
   const r = vmap.svg.getBoundingClientRect();
   if (!r.width) { vmap.frame = null; return; }
-  const [vx, vy, vw] = VMAP_VIEW.split(' ').map(Number);
+  const [vx, vy, vw] = vmap.view.split(' ').map(Number);
   const s = r.width / vw;
   vmap.frame = { x: r.left - b.left - vx * s, y: r.top - b.top - vmap.y - vy * s, s };
 }
@@ -8430,44 +8462,53 @@ function vmapPoint(d) {
   return { x: m.x + m.s * dd.cx, y: m.y + m.s * dd.cy };
 }
 // ── THE DESKTOP'S MAP: two shores, the channel open between them ──
-// The drawing's land runs from DVM_LAND_T (its Black Sea coast) down to
-// about DVM_FOOT (the Marmara shore under the old city) and is cut by the
-// canvas at both sides; the Bosphorus stands about DVM_DIVIDE_X across it.
-// On a desktop it is laid over the hero with Avrupa held to the left and
-// Anadolu to the right, the strait opened into a channel over the petek's
-// column -- and NOTHING FADES: each shore runs out to the window's own
-// edge, its cut end on (or past) that edge, so the land goes as far as it
-// goes and the screen is what stops it. Sized so the land spans the
-// window with a channel of at most DVM_GAP_MAX of its width, and never
-// smaller than the whole north-south run fits the hero; its foot stands
-// on the top of the band and whatever is taller runs up under the top bar.
-const DVM_LAND_T = 178, DVM_FOOT = 850, DVM_DIVIDE_X = 545, DVM_LAND_W = 1080;
-const DVM_GAP_MIN = 0.12, DVM_GAP_MAX = 0.36;
+// The landscape drawing (istanbul-map-vector-wide.json) runs from beyond
+// Silivri to beyond Şile and is cut by its canvas at both sides and at the
+// foot (Tuzla runs off its bottom edge); its land starts at the Black Sea
+// coast (bounds[1]) and ends on that bottom edge (bounds[3]). On a desktop
+// it is laid over the hero with Avrupa held to the left and Anadolu to the
+// right, the strait opened into a channel over the petek's column -- and
+// NOTHING FADES: the whole north-south run fits the hero, the Black Sea
+// coast just under the top bar and the canvas's foot on the top of the band
+// (so the one straight edge it has stands where the columns begin), and
+// each shore runs out to the window's own edge, its cut end on (or past)
+// that edge. Where the window is so wide that this would open more than
+// DVM_GAP_MAX of it into a channel, the drawing is enlarged instead and its
+// top runs up under the bar.
+const DVM_GAP_MIN = 0.08, DVM_GAP_MAX = 0.5;
 let dvmGeo = null;
 function deskVmapLayout() {
-  if (!deskVmapOn() || !vmap || !vmap.svg.isConnected) return;
+  if (!deskVmapOn() || !vmap || vmap.mode !== 'desk' || !vmap.svg.isConnected) return;
   const b = box.getBoundingClientRect();
   if (!b.width || !b.height) return;
+  const data = vmap.data || {};
+  const [vx, vy, vw] = vmap.view.split(' ').map(Number);
+  const landT = (data.bounds && data.bounds[1]) || vy;
+  const landB = (data.bounds && data.bounds[3]) || vy + Number(vmap.view.split(' ')[3]);
+  // Where the strait stands across the drawing: the divide's own middle,
+  // over the run of land the hero shows.
+  const div = (data.divide || []).filter(p => p[1] >= landT && p[1] <= landB);
+  const divX = div.length ? div.reduce((a, p) => a + p[0], 0) / div.length : vx + vw / 2;
   const bar = document.getElementById('ist-pc-mount');
   const barBottom = bar ? Math.max(0, bar.getBoundingClientRect().bottom - b.top) : 40;
   const panel = document.getElementById('fb-dk-week');
   const pr = panel && panel.getBoundingClientRect();
   const bandTop = pr && pr.height ? pr.top - b.top : b.height * 0.55;
-  const foot = bandTop - 6;
-  const H = Math.max(120, foot - barBottom - 12);
+  const top = barBottom + 14;
+  const foot = bandTop - 4;
+  const H = Math.max(120, foot - top);
   const W = b.width;
-  const s = Math.max(H / (DVM_FOOT - DVM_LAND_T), (W * (1 - DVM_GAP_MAX)) / DVM_LAND_W);
-  const [vx, vy, vw] = VMAP_VIEW.split(' ').map(Number);
-  const left = W / 2 - (DVM_DIVIDE_X - vx) * s;
-  const tp = foot - (DVM_FOOT - vy) * s;
+  const s = Math.max(H / (landB - landT), (W * (1 - DVM_GAP_MAX)) / vw);
+  const left = W / 2 - (divX - vx) * s;
+  const tp = foot - (landB - vy) * s;
   box.style.setProperty('--dvm-l', left.toFixed(1) + 'px');
   box.style.setProperty('--dvm-t', tp.toFixed(1) + 'px');
   box.style.setProperty('--dvm-w', (vw * s).toFixed(1) + 'px');
-  // Each shore's cut end on the window's edge: Avrupa's x=0 on the left
-  // edge and Anadolu's far side on the right one -- or, where the land is
-  // wider than that leaves room for, past them, with the channel kept.
-  const westPx = Math.max(W * DVM_GAP_MIN / 2, W / 2 - DVM_DIVIDE_X * s);
-  const eastPx = Math.max(W * DVM_GAP_MIN / 2, W / 2 - (DVM_LAND_W - DVM_DIVIDE_X) * s);
+  // Each shore's cut end on the window's edge: Avrupa's on the left one
+  // and Anadolu's on the right -- or, where the land is wider than that
+  // leaves room for, past them, with a channel kept.
+  const westPx = Math.max(W * DVM_GAP_MIN / 2, W / 2 - (divX - vx) * s);
+  const eastPx = Math.max(W * DVM_GAP_MIN / 2, W / 2 - (vx + vw - divX) * s);
   // In the drawing's own pixels, as VMAP_APART is.
   vmap.desk = {
     apart: { w: [-westPx / s, 0], e: [eastPx / s, 0] },
@@ -8483,7 +8524,7 @@ function deskVmapLayout() {
 }
 // Every frame of the whole petek's move, and once per layout.
 function deskVmapRender() {
-  if (!deskVmapOn() || !vmap || !vmap.frame || !vmap.desk) return;
+  if (!deskVmapOn() || !vmap || vmap.mode !== 'desk' || !vmap.frame || !vmap.desk) return;
   const s = vmap.frame.s;
   ['w', 'e'].forEach(side => {
     const [x0, y0] = vmap.desk.apart[side], [x1, y1] = vmap.desk.whole[side];

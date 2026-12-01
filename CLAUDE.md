@@ -4486,17 +4486,24 @@ stylesheet, `ensureDeskPanels` in the script). The launch app's desktop is the o
 the three lanes, and it is laid out as the template above: the drawing across the top, three
 columns under it on one dock line.
 
-- **The map is the PHONE'S: the vector map over the painted sea, its two shores apart**
-  (`deskVmapOn()` / `vmapOn()`, `.fb-dvmap` on the book, `deskVmapLayout` / `deskVmapRender`).
-  The landscape PNG and its tracing are hidden; `ensureVmap` builds the same two-shore SVG a phone
-  stands on and `sea-brush.js` paints the sea behind it (and the whole petek's ground). Avrupa is
-  held to the left and Anadolu to the right (`vmap.desk.apart`), the channel open over the
-  reader. **Nothing fades**: each shore's cut end (where the drawing's canvas stops) stands on the
-  window's own edge, or past it, so the land goes as far as it goes. It is sized so the land spans
-  the window with a channel of at most `DVM_GAP_MAX` of its width (never smaller than the
-  `DVM_LAND_T`..`DVM_FOOT` run fits the hero), with the Bosphorus (`DVM_DIVIDE_X`) on the window's
-  centre and `DVM_FOOT` on the band's top; what is taller runs up under the top bar, and the
-  outer coasts reach a little under the two side columns. A district is the phone's button
+- **The map is the PHONE'S kind of map, from the LANDSCAPE drawing: vectors over the painted
+  sea, its two shores apart** (`deskVmapOn()` / `vmapOn()`, `.fb-dvmap` on the book,
+  `deskVmapLayout` / `deskVmapRender`). The landscape PNG and its tracing are hidden; `ensureVmap`
+  builds the same two-shore SVG a phone stands on, but from
+  `assets/map/istanbul-map-vector-wide.json` (`VMAP_SRC_WIDE`, `vmapMode()` / `vmapSpec()`):
+  `istanbul-map.png` — Silivri to Şile — through the phone's own vectorizer
+  (`scripts/make-vector-map-wide.py`, which imports `vectorize` from `make-vector-map.py`, takes
+  each district's face by the land tone and gives each patch to the traced shape covering most of
+  it, and writes its own `divide` and `bounds`). The portrait drawing is the middle of the city,
+  and on a desktop window its cut ends stood in the middle of the screen. A window crossing
+  `WIDE_MQ` swaps which file the vmap is (`vmap.mode`). `sea-brush.js` paints the sea behind it (and
+  the whole petek's ground). Avrupa is held to the left and Anadolu to the right
+  (`vmap.desk.apart`), the channel open over the reader. **Nothing fades and the top is not cut**:
+  the whole north-south run fits the hero — the Black Sea coast just under the top bar, the
+  canvas's foot (where Tuzla runs off it) on the top of the band — and each shore's cut end stands
+  on the window's own edge, or past it. Only where that would open more than `DVM_GAP_MAX` of the
+  window into a channel is the drawing enlarged and its top run up under the bar. A district is the
+  phone's button
   (`wireDeskVmapPress`: it sinks, and one with an evening opens it), the marks are the phone's
   "ist" marks, and red is the open evening alone. The logo sends the two shores off the window's
   sides (`layersWhole` runs here too, `vmap.desk.whole`) while the painted ground comes up.
