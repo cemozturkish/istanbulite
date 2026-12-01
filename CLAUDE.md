@@ -58,7 +58,9 @@ how many finished weeks they topped the city's board. Both come from `IstScorebo
 (scoreboard.js), which reads every `game_results` row once, buckets it by İstanbul week (Monday) and
 scores each week with the board's own rule (`scoreRows`: same ladders, first-solver bonuses and Sözcü
 credit), so the numbers always agree with the weekly board and the week notice. The current week
-counts toward the total but not toward wins; a tie at the top is a shared first. Cached five minutes
+counts toward the total but not toward wins; a tie at the top is a shared first. **The record starts on
+Monday 16 November 2026** (`HISTORY_START`), the first week the board went out on Instagram; nothing
+played before it counts. Cached five minutes
 per session (`HISTORY_TTL`). A page that does not load scoreboard.js prints no record block.
 
 **Members' own plans** ("I'll be here, this day, this time") are built and gated on the database,
