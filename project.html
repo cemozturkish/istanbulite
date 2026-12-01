@@ -14343,9 +14343,56 @@ function closeGameOverlay(immediate) {
   }
   IstSheet.close(layer, done);
 }
+// ── ÖBÜR OYUNA GEÇ (game-switch.js) ──
+// A game page asks which other games tonight has; the answer is the
+// lineup less the one being played and any the admin switched off,
+// unfinished first. Pressing the page's tile asks for the swap, which
+// happens in place: the other game opens where this one stood (inline
+// or in the sheet, whichever that game uses). The game left behind has
+// saved its board, so coming back finds it where it was.
+async function otherGamesFor(key) {
+  gamesStatePromise = null;   // a game just finished changes the answer
+  const state = await gamesStateToday();
+  const keys = state.lineup.filter((k, i, a) => GAME_CATALOG[k] && k !== key &&
+    !state.off.has(k) && a.indexOf(k) === i);
+  const list = keys.map(k => ({ key: k, title: GAME_CATALOG[k].title, done: state.played.has(k) }));
+  return list.filter(g => !g.done).concat(list.filter(g => g.done));
+}
+function switchGame(to) {
+  const g = GAME_CATALOG[to];
+  if (!g) return;
+  if (syncKahvehaneForGames()) { closeInlineGame(true); closeGameOverlay(true); return; }
+  if (inlineGameFits(to)) {
+    // Inline to inline is the same frame given a new page.
+    if (IstSheet.isOpen('fb-game-overlay')) closeGameOverlay(true);
+    openInlineGame(to);
+  } else {
+    if (inlineGame) closeInlineGame(true);
+    if (IstSheet.isOpen('fb-game-overlay')) closeGameOverlay(true);
+    openGameOverlay(g.file, g.center);
+  }
+  if (HOME_SCREEN) renderHomeGames();
+}
+function wireGameSwitch() {
+  if (document.body.dataset.fbGameSwitchWired) return;
+  document.body.dataset.fbGameSwitchWired = '1';
+  window.addEventListener('message', async (e) => {
+    const d = e.data;
+    if (!d || (d.type !== 'ist-other-games' && d.type !== 'ist-switch-game')) return;
+    const frames = [document.getElementById('fb-inline-frame'), document.getElementById('fb-game-frame')];
+    if (!frames.some(f => f && e.source === f.contentWindow)) return;
+    if (d.type === 'ist-switch-game') { switchGame(d.to); return; }
+    const source = e.source;
+    let games = [];
+    try { games = await otherGamesFor(d.game); } catch (_) {}
+    try { source.postMessage({ type: 'ist-other-games-list', games }, '*'); } catch (_) {}
+  });
+}
+
 function wireGameOverlay() {
   if (document.body.dataset.fbGameWired) return;
   document.body.dataset.fbGameWired = '1';
+  wireGameSwitch();
   // sozcel.html's own back arrow posts this instead of navigating its
   // iframe when it detects it is embedded (window.self !== window.top).
   window.addEventListener('message', (e) => {

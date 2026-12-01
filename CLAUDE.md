@@ -274,6 +274,8 @@ under project.html).
 ├── onboarding.js/.css    # New-account onboarding — project.html ONLY (see its own section)
 ├── game-locks.js         # Per-day game on/off enforcement (games are otherwise independent)
 ├── game-help.js          # NASIL OYNANIR: one help page for all four games, the open one first and in full
+├── game-switch.js        # ÖBÜR OYUNA GEÇ: the tile beside each game's back arrow that swaps to tonight's
+│                         other game, and the once-a-night "Tıkandın mı?" nudge (see its own section)
 ├── event-interest.js     # "İlgimi çekti": the verdict Kahvehane's event deck records, Hane reads
 ├── coffee-index.js       # Kahve Endeksi live evaluation: opening hours + scheduled discounts
 ├── ist-date.js           # THE Istanbul clock: every daily roll-over/date key derives from it,
@@ -1825,6 +1827,25 @@ of an evening's mark in the same district). Its words are read by pressing it.
   (`admin_remove_map_note`).
 - **Gated on the database**: until `db/map_notes.sql` has been run, the fetch answers an error and
   there is no mark, no window and no "+ YORUM".
+
+## Öbür oyuna geç — `game-switch.js`
+
+Stuck on one game, a member is pushed to play another for a while and come back fresh (Güncel
+can unstick a Sözcel word, and the other way round). Every game page loads
+`<script src="game-switch.js?v=1" data-game="…" defer>`; inside the app it puts a house tile
+beside the back arrow (measured, `--gsw-top` / `--gsw-left`) naming tonight's other game
+("⇄ GÜNCEL"). Pressing it swaps games in place; every game saves its board as it is played, so
+nothing is lost.
+
+- **project.html owns the list** (`wireGameSwitch`, `otherGamesFor`, `switchGame`): the page posts
+  `{type:'ist-other-games', game}`, the answer is tonight's lineup less this game and anything
+  switched off, unfinished first; the tile posts `{type:'ist-switch-game', from, to}`. Outside the
+  app, or with no other game, no answer and no tile.
+- **The nudge** (`IstGameSwitch.nudge()`, once a night per game, `ist_gswitch_nudge_<game>_<night>`):
+  a card under the tile, "Tıkandın mı? Biraz Güncel oyna, sonra taze bir kafayla dön." Called by
+  each page at its own stuck moment — Sözcel after a 3rd miss, Çengel after a 2nd wrong check,
+  Güncel after a 2nd lost life, Tümcel after a 2nd lost heart.
+- Güncel's inline question keeps its first line clear of the tile (`--gsw-end`).
 
 ## Push notifications — `push.js` + `db/push_notifications.sql` + `supabase/functions/send-push`
 

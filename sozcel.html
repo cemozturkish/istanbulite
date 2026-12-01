@@ -52,6 +52,7 @@
   <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
   <script src="game-help.js?v=3" data-game="sozcel" defer></script>
+  <script src="game-switch.js?v=1" data-game="sozcel" defer></script>
   <link rel="stylesheet" href="profile-card.css?v=103">
   <link rel="stylesheet" href="profile-bar.css?v=7" media="(max-width: 768px)">
   <script src="profile-card.js?v=107" defer></script>
@@ -5976,6 +5977,9 @@ function submitGuess(fullGuess) {
       updateDisplay(); // shows the newly-locked letters, clears the rest for the next attempt
       renderHints();
       saveState();
+      // Three guesses down and still short of it: the moment to say the
+      // other game is there (game-switch.js, once a night).
+      if (submittedGuesses.length >= 3) if (window.IstGameSwitch) IstGameSwitch.nudge();
     }
   }, revealMs);
 }
