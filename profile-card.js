@@ -121,6 +121,7 @@
     const metaEl = el.querySelector('.ist-pc-meta');
     if (nameEl) nameEl.textContent = `${d.getDate()} ${BAR_MONTHS[lang][d.getMonth()]}`;
     if (metaEl) metaEl.textContent = BAR_WEEKDAYS[lang][d.getDay()];
+    el.setAttribute('aria-label', lang === 'en' ? 'This month' : 'Bu ay');
     el.setAttribute('lang', lang);
 
     // Repaint just after the next İstanbul midnight.
@@ -1024,8 +1025,10 @@
             </div>
           </div>
           <!-- Today's date over its weekday. Shown only by the app's own
-               layout (.ist-pc-seat-date); painted by paintBarDate. -->
-          <div class="ist-pc-date" id="ist-pc-date" aria-hidden="true">
+               layout (.ist-pc-seat-date); painted by paintBarDate. Pressed,
+               it asks the page for the month (an 'ist-bar-date' event --
+               project.html answers it with its calendar sheet). -->
+          <div class="ist-pc-date" id="ist-pc-date" role="button" tabindex="0">
             <div class="ist-pc-id">
               <div class="ist-pc-name"></div>
               <div class="ist-pc-meta"></div>
@@ -1083,6 +1086,16 @@
         },
       });
     };
+    // The date at the other end opens the month. What the month IS is the
+    // page's (its evenings), so the bar only says it was pressed.
+    const dateEl = document.getElementById('ist-pc-date');
+    if (dateEl) {
+      const openMonth = () => document.dispatchEvent(new CustomEvent('ist-bar-date'));
+      dateEl.addEventListener('click', openMonth);
+      dateEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openMonth(); }
+      });
+    }
     meEl.addEventListener('click', openMine);
     // It is a div wearing role="button" (a real <button> around a portrait
     // and two lines of type fights the bar's own type rules), so the keys a
