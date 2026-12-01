@@ -3965,7 +3965,10 @@
            so lightening the rows alone changed nothing there. */
         background: var(--paper);
         background: color-mix(in srgb, var(--paper) 91%, var(--ink));
+        /* Its stroke is a dark gray, not the ink: the paper's edge,
+           not a frame drawn round it. */
         border: 2px solid var(--ink);
+        border: 2px solid color-mix(in srgb, var(--ink) 70%, var(--paper));
         border-bottom: 0;
         box-shadow: 0 -6px 0 -4px color-mix(in srgb, var(--ink) 10%, transparent);
         pointer-events: auto;
