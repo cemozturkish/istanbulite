@@ -1371,13 +1371,13 @@
     @keyframes fb-np-in { from { opacity: 0; transform: translateY(4px) scale(0.97); } }
     @media (prefers-reduced-motion: reduce) { .fb-notepop { animation: none; } }
     .fb-np-top {
-      display: flex; justify-content: space-between; gap: 10px;
-      padding-right: 16px;
+      padding-right: 20px;
       font-size: 0.62rem; font-weight: 800; letter-spacing: 0.12em;
-      text-transform: uppercase;
       color: var(--ink-red, #B93631);
     }
-    .fb-np-top .w { color: var(--muted); font-weight: 700; letter-spacing: 0.06em; text-transform: none; white-space: nowrap; }
+    .fb-np-top .fb-kefil-link { color: var(--ink-red, #B93631); }
+    .fb-np-foot .w { margin-right: auto; font-size: 0.62rem; color: var(--muted); font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; }
+    .fb-np-foot .fb-note-flag { margin: 0; }
     .fb-np-b {
       font-size: 0.92rem; line-height: 1.3; font-weight: 600;
       overflow-wrap: anywhere;
@@ -1397,8 +1397,7 @@
       font: 900 0.64rem/1 var(--font-ui); letter-spacing: 0.12em; color: var(--ink);
       text-decoration: underline; text-underline-offset: 3px;
     }
-    .fb-np-rep.fb-np-rep-q { text-decoration: none; cursor: default; color: var(--muted); padding: 4px 0; }
-    .fb-np-pager { display: flex; align-items: center; gap: 6px; font-size: 0.66rem; font-weight: 700; color: var(--muted); }
+        .fb-np-pager { display: flex; align-items: center; gap: 6px; font-size: 0.66rem; font-weight: 700; color: var(--muted); }
     .fb-np-pager button, .fb-np-x {
       border: 0; background: none; color: var(--ink); cursor: pointer;
       font-family: inherit; font-size: 1rem; font-weight: 700; line-height: 1; padding: 2px 5px;
@@ -1431,8 +1430,12 @@
       font-size: 0.6rem; font-weight: 800; letter-spacing: 0.1em; color: var(--muted);
     }
     .fb-note-rtop span { font-weight: 700; letter-spacing: 0.04em; white-space: nowrap; }
-    .fb-note-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-top: 10px; }
-    .fb-note-compose textarea, .fb-note-what { resize: vertical; min-height: 2.8em; font-family: inherit; }
+    /* The reply box and GÖNDER stand the same height, top and foot on
+       one line: the row stretches both, and the box does not resize. */
+    .fb-note-compose { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: stretch; margin-top: 10px; }
+    .fb-note-compose textarea { resize: none; height: 3.6em; min-height: 0; font-family: inherit; }
+    .fb-note-compose .ui-btn { height: auto; align-self: stretch; }
+    .fb-note-what { resize: vertical; min-height: 2.8em; font-family: inherit; }
     .fb-note-compose .ui-err { grid-column: 1 / -1; margin: 0; }
     .fb-note-count { text-align: right; margin-top: -2px; }
     .fb-note-where { display: flex; align-items: baseline; gap: 10px; padding: 2px 0 4px; }
@@ -6808,8 +6811,7 @@ function noteAgo(t) {
 // "BEŞİKTAŞ'TAN AYŞE", pressable: profile-card.js's member sheet listens
 // for .kefil-link on the document, as it does for a plan's kefil.
 function noteWhoHTML(p, mine) {
-  if (mine) return '<b class="fb-np-me">' + esc(noteUp(tEv('note.mine'))) + '</b>';
-  if (!p) return '';
+  if (!p) return mine ? '<b class="fb-np-me">' + esc(noteUp(tEv('note.mine'))) + '</b>' : '';
   const en = noteEnglish();
   const name = (p.first_name || '').trim() || '—';
   const nb = p.neighborhood ? nbName(p.neighborhood) : '';
@@ -6938,15 +6940,20 @@ function renderNotePop(layerIn) {
   const drawer = noteSheet && noteSheet.where === 'drawer';
   const repLabel = noteUp(n ? tEv('note.replies.open').replace('{n}', n) : tEv('note.replies.none'));
   el.lang = noteEnglish() ? 'en' : 'tr';
+  // Who wrote it heads the window ("BAKIRKÖY'DEN CEM"); the age and what
+  // can be done about it share the foot. On a phone the replies are the
+  // drawer under it, so the window says nothing about them; a desktop
+  // has no drawer and keeps the way to the sheet.
+  const asking = noteSheet && noteSheet.ask && noteSheet.ask.target === 'note';
+  const acts = noteSheet ? noteActsHTML('note', nt._mine, nt._mine) : '';
   el.innerHTML =
-    '<div class="fb-np-top"><span class="d">' + esc(nbName(nt.neighborhood)) + '</span><span class="w">' + esc(noteAgo(nt.created_at)) + '</span></div>' +
+    '<div class="fb-np-top">' + (noteWhoHTML(nt._who, nt._mine) || esc(noteUp(nbName(nt.neighborhood)))) + '</div>' +
     '<div class="fb-np-b">' + esc(nt.body) + '</div>' +
-    '<div class="fb-np-who">' + noteWhoHTML(nt._who, nt._mine) + '</div>' +
-    (noteSheet ? noteActsHTML('note', nt._mine, nt._mine) : '') +
+    (asking ? acts : '') +
+    (drawer ? '' : '<button type="button" class="fb-np-rep" data-np="replies">' + esc(repLabel) + ' ›</button>') +
     '<div class="fb-np-foot">' +
-      (drawer
-        ? '<span class="fb-np-rep fb-np-rep-q">' + esc(repLabel) + ' ↓</span>'
-        : '<button type="button" class="fb-np-rep" data-np="replies">' + esc(repLabel) + ' ›</button>') +
+      '<span class="w">' + esc(noteAgo(nt.created_at)) + '</span>' +
+      (asking ? '' : acts) +
       (list.length > 1
         ? '<span class="fb-np-pager"><button type="button" data-step="-1" aria-label="‹"' + (idx === 0 ? ' disabled' : '') + '>‹</button>' +
           '<span>' + (idx + 1) + ' / ' + list.length + '</span>' +

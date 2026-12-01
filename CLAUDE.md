@@ -1785,9 +1785,10 @@ of an evening's mark in the same district). Its words are read by pressing it.
   steps back.
 
 - **Pressed, it opens a small window pinned to the mark** (`#fb-notepop`, `openNotePop` /
-  `selectNote` / `placeNotePop`): the district and age, the words, who wrote it (a `.kefil-link`),
-  and what can be done about it — **Sil** for your own, **Şikayet et · Engelle** for anybody
-  else's (`report_map_note`, Guideline 1.2 — a block also breaks the bond, as `report_plan` does).
+  `selectNote` / `placeNotePop`): who wrote it at the top ("BAKIRKÖY'DEN CEM", a `.kefil-link`,
+  your own note too), the words, and a foot with the age and what can be done about it — **Sil**
+  for your own, **Şikayet et · Engelle** for anybody else's. On a phone it says nothing about
+  replies (the drawer under it is the replies) (`report_map_note`, Guideline 1.2 — a block also breaks the bond, as `report_plan` does).
   It lives inside the marks' own layer, so it fades and stops taking presses with them; leaving
   the city stop, a press outside it and the drawer, or Escape puts it away. Several notes in one
   district are paged ‹ 1/2 ›.
