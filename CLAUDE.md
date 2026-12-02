@@ -70,8 +70,11 @@ per session (`HISTORY_TTL`). A page that does not load scoreboard.js prints no r
 not on a flag: until `db/events_v2_plans.sql` has been run, the plan fetch answers an error, the
 "+ BİR YERE GİDİYORUM" button stays hidden and the home screen is exactly what it was without them.
 See "Plans" under "The home screen". A plan is the site's one piece of member-written content another member reads, so it
-carries **Şikayet et / Engelle** under its answer (`db/plan_reports_blocks.sql`, App Store
-Guideline 1.2): a report copies the plan into `content_reports` for the admin (admin.html → Üyeler →
+is reportable: **Şikayet et / Engelle** stand at the foot of the member's PROFILE sheet
+(`mountMemberFlag` in profile-card.js, `report_member` / `unblock_member` in
+`db/member_reports.sql`; they used to stand under the plan on the map's card), App Store
+Guideline 1.2: a report copies each of their plans the reporter can read (or, with none up, a
+row about the member) into `content_reports` for the admin, the same way `report_plan` copies the plan into `content_reports` for the admin (admin.html → Üyeler →
 Şikayetler, `admin_remove_plan`), and a block files a report too and is symmetric through
 `event_readable()` — neither member sees the other's plans. A block also breaks their bond
 regardless of the week's lock and hides each from the other's `hive_map()`
@@ -2887,8 +2890,12 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
   today, a red ring is later, a number is several. A district the drawing does not reach at this
   width (or the seven it never draws, `HOME_UNDRAWN_SIDE`) is an **edge tag** ("← BAKIRKÖY").
   Dots don't need the tracing to register with the drawing the way a fill does.
-- **A dot opens a CARD pinned to it** (`renderHomeCard`, `placeHomeCard`): district · when, title,
-  description (clamped), the ETKİNLİK KEFİLİ line, and GİDİYORUM / GİTMİYORUM, which write through
+- **A dot opens a CARD pinned to it** (`renderHomeCard`, `placeHomeCard`): on the left a torn-off
+  **calendar leaf** (`eventLeafHTML`: the month on a red band, the day's number, the weekday, the
+  hour under a rule); beside it the district (red), the title, the kefil line and the
+  description or place (two lines at most); and across the card's FOOT, flush, GİDİYORUM (ink) and
+  GİTMİYORUM (`--lit`, never the card's own paper) — answered, the answer goes red and the other
+  steps back (`.on` / `.dim`). A member's own plan has DÜZENLE / GERİ AL there instead. The buttons write through
   the same `setEventRsvp` the column used (both `event_rsvps` and `event_interest`). Above the dot
   when there is room under the top bar, else beside it on a wide screen, else below. The
   card's pages are the **whole week** (city evenings and plans together, soonest first, the
@@ -3018,8 +3025,9 @@ the people who know them finding out.
   red today, paler later). A district carrying
   both kinds stands them side by side. Markers are keyed by kind AND district (`data-k` /
   `data-d`, `homeOpen.kind`), and `openHomeCard(kind, d, id)` can open on a given plan.
-- **The card** prints the creator as "KEFİL: BEŞİKTAŞ'TAN AYŞE · PETEĞİNDEN" for a friend's plan
-  (`eventKefilHTML(k, 'plan.kefil')`) — "PETEĞİNİN PETEĞİNDEN" / "BÜYÜK PETEKTEN" when the creator
+- **The card** prints the creator as "KEFİL: BEŞİKTAŞ'TAN AYŞE" for a friend's plan
+  (`eventKefilHTML(k, 'plan.kefil')`; "· PETEĞİNDEN" is not said, it is what a friend's plan is) —
+  adding "PETEĞİNİN PETEĞİNDEN" / "BÜYÜK PETEKTEN" when the creator
   is not attached to the reader and the plan reached them further out (`planFromKey`; attached
   wins whatever the plan's reach) — and "SENİN PLANIN · PETEĞİN GÖRÜYOR" (or PETEĞİNİN PETEĞİ /
   İSTANBUL, `planYoursKey`) with DÜZENLE and GERİ AL on the reader's own — the creator does not

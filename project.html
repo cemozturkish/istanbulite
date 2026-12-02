@@ -20,7 +20,7 @@
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="palette.css?v=19">
   <link rel="stylesheet" href="ui.css?v=2">
-  <link rel="stylesheet" href="profile-card.css?v=104">
+  <link rel="stylesheet" href="profile-card.css?v=105">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=5" defer></script>
   <script src="profile-card.js?v=108" defer></script>
@@ -1127,14 +1127,14 @@
       position: absolute;
       width: min(300px, calc(100% - 2 * var(--fb-inset, 16px)));
       box-sizing: border-box;
-      padding: 10px 14px 12px 16px;
+      padding: 0;
       background: var(--lit-hi, #fff);
       color: var(--ink);
       border: 2px solid var(--ink);
       border-bottom-width: 5px;
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
       display: grid;
-      gap: 7px;
+      gap: 0;
       pointer-events: auto;
       z-index: 2;
     }
@@ -1156,29 +1156,54 @@
       border: 2px solid var(--ink);
       transform: rotate(45deg);
     }
-    .fb-evcard-tail.dn { bottom: -9px; border-top: 0; border-left: 0; }
+    .fb-evcard-tail.dn { bottom: -11px; border-top: 0; border-left: 0; background: var(--ink); }
     .fb-evcard-tail.up { top: -8px; border-bottom: 0; border-right: 0; }
     .fb-evcard-tail.lt { left: -8px; border-top: 0; border-right: 0; }
     .fb-evcard-tail.rt { right: -9px; border-bottom: 0; border-left: 0; }
-    .fb-evcard-top {
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      padding-right: 18px;
+    /* The leaf on the left, the words beside it: district, title, kefil. */
+    .fb-evcard-main {
+      display: grid;
+      grid-template-columns: 58px minmax(0, 1fr);
+      gap: 12px;
+      padding: 12px 26px 12px 16px;
+      align-items: start;
+    }
+    .fb-evcard-txt { display: grid; gap: 5px; min-width: 0; }
+    .fb-evcard-leaf {
+      display: grid;
+      text-align: center;
+      border: 2px solid var(--ink);
+      background: var(--lit, var(--paper));
+      line-height: 1;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+    .fb-evcard-leaf .m {
+      background: var(--lit-red, var(--ink-red, #B93631));
+      color: var(--lit-hi, #fff);
+      font-size: 0.54rem;
+      padding: 3px 0 2px;
+      overflow: hidden;
+      white-space: nowrap;
+    }
+    .fb-evcard-leaf .n { font-size: 1.7rem; font-weight: 900; letter-spacing: 0; padding: 5px 0 1px; }
+    .fb-evcard-leaf .w { font-size: 0.5rem; padding: 2px 0 4px; overflow: hidden; white-space: nowrap; }
+    .fb-evcard-leaf .h { border-top: 2px solid var(--ink); font-size: 0.74rem; letter-spacing: 0.02em; padding: 4px 0; }
+    .ist-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .fb-evcard-d {
       font-size: 0.66rem;
-      font-weight: 700;
+      font-weight: 800;
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--ink-red, #B93631);
     }
-    .fb-evcard-top .w { color: var(--ink); white-space: nowrap; }
-    .fb-evcard-t { font-size: 1rem; font-weight: 800; line-height: 1.2; }
+    .fb-evcard-t { font-size: 1.05rem; font-weight: 800; line-height: 1.18; }
     .fb-evcard-b {
       font-size: 0.8rem;
       line-height: 1.4;
       color: var(--muted);
       display: -webkit-box;
-      -webkit-line-clamp: 3;
+      -webkit-line-clamp: 2;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -1190,14 +1215,21 @@
       color: var(--muted);
     }
     .fb-evcard-kef .fb-kefil-link { color: var(--ink-red, #B93631); }
-    .fb-evcard-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+    /* The answer is the card's floor: two halves across its foot, never in
+       the card's own paper -- ink for going, the lower paper for not. Laid
+       over the red rail (position + z-index), which stops above them. */
+    .fb-evcard-btns {
+      position: relative; z-index: 1;
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      border-top: 2px solid var(--ink);
+    }
     .fb-evcard-btns button {
       min-width: 0;
       overflow-wrap: break-word;
-      padding: 9px 4px 8px;
-      border: 2px solid var(--ink);
-      background: transparent;
-      color: var(--ink);
+      padding: 13px 4px 12px;
+      border: 0;
+      background: var(--ink);
+      color: var(--lit-hi, #fff);
       font-family: inherit; font-size: 0.66rem; font-weight: 800; line-height: 1;
       letter-spacing: 0.12em;
       text-transform: uppercase;
@@ -1205,8 +1237,17 @@
       -webkit-tap-highlight-color: transparent;
     }
     @media (max-width: 360px) { .fb-evcard-btns button { letter-spacing: 0.06em; } }
-    .fb-evcard-btns button.on { background: var(--ink); color: var(--lit-hi, #fff); }
+    .fb-evcard-btns button + button {
+      background: var(--lit, var(--paper));
+      color: var(--ink);
+      border-left: 2px solid var(--ink);
+    }
+    /* Answered: the answer goes red, the other steps back. */
+    .fb-evcard-btns button.on { background: var(--lit-red, var(--ink-red, #B93631)); color: var(--lit-hi, #fff); }
+    .fb-evcard-btns button.dim { color: var(--muted); }
+    .fb-evcard-btns button.dim:first-child { background: var(--lit, var(--paper)); }
     .fb-evcard-pager {
+      margin: -4px 0 6px;
       display: flex; align-items: center; justify-content: center; gap: 14px;
       font-size: 0.7rem; font-weight: 700; color: var(--muted);
     }
@@ -1217,7 +1258,7 @@
     .fb-evcard-x { position: absolute; top: 4px; right: 4px; font-size: 1.1rem; color: var(--muted); }
     /* The creator's own card: one button, and the question it asks first. */
     .fb-evcard-btns.one { grid-template-columns: 1fr; }
-    .fb-evcard-ask { font-size: 0.8rem; font-weight: 700; }
+    .fb-evcard-ask { font-size: 0.8rem; font-weight: 700; margin-top: 4px; }
     .fb-evcard-flag {
       display: flex; justify-content: center; align-items: center; gap: 8px;
       font-size: 0.72rem; color: var(--muted);
@@ -5048,6 +5089,23 @@ function eventTimeOnly(iso) {
     { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit', hour12: false });
 }
 
+// The evening's day on the map's card, as a torn-off calendar leaf: the
+// month on a red band, the day's number, the weekday, the hour under a rule.
+function eventLeafHTML(iso) {
+  const en = !!(window.I18N && I18N.isEnglish && I18N.isEnglish());
+  const loc = en ? 'en-GB' : 'tr-TR';
+  const d = new Date(iso);
+  if (isNaN(d.getTime())) return '';
+  const f = (o) => d.toLocaleDateString(loc, Object.assign({ timeZone: 'Europe/Istanbul' }, o)).toLocaleUpperCase(loc);
+  return '<div class="fb-evcard-leaf" aria-hidden="true">' +
+    '<span class="m">' + esc(f({ month: 'long' })) + '</span>' +
+    '<span class="n">' + esc(f({ day: 'numeric' })) + '</span>' +
+    '<span class="w">' + esc(f({ weekday: 'long' })) + '</span>' +
+    '<span class="h">' + esc(eventTimeOnly(iso)) + '</span>' +
+  '</div>' +
+  '<span class="ist-sr">' + esc(eventWhenHead(iso)) + '</span>';
+}
+
 // The event page's own top line: the day AND the hour, short enough to
 // share one line with the district, in the reader's language.
 function eventWhenHead(iso) {
@@ -6529,7 +6587,7 @@ function renderHomeCard(paint) {
   if (!card || !homeOpen) return;
   // A different evening on the card never inherits the last one's
   // "take it back?" question.
-  if (paint) { homeOpen.confirm = false; homeOpen.flag = null; homeOpen.flagged = false; }
+  if (paint) homeOpen.confirm = false;
   const { list, idx } = homeOpen;
   const ev = list[idx];
   // The mark and the district are the evening's on the card.
@@ -6544,9 +6602,12 @@ function renderHomeCard(paint) {
   // for a plan, its creator -- named by how they reached the reader (one
   // of their own petek, or further out along the plan's reach), or, on
   // the creator's own card, said back to them with how far it travels.
+  // "PETEĞİNDEN" is not said: one of your own petek is what a friend's
+  // plan is unless the card says otherwise.
+  const from = ev._plan && !ev._mine ? planFromKey(ev) : null;
   const kef = ev._plan
     ? (ev._mine ? esc(tEv(planYoursKey(ev)))
-                : eventKefilHTML(ev._kefil, 'plan.kefil') + ' · ' + esc(tEv(planFromKey(ev))))
+                : eventKefilHTML(ev._kefil, 'plan.kefil') + (from && from !== 'plan.frompetek' ? ' · ' + esc(tEv(from)) : ''))
     : eventKefilHTML(ev._kefil);
   // The creator cannot say whether they are going to their own plan --
   // they said so by putting it up. What they can do is change it
@@ -6564,25 +6625,35 @@ function renderHomeCard(paint) {
           '<button type="button" data-plan="ask">' + esc(tEv('plan.takeback')) + '</button>' +
         '</div>')
     : '<div class="fb-evcard-btns">' +
-        '<button type="button" data-rsvp="yes" class="' + (mine === 'go' ? 'on' : '') + '">' +
+        '<button type="button" data-rsvp="yes" class="' + (mine === 'go' ? 'on' : mine === 'no' ? 'dim' : '') + '">' +
           esc(tEv(mine === 'go' ? 'events.youregoing' : 'events.going')) + '</button>' +
-        '<button type="button" data-rsvp="no" class="' + (mine === 'no' ? 'on' : '') + '">' +
+        '<button type="button" data-rsvp="no" class="' + (mine === 'no' ? 'on' : mine === 'go' ? 'dim' : '') + '">' +
           esc(tEv('events.notgoing')) + '</button>' +
-      '</div>' + planFlagHTML(ev);
+      '</div>';
+  // The confirm question for taking a plan back stands in the body, over
+  // the buttons it is asking about.
+  const ask = btns.startsWith('<div class="fb-evcard-ask">');
+  const askHTML = ask ? btns.slice(0, btns.indexOf('</div>') + 6) : '';
+  const btnHTML = ask ? btns.slice(askHTML.length) : btns;
   card.classList.toggle('fb-evcard-plan', !!ev._plan);
   // The document is lang="tr", and CSS case-folds by the element's own
   // language: without this an English "I'm going" uppercases to "GOİNG".
   card.lang = planEnglish() ? 'en' : 'tr';
   card.innerHTML =
-    '<div class="fb-evcard-top"><span class="d">' + esc(nb) + '</span><span class="w">' + esc(eventWhenHead(ev.event_date)) + '</span></div>' +
-    '<div class="fb-evcard-t">' + esc(ev._plan ? ev.title : newsText(ev, 'title')) + '</div>' +
-    (desc ? '<div class="fb-evcard-b">' + esc(desc) + '</div>' : '') +
-    (kef ? '<div class="fb-evcard-kef">' + kef + '</div>' : '') +
-    btns +
+    '<div class="fb-evcard-main">' + eventLeafHTML(ev.event_date) +
+      '<div class="fb-evcard-txt">' +
+        '<div class="fb-evcard-d">' + esc(nb) + '</div>' +
+        '<div class="fb-evcard-t">' + esc(ev._plan ? ev.title : newsText(ev, 'title')) + '</div>' +
+        (kef ? '<div class="fb-evcard-kef">' + kef + '</div>' : '') +
+        (desc ? '<div class="fb-evcard-b">' + esc(desc) + '</div>' : '') +
+        askHTML +
+      '</div>' +
+    '</div>' +
     (list.length > 1
       ? '<div class="fb-evcard-pager"><button type="button" data-step="-1" aria-label="‹"' + (idx === 0 ? ' disabled' : '') + '>‹</button><span>' +
         (idx + 1) + ' / ' + list.length + '</span><button type="button" data-step="1" aria-label="›"' + (idx === list.length - 1 ? ' disabled' : '') + '>›</button></div>'
       : '') +
+    btnHTML +
     '<button type="button" class="fb-evcard-x" aria-label="✕">×</button>' +
     '<span class="fb-evcard-tail"></span>';
   card.hidden = false;
@@ -6596,12 +6667,6 @@ function renderHomeCard(paint) {
     if (what === 'drop') { takeBackPlan(ev); return; }
     if (what === 'edit') { openPlanForm(ev); return; }
     homeOpen.confirm = what === 'ask';
-    renderHomeCard(false);
-  }));
-  card.querySelectorAll('[data-flag]').forEach(b => b.addEventListener('click', () => {
-    const what = b.dataset.flag;
-    if (what === 'send') { flagPlan(ev, homeOpen.flag === 'block'); return; }
-    homeOpen.flag = what === 'cancel' ? null : what;
     renderHomeCard(false);
   }));
   card.querySelectorAll('[data-step]').forEach(b => b.addEventListener('click', () => {
@@ -7547,53 +7612,18 @@ async function takeBackPlan(ev) {
 }
 
 // ── Reporting a plan, blocking its creator (db/plan_reports_blocks.sql) ──
-// A plan is the one thing on the site another member writes for somebody
-// else to read, so it is the one card that carries these two. They sit
-// under the answer, small, because they are not what the card is for --
-// and each asks once before it does anything. A report goes to the admin
-// and leaves the plan where it is; a block files a report too, and the
-// creator's plans leave this reader's map (and this reader's leave
-// theirs) the moment the dots are re-read, and the creator leaves the
-// reader's petek (the bond breaks, and neither is drawn on the other's).
-function planFlagHTML(ev) {
-  if (!ev._plan || ev._mine) return '';
-  if (homeOpen.flagged) return '<div class="fb-evcard-flag done">' + esc(tEv('plan.flag.thanks')) + '</div>';
-  if (homeOpen.flag) {
-    const block = homeOpen.flag === 'block';
-    return '<div class="fb-evcard-ask">' + esc(tEv(block ? 'plan.block.sure' : 'plan.report.sure')) + '</div>' +
-      '<div class="fb-evcard-btns">' +
-        '<button type="button" data-flag="send" class="on">' + esc(tEv(block ? 'plan.block' : 'plan.report')) + '</button>' +
-        '<button type="button" data-flag="cancel">' + esc(tEv('plan.flag.cancel')) + '</button>' +
-      '</div>';
+// A block made from a member's profile (profile-card.js, report_member)
+// takes that member's plans and notes off this reader's map and them off
+// the petek: re-read both, and put away a card of theirs that was open.
+document.addEventListener('ist-member-blocked', (e) => {
+  const id = e.detail && e.detail.id;
+  if (homeOpen) {
+    const ev = homeOpen.list[homeOpen.idx];
+    if (ev && String(ev.created_by) === String(id)) closeHomeCard();
   }
-  return '<div class="fb-evcard-flag">' +
-    '<button type="button" data-flag="report">' + esc(tEv('plan.report')) + '</button>' +
-    '<span aria-hidden="true">·</span>' +
-    '<button type="button" data-flag="block">' + esc(tEv('plan.block')) + '</button>' +
-  '</div>';
-}
-
-async function flagPlan(ev, block) {
-  const card = document.getElementById('fb-evcard');
-  if (card) card.querySelectorAll('button').forEach(b => { b.disabled = true; });
-  try {
-    const { error } = await IstRouter.sb.rpc('report_plan', { p_event_id: ev.id, p_block: !!block });
-    if (error) throw error;
-  } catch (err) {
-    console.error('[proje plan şikayet]', err);
-    if (homeOpen) { homeOpen.flag = null; renderHomeCard(false); }
-    alert(tEv('plan.flag.err'));
-    return;
-  }
-  if (block) {
-    // The block also took them off the petek (db/plan_reports_blocks_v2_petek.sql).
-    closeHomeCard();
-    refreshHomeDots();
-    if (window.IstProfileCard && IstProfileCard.refreshHive) IstProfileCard.refreshHive();
-    return;
-  }
-  if (homeOpen) { homeOpen.flag = null; homeOpen.flagged = true; renderHomeCard(false); }
-}
+  if (typeof refreshHomeDots === 'function') refreshHomeDots();
+  if (window.IstProfileCard && IstProfileCard.refreshHive) IstProfileCard.refreshHive();
+});
 
 // ── HAFTALIK AJANDA ──
 // (It was "+ BİR YERE GİDİYORUM"; it has opened the reader's week rather
