@@ -1014,8 +1014,13 @@ async function restoreState() {
     // reader had their own shuffle is put back on the shared board.
     order = boardOrder(puzzle.puzzle_date, CARD_COUNT);
     picks = s.picks;
-    over = !!s.over || found() === answers().length || mistakes() >= LIVES;
-    recorded = !!s.recorded;
+    // Whether the board is over is read off the picks against THIS board,
+    // never off the save: a save written by a copy of the game that misread
+    // the board (an older app that did not know its template, which found
+    // no answers and ended it on the first press) said "over" about a board
+    // that is still being played.
+    over = found() === answers().length || mistakes() >= LIVES;
+    recorded = over && !!s.recorded;
     return true;
   } catch (e) { return false; }
 }
