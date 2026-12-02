@@ -1845,6 +1845,19 @@
        place's own hint to half a word: below 360px they stack. */
     @media (max-width: 360px) { .fb-plan-two { grid-template-columns: minmax(0, 1fr); } }
     .fb-plan-when { display: grid; gap: 8px; }
+    /* The seven days on ONE line, every chip the same width: BUGÜN, YARIN,
+       then the weekday's short name (planDayLabel). The type gives way on
+       a narrow screen before a chip wraps. */
+    .fb-plan-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .fb-plan-days .ui-chip {
+      min-width: 0;
+      padding: 9px 0 8px;
+      font-size: min(0.62rem, 2.7vw);
+      letter-spacing: 0.02em;
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+    }
     .fb-plan-time { width: 9rem; }
     .fb-plan-reach { margin-top: 2px; }
     .fb-plan-who { margin-top: 10px; }
@@ -4304,14 +4317,18 @@
       /* The form in the drawer scrolls inside itself (its own scroll
          container, so pan-y holds against the drawer's touch-action), no
          taller than what leaves the row above in view (--fbl-form-max). */
+      /* Its scroll is the drawer's own drag (formDrag), not the browser's:
+         a native scroll would claim the pull that puts the form away with
+         a pointercancel -- the agenda's reason for doing the same. */
       .fbl-fmscroll {
         max-height: var(--fbl-form-max, 60vh);
         overflow-y: auto;
         overscroll-behavior: contain;
-        touch-action: pan-y;
-        -webkit-overflow-scrolling: touch;
+        touch-action: none;
       }
       .fbl-fmscroll .fb-plan { padding: 2px 2px 6px; }
+      /* In the drawer the pressed button above is the way back. */
+      .fbl-fmscroll .fb-plan-back { display: none; }
       @media (max-width: 360px) { .fbl-addbox { padding: 5px 8px; letter-spacing: 0.8px; font-size: 0.6rem; } }
       .fbl-adds[hidden] { display: none; }
       .fb:not(.fb-layers) .fbl-adds { display: none; }
@@ -10363,6 +10380,53 @@ function agendaDrag(d, dy) {
   layersRender();
 }
 
+// ── The form in the drawer, under the finger ──
+// One finger position covers the form's scroll and the pull that pushes
+// the drawer away: scrolled back to its top, the same drag takes the
+// paper down with it, and let go far enough (or flicked) it goes.
+function formDrawerSpan() {
+  const ev = document.getElementById('fb-evdrawer');
+  return ev ? ev.offsetHeight + 24 : 1;
+}
+function formDrag(d, dy) {
+  const sc = d.sc;
+  const max = Math.max(0, sc.scrollHeight - sc.clientHeight);
+  const v = Math.min(d.T0 - dy, max);
+  if (v >= 0) { sc.scrollTop = v; hl.drop = 0; }
+  else { sc.scrollTop = 0; hl.drop = Math.min(1, -v / formDrawerSpan()); }
+  layersRender();
+}
+function formRelease(d, v) {
+  if (hl.drop > 0.001) {
+    const pulled = hl.drop * formDrawerSpan();
+    if (pulled > 90 || v > 0.45) { closeDrawerForm(); return; }
+    // Not far enough: the paper springs back up.
+    const id = ++hl.swapId, from = hl.drop, t0 = performance.now();
+    const step = (now) => {
+      if (id !== hl.swapId) return;
+      const k = Math.min(1, (now - t0) / 220);
+      hl.drop = from * Math.pow(1 - k, 3);
+      layersRender();
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    return;
+  }
+  // Let go mid-scroll: the form carries on a little, slowing down.
+  const sc = d.sc;
+  if (!sc || Math.abs(v) < 0.05) return;
+  const id = ++hl.swapId;
+  let last = performance.now(), vel = -v;
+  const step = (now) => {
+    if (id !== hl.swapId) return;
+    const dt = now - last; last = now;
+    sc.scrollTop += vel * dt;
+    vel *= Math.pow(0.995, dt);
+    if (Math.abs(vel) > 0.02 && sc.scrollTop > 0 && sc.scrollTop < sc.scrollHeight - sc.clientHeight) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 function layersLocked() {
   if (!layersOn() || hiveWhole || inlineGame) return true;
   if (document.body.classList.contains('ist-onb-locked') && !document.body.classList.contains('ist-onb-passthru')) return true;
@@ -10383,9 +10447,18 @@ function layersDown(e) {
     id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: hl.pos, moved: false, target: t,
     face: face ? face.dataset.vd : null, scroller: scrollerAt(t), hist: [[e.timeStamp, e.clientY]],
   };
-  // A form in the drawer is being written: a drag on it is its own scroll
-  // (or nothing), never a walk between the stops that would put it away.
-  if (hl.form && t && t.closest && t.closest('#fb-evdrawer')) { hl.drag = null; return; }
+  // A form in the drawer is being written: a drag on it scrolls it, and a
+  // pull down from its top pushes the drawer away (formDrag) -- never a
+  // walk between the stops.
+  if (hl.form && t && t.closest && t.closest('#fb-evdrawer')) {
+    const sc = document.getElementById('fb-fmbody');
+    if (hl.face !== 'form' || !sc) { hl.drag = null; return; }
+    hl.drag.formDrag = true;
+    hl.drag.sc = sc;
+    hl.drag.T0 = sc.scrollTop;
+    hl.drag.scroller = null;
+    return;
+  }
   // A drag on the week's drawer at the city is the agenda's own.
   if (t && t.closest && t.closest('#fb-evdrawer') && Math.round(hl.pos) === -1 && !homeOpen && !hl.fileShown) {
     const rows = document.getElementById('fb-evweek');
@@ -10404,6 +10477,21 @@ function layersMove(e) {
   const d = hl.drag;
   if (!d || e.pointerId !== d.id || e.isTrusted === false) return;
   const dx = e.clientX - d.x0, dy = e.clientY - d.y0;
+  if (d.formDrag) {
+    if (!d.moved) {
+      if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx) * 1.1) return;
+      d.moved = true;
+      hl.swapId++;   // a drop still settling is the finger's now
+      const a = document.activeElement;
+      if (a && d.sc.contains(a) && a.blur) a.blur();
+    }
+    e.stopPropagation();
+    if (e.cancelable) e.preventDefault();
+    d.hist.push([e.timeStamp, e.clientY]);
+    if (d.hist.length > 6) d.hist.shift();
+    formDrag(d, dy);
+    return;
+  }
   if (!d.moved) {
     if (Math.abs(dy) < 8 || Math.abs(dy) < Math.abs(dx) * 1.1) return;
     // The drawer folded and pulled down: that is the stops' own drag
@@ -10446,6 +10534,7 @@ function layersUp(e) {
     setTimeout(() => { hl.swallow = false; }, 0);
     const [t0, y0] = d.hist[0], [t1, y1] = d.hist[d.hist.length - 1];
     const v = (y1 - y0) / Math.max(1, t1 - t0);     // px/ms, + is the finger going down
+    if (d.formDrag) { formRelease(d, v); return; }
     if (d.agenda) {
       if (hl.agenda > 0.999 && (d.T0 - (e.clientY - d.y0)) > d.span) { agendaCoast(v); return; }
       let to = hl.agenda > 0.5 ? 1 : 0;
