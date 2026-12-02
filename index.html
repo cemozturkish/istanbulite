@@ -87,6 +87,20 @@
     }
     /* The sign-up form is seven fields long: the logo steps back for it. */
     #login-overlay[data-panel="signup"] .login-logo { width: 180px; margin-bottom: 22px; }
+    /* A tablet held sideways (an iPad in landscape): the logo is the
+       screen's headline rather than a badge over the form -- about half
+       the width, standing in the upper part, with a wide band of ground
+       between it and the form, which keeps its phone width. Touch only,
+       so a desktop window of the same shape keeps the compact door. The
+       sign-up form still steps the logo back (the rule above wins on the
+       data-panel attribute). */
+    @media (orientation: landscape) and (min-width: 900px) and (min-height: 600px) and (pointer: coarse) {
+      #login-overlay:not([data-panel="signup"]) .login-logo {
+        width: min(48vw, 640px);
+        max-width: none;
+        margin-bottom: 19vh;
+      }
+    }
     .login-panel {
       flex: none;
       display: none;
