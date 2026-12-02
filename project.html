@@ -4252,6 +4252,7 @@
       .fbl-lv.on { background: var(--ink); color: var(--lit-hi, #fff); transform: scale(1.08); }
       .fbl-lv:active { transform: translateY(2px); }
       .fb.fb-layers:is(.fb-whole-wash, .fb-ingame) .fbl-levels { opacity: 0; pointer-events: none; }
+      .fbl-levels.fbl-levels-quiet { opacity: 0.18; }
       .fb.fb-ingame .fbl-gcap { visibility: hidden; }
       .fb:not(.fb-layers) .fbl-levels { display: none; }
 
@@ -9670,6 +9671,12 @@ function layersRender() {
     adds.classList.toggle('fbl-dormant', p > -0.5);
     adds.classList.toggle('fbl-adds-away', !!homeOpen || !!notePop || (hl.agenda > 0.02 && !hl.form));
   }
+  // ── the level rail steps back while something is open over the map ──
+  // An evening's card, a note's window, its replies, a form or the
+  // pulled-up agenda: the three tiles are loud ink beside it, so they
+  // go see-through until it is put away.
+  const lvs = document.getElementById('fb-levels');
+  if (lvs) lvs.classList.toggle('fbl-levels-quiet', !!homeOpen || !!notePop || !!hl.form || hl.face !== 'list' || hl.agenda > 0.02);
   const gcap = document.getElementById('fb-gcap');
   // It follows the stops rather than the board's switch, so leaving the
   // games it fades with the move instead of vanishing as the move starts.
