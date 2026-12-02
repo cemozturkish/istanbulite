@@ -6788,9 +6788,10 @@ function renderHomeCard(paint) {
       if (layersOn()) layersLayout();
     }
   };
+  // Answers the RPCs' own promise, so a repop can wait for the colours.
   const paintGuests = () => {
     if (window.IstProfileCard && IstProfileCard.paintHiveEventStates) {
-      IstProfileCard.paintHiveEventStates(IstRouter.sb, ev.id, {
+      return IstProfileCard.paintHiveEventStates(IstRouter.sb, ev.id, {
         mine: ev._mine ? null : mine,
         kefilId,
       });
@@ -6826,7 +6827,7 @@ function renderHomeCard(paint) {
     evMarkSeen(ev);
     homeEventDistrict = ev.neighborhood || null;
     paintHomeDistricts();
-    if (repop) layersRepop(() => { focusPetek(); paintGuests(); });
+    if (repop) layersRepop(() => { focusPetek(); return paintGuests(); });
     else paintGuests();
   }
   markHomeDots();
@@ -10449,6 +10450,10 @@ function popRun(mapEl, out, done) {
   const total = last * stepMs + dur;
   // Out runs the wave inward: the outer ring leaves first.
   const delay = (r) => (out ? last - r : r) * stepMs;
+  // Every run starts from where the hexagons stand NOW: a scale cached by
+  // an earlier out wave (cut short by another turn) would snap a
+  // half-shrunk hexagon back toward full size on this run's first frame.
+  rings.forEach(g => g && g.forEach(el => { el._popFrom = null; }));
   const paint = (t) => {
     // renderHive may rebuild the cells while the wave runs (a fit, a
     // remount); the new ones are picked up rather than left at full size.
@@ -10478,7 +10483,10 @@ function popRun(mapEl, out, done) {
   requestAnimationFrame(step);
 }
 // The guest list changing evenings under an open card: out in the wave,
-// `swap` while nothing is drawn, then in again. Any later turn or a close
+// `swap` while nothing is drawn, then in again -- but only once the
+// swap's guest-status RPCs have answered (capped at REPOP_WAIT_MAX), or
+// their colours would land on hexagons already popping in, where
+// .fbl-popping holds every transition and the recolour is a jump. Any later turn or a close
 // bumps hl.popId, which stops this run where it stands; the next run
 // shrinks from wherever the hexagons are.
 function layersRepop(swap) {
@@ -10489,20 +10497,29 @@ function layersRepop(swap) {
     // Full size for the measuring the swap does (layersLayout reads the
     // cells' boxes), and back to nothing before the frame is drawn.
     mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back)').forEach(el => { el.style.scale = ''; el._popFrom = null; });
-    swap();
+    const pending = swap();
     hl.fp = filePose();
-    popCells(mapEl).forEach(g => g && g.forEach(el => { el.style.scale = '0.001'; }));
+    const hide = () => popCells(mapEl).forEach(g => g && g.forEach(el => { el.style.scale = '0.001'; }));
+    hide();
     layersRender();
     const id = hl.popId;
-    popWhenSettled(() => {
+    const cap = new Promise(res => setTimeout(res, REPOP_WAIT_MAX));
+    Promise.race([Promise.resolve(pending).catch(() => {}), cap]).then(() => {
       if (id !== hl.popId) return;
-      popRun(mapEl, false, () => {
-        mapEl.classList.remove('fbl-popping');
-        mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back)').forEach(el => { el.style.scale = ''; });
+      // A late renderHive (a fit, a remount) may have rebuilt the cells
+      // at full size while the answers were awaited.
+      hide();
+      popWhenSettled(() => {
+        if (id !== hl.popId) return;
+        popRun(mapEl, false, () => {
+          mapEl.classList.remove('fbl-popping');
+          mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back)').forEach(el => { el.style.scale = ''; });
+        });
       });
     });
   });
 }
+const REPOP_WAIT_MAX = 1500;
 function popClear(mapEl) {
   mapEl.classList.remove('fbl-popping', 'fbl-popped');
   mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back)').forEach(el => { el.style.scale = ''; });
