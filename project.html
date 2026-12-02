@@ -6781,10 +6781,29 @@ function renderHomeCard(paint) {
   // kefil), the reader wherever they stand beside them. Somebody not on
   // the reader's map leaves the petek as it is (setHiveFocus). Set before
   // the card is shown, so the pop measures the petek it will draw.
-  if (paint && window.IstProfileCard && IstProfileCard.setHiveFocus) {
-    IstProfileCard.setHiveFocus((ev._plan ? ev.created_by : ev.kefil_id) || null);
-    if (layersOn()) layersLayout();
-  }
+  const kefilId = (ev._plan ? ev.created_by : ev.kefil_id) || null;
+  const focusPetek = () => {
+    if (window.IstProfileCard && IstProfileCard.setHiveFocus) {
+      IstProfileCard.setHiveFocus(kefilId);
+      if (layersOn()) layersLayout();
+    }
+  };
+  const paintGuests = () => {
+    if (window.IstProfileCard && IstProfileCard.paintHiveEventStates) {
+      IstProfileCard.paintHiveEventStates(IstRouter.sb, ev.id, {
+        mine: ev._mine ? null : mine,
+        kefilId,
+      });
+    }
+  };
+  // Turning to another evening while the guest list already stands: the
+  // old one pops out in the logo's wave, the petek re-centres on the new
+  // kefil and takes its colours while nothing is drawn, and the new one
+  // pops in (layersRepop). Swapped in place, the hexagons jumped to their
+  // new places and colours in one frame -- it read as a blink.
+  const repop = paint && layersOn() && hl.petekFile && !hl.popOut &&
+    !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  if (paint && !repop) focusPetek();
   placeHomeCard();
   layersCardShown();
   card.querySelectorAll('[data-rsvp]').forEach(b => b.addEventListener('click', () => {
@@ -6807,12 +6826,8 @@ function renderHomeCard(paint) {
     evMarkSeen(ev);
     homeEventDistrict = ev.neighborhood || null;
     paintHomeDistricts();
-    if (window.IstProfileCard && IstProfileCard.paintHiveEventStates) {
-      IstProfileCard.paintHiveEventStates(IstRouter.sb, ev.id, {
-        mine: ev._mine ? null : mine,
-        kefilId: (ev._plan ? ev.created_by : ev.kefil_id) || null,
-      });
-    }
+    if (repop) layersRepop(() => { focusPetek(); paintGuests(); });
+    else paintGuests();
   }
   markHomeDots();
 }
@@ -10461,6 +10476,32 @@ function popRun(mapEl, out, done) {
     else done();
   };
   requestAnimationFrame(step);
+}
+// The guest list changing evenings under an open card: out in the wave,
+// `swap` while nothing is drawn, then in again. Any later turn or a close
+// bumps hl.popId, which stops this run where it stands; the next run
+// shrinks from wherever the hexagons are.
+function layersRepop(swap) {
+  const mapEl = document.getElementById('fb-map');
+  if (!mapEl) { swap(); return; }
+  mapEl.classList.add('fbl-popped', 'fbl-popping');
+  popRun(mapEl, true, () => {
+    // Full size for the measuring the swap does (layersLayout reads the
+    // cells' boxes), and back to nothing before the frame is drawn.
+    mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back)').forEach(el => { el.style.scale = ''; el._popFrom = null; });
+    swap();
+    hl.fp = filePose();
+    popCells(mapEl).forEach(g => g && g.forEach(el => { el.style.scale = '0.001'; }));
+    layersRender();
+    const id = hl.popId;
+    popWhenSettled(() => {
+      if (id !== hl.popId) return;
+      popRun(mapEl, false, () => {
+        mapEl.classList.remove('fbl-popping');
+        mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back)').forEach(el => { el.style.scale = ''; });
+      });
+    });
+  });
 }
 function popClear(mapEl) {
   mapEl.classList.remove('fbl-popping', 'fbl-popped');
