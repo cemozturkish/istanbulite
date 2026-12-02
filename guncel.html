@@ -458,9 +458,146 @@
       html.ist-inline.ist-inline-in.gn-intro .gn-card { animation: none; }
       html.ist-inline .gn-page { transition: none !important; }
     }
+
+    /* ══════════════════════════════════════════════════════════════
+       THE INTRO — every time the game is opened (#gn-intro-ov)
+       ──────────────────────────────────────────────────────────────
+       Sözcel's front page (sozcel.html "THE INTRO"), said for Güncel:
+       the name as its two syllables in hexagons (GÜN over CEL), what
+       tonight's board asks, the lives, where the reader stands, and
+       what a right and a wrong press look like. While it stands
+       (html.gn-intro-on) the board waits under it; a tap, the button,
+       Enter or Space lets it in, and the cards are laid in again. */
+    #gn-intro-ov {
+      position: fixed;
+      inset: 0;
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px var(--screen-inset, 18px);
+      background: color-mix(in srgb, var(--paper) 72%, transparent);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+      overflow-y: auto;
+    }
+    #gn-intro-ov[hidden] { display: none; }
+    html:not(.ist-inline) #gn-intro-ov { background: var(--paper); }
+    #gn-intro-ov.gi-in { opacity: 1; }
+    #gn-intro-ov.gi-out { opacity: 0; transition-duration: 0.35s; pointer-events: none; }
+    .gi-card {
+      box-sizing: border-box;
+      width: min(100%, 340px);
+      margin: auto;
+      padding: 18px 18px 16px;
+      background: var(--lit, var(--paper-card, #fff));
+      border: 2px solid var(--ink);
+      border-bottom-width: 5px;
+      color: var(--ink);
+      font-family: var(--font-ui);
+      text-align: center;
+      transform: translateY(26px) scale(0.96);
+      transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #gn-intro-ov.gi-in .gi-card { transform: none; }
+    #gn-intro-ov.gi-out .gi-card { transform: translateY(40px) scale(0.94); transition: transform 0.35s ease-in; }
+    .gi-title { position: relative; margin: 6px auto 10px; }
+    .gi-hex {
+      position: absolute;
+      aspect-ratio: 1000 / 1155;
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--ink);
+      color: var(--lit-hi, var(--paper));
+      font: 900 1.3rem/1 var(--font-ui);
+      opacity: 0;
+    }
+    @keyframes gi-drop {
+      0%   { opacity: 0; transform: translateY(-34px) rotate(-14deg) scale(0.5); }
+      60%  { opacity: 1; transform: translateY(4px) rotate(3deg) scale(1.08); }
+      100% { opacity: 1; transform: none; }
+    }
+    #gn-intro-ov.gi-in .gi-hex {
+      animation: gi-drop 0.55s cubic-bezier(0.25, 1, 0.5, 1) both;
+      animation-delay: calc(0.12s + var(--i) * 0.07s);
+    }
+    .gi-q { margin: 4px 0 0; font-size: 1.15rem; line-height: 1.25; font-weight: 900; letter-spacing: -0.01em; }
+    .gi-about { margin: 6px 0 0; font-size: 0.86rem; line-height: 1.35; color: var(--muted); font-weight: 600; }
+    .gi-lives { margin: 10px 0 0; display: flex; justify-content: center; gap: 5px; }
+    .gi-lives span { font-size: 1.2rem; line-height: 1; color: var(--ink-red); }
+    .gi-lives span.lost { opacity: 0.18; }
+    .gi-status { margin: 10px 0 2px; font-size: 0.92rem; line-height: 1.35; font-weight: 600; min-height: 1.35em; }
+    /* What a right and a wrong press look like, drawn with the cards. */
+    .gi-legend {
+      margin: 12px 0 4px;
+      padding: 10px 4px 2px;
+      border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .gi-legend[hidden] { display: none; }
+    .gi-lg { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+    .gi-mini {
+      width: 64px;
+      height: 46px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      border: 2px solid var(--ink);
+      font: 800 0.5rem/1.1 var(--font-ui);
+      letter-spacing: 0.04em;
+    }
+    .gi-mini.hit { background: var(--ink); }
+    .gi-mini.hit b { background: var(--ink-red); color: #fff; padding: 2px 4px 1px; }
+    .gi-mini.miss { border-style: dashed; border-color: var(--muted); color: var(--muted); }
+    .gi-mini.miss b { color: var(--ink-red); border: 1.5px solid var(--ink-red); padding: 1px 3px 0; }
+    .gi-lg span { font: 800 0.56rem/1.25 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+    .gi-go {
+      margin-top: 14px;
+      width: 100%;
+      box-sizing: border-box;
+      padding: 12px;
+      background: var(--ink);
+      color: var(--lit-hi, var(--paper));
+      border: 2px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink-red, #B93631);
+      font: 800 0.82rem/1 var(--font-ui);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .gi-go:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink-red, #B93631); }
+    .gi-foot { margin-top: 10px; font: 700 0.56rem/1 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    /* While it stands, the board waits. */
+    html.gn-intro-on .gn-page { opacity: 0 !important; transition: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      #gn-intro-ov, .gi-card { transition: none !important; }
+      .gi-hex { animation: none !important; opacity: 1 !important; }
+    }
   </style>
 </head>
 <body>
+  <!-- The night's intro, said on every opening (see "THE INTRO"). -->
+  <div id="gn-intro-ov" hidden role="dialog" aria-modal="true" aria-labelledby="gi-q">
+    <div class="gi-card">
+      <div class="gi-title" id="gi-title" aria-label="Güncel"></div>
+      <div class="gi-q" id="gi-q"></div>
+      <div class="gi-about" id="gi-about"></div>
+      <div class="gi-lives" id="gi-lives"></div>
+      <div class="gi-status" id="gi-status"></div>
+      <div class="gi-legend" id="gi-legend"></div>
+      <button type="button" class="gi-go" id="gi-go"></button>
+      <div class="gi-foot" id="gi-foot"></div>
+    </div>
+  </div>
   <a href="project.html" class="game-back-btn" aria-label="Geri" title="Geri"><img class="back-icon" src="assets/back.png" alt=""></a>
 
   <div class="gn-controls">
@@ -1060,7 +1197,7 @@ function showEmpty(tr, eng) {
 let gnReadyResolve;
 const gnReady = new Promise(r => { gnReadyResolve = r; });
 async function init() {
-  try { await initBoard(); } finally { gnReadyResolve(); }
+  try { await initBoard(); } finally { gnReadyResolve(); fillGuncelIntro(); }
 }
 async function initBoard() {
   let session = null, isAdmin = false;
@@ -1125,6 +1262,119 @@ async function initBoard() {
 // question, the stamps, the English halves of the cards.
 if (window.I18N && I18N.onChange) I18N.onChange(() => { if (puzzle) { gridMode = 0; renderAll(); if (!over) setStatus(''); } });
 
+
+// ── THE INTRO: the night's front page, on every opening ──
+// See "THE INTRO" in the stylesheet. Opened at once, filled in once the
+// board has loaded (init), closed by a tap, the button, Enter or Space.
+let gnIntroClosed = false;
+let gnIntroAt = 0;
+function giStair(box, sylls, w, cell) {
+  // The board's own staircase (sozcel.html, stair): syllable r a level
+  // down, starting 2*len-3 half-columns right of the one above.
+  const starts = [0];
+  for (let i = 1; i < sylls.length; i++) starts.push(starts[i - 1] + 2 * sylls[i - 1].length - 3);
+  const min = Math.min(...starts);
+  const st = starts.map(x => x - min);
+  let cols = 0;
+  sylls.forEach((sy, i) => { cols = Math.max(cols, st[i] + 2 * sy.length); });
+  const gap = Math.max(2, Math.round(w * 0.06));
+  const half = (w + gap) / 2;
+  const v = (w + gap) * Math.sqrt(3) / 2;
+  box.style.width = Math.ceil(cols * half - gap) + 'px';
+  box.style.height = Math.ceil(v * (sylls.length - 1) + w * 1155 / 1000) + 'px';
+  let k = 0, html = '';
+  sylls.forEach((sy, r) => sy.split('').forEach((ch, j) => {
+    html += cell(ch, k++, 'left:' + Math.round((st[r] + 2 * j) * half) + 'px;top:' + Math.round(r * v) + 'px;width:' + w + 'px');
+  }));
+  box.innerHTML = html;
+}
+function paintGuncelIntro() {
+  const ov = $('gn-intro-ov');
+  ov.setAttribute('lang', en() ? 'en' : 'tr');
+  giStair($('gi-title'), ['GÜN', 'CEL'], 44, (ch, i, pos) =>
+    '<div class="gi-hex" style="--i:' + i + ';' + pos + '" aria-hidden="true">' + ch + '</div>');
+  $('gi-legend').innerHTML =
+    '<div class="gi-lg"><div class="gi-mini hit"><b>' + esc(upper(L('Dün', 'Yesterday'))) + '</b></div><span>' +
+      esc(L('Doğru: dün oldu', 'Right: yesterday')) + '</span></div>' +
+    '<div class="gi-lg"><div class="gi-mini miss"><b>' + esc(upper(L('Geçen yıl', 'Last year'))) + '</b>' +
+      esc(L('bir can gider', 'a life lost')) + '</div><span>' +
+      esc(L('Yanlış: ne zaman oldu', 'Wrong: when it was')) + '</span></div>';
+  $('gi-foot').textContent = L('ya da herhangi bir yere dokun', 'or tap anywhere');
+  $('gi-q').textContent = L('Hangileri dün oldu?', 'Which of these happened yesterday?');
+  $('gi-go').textContent = L('Başla', 'Start');
+}
+function fillGuncelIntro() {
+  if (gnIntroClosed) return;
+  if (!puzzle) {
+    // No board tonight: say what the page says, and let them out.
+    $('gi-q').textContent = '';
+    $('gi-about').textContent = ($('gn-grid') && $('gn-grid').textContent) || '';
+    $('gi-lives').innerHTML = '';
+    $('gi-legend').hidden = true;
+    $('gi-go').textContent = L('Tamam', 'Close');
+    return;
+  }
+  const n = answers().length;
+  const lost = mistakes();
+  $('gi-q').textContent = question();
+  $('gi-q').lang = en() ? 'en' : 'tr';
+  $('gi-about').textContent = L(
+    CARD_COUNT + ' olaydan ' + (TR_OF[n] || n) + ' doğru. Her yanlış bir can götürür.',
+    n + ' of these ' + CARD_COUNT + ' are right. Every wrong press costs a life.');
+  let hearts = '';
+  for (let i = 0; i < LIVES; i++) hearts += '<span' + (i < LIVES - lost ? '' : ' class="lost"') + '>♥</span>';
+  $('gi-lives').innerHTML = hearts;
+  const f = found();
+  let st, btn;
+  if (over && f === n) { st = L('Hepsini buldun.', 'You found them all.'); btn = L('Tahtaya bak', 'See the board'); }
+  else if (over) { st = L('Bugün olmadı.', 'Not today.'); btn = L('Tahtaya bak', 'See the board'); }
+  else if (picks.length) {
+    st = L(f + '/' + n + ' bulundu, ' + (LIVES - lost) + ' canın kaldı.', f + '/' + n + ' found, ' + (LIVES - lost) + ' lives left.');
+    btn = L('Devam et', 'Carry on');
+  } else { st = L(LIVES + ' canın var.', 'You have ' + LIVES + ' lives.'); btn = L('Başla', 'Start'); }
+  $('gi-status').textContent = st;
+  $('gi-go').textContent = btn;
+}
+function closeGuncelIntro() {
+  if (gnIntroClosed) return;
+  // The press that opened the game must not also close its intro.
+  if (performance.now() - gnIntroAt < 400) return;
+  gnIntroClosed = true;
+  const ov = $('gn-intro-ov');
+  const root = document.documentElement;
+  ov.classList.remove('gi-in');
+  ov.classList.add('gi-out');
+  root.classList.remove('gn-intro-on');
+  // The cards laid in again, now that they are actually being seen.
+  if (root.classList.contains('ist-inline')) {
+    root.classList.add('gn-intro');
+    setTimeout(() => root.classList.remove('gn-intro'), 1200);
+  }
+  if (puzzle && typeof fitAll === 'function') requestAnimationFrame(() => fitAll());
+  setTimeout(() => { ov.hidden = true; }, 380);
+}
+(function openGuncelIntro() {
+  const ov = $('gn-intro-ov');
+  if (!ov) return;
+  paintGuncelIntro();
+  document.documentElement.classList.add('gn-intro-on');
+  ov.hidden = false;
+  gnIntroAt = performance.now();
+  requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('gi-in')));
+  ov.addEventListener('click', (e) => { e.stopPropagation(); closeGuncelIntro(); });
+  document.addEventListener('keydown', (e) => {
+    if (gnIntroClosed || ov.hidden) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      closeGuncelIntro();
+    } else if (e.key !== 'Escape' && e.key !== 'Tab') {
+      e.stopImmediatePropagation();
+    }
+  }, true);
+  if (window.I18N && I18N.onChange) I18N.onChange(() => { if (!gnIntroClosed) { paintGuncelIntro(); fillGuncelIntro(); } });
+})();
+
 // game-locks.js is deferred, and deferred scripts have all run by
 // DOMContentLoaded.
 document.addEventListener('DOMContentLoaded', init);
@@ -1149,7 +1399,7 @@ if (document.documentElement.classList.contains('ist-inline')) {
   // A tap on empty ground closes the game, the way a press outside any
   // sheet does. Pointer events, not click (iOS does not deliver a click
   // to a document listener from a non-interactive element).
-  const SOLID = '.gn-card, .gn-controls, button, a, input, [role="dialog"], .gn-toast, .gh-page';
+  const SOLID = '#gn-intro-ov, .gn-card, .gn-controls, button, a, input, [role="dialog"], .gn-toast, .gh-page';
   let tapStart = null;
   document.addEventListener('pointerdown', (e) => {
     const t = e.target;
