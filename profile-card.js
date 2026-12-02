@@ -4161,50 +4161,64 @@
   // ── Swapping what is written on the hexagons, smoothly ──
   // Turning a board on or off changes what every hexagon SAYS (a name and
   // a district, a guest-list word, a game's result) and that is a swap of
-  // text, which no transition can interpolate. So a change of mode fades
-  // the words out first (.ist-hive-txt-out, ~130ms), writes the new state
-  // while they are invisible, and lets them fade back in -- while the
+  // text, which no transition can interpolate. So a change of mode
+  // CROSSFADES: a copy of each hexagon's words as they stand is laid over
+  // them (.ist-hive-name-old) and fades out, while the new state is
+  // written at once underneath and fades in (.ist-hive-txt-fresh) -- the
+  // two at the same time, so no hexagon is ever blank in between. (It was
+  // out, write, in: ~250ms with nothing on the hexagons, mid-move.) The
   // hexagons' own colours, edges and dimming run on their transitions
   // (profile-card.css). Within one mode (results landing, the reader's
   // own answer) nothing is held back: what changed fades in by itself.
-  const HIVE_TXT_OUT_MS = 130;
-  let _hiveTxt = { page: null, mode: null, timer: 0, done: null, settle: null };
-  // Resolves once a swap under way has written the new state (at once if
-  // none is): a caller that reads the cells back waits for this.
-  function hiveTxtSettled() { return _hiveTxt.timer ? _hiveTxt.done : Promise.resolve(); }
+  const HIVE_TXT_FADE_MS = 260;
+  const HIVE_TXT_FREEZE = ['display', 'opacity', 'color', 'font-size', 'font-weight', 'letter-spacing',
+    'line-height', 'margin-top', 'white-space', '--hive-on', '--gg-w'];
+  let _hiveTxt = { page: null, mode: null, timer: 0 };
+  // Kept for callers that read the cells back: the new state is written
+  // in the same call now, so there is never anything to wait for.
+  function hiveTxtSettled() { return Promise.resolve(); }
   function hiveEvMode() {
     return !_hiveEv ? '' : _hiveEv.games ? 'g2' : _hiveEv.game ? 'g' : 'e';
+  }
+  function hiveTxtCrossfade(page) {
+    // A swap landing on one still under way starts from what is on the
+    // hexagons now: the older copies go at once.
+    page.querySelectorAll('.ist-hive-name-old').forEach(n => n.remove());
+    page.querySelectorAll('.ist-hive-cell[data-member-id] > .ist-hive-name-in, .ist-hive-cell[data-me] > .ist-hive-name-in').forEach(n => {
+      const old = n.cloneNode(true);
+      // The copy stands in the same cell under the NEW mode's rules
+      // (a game board hides the name, a cell with data-ev hides the
+      // district...), so each line keeps the look it has now, inline.
+      const src = n.children, dst = old.children;
+      for (let i = 0; i < src.length; i++) {
+        const cs = getComputedStyle(src[i]);
+        HIVE_TXT_FREEZE.forEach(k => dst[i].style.setProperty(k, cs.getPropertyValue(k)));
+        dst[i].style.animation = 'none';
+      }
+      old.classList.add('ist-hive-name-old');
+      old.setAttribute('aria-hidden', 'true');
+      old.querySelectorAll('[id]').forEach(e => e.removeAttribute('id'));
+      n.after(old);
+    });
+    page.classList.remove('ist-hive-txt-fresh');
+    void page.offsetWidth;   // restart the fade-in on every swap
+    page.classList.add('ist-hive-txt-fresh');
+    clearTimeout(_hiveTxt.timer);
+    _hiveTxt.timer = setTimeout(() => {
+      _hiveTxt.timer = 0;
+      const live = document.getElementById('po-hive-page');
+      if (!live) return;
+      live.querySelectorAll('.ist-hive-name-old').forEach(n => n.remove());
+      live.classList.remove('ist-hive-txt-fresh');
+    }, HIVE_TXT_FADE_MS + 40);
   }
   function applyHiveEventStates() {
     const page = document.getElementById('po-hive-page');
     const mode = hiveEvMode();
     const calm = !page || _hiveTxt.page !== page || _hiveTxt.mode === null ||
       (global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (!calm && mode !== _hiveTxt.mode) {
-      _hiveTxt.mode = mode;
-      page.classList.add('ist-hive-txt-out');
-      clearTimeout(_hiveTxt.timer);
-      if (!_hiveTxt.done) _hiveTxt.done = new Promise(r => { _hiveTxt.settle = r; });
-      _hiveTxt.timer = setTimeout(() => {
-        _hiveTxt.timer = 0;
-        applyHiveEventStatesNow();
-        const settle = _hiveTxt.settle;
-        _hiveTxt.done = _hiveTxt.settle = null;
-        if (settle) settle();
-        const live = document.getElementById('po-hive-page');
-        if (live) {
-          // The new words have to be laid out invisible before the class
-          // goes, or they appear at full strength instead of fading in.
-          void live.offsetWidth;
-          live.classList.remove('ist-hive-txt-out');
-        }
-      }, HIVE_TXT_OUT_MS);
-      return;
-    }
+    if (!calm && mode !== _hiveTxt.mode) hiveTxtCrossfade(page);
     _hiveTxt.page = page; _hiveTxt.mode = mode;
-    // A swap under way paints whatever is current when it lands.
-    if (_hiveTxt.timer) return;
-    if (page) page.classList.remove('ist-hive-txt-out');
     applyHiveEventStatesNow();
   }
   // What a hexagon says, written only when it changed: a rewrite re-runs
