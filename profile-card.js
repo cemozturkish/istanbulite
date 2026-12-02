@@ -1557,7 +1557,84 @@
       </div>
     `;
     const recBox = document.getElementById('member-record');
-    if (recBox) { recBox.setAttribute('data-uid', userId); fillRecord(sb, userId, I18N, 'member-record'); }
+    if (recBox) { recBox.setAttribute('data-uid', userId); fillRecord(sb, userId, I18N, 'member-record'); }    mountMemberFlag(sb, I18N, userId, body.querySelector('.po'));
+  }
+
+  // ── Şikayet et · Engelle, at the foot of another member's profile ──
+  // (db/member_reports.sql). They used to stand under every friend's plan
+  // on the map's card; the card is for answering, the profile is where a
+  // member is looked at. Never on your own sheet. Each asks once.
+  async function mountMemberFlag(sb, I18N, userId, po) {
+    if (!po) return;
+    let me = null;
+    try { const { data } = await sb.auth.getSession(); me = data && data.session && data.session.user && data.session.user.id; } catch (_) {}
+    if (!me || me === userId || !document.body.contains(po)) return;
+    let blocked = false;
+    try {
+      const { data } = await sb.from('member_blocks').select('blocked').eq('blocker', me).eq('blocked', userId).maybeSingle();
+      blocked = !!data;
+    } catch (_) {}
+    if (!document.body.contains(po)) return;
+    const sec = document.createElement('section');
+    sec.className = 'po-sec po-flag';
+    po.appendChild(sec);
+    const st = { ask: null, done: null, blocked, busy: false };
+    const t = (k) => I18N.t(k);
+    const paint = () => {
+      if (st.done) { sec.innerHTML = '<p class="ui-note">' + esc(st.done) + '</p>'; return; }
+      if (st.blocked) {
+        sec.innerHTML = '<p class="ui-note">' + esc(t('member.blocked')) + '</p>' +
+          '<button type="button" class="ui-link" data-mf="unblock">' + esc(t('member.unblock')) + '</button>';
+      } else if (st.ask) {
+        const block = st.ask === 'block';
+        sec.innerHTML = '<p class="ui-note">' + esc(t(block ? 'plan.block.sure' : 'member.report.sure')) + '</p>' +
+          '<div class="po-flag-btns">' +
+            '<button type="button" class="ui-btn ui-small ui-danger" data-mf="send">' + esc(t(block ? 'plan.block' : 'plan.report')) + '</button>' +
+            '<button type="button" class="ui-btn ui-small ui-ghost" data-mf="cancel">' + esc(t('plan.flag.cancel')) + '</button>' +
+          '</div>';
+      } else {
+        sec.innerHTML = '<div class="po-flag-links">' +
+          '<button type="button" class="ui-link" data-mf="report">' + esc(t('plan.report')) + '</button>' +
+          '<span aria-hidden="true">·</span>' +
+          '<button type="button" class="ui-link" data-mf="block">' + esc(t('plan.block')) + '</button>' +
+        '</div>';
+      }
+    };
+    sec.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-mf]');
+      if (!b || st.busy) return;
+      const what = b.dataset.mf;
+      if (what === 'report' || what === 'block') { st.ask = what; paint(); return; }
+      if (what === 'cancel') { st.ask = null; paint(); return; }
+      st.busy = true;
+      sec.querySelectorAll('button').forEach(x => { x.disabled = true; });
+      try {
+        if (what === 'unblock') {
+          const { error } = await sb.rpc('unblock_member', { p_member: userId });
+          if (error) throw error;
+          st.blocked = false;
+          st.done = t('member.unblocked');
+          document.dispatchEvent(new CustomEvent('ist-member-blocked', { detail: { id: userId, unblocked: true } }));
+        } else if (what === 'send') {
+          const block = st.ask === 'block';
+          const { error } = await sb.rpc('report_member', { p_member: userId, p_block: block });
+          if (error) throw error;
+          st.ask = null;
+          if (block) {
+            st.blocked = true;
+            document.dispatchEvent(new CustomEvent('ist-member-blocked', { detail: { id: userId } }));
+          } else {
+            st.done = t('plan.flag.thanks');
+          }
+        }
+      } catch (err) {
+        console.error('[üye şikayet]', err);
+        alert(err && err.code === 'PGRST202' ? t('member.flag.missing') : t('plan.flag.err'));
+      }
+      st.busy = false;
+      paint();
+    });
+    paint();
   }
 
   // The evenings a member stands behind, from today on: the city evenings

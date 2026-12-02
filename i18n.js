@@ -101,6 +101,12 @@
     'plan.flag.cancel':    { default: 'Vazgeç',               more_english: 'Cancel' },
     'plan.flag.thanks':    { default: 'Bildirildi. Teşekkürler, 24 saat içinde bakacağız.', more_english: "Reported. Thank you, we'll look at it within 24 hours." },
     'plan.flag.err':       { default: 'Gönderilemedi, tekrar dene.', more_english: "Couldn't send it, try again." },
+    // A member's profile carries Şikayet et / Engelle (db/member_reports.sql).
+    'member.report.sure':  { default: 'Bu üye uygunsuz bir şey mi yazdı ya da yaptı? Yöneticiye bildirilecek; şu an duran planları da bildirime eklenir.', more_english: 'Has this member written or done something inappropriate? It will be sent to the admin, with any plans of theirs that are up.' },
+    'member.blocked':      { default: 'Bu üyeyi engelledin. Birbirinizin planlarını ve notlarını görmüyorsunuz.', more_english: "You blocked this member. You don't see each other's plans or notes." },
+    'member.unblock':      { default: 'Engeli kaldır',        more_english: 'Unblock' },
+    'member.unblocked':    { default: 'Engel kalktı. Peteğe yeniden bağlanmak için yüz yüze kod gerekir.', more_english: 'Unblocked. Joining each other on the petek again takes a code, face to face.' },
+    'member.flag.missing': { default: 'Bu henüz açık değil.',  more_english: "This isn't available yet." },
     'plan.err':            { default: 'Gönderilemedi, tekrar dene.', more_english: "Couldn't send it, try again." },
     'plan.err.what':       { default: 'Ne yapacağını yaz.',   more_english: 'Say what you are doing.' },
     'plan.err.district':   { default: 'Bir ilçe seç.',        more_english: 'Pick a district.' },

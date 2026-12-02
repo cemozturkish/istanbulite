@@ -6177,10 +6177,10 @@ async function loadReportsList() {
   const when = (t) => t ? new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
   listEl.innerHTML = data.map(r => `
       <div class="article-card"${r.resolved_at ? ' style="opacity:0.55;"' : ''}>
-        <div class="a-neighborhood">${r.reason === 'block' ? 'ENGELLEME' : 'ŞİKAYET'}${r.reply_id ? ' · HARİTA NOTUNA YANIT' : r.note_id ? ' · HARİTA NOTU' : ''} · ${escapeHtml(when(r.created_at))}${r.resolved_at ? ' · kapandı' : ''}</div>
+        <div class="a-neighborhood">${r.reason === 'block' ? 'ENGELLEME' : 'ŞİKAYET'}${r.reply_id ? ' · HARİTA NOTUNA YANIT' : r.note_id ? ' · HARİTA NOTU' : r.event_id ? ' · PLAN' : ' · ÜYE PROFİLİ'} · ${escapeHtml(when(r.created_at))}${r.resolved_at ? ' · kapandı' : ''}</div>
         <h4>${escapeHtml(r.title || '(metin yok)')}</h4>
         <p>
-          ${r.note_id || r.reply_id ? '' : (r.location ? escapeHtml(r.location) + ' · ' : '') + escapeHtml(when(r.event_date)) + '<br>'}
+          ${r.note_id || r.reply_id || !r.event_id ? '' : (r.location ? escapeHtml(r.location) + ' · ' : '') + escapeHtml(when(r.event_date)) + '<br>'}
           <span style="color:var(--muted);">Yazan: ${escapeHtml(names[r.reported_user] || '(silinmiş)')} · Bildiren: ${escapeHtml(names[r.reporter] || '(silinmiş)')}</span>
         </p>
         ${r.resolved_at ? '' : `<div style="display:flex;gap:8px;">
