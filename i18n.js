@@ -341,6 +341,9 @@
     'auth.newpassnote':    { default: 'Yeni şifreni belirle', more_english: 'Set your new password' },
     'auth.newpassword':    { default: 'Yeni Şifre',          more_english: 'New Password' },
     'auth.savepassword':   { default: 'Şifreyi Kaydet',      more_english: 'Save Password' },
+    'auth.linkexpired':    { default: 'Bu bağlantı kullanılmış ya da süresi dolmuş. Yeni bir bağlantı iste.', more_english: 'This link has been used or has expired. Ask for a new one.' },
+    'auth.passchanged':    { default: 'Şifren değişti. Uygulamaya dönüp yeni şifrenle giriş yapabilirsin.', more_english: 'Your password has been changed. You can go back to the app and sign in with it.' },
+    'auth.continueweb':    { default: 'Siteye devam et',     more_english: 'Continue on the web' },
     'auth.privacypolicy':  { default: 'Gizlilik Politikası',  more_english: 'Privacy Policy' },
     'auth.privacyagree':   { default: '<a href="gizlilik.html" target="_blank">Gizlilik Politikası</a>nı ve <a href="gizlilik.html#kurallar" target="_blank">Topluluk Kuralları</a>nı okudum ve kabul ediyorum.', more_english: 'I have read and accept the <a href="gizlilik.html" target="_blank">Privacy Policy</a> and the <a href="gizlilik.html#rules" target="_blank">Community Rules</a>.' },
 
