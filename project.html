@@ -20,7 +20,7 @@
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="palette.css?v=19">
   <link rel="stylesheet" href="ui.css?v=2">
-  <link rel="stylesheet" href="profile-card.css?v=105">
+  <link rel="stylesheet" href="profile-card.css?v=106">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=5" defer></script>
   <script src="profile-card.js?v=109" defer></script>
@@ -1189,6 +1189,7 @@
     .fb-evcard-leaf .n { font-size: 1.7rem; font-weight: 900; letter-spacing: 0; padding: 5px 0 1px; }
     .fb-evcard-leaf .w { font-size: 0.5rem; padding: 2px 0 4px; overflow: hidden; white-space: nowrap; }
     .fb-evcard-leaf .h { border-top: 2px solid var(--ink); font-size: 0.74rem; letter-spacing: 0.02em; padding: 4px 0; }
+    .fb-evcard-leaf.rng .n { font-size: 1.15rem; padding: 7px 0 3px; letter-spacing: -0.02em; }
     .ist-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .fb-evcard-d {
       font-size: 0.66rem;
@@ -2032,6 +2033,18 @@
     }
     .fb-cal-d.t.ev::after { background: var(--paper); }
     .fb-cal-d.ev:active { transform: translateY(2px); }
+    /* A multi-day evening: one band across its days, square-ended where
+       it starts and stops (or a week row breaks it). */
+    .fb-cal-d.rng {
+      cursor: pointer;
+      background: color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent);
+      box-shadow: -1px 0 0 color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent),
+                  1px 0 0 color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent);
+    }
+    .fb-cal-d.rng.rs { box-shadow: inset 3px 0 0 var(--ink-red, #B93631), 1px 0 0 color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent); }
+    .fb-cal-d.rng.re { box-shadow: inset -3px 0 0 var(--ink-red, #B93631), -1px 0 0 color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent); }
+    .fb-cal-d.rng.rs.re { box-shadow: inset 3px 0 0 var(--ink-red, #B93631), inset -3px 0 0 var(--ink-red, #B93631); }
+    .fb-cal-d.t.rng { background: var(--ink-red, #B93631); }
     .fb-month-list { display: grid; gap: 12px; }
     .fb-month-day { display: grid; gap: 6px; scroll-margin-top: 56px; }
     .fb-month-day .fb-week-dh { color: var(--ink); }
@@ -5111,12 +5124,29 @@ function eventTimeOnly(iso) {
 
 // The evening's day on the map's card, as a torn-off calendar leaf: the
 // month on a red band, the day's number, the weekday, the hour under a rule.
-function eventLeafHTML(iso) {
+// A multi-day evening prints its span instead: "4–7" over "4 GÜN",
+// and the month band names both months when it crosses one.
+function eventLeafHTML(ev) {
+  const iso = ev.event_date;
   const en = !!(window.I18N && I18N.isEnglish && I18N.isEnglish());
   const loc = en ? 'en-GB' : 'tr-TR';
   const d = new Date(iso);
   if (isNaN(d.getTime())) return '';
-  const f = (o) => d.toLocaleDateString(loc, Object.assign({ timeZone: 'Europe/Istanbul' }, o)).toLocaleUpperCase(loc);
+  const fOf = (t, o) => t.toLocaleDateString(loc, Object.assign({ timeZone: 'Europe/Istanbul' }, o)).toLocaleUpperCase(loc);
+  const f = (o) => fOf(d, o);
+  if (evIsRange(ev)) {
+    const e = new Date(ev.end_date);
+    const m1 = f({ month: 'short' }), m2 = fOf(e, { month: 'short' });
+    const sameMonth = istDayOf(iso).slice(0, 7) === evEndDay(ev).slice(0, 7);
+    const days = Math.round((Date.parse(evEndDay(ev)) - Date.parse(istDayOf(iso))) / 864e5) + 1;
+    return '<div class="fb-evcard-leaf rng" aria-hidden="true">' +
+      '<span class="m">' + esc(sameMonth ? f({ month: 'long' }) : m1 + '–' + m2) + '</span>' +
+      '<span class="n">' + esc(f({ day: 'numeric' }) + '–' + fOf(e, { day: 'numeric' })) + '</span>' +
+      '<span class="w">' + esc(en ? days + ' DAYS' : days + ' GÜN') + '</span>' +
+      '<span class="h">' + esc(eventTimeOnly(iso)) + '</span>' +
+    '</div>' +
+    '<span class="ist-sr">' + esc(eventWhenHead(iso) + ' – ' + fOf(e, { day: 'numeric', month: 'long' })) + '</span>';
+  }
   return '<div class="fb-evcard-leaf" aria-hidden="true">' +
     '<span class="m">' + esc(f({ month: 'long' })) + '</span>' +
     '<span class="n">' + esc(f({ day: 'numeric' })) + '</span>' +
@@ -5788,12 +5818,41 @@ function nbName(d) {
 
 // The İstanbul calendar day an evening falls on, as 'YYYY-MM-DD' --
 // through ist-date.js, never a parsed locale string (CLAUDE.md rule 10).
-function homeEventDay(ev) {
-  const t = new Date(ev.event_date);
+function istDayOf(iso) {
+  const t = new Date(iso);
   // One unparseable row must not take every other dot down with it.
-  if (isNaN(t.getTime())) return '';
+  if (!iso || isNaN(t.getTime())) return '';
   const p = IstDate.parts(t);
   return p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0');
+}
+// A multi-day evening (db/events_v5_ranges.sql: a sergi open Thursday to
+// Sunday) runs to the İstanbul day of its end_date; one that is already
+// running counts as TODAY's -- its mark is today's, it stands under today
+// in the agenda and the month list -- because the reader can go any day.
+function evEndDay(ev) { return ev && ev.end_date ? istDayOf(ev.end_date) : ''; }
+function evIsRange(ev) {
+  const e = evEndDay(ev);
+  return !!e && e > istDayOf(ev.event_date);
+}
+function homeEventDay(ev) {
+  const start = istDayOf(ev.event_date);
+  if (!start || !evIsRange(ev)) return start;
+  const today = IstDate.iso(0);
+  return start < today && evEndDay(ev) >= today ? today : start;
+}
+// The events query over a window [from, to): an evening starting in it,
+// or a multi-day one still running at its start. A database without
+// end_date answers the `or` with an error, and is asked the old way.
+async function eventsInWindow(build, from, to) {
+  let { data, error } = await build().lt('event_date', to)
+    .or('event_date.gte.' + from + ',end_date.gte.' + from);
+  if (error && /end_date/.test(error.message || '')) {
+    ({ data, error } = await build().gte('event_date', from).lt('event_date', to));
+  }
+  if (error) throw error;
+  return (data || []).sort((a, z) =>
+    (homeEventDay(a) < homeEventDay(z) ? -1 : homeEventDay(a) > homeEventDay(z) ? 1
+      : new Date(a.event_date) - new Date(z.event_date)) || ((a.edition_order || 0) - (z.edition_order || 0)));
 }
 
 // The week the map shows, as the two instants that bound it.
@@ -5812,14 +5871,12 @@ async function homeCityEvents() {
   const { date: editionDate, missing } = await editionInForce('events_current_edition', heldDay('kahvehane'));
   if (!missing && !editionDate) return [];
   const { from, to } = homeWindow();
-  let q = IstRouter.sb.from('events').select('*');
-  if (!missing) q = q.eq('edition_date', editionDate);
-  const { data, error } = await q
-    .gte('event_date', from).lt('event_date', to)
-    .order('event_date', { ascending: true })
-    .order('edition_order', { ascending: true });
-  if (error) throw error;
-  return (data || []).filter(e => e.audience !== 'petek');
+  const rows = await eventsInWindow(() => {
+    let q = IstRouter.sb.from('events').select('*');
+    if (!missing) q = q.eq('edition_date', editionDate);
+    return q;
+  }, from, to);
+  return rows.filter(e => e.audience !== 'petek');
 }
 
 // The plans this reader may see: their own and their petek's (the
@@ -6594,9 +6651,16 @@ function closeHomeCard() {
   if (card) { card.hidden = true; card.innerHTML = ''; card.style.opacity = ''; }
   layersCardHidden();
   homeOpen = null;
+  // The petek is the reader's own again -- once its guest list has
+  // popped out (layersPetekPop's finish does it then), or now, when there
+  // is no pop to wait out.
+  if ((!layersOn() || !hl.petekFile) && window.IstProfileCard && IstProfileCard.setHiveFocus) {
+    IstProfileCard.setHiveFocus(null);
+    if (layersOn()) layersLayout();
+  }
   homeEventDistrict = null;
   paintHomeDistricts();
-  if (window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
+  if (!(layersOn() && hl.petekFile) && window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
   markHomeDots();
 }
 
@@ -6661,7 +6725,7 @@ function renderHomeCard(paint) {
   // language: without this an English "I'm going" uppercases to "GOİNG".
   card.lang = planEnglish() ? 'en' : 'tr';
   card.innerHTML =
-    '<div class="fb-evcard-main">' + eventLeafHTML(ev.event_date) +
+    '<div class="fb-evcard-main">' + eventLeafHTML(ev) +
       '<div class="fb-evcard-txt">' +
         '<div class="fb-evcard-d">' + esc(nb) + '</div>' +
         '<div class="fb-evcard-t">' + esc(ev._plan ? ev.title : newsText(ev, 'title')) + '</div>' +
@@ -6678,6 +6742,15 @@ function renderHomeCard(paint) {
     '<button type="button" class="fb-evcard-x" aria-label="✕">×</button>' +
     '<span class="fb-evcard-tail"></span>';
   card.hidden = false;
+  // The guest list is the KEFİL's petek, not the reader's: drawn around
+  // whoever stands behind the evening (a plan's creator, a city evening's
+  // kefil), the reader wherever they stand beside them. Somebody not on
+  // the reader's map leaves the petek as it is (setHiveFocus). Set before
+  // the card is shown, so the pop measures the petek it will draw.
+  if (paint && window.IstProfileCard && IstProfileCard.setHiveFocus) {
+    IstProfileCard.setHiveFocus((ev._plan ? ev.created_by : ev.kefil_id) || null);
+    if (layersOn()) layersLayout();
+  }
   placeHomeCard();
   layersCardShown();
   card.querySelectorAll('[data-rsvp]').forEach(b => b.addEventListener('click', () => {
@@ -8425,12 +8498,12 @@ async function monthEvenings(plansOpen) {
   const city = (async () => {
     const { date: editionDate, missing } = await editionInForce('events_current_edition', heldDay('kahvehane'));
     if (!missing && !editionDate) return [];
-    let q = IstRouter.sb.from('events').select('*');
-    if (!missing) q = q.eq('edition_date', editionDate);
-    const { data, error } = await q.gte('event_date', b.from).lt('event_date', b.to)
-      .order('event_date', { ascending: true });
-    if (error) throw error;
-    return (data || []).filter(e => e.audience !== 'petek');
+    const rows = await eventsInWindow(() => {
+      let q = IstRouter.sb.from('events').select('*');
+      if (!missing) q = q.eq('edition_date', editionDate);
+      return q;
+    }, b.from, b.to);
+    return rows.filter(e => e.audience !== 'petek');
   })();
   const plans = (async () => {
     if (!plansOpen) return [];
@@ -8441,7 +8514,9 @@ async function monthEvenings(plansOpen) {
     return (data || []).map(p => Object.assign(p, { _plan: true }));
   })();
   const [c, p] = await Promise.all([city, plans]);
-  return c.concat(p).sort((a, z) => new Date(a.event_date) - new Date(z.event_date));
+  return c.concat(p).sort((a, z) =>
+    (homeEventDay(a) < homeEventDay(z) ? -1 : homeEventDay(a) > homeEventDay(z) ? 1 : 0) ||
+    (new Date(a.event_date) - new Date(z.event_date)));
 }
 let _monthSeq = 0;
 function monthSheetHTML(rows, failed) {
@@ -8455,6 +8530,22 @@ function monthSheetHTML(rows, failed) {
   const monthName = noonOf(1).toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', month: 'long' });
   const todayN = Number(b.today.slice(8, 10));
   const evDays = new Set(rows === null ? [] : rows.map(ev => Number(homeEventDay(ev).slice(8, 10))));
+  // A multi-day evening lays a band across its days in this month (from
+  // today on): each banded day scrolls to where the evening is listed.
+  const bandTo = new Map(), bandS = new Set(), bandE = new Set();
+  (rows || []).forEach(ev => {
+    if (!evIsRange(ev)) return;
+    const ym = b.y + '-' + mm;
+    const s0 = istDayOf(ev.event_date), e0 = evEndDay(ev);
+    const listed = Number(homeEventDay(ev).slice(8, 10));
+    for (let d = 1; d <= b.days; d++) {
+      const key = ym + '-' + String(d).padStart(2, '0');
+      if (key < s0 || key > e0 || d < todayN) continue;
+      if (!bandTo.has(d)) bandTo.set(d, listed);
+      if (key === s0 || d === todayN) bandS.add(d);
+      if (key === e0) bandE.add(d);
+    }
+  });
   // Monday first: getUTCDay() is 0 on a Sunday.
   const lead = (new Date(Date.UTC(b.y, b.m - 1, 1)).getUTCDay() + 6) % 7;
   const wd = en ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM', 'CMT', 'PAZ'];
@@ -8466,10 +8557,11 @@ function monthSheetHTML(rows, failed) {
     if (d < todayN) cls.push('past');
     if (d === todayN) cls.push('t');
     if (col >= 5) cls.push('wknd');
-    const has = evDays.has(d);
-    if (has) cls.push('ev');
+    const has = evDays.has(d) || bandTo.has(d);
+    if (evDays.has(d)) cls.push('ev');
+    if (bandTo.has(d)) { cls.push('rng'); if (bandS.has(d) || col === 0) cls.push('rs'); if (bandE.has(d) || col === 6) cls.push('re'); }
     grid += has
-      ? '<button type="button" class="' + cls.join(' ') + '" data-day="' + d + '">' + d + '</button>'
+      ? '<button type="button" class="' + cls.join(' ') + '" data-day="' + (evDays.has(d) ? d : bandTo.get(d)) + '">' + d + '</button>'
       : '<span class="' + cls.join(' ') + '">' + d + '</span>';
   }
   let list;
@@ -8498,7 +8590,12 @@ function monthSheetHTML(rows, failed) {
         '<h3 class="ui-label fb-week-dh"><span>' + esc(up(name)) + '</span><span>' + esc(up(date)) + '</span></h3>' +
         g.items.map(ev => {
           const title = ev._plan ? ev.title : newsText(ev, 'title');
-          const where = nbName(ev.neighborhood) + (ev.location ? ' · ' + ev.location : '');
+          const span = evIsRange(ev)
+            ? new Date(ev.event_date).toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', day: 'numeric' }) + '–' +
+              new Date(ev.end_date).toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' }) +
+              (en ? ', any day' : ', her gün') + ' · '
+            : '';
+          const where = span + nbName(ev.neighborhood) + (ev.location ? ' · ' + ev.location : '');
           // An evening of the week the map shows opens there; one further
           // on is only listed -- the map has no mark for it yet.
           const open = week.has(String(ev.id));
@@ -8526,7 +8623,7 @@ function renderMonthSheet(rows, failed) {
   const body = document.getElementById('fb-month-body');
   if (!body) return;
   body.innerHTML = monthSheetHTML(rows, failed);
-  body.querySelectorAll('.fb-cal-d.ev').forEach(btn => btn.addEventListener('click', () => {
+  body.querySelectorAll('.fb-cal-d.ev, .fb-cal-d.rng').forEach(btn => btn.addEventListener('click', () => {
     const sec = body.querySelector('.fb-month-day[data-day="' + btn.dataset.day + '"]');
     if (!sec) return;
     sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -8569,6 +8666,9 @@ function wireMonthSheet() {
   if (backdrop) backdrop.addEventListener('click', closeMonthSheet);
   const x = document.getElementById('fb-month-close');
   if (x) x.addEventListener('click', closeMonthSheet);
+  // Thrown back down with the finger, like the profile sheets.
+  const ov = document.getElementById('fb-month-overlay');
+  if (ov && IstSheet.swipeDown) IstSheet.swipeDown(ov, { onDismiss: closeMonthSheet });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && IstSheet.isOpen('fb-month-overlay')) closeMonthSheet();
   });
@@ -10259,12 +10359,17 @@ function layersFileTween(to) {
 // elapsed, capped at POP_FRAME_MAX. A frozen stretch after the tap (an
 // iPhone paints nothing for a few hundred ms) therefore delays the pop
 // rather than eating it, so every open shows the whole wave.
-const POP_STEP = 95, POP_IN = 300, POP_OUT = 190, POP_FRAME_MAX = 1000 / 40;
+const POP_STEP = 95, POP_STEP_OUT = 55, POP_IN = 300, POP_OUT = 170, POP_FRAME_MAX = 1000 / 40;
 const popIn = (k) => { const u = k - 1; return 1 + 2 * u * u * u + u * u; };   // easeOutBack, c1 = 1
 const popOut = (k) => 1 - k * k * k;
+// Only what is DRAWN is in the wave: the field's ghost hexagons and the
+// cells standing past the ceiling (.ist-hive-away) are invisible, and
+// counted they made the wave as long as the field is deep -- on the way
+// out the visible rings waited ~0.6s for six rings of nothing to leave
+// first, so the petek stood there after its card had gone.
 function popCells(mapEl) {
   const rings = [];
-  mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back)').forEach(el => {
+  mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back):not(.ist-hive-ghost):not(.ist-hive-away)').forEach(el => {
     const r = Math.max(0, Number(el.dataset.ring) || 0);
     (rings[r] = rings[r] || []).push(el);
   });
@@ -10275,9 +10380,10 @@ function popRun(mapEl, out, done) {
   let rings = popCells(mapEl);
   const last = Math.max(0, rings.length - 1);
   const dur = out ? POP_OUT : POP_IN;
-  const total = last * POP_STEP + dur;
+  const stepMs = out ? POP_STEP_OUT : POP_STEP;
+  const total = last * stepMs + dur;
   // Out runs the wave inward: the outer ring leaves first.
-  const delay = (r) => (out ? last - r : r) * POP_STEP;
+  const delay = (r) => (out ? last - r : r) * stepMs;
   const paint = (t) => {
     // renderHive may rebuild the cells while the wave runs (a fit, a
     // remount); the new ones are picked up rather than left at full size.
@@ -10356,6 +10462,14 @@ function layersPetekPop(on) {
       popClear(mapEl);
       hl.petekFile = false;
       hl.fp = null;
+      // Gone from sight: the petek is the reader's own again, and its
+      // guest-list colours come off only now -- taken off while it was
+      // still standing, it flashed the plain petek before shrinking.
+      if (!homeOpen && window.IstProfileCard) {
+        if (IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
+        if (IstProfileCard.setHiveFocus) IstProfileCard.setHiveFocus(null);
+        layersLayout();
+      }
       layersRender();
     };
     if (reduce) { finish(); return; }

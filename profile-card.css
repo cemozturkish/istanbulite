@@ -1833,6 +1833,11 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
 .ist-hive-page .ist-hive-cell[data-ring="4"] { --hive-p: var(--hive-t4); }
 .ist-hive-page .ist-hive-cell[data-ring="5"] { --hive-p: var(--hive-t5); }
 .ist-hive-page .ist-hive-cell[data-ring="6"] { --hive-p: var(--hive-t6); }
+/* A petek drawn around somebody else (an evening's kefil, setHiveFocus):
+   the rings count from them, but the reader keeps the reader's own tone
+   and the one in the middle a neighbour's. */
+.ist-hive-page .ist-hive-cell.ist-hive-me[data-ring] { --hive-p: var(--hive-t0); --hive-on: var(--hive-bg); }
+.ist-hive-page .ist-hive-cell[data-focus][data-ring="0"] { --hive-p: var(--hive-t1); --hive-on: var(--hive-hi); }
 /* Somebody else's neighbour, standing on the same petek: a shade back.
    A free side of your own: a place, not a person -- further back still,
    and the "+" says what it is. A member hidden from you: taken, dark. */

@@ -2803,7 +2803,13 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   `MAP_FILE_LIFT`, past where it hangs from the petek down) and fades a step, the drawer goes
   down out of the way (`layersDrawerAway`, `hl.cardUp`), and the **petek pops up near the foot of
   the screen, `FILE_PETEK_LIFT` (80px) above the dock line, as that evening's guest list**
-  (`paintHiveEventStates`, unchanged). It pops in **the logo's own wave**: the reader's hexagon
+  (`paintHiveEventStates`, unchanged). **The guest list is the KEFİL's petek, not the reader's**
+  (`IstProfileCard.setHiveFocus(id)`, set in `renderHomeCard` before the pop): the rings, the fit
+  and what is drawn count from the kefil's cell (`data-focus`; a plan's creator, a city evening's
+  `kefil_id`), the reader is drawn wherever they stand beside them (in the reader's own tone), and
+  the reader's free seats are not drawn. A kefil not on the reader's map, or the reader
+  themselves, leaves the petek as it was. It goes back to the reader's own once the guest list has
+  popped out (`layersPetekPop`'s finish, or `closeHomeCard` when there is no pop). It pops in **the logo's own wave**: the reader's hexagon
   first, then each ring `HIVE_CHAIN_STEP` (95ms) later, from nothing, no fade; out
   again backwards. A tap anywhere but the card, the petek or a mark puts it away; so does a drag. Put away, the drawer comes back up with the agenda.
   - **The pop is written per frame in JS (`layersPetekPop` / `popRun`), never a CSS animation.**
@@ -2816,6 +2822,11 @@ they fade out by the petek stop so a mark never sits on a hexagon.
     arrive already in their final colours rather than easing from pale to red as they grow. Each
     hexagon stays its own layer while the guest list stands (`.fbl-popped`), so nothing
     re-rasterises the moment the pop ends.
+  - **Only what is drawn is in the wave** (`popCells` skips `.ist-hive-ghost` and `.ist-hive-away`):
+    counted, the field's invisible rings made the way OUT wait ~0.6s before a visible hexagon moved.
+    Out is faster than in (`POP_STEP_OUT` 55ms, `POP_OUT` 170ms), and the guest-list colours stay
+    on until the petek has shrunk away (cleared in `layersPetekPop`'s finish, not in
+    `closeHomeCard`), so it never flashes the plain petek on the way out.
 - **Tonight's board** (`layersPaintGames`, `IstProfileCard.paintHiveGamesStates`): at the games
   stop every member's result stands on their own hexagon, names gone. One game reads exactly as
   Sözcel's scoreboard petek does. **Two games cut every hexagon down the middle**: the LEFT half is
@@ -2954,7 +2965,17 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
   pressing one scrolls to it) and under it **BU AY** — the evenings from today to the month's end,
   a heading per day. City evenings come from the baskı in force (writing is not publishing), plans
   from what the events policy lets the reader see. A row in the map's week opens its card there;
-  one further on is only listed.
+  one further on is only listed. The sheet is thrown back down with the finger like the profile
+  sheets (`IstSheet.swipeDown`).
+- **An evening can run over several days** (`events.end_date`, `db/events_v5_ranges.sql`; the
+  admin's Etkinlik form has **Son gün**, written as 23:59 İstanbul on that day): a sergi open
+  Thursday to Sunday is one thing the reader can go to on ANY of those days. `homeEventDay` counts a
+  running range as TODAY's (its mark is today's, it stands under today in the agenda and the month
+  list), the card's leaf prints the span ("4–7" over "4 GÜN"), the month calendar lays a band across
+  its days (`.fb-cal-d.rng`, pressing one scrolls to where it is listed) and its row says
+  "4–7 Aralık, her gün". The week and month queries take an evening still running at the window's
+  start (`eventsInWindow`, falling back to the old query on a database without the column). Only
+  city evenings carry one; a plan is one day (the check constraint).
 - **Today's two games are buttons at the foot** (`renderHomeGames`, off `gamesStateToday()`): the
   reader's own state only (OYNA / BİTTİ ✓ / Bugün yok), never anybody else's score. A button is
   the game's NAME over its state and nothing else — no Sözcel or Çengel mark beside it, so the
