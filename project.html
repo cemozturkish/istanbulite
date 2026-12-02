@@ -9473,12 +9473,15 @@ function layersLayout() {
 
 // Where the petek stands while an evening's file is open: over the sea,
 // its foot just over the drawer, shrunk only as far as the room asks.
+const FILE_PETEK_LIFT = 80;
 function filePose() {
   const g = hl.geo;
   if (!g || !g.petek) return { y: 0, s: 1 };
   // With an evening's card pinned to the map the drawer is away, so the
   // petek stands on the dock line itself.
-  const drawerTop = hl.cardUp ? g.h - g.evDock - 4 : g.h - evPeek();
+  // The guest list stands FILE_PETEK_LIFT above the dock line, not on it:
+  // closer to the card it answers, with the sea showing under it.
+  const drawerTop = hl.cardUp ? g.h - g.evDock - 4 - FILE_PETEK_LIFT : g.h - evPeek();
   const ph = g.petek.b - g.petek.t;
   const room = drawerTop - 14 - (g.barBottom + 10);
   const s = Math.max(0.5, Math.min(0.86, room / ph));

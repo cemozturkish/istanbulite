@@ -2752,8 +2752,8 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   `renderHomeCard`, RSVP and all) stands over the map above its mark (below it, or held between,
   when there is no room), re-placed every frame the map moves. The map **bumps up** (to
   `MAP_FILE_LIFT`, past where it hangs from the petek down) and fades a step, the drawer goes
-  down out of the way (`layersDrawerAway`, `hl.cardUp`), and the **petek pops up at the foot of
-  the screen, on the dock line, as that evening's guest list**
+  down out of the way (`layersDrawerAway`, `hl.cardUp`), and the **petek pops up near the foot of
+  the screen, `FILE_PETEK_LIFT` (80px) above the dock line, as that evening's guest list**
   (`paintHiveEventStates`, unchanged). It pops in **the logo's own wave**: the reader's hexagon
   first, then each ring `HIVE_CHAIN_STEP` (95ms) later, from nothing, no fade; out
   again backwards. A tap anywhere but the card, the petek or a mark puts it away; so does a drag. Put away, the drawer comes back up with the agenda.
