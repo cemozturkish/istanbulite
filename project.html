@@ -4231,7 +4231,7 @@
       .fbl-gcap {
         position: absolute;
         left: 50%;
-        transform: translateX(-50%);
+        transform: translate(-50%, -50%);
         z-index: 3;
         opacity: 0;
         text-align: center;
@@ -4244,21 +4244,21 @@
         font-family: var(--font-ui);
       }
       .fbl-gcap b { white-space: nowrap; }
-      .fbl-gcap b { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.16em; color: var(--ink); }
+      .fbl-gcap b { font-size: 1rem; font-weight: 900; letter-spacing: 0.16em; color: var(--ink); }
       .fbl-gcap .sep {
-        display: inline-block; width: 2px; height: 0.9em; margin: 0 12px;
+        display: inline-block; width: 3px; height: 1em; margin: 0 14px;
         background: var(--ink-red, #B93631); vertical-align: -1px;
       }
       .fbl-gcap i {
-        display: block; margin-top: 6px; font-style: normal;
-        font-size: 0.62rem; font-weight: 800; letter-spacing: 0.12em; color: var(--muted);
+        display: block; margin-top: 8px; font-style: normal;
+        font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; color: var(--muted);
       }
       /* OYUNA DÜRT: under the caption, the one thing in it that is pressed. */
       .fbl-poke { margin-top: 8px; min-height: 1px; }
       .fbl-poke:empty { display: none; }
       .fbl-poke-btn { pointer-events: auto; }
       .fbl-poke-note {
-        display: block; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.12em;
+        display: block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em;
         color: var(--ink-red, #B93631);
       }
 
@@ -9667,7 +9667,13 @@ function layersLayout() {
     evDock: pad(ev),
   };
   const cap = document.getElementById('fb-gcap');
-  if (cap && pr) cap.style.top = Math.round(Math.max(barBottom + 10, pr.t - 84)) + 'px';
+  // The caption is centred (translate -50%) in the sea between the top
+  // bar and the petek, a little below the middle of that gap -- never
+  // under the bar however tall it is.
+  if (cap && pr) {
+    const mid = barBottom + (pr.t - barBottom) * 0.62;
+    cap.style.top = Math.round(Math.max(barBottom + 12 + cap.offsetHeight / 2, mid)) + 'px';
+  }
   if (pe && pr) pe.style.transformOrigin = ((pr.ox + (pr.r - pr.l) / 2).toFixed(1)) + 'px ' + ((pr.oy + (pr.b - pr.t)).toFixed(1)) + 'px';
   // A pinned card's size is cached for the per-frame placement, so a
   // layout (a resize: the card's width is a share of the screen, and its
