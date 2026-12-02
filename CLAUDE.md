@@ -2945,7 +2945,17 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
   pressing one scrolls to it) and under it **BU AY** — the evenings from today to the month's end,
   a heading per day. City evenings come from the baskı in force (writing is not publishing), plans
   from what the events policy lets the reader see. A row in the map's week opens its card there;
-  one further on is only listed.
+  one further on is only listed. The sheet is thrown back down with the finger like the profile
+  sheets (`IstSheet.swipeDown`).
+- **An evening can run over several days** (`events.end_date`, `db/events_v5_ranges.sql`; the
+  admin's Etkinlik form has **Son gün**, written as 23:59 İstanbul on that day): a sergi open
+  Thursday to Sunday is one thing the reader can go to on ANY of those days. `homeEventDay` counts a
+  running range as TODAY's (its mark is today's, it stands under today in the agenda and the month
+  list), the card's leaf prints the span ("4–7" over "4 GÜN"), the month calendar lays a band across
+  its days (`.fb-cal-d.rng`, pressing one scrolls to where it is listed) and its row says
+  "4–7 Aralık, her gün". The week and month queries take an evening still running at the window's
+  start (`eventsInWindow`, falling back to the old query on a database without the column). Only
+  city evenings carry one; a plan is one day (the check constraint).
 - **Today's two games are buttons at the foot** (`renderHomeGames`, off `gamesStateToday()`): the
   reader's own state only (OYNA / BİTTİ ✓ / Bugün yok), never anybody else's score. A button is
   the game's NAME over its state and nothing else — no Sözcel or Çengel mark beside it, so the
