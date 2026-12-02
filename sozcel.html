@@ -2640,27 +2640,26 @@
       text-transform: uppercase;
       color: var(--ink-red, #B93631);
     }
-    /* SÖZCEL, one letter per hexagon, dropped in one after the other. */
-    .szi-title {
-      display: flex;
-      justify-content: center;
-      gap: 4px;
-      margin: 12px 0 4px;
-    }
-    .szi-hex {
-      width: min(44px, 12vw);
+    /* SÖZCEL as its two syllables, SÖZ over CEL, laid as a honeycomb
+       the way the board lays a word (szi stair: each syllable a level
+       down, nested into the one above it by 2*len-3 half-columns). One
+       letter per hexagon, dropped in one after the other. */
+    .szi-stair { position: relative; margin: 0 auto; }
+    .szi-stair > div {
+      position: absolute;
       aspect-ratio: 1000 / 1155;
       clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-      background: var(--ink);
-      color: var(--lit-hi, var(--paper));
       display: flex;
       align-items: center;
       justify-content: center;
-      font: 900 min(1.35rem, 6vw)/1 var(--font-ui);
+    }
+    .szi-title { margin: 6px auto 10px; }
+    .szi-hex {
+      background: var(--ink);
+      color: var(--lit-hi, var(--paper));
+      font: 900 1.3rem/1 var(--font-ui);
       opacity: 0;
     }
-    .szi-hex:nth-child(even) { margin-top: 10px; }
-    .szi-hex.szi-red { background: var(--ink-red, #B93631); color: #fff; }
     @keyframes szi-drop {
       0%   { opacity: 0; transform: translateY(-34px) rotate(-14deg) scale(0.5); }
       60%  { opacity: 1; transform: translateY(4px) rotate(3deg) scale(1.08); }
@@ -2670,39 +2669,22 @@
       animation: szi-drop 0.55s cubic-bezier(0.25, 1, 0.5, 1) both;
       animation-delay: calc(0.12s + var(--i) * 0.07s);
     }
-    /* Tonight's word, as its shape: one small hexagon per letter, a step
-       down per syllable, the way the board stacks it. */
+    /* What tonight's word is, in words, then its silhouette: the same
+       honeycomb, one filled hexagon per letter. */
+    .szi-about { margin: 4px 0 0; font-size: 0.92rem; line-height: 1.35; font-weight: 700; }
     .szi-shape {
-      margin: 16px 0 6px;
+      margin: 12px 0 4px;
       min-height: 56px;
       display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-    }
-    .szi-syl { display: flex; gap: 3px; }
-    .szi-tile {
-      width: 20px;
-      aspect-ratio: 1000 / 1155;
-      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-      background: var(--ink);
-      position: relative;
-      opacity: 0;
-      color: var(--lit-hi, var(--paper));
-      font: 800 0.62rem/1 var(--font-ui);
-      display: flex;
-      align-items: center;
       justify-content: center;
     }
-    .szi-tile::before {
-      content: '';
-      position: absolute;
-      inset: 2px;
-      clip-path: inherit;
-      background: var(--lit-hi, var(--paper));
+    .szi-tile {
+      background: color-mix(in srgb, var(--ink) 30%, transparent);
+      opacity: 0;
+      color: var(--lit-hi, var(--paper));
+      font: 800 0.9rem/1 var(--font-ui);
     }
-    .szi-tile.szi-solved::before { display: none; }
-    .szi-tile > span { position: relative; }
+    .szi-tile.szi-solved { background: var(--ink); }
     @keyframes szi-pop {
       0%   { opacity: 0; transform: scale(0.2); }
       70%  { opacity: 1; transform: scale(1.18); }
@@ -2785,10 +2767,9 @@
   <!-- The night's intro, said on every opening (see "THE INTRO"). -->
   <div id="sz-intro" hidden role="dialog" aria-modal="true" aria-labelledby="szi-title">
     <div class="szi-card">
-      <div class="szi-k" id="szi-kicker"></div>
-      <div class="szi-title" id="szi-title" aria-label="Sözcel"></div>
+      <div class="szi-stair szi-title" id="szi-title" aria-label="Sözcel"></div>
+      <div class="szi-about" id="szi-about"></div>
       <div class="szi-shape" id="szi-shape"></div>
-      <div class="szi-meta" id="szi-shape-meta"></div>
       <div class="szi-meta szi-sozcu" id="szi-sozcu"></div>
       <div class="szi-status" id="szi-status"></div>
       <div class="szi-legend" id="szi-legend"></div>
@@ -8059,10 +8040,9 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
 
     function paintStatic() {
       const E = en();
-      $('szi-kicker').textContent = E ? "Today's word" : 'Bugünün sözcüğü';
-      $('szi-title').innerHTML = 'SÖZCEL'.split('').map((ch, i) =>
-        '<div class="szi-hex' + (i === 1 ? ' szi-red' : '') + '" style="--i:' + i + '" aria-hidden="true">' + ch + '</div>'
-      ).join('');
+      stair($('szi-title'), ['SÖZ', 'CEL'], 44, (ch, i) =>
+        '<div class="szi-hex" style="--i:' + i + ';%POS%" aria-hidden="true">' + ch + '</div>');
+      $('szi-about').textContent = '';
       const lg = E
         ? [['k-correct', 'In place'], ['k-present', 'In the word'], ['k-absent', 'Not in it']]
         : [['k-correct', 'Yerinde'], ['k-present', 'Var, yeri yanlış'], ['k-absent', 'Kelimede yok']];
@@ -8075,6 +8055,31 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
       // Every element under the window lang is TR; English text uppercases
       // as English only if it says so.
       intro.setAttribute('lang', E ? 'en' : 'tr');
+    }
+
+    // A word as the board lays it: syllable r one level down, starting
+    // 2*len-3 half-columns right of the one above, so the rows nest.
+    // `cell(ch, i)` returns a hexagon's markup with %POS% where its place
+    // goes. The box is sized to the drawing so it centres as a whole.
+    function stair(box, sylls, w, cell) {
+      const starts = [0];
+      for (let i = 1; i < sylls.length; i++) starts.push(starts[i - 1] + 2 * sylls[i - 1].length - 3);
+      const min = Math.min(...starts);
+      const st = starts.map(x => x - min);
+      let cols = 0;
+      sylls.forEach((sy, i) => { cols = Math.max(cols, st[i] + 2 * sy.length); });
+      const gap = Math.max(2, Math.round(w * 0.06));
+      const half = (w + gap) / 2;
+      const h = w * 1155 / 1000;
+      const v = (w + gap) * Math.sqrt(3) / 2;
+      box.style.width = Math.ceil(cols * half - gap) + 'px';
+      box.style.height = Math.ceil(v * (sylls.length - 1) + h) + 'px';
+      let k = 0, html = '';
+      sylls.forEach((sy, r) => sy.split('').forEach((ch, j) => {
+        const pos = 'left:' + Math.round((st[r] + 2 * j) * half) + 'px;top:' + Math.round(r * v) + 'px;width:' + w + 'px';
+        html += cell(ch, k++).replace('%POS%', pos);
+      }));
+      box.innerHTML = html;
     }
 
     function syllablesOf(word) {
@@ -8092,25 +8097,21 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
       if (TARGET_WORD && !shape.dataset.word) {
         shape.dataset.word = TARGET_WORD;
         const syl = syllablesOf(TARGET_WORD);
-        let k = 0;
-        shape.innerHTML = syl.map((s, r) =>
-          '<div class="szi-syl" style="margin-left:' + (r * 23) + 'px">' +
-            s.split('').map(ch => {
-              const i = k++;
-              return '<div class="szi-tile' + (won ? ' szi-solved' : '') + '" style="--i:' + i + '">' +
-                (won ? '<span>' + ch + '</span>' : '') + '</div>';
-            }).join('') +
-          '</div>'
-        ).join('');
-        // Centre the staircase as a whole (it leans right by its steps).
-        shape.style.paddingRight = ((syl.length - 1) * 23) + 'px';
+        const box = document.createElement('div');
+        box.className = 'szi-stair';
+        shape.innerHTML = '';
+        shape.appendChild(box);
+        const up = (ch) => ch.toLocaleUpperCase('tr-TR');
+        stair(box, syl, TARGET_WORD.length > 6 ? 28 : 32, (ch, i) =>
+          '<div class="szi-tile' + (won ? ' szi-solved' : '') + '" style="--i:' + i + ';%POS%">' +
+            (won ? '<span>' + up(ch) + '</span>' : '') + '</div>');
         const go = () => shape.querySelectorAll('.szi-tile').forEach(t => t.classList.add('szi-go'));
         // After the title has dropped in, if it is still dropping.
         const wait = Math.max(0, 650 - (performance.now() - openedAt));
         setTimeout(go, wait);
-        $('szi-shape-meta').textContent = E
-          ? syl.length + ' syllables · ' + TARGET_WORD.length + ' letters'
-          : syl.length + ' hece · ' + TARGET_WORD.length + ' harf';
+        $('szi-about').textContent = E
+          ? "Today's word has " + TARGET_WORD.length + ' letters and ' + syl.length + ' syllables.'
+          : 'Bugünün kelimesi ' + TARGET_WORD.length + ' harfli, ' + syl.length + ' heceli.'
       } else if (!TARGET_WORD && gameOver) {
         shape.innerHTML = '';
       }
