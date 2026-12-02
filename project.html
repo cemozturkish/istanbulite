@@ -9308,6 +9308,17 @@ function layersLayout() {
   const cap = document.getElementById('fb-gcap');
   if (cap && pr) cap.style.top = Math.round(Math.max(barBottom + 10, pr.t - 84)) + 'px';
   if (pe && pr) pe.style.transformOrigin = ((pr.ox + (pr.r - pr.l) / 2).toFixed(1)) + 'px ' + ((pr.oy + (pr.b - pr.t)).toFixed(1)) + 'px';
+  // A pinned card's size is cached for the per-frame placement, so a
+  // layout (a resize: the card's width is a share of the screen, and its
+  // text re-wraps) measures it again -- placed with the old height it
+  // could stand over the petek or off the screen. The guest list's pose
+  // depends on the screen too.
+  const card = document.getElementById('fb-evcard');
+  if (card && homeOpen && hl.cardUp && !card.hidden) {
+    card._w = card.offsetWidth;
+    card._h = card.offsetHeight;
+    if (hl.petekFile) hl.fp = filePose();
+  }
   vmapMeasure();
   layersRender();
 }
