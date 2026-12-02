@@ -60,8 +60,8 @@
       en: 'This is the whole petek: everybody joined to everybody. Each of them met the one beside them face to face — and that is how yours grows too.\n\nPress the logo again to come back. Hold it down and the app switches between Turkish and English.',
     },
     seat: {
-      tr: 'Link 10 dakika ve tek kişi için geçerli. Açan kişi tam buraya gelir.',
-      en: 'The link works for 10 minutes and for one person. Whoever opens it lands right here.',
+      tr: 'Bu yerin linki. İstediğin kadar kişiye gönderebilirsin; ilk açan buraya gelir.',
+      en: 'This place’s link. Send it to as many people as you like; the first to open it lands here.',
     },
     self: {
       tr: 'Biri sana kod söylediyse buraya yaz: onun yanına yerleşirsin..',

@@ -1899,14 +1899,22 @@ don't retain" names as an anti-goal.
 
 ## The petek invite link — `invite.js` + `p/index.html` + `db/hive_invite_links.sql`
 
-**A free "+" is sent as a LINK, not read out.** Pressing a free side of your own hexagon still
-mints that seat's code (single use, ten minutes, that one place), and then opens the phone's share
-sheet with "Cem seni İstanbulite'te peteğine çağırıyor. Link 10 dakika geçerli:
+**A free "+" is sent as a LINK, not read out.** Pressing a free side of your own hexagon gives
+that seat's code, and then opens the phone's share sheet with "Cem seni peteğine çağırıyor!
 https://istanbulite.net/p/?K7M2QX" (`shareHiveOffer` in profile-card.js → `IstInvite.share`:
 `@capacitor/share` in the app, `navigator.share` on the web, the clipboard last). The seat keeps
-printing the code and its clock, plus what became of the link; pressing it again re-sends while
-the code lives. The code is still the seat, so typing it into your own hexagon still works —
-it is simply no longer the way the app teaches.
+printing the code, plus what became of the link; pressing it again re-sends it. The code is still
+the seat, so typing it into your own hexagon still works — it is simply no longer the way the app
+teaches.
+
+- **The seat's link has NO time limit** (`db/hive_invite_links_v2_standing.sql`). A free place has
+  one standing code: `hive_offer_slot(dir)` hands back the same code every time it is pressed
+  (it used to mint a new one and replace the old), and `hive_offer_ttl()` is a thousand years. The
+  member can send that one link to as many people as they like, anywhere; whoever opens it first
+  lands in the seat, and only then does the link stop working ("Bu yere başkası yerleşti"). If the
+  first person never joins, the same link is still good for the next. The message says nothing
+  about time or "one person". Offers minted under the old ten-minute rule still run out, and only
+  those show a clock in the seat (`hiveOfferStanding`).
 
 - **Why a link:** a stranger who downloads the app knows nobody on it, and the old "+ → read the
   code out → they press their own hexagon and type it" was the thing new members did not
@@ -1929,7 +1937,8 @@ it is simply no longer the way the app teaches.
   `kefil_default_admin` fills in the link owner's referral code (expired or not, as long as nobody
   claimed it) instead of the admin's. `hive_offer_info(code)` (anon-callable) answers status, first
   name and district for the invite page and nothing else.
-- Run `db/hive_invite_links.sql`, and `npm install && npm run cap:sync` for the two new plugins.
+- Run `db/hive_invite_links.sql` then `db/hive_invite_links_v2_standing.sql`, and
+  `npm install && npm run cap:sync` for the two new plugins.
 
 ## Oyuna dürt — `db/hive_pokes.sql`
 

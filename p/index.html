@@ -15,8 +15,8 @@
   <link rel="stylesheet" href="../palette.css?v=19">
   <link rel="stylesheet" href="../ui.css?v=3">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../i18n.js?v=44"></script>
-  <script src="../invite.js?v=1"></script>
+  <script src="../i18n.js?v=45"></script>
+  <script src="../invite.js?v=2"></script>
   <style>
     /* THE INVITE PAGE: where a petek link lands when the app is not there
        to open it (invite.js, db/hive_invite_links.sql). The login gate's
@@ -55,26 +55,26 @@
     <a class="ui-btn ui-block" id="inv-store" href="https://apps.apple.com/tr/app/istanbulite/id6794325557?l=tr">Uygulamayı indir</a>
     <a class="ui-btn ui-ghost ui-block" id="inv-open" href="#">Uygulamam var, aç</a>
     <a class="ui-link" id="inv-web" href="../index.html">Tarayıcıda devam et</a>
-    <p class="ui-note" id="inv-note">Link 10 dakika ve tek kişi için geçerli.</p>
+    <p class="ui-note" id="inv-note"></p>
   </main>
   <script>
   (function () {
     const en = !!(window.I18N && I18N.isEnglish && I18N.isEnglish());
     const T = en ? {
-      who: (n, d) => (d ? n + ' from ' + d : n) + ' is calling you to their petek.',
+      who: (n, d) => (d ? n + ' from ' + d : n) + ' is calling you to their petek!',
       what: 'İstanbulite is the app for people who live in İstanbul.',
       store: 'Download the app', open: 'I have the app, open it', web: 'Continue in the browser',
-      note: 'The link works for 10 minutes and for one person.',
+      note: '',
       expired: (n) => 'This link has run out. Ask ' + n + ' for a new one.',
-      spent: (n) => 'This link has been used. Ask ' + n + ' for a new one.',
+      spent: (n) => 'Somebody has already taken this place. Ask ' + n + ' for a new one.',
       invalid: 'This link does not work.',
     } : {
-      who: (n, d) => (d ? IstInvite.from(d) + ' ' + n : n) + ' seni peteğine çağırıyor.',
+      who: (n, d) => (d ? IstInvite.from(d) + ' ' + n : n) + ' seni peteğine çağırıyor!',
       what: 'İstanbulite, İstanbul\'da yaşayanların uygulaması.',
       store: 'Uygulamayı indir', open: 'Uygulamam var, aç', web: 'Tarayıcıda devam et',
-      note: 'Link 10 dakika ve tek kişi için geçerli.',
+      note: '',
       expired: (n) => 'Bu linkin süresi doldu. ' + IstInvite.from(n) + ' yenisini iste.',
-      spent: (n) => 'Bu link kullanıldı. ' + IstInvite.from(n) + ' yenisini iste.',
+      spent: (n) => 'Bu yere başkası yerleşti. ' + IstInvite.from(n) + ' yenisini iste.',
       invalid: 'Bu link geçersiz.',
     };
     document.documentElement.lang = en ? 'en' : 'tr';

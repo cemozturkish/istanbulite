@@ -2834,7 +2834,15 @@
   // What is left of an offer, as m:ss, printed under the code inside the
   // seat itself. A seat that has run out says so rather than sitting
   // there looking live — the whole point of the code is that it dies.
+  // A seat's code stands until somebody takes the seat
+  // (db/hive_invite_links_v2_standing.sql), so there is nothing to count
+  // down: a standing offer says nothing here, and only an old ten-minute
+  // one still shows its clock.
+  function hiveOfferStanding(offer) {
+    return new Date(offer.expires_at).getTime() - Date.now() > 24 * 3600 * 1000;
+  }
   function hiveOfferLeft(offer) {
+    if (hiveOfferStanding(offer)) return '';
     const ms = new Date(offer.expires_at).getTime() - Date.now();
     if (!(ms > 0)) return '0:00';
     const total = Math.floor(ms / 1000);
@@ -4418,7 +4426,7 @@
   function wireHiveOfferClock(state) {
     clearInterval(state.hiveOfferTimer);
     const offer = state.hiveOpen && state.hiveOpen.offer;
-    if (!offer) return;
+    if (!offer || hiveOfferStanding(offer)) return;
     state.hiveOfferTimer = setInterval(() => {
       const el = document.getElementById('po-hive-left');
       if (!el || !(state.hiveOpen && state.hiveOpen.offer === offer)) {
