@@ -1614,9 +1614,6 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
   --hexframe-stroke: var(--ink-red, #B93631);
   opacity: 1;
 }
-.ist-hive-page .ist-hive-cell[data-ev="kefil"] .ist-hive-glow {
-  filter: drop-shadow(0 0 calc(var(--ist-hive-cell-w) * 0.07) color-mix(in srgb, var(--ink-red, #B93631) 60%, transparent));
-}
 .ist-hive-page .ist-hive-cell[data-ev="none"] .ist-hive-frame {
   --hexframe-stroke: color-mix(in srgb, var(--muted) 75%, var(--paper));
 }
@@ -1958,9 +1955,6 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
   --hive-on: #ffffff;
 }
 .ist-hive-page .ist-hive-cell:is([data-ev="kefil"], [data-ev="go"]) .ist-hive-name-ev { color: #ffffff; opacity: 1; }
-.ist-hive-page .ist-hive-cell[data-ev="kefil"] .ist-hive-hex {
-  filter: drop-shadow(0 0 calc(var(--ist-hive-cell-w) * 0.12) color-mix(in srgb, var(--hive-red) 70%, transparent));
-}
 /* A game's petek (sozcel.html): finishing is a red EDGE, not a red
    hexagon, so the result printed on it keeps the hexagon's own ink. */
 .ist-hive-page.ist-hive-game-on .ist-hive-cell:is([data-ev="kefil"], [data-ev="go"]) {
@@ -2156,15 +2150,6 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
 }
 .ist-hive-page .ist-hive-cell[data-ev="no"] .ist-hive-name-ev { color: #ffffff; opacity: 0.85; }
 .ist-hive-page .ist-hive-cell[data-member-id][data-ev="none"] { filter: opacity(0.22); }
-/* The kefil is not one more guest: a DARKER red than the members going,
-   so the one who vouches for the evening reads apart from them at a glance. */
-.ist-hive-page .ist-hive-cell[data-ev="kefil"] {
-  --hive-tone: color-mix(in srgb, var(--hive-red) 58%, #000);
-}
-.ist-hive-page .ist-hive-cell[data-ev="kefil"] .ist-hive-hex {
-  filter: drop-shadow(0 var(--hive-foot) 0 var(--hive-edge))
-          drop-shadow(0 0 calc(var(--ist-hive-cell-w) * 0.12) color-mix(in srgb, var(--hive-red) 70%, transparent));
-}
 /* A game's petek: finishing is a red LINE and a red foot. */
 .ist-hive-page.ist-hive-game-on .ist-hive-cell:is([data-ev="kefil"], [data-ev="go"]) {
   --hive-tone: color-mix(in srgb, var(--hive-dim) min(100%, calc(var(--hive-d) + var(--hive-more))), var(--hive-lite));
