@@ -136,7 +136,7 @@
     games:   () => $$(GAME_BTNS).map(b => [b]).concat(hexes()),
     event:   () => [[$('#fb-evcard:not([hidden])') || $('#fb-evdrawer')]].concat(hexes()),
     agenda:  () => [[sheetOf('fb-plan-overlay') || $('#fb-evdrawer')]],
-    plan:    () => [[sheetOf('fb-plan-overlay')]],
+    plan:    () => [[sheetOf('fb-plan-overlay') || $('#fb-evdrawer')], [$('#fb-home-adds')]],
   };
   function focusFor(key) {
     if (key.indexOf('game.') === 0) {

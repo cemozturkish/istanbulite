@@ -34,7 +34,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=21">
-  <script src="onboarding.js?v=28" defer></script>
+  <script src="onboarding.js?v=29" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=3">
   <script src="edition-notice.js?v=5" defer></script>
@@ -4291,6 +4291,26 @@
         transition: border-bottom-width 0.1s ease, transform 0.1s ease;
       }
       .fbl-addbox:active { border-bottom-width: 2px; transform: translateY(1px); }
+      /* The open form's button stands inked and pressed down (the
+         profile's Kişiselleştir / Kefalet pose), the other steps back. */
+      .fbl-addbox.on {
+        background: var(--ink);
+        color: var(--lit-hi, var(--paper, #fff));
+        border-bottom-width: 2px;
+        transform: translateY(1px);
+      }
+      .fbl-adds-open .fbl-addbox:not(.on) { opacity: 0.45; }
+      /* The form in the drawer scrolls inside itself (its own scroll
+         container, so pan-y holds against the drawer's touch-action), no
+         taller than what leaves the row above in view (--fbl-form-max). */
+      .fbl-fmscroll {
+        max-height: var(--fbl-form-max, 60vh);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        -webkit-overflow-scrolling: touch;
+      }
+      .fbl-fmscroll .fb-plan { padding: 2px 2px 6px; }
       @media (max-width: 360px) { .fbl-addbox { padding: 5px 8px; letter-spacing: 0.8px; font-size: 0.6rem; } }
       .fbl-adds[hidden] { display: none; }
       .fb:not(.fb-layers) .fbl-adds { display: none; }
@@ -7340,7 +7360,8 @@ function readNoteForm() {
 }
 function openNoteForm() {
   const overlay = noteSheetEl();
-  const body = document.getElementById('fb-note-body');
+  const inDrawer = formInDrawer();
+  const body = document.getElementById(inDrawer ? 'fb-fmbody' : 'fb-note-body');
   if (!overlay || !body || !homeNotes.open) return;
   if (homeOpen) closeHomeCard();
   if (notePop) closeNotePop();
@@ -7382,6 +7403,10 @@ function openNoteForm() {
     if (who) who.innerHTML = noteWhoLine(v);
   });
   form.addEventListener('submit', submitNote);
+  if (inDrawer) {
+    showDrawerForm('note');
+    return;
+  }
   document.body.classList.add('fb-note-on');
   if (overlay.hidden || !overlay.classList.contains('open')) IstSheet.open(overlay);
   if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
@@ -7427,8 +7452,11 @@ async function submitNote(e) {
     return;
   }
   noteDraft = null;
-  const overlay = noteSheetEl();
-  if (overlay) IstSheet.close(overlay, () => document.body.classList.remove('fb-note-on'));
+  if (hl.form === 'note') closeDrawerForm(true);
+  else {
+    const overlay = noteSheetEl();
+    if (overlay) IstSheet.close(overlay, () => document.body.classList.remove('fb-note-on'));
+  }
   await refreshHomeDots();
   // Shown where it now stands: on the layered home that is the city's
   // stop, the week's drawer folded back down.
@@ -7841,13 +7869,14 @@ function openPlanWeek() {
 // is where a saved edit goes back to and what "‹ Bu haftam" returns to.
 function openPlanForm(ev, from, dayK) {
   const overlay = document.getElementById('fb-plan-overlay');
-  const body = document.getElementById('fb-plan-body');
+  const inDrawer = formInDrawer();
+  const body = document.getElementById(inDrawer ? 'fb-fmbody' : 'fb-plan-body');
   if (!overlay || !body || !homeData.plansOpen) return;
   if (homeOpen) closeHomeCard();
   const editing = ev && ev._plan && ev._mine ? ev : null;
   planEditing = editing;
   planFrom = from || null;
-  introFirst('plan', () => IstSheet.isOpen('fb-plan-overlay') && !document.querySelector('#fb-plan-body .fb-week'));
+  introFirst('plan', () => hl.form === 'plan' || (IstSheet.isOpen('fb-plan-overlay') && !document.querySelector('#fb-plan-body .fb-week')));
   // An edit starts from the plan as it stands; a new plan from whatever
   // was half-typed last time.
   let d = planDraft || {};
@@ -7947,6 +7976,7 @@ function openPlanForm(ev, from, dayK) {
       sel.innerHTML = planDistrictOptions(names, keep);
     });
   }
+  if (inDrawer) { showDrawerForm('plan'); return; }
   if (overlay.hidden || !overlay.classList.contains('open')) IstSheet.open(overlay);
   // A keyboard is a choice on a phone, so nothing is focused there; on a
   // desktop the first field takes the typing at once.
@@ -7973,6 +8003,7 @@ function readPlanForm() {
 }
 
 function closePlanForm() {
+  if (hl.form === 'plan') { closeDrawerForm(); return; }
   const overlay = document.getElementById('fb-plan-overlay');
   if (!overlay || overlay.hidden) return;
   // Only a NEW plan's typing is kept: an edit always starts again from
@@ -8066,9 +8097,13 @@ async function submitPlan(e) {
   planEditing = null;
   if (!editing) { planDraft = null; _homePlansMade++; }
   await refreshHomeDots();
-  if (editing && planFrom === 'week') { renderPlanWeek(); return; }
-  const overlay = document.getElementById('fb-plan-overlay');
-  if (overlay) IstSheet.close(overlay);
+  if (hl.form === 'plan') {
+    closeDrawerForm(true);
+  } else {
+    if (editing && planFrom === 'week') { renderPlanWeek(); return; }
+    const overlay = document.getElementById('fb-plan-overlay');
+    if (overlay) IstSheet.close(overlay);
+  }
   if (id) openHomeCard('p', v.nb, id);
 }
 // How many plans the reader has put up on this page, for the tour.
@@ -8082,7 +8117,11 @@ function wirePlanForm() {
   const x = document.getElementById('fb-plan-close');
   if (x) x.addEventListener('click', closePlanForm);
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && IstSheet.isOpen('fb-plan-overlay')) closePlanForm();
+    if (e.key !== 'Escape') return;
+    if (IstSheet.isOpen('fb-plan-overlay')) { closePlanForm(); return; }
+    // A form in the drawer (unless a member's sheet is over it).
+    const member = document.getElementById('member-sheet');
+    if (hl.form && !(member && !member.hidden)) closeDrawerForm();
   });
 }
 
@@ -8911,6 +8950,9 @@ function ensureDrawers() {
       '<div class="fbl-evfile" id="fb-evfile" hidden>' +
         '<div class="fbl-filehead"><button type="button" class="fbl-back" id="fb-evback"></button><span class="fbl-tag" id="fb-evtag"></span></div>' +
       '</div>' +
+      // NOT EKLE / ETKİNLİK EKLE's form (openNoteForm / openPlanForm),
+      // in the drawer the agenda was in -- its fourth face.
+      '<div class="fbl-evfile fbl-fmfile" id="fb-fmfile" hidden><div class="fbl-fmscroll" id="fb-fmbody"></div></div>' +
       // A note's replies, in the drawer the agenda was in (selectNote).
       '<div class="fbl-evfile fbl-ntfile" id="fb-ntfile" hidden>' +
         '<div class="fbl-filehead"><button type="button" class="fbl-back" id="fb-ntback"></button><span class="fbl-tag" id="fb-nttag"></span></div>' +
@@ -9266,6 +9308,8 @@ const hl = {
   face: 'list',        // which of the drawer's faces is up: 'list' | 'file' | 'note'
   petekFile: false,    // the petek is standing as the open evening's guest list
   cardUp: false,       // an evening's card is pinned to its mark (the drawer is away)
+  form: null,          // 'note' | 'plan': that form is the drawer's face (NOT / ETKİNLİK EKLE)
+  formArriving: false, // the form was opened off the city stop, and the walk up is still under way
   mapDrop: 0,          // px: how far the map stands lower at the city stop (layersLayout)
   drop: 0,             // 0..1: the week's drawer gone down to swap its face
   agenda: 0,           // 0..1: the week's drawer pulled up into the whole agenda
@@ -9375,6 +9419,15 @@ function layersLayout() {
   let levelsTop = Math.round(barBottom + 2 + 14 + hl.mapDrop);
   if (addsH) levelsTop = Math.max(levelsTop, addsTop + addsH + ADDS_DROP + 14);
   box.style.setProperty('--fbl-levels-top', levelsTop + 'px');
+  // A form in the drawer is never taller than what leaves the row above
+  // it standing in view: the pressed button and the other one stay seen.
+  if (ev) {
+    const padB = parseFloat(getComputedStyle(ev).paddingBottom) || 0;
+    const fm = document.getElementById('fb-fmfile');
+    const fmTop = fm && !fm.hidden ? fm.offsetTop : 24;
+    const ceil = addsH ? addsTop + addsH + ADDS_DROP + 10 : barBottom + 10;
+    box.style.setProperty('--fbl-form-max', Math.max(160, Math.round(b.height - ceil - padB - fmTop)) + 'px');
+  }
   hl.geo = {
     w: b.width, h: b.height, barBottom, petek: pr,
     evH: ev ? ev.offsetHeight : 0,
@@ -9424,7 +9477,7 @@ function evPeek() {
   const padB = parseFloat(getComputedStyle(ev).paddingBottom) || 0;
   let bottom;
   if (hl.fileShown) {
-    const file = document.getElementById(hl.face === 'note' ? 'fb-ntfile' : 'fb-evfile');
+    const file = document.getElementById(hl.face === 'note' ? 'fb-ntfile' : hl.face === 'form' ? 'fb-fmfile' : 'fb-evfile');
     bottom = file ? file.offsetTop + file.offsetHeight : 0;
   } else {
     const rows = document.getElementById('fb-evrows');
@@ -9536,6 +9589,12 @@ function layersRender() {
       if (count) count.style.visibility = up ? 'hidden' : '';
     }
   }
+  // A form in the drawer belongs to the city stop: walking off it puts
+  // the form away -- unless it was opened on the way there.
+  if (hl.form) {
+    if (p < -0.5) hl.formArriving = false;
+    else if (!hl.formArriving) closeDrawerForm();
+  }
   // ── the game buttons ──
   // Gone at the city; faded with the map at the petek (pressing them
   // there only walks the reader down to the games); at the games stop
@@ -9558,7 +9617,7 @@ function layersRender() {
     adds.style.visibility = ao < 0.02 ? 'hidden' : '';
     adds.style.transform = 'translateY(' + atStops([ADDS_DROP, 0, 0]).toFixed(1) + 'px)';
     adds.classList.toggle('fbl-dormant', p > -0.5);
-    adds.classList.toggle('fbl-adds-away', !!homeOpen || !!notePop || hl.agenda > 0.02);
+    adds.classList.toggle('fbl-adds-away', !!homeOpen || !!notePop || (hl.agenda > 0.02 && !hl.form));
   }
   const gcap = document.getElementById('fb-gcap');
   // It follows the stops rather than the board's switch, so leaving the
@@ -9659,6 +9718,11 @@ function ensureAdds() {
     }
     const b = e.target.closest && e.target.closest('[data-add]');
     if (!b) return;
+    // The pressed one again puts its form away (the profile's
+    // Kişiselleştir / Kefalet do the same).
+    if (hl.form === b.dataset.add) { closeDrawerForm(); return; }
+    // Switching forms keeps what was typed in the one being left.
+    if (hl.form) saveDrawerDraft();
     if (b.dataset.add === 'note') {
       if (!homeNotes.open) return;
       if (notePop) closeNotePop();
@@ -9685,10 +9749,61 @@ function renderHomeAdds() {
   el.hidden = !btns.length;
   el.lang = lang;
   el.innerHTML = btns.map(([k, label]) =>
-    '<button type="button" class="fbl-addbox" data-add="' + k + '" lang="' + lang + '">' + esc(up(label)) + '</button>').join('');
+    '<button type="button" class="fbl-addbox" data-add="' + k + '" aria-pressed="false" lang="' + lang + '">' + esc(up(label)) + '</button>').join('');
+  paintAddsPressed();
   // The level rail stands under the row, so the row arriving (or going)
   // moves the rail: measured again.
   if (was !== el.hidden && layersOn() && hl.geo) layersLayout();
+}
+
+// The open form's button stands inked and pressed, the other steps back.
+function paintAddsPressed() {
+  const el = document.getElementById('fb-home-adds');
+  if (!el) return;
+  el.classList.toggle('fbl-adds-open', !!hl.form);
+  el.querySelectorAll('[data-add]').forEach(b => {
+    const on = hl.form === b.dataset.add;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', String(on));
+  });
+}
+// Where NOT EKLE / ETKİNLİK EKLE's form is written: the drawer on the
+// layered home, THE sheet anywhere else (a desktop).
+function formInDrawer() { return layersOn() && !!document.getElementById('fb-fmbody'); }
+// Puts a form just written into #fb-fmbody up as the drawer's face: the
+// city stop, the card and a note's window put away, the button pressed.
+// Switching from one form to the other swaps it in place.
+function showDrawerForm(kind) {
+  if (homeOpen) closeHomeCard();
+  if (notePop) closeNotePop();
+  const was = hl.form;
+  hl.form = kind;
+  hl.formArriving = hl.pos > -0.5;
+  if (Math.round(hl.pos) !== -1) layersGo(-1);
+  paintAddsPressed();
+  const sc = document.getElementById('fb-fmbody');
+  if (sc) sc.scrollTop = 0;
+  if (hl.face === 'form' && was) { hl.agenda = 0; layersRender(); return; }
+  layersSwap('form');
+}
+// Puts the drawer's form away, keeping what was typed (as closing the
+// sheet always did): the agenda comes back up in its place.
+function saveDrawerDraft() {
+  if (hl.form === 'plan' && !planEditing) { const d = readPlanForm(); if (d) planDraft = d; }
+  if (hl.form === 'note' && document.getElementById('fb-note-form')) noteDraft = readNoteForm();
+}
+function closeDrawerForm(sent) {
+  if (!hl.form) return;
+  const kind = hl.form;
+  if (!sent) saveDrawerDraft();
+  if (kind === 'plan') planEditing = null;
+  const active = document.activeElement;
+  const fm = document.getElementById('fb-fmfile');
+  if (active && fm && fm.contains(active)) active.blur();
+  hl.form = null;
+  hl.formArriving = false;
+  paintAddsPressed();
+  if (hl.face === 'form') layersSwap('list');
 }
 
 // The marks follow their districts wherever the shores are.
@@ -9963,9 +10078,11 @@ function layersSwap(show, mid) {
     const list = document.getElementById('fb-evlist');
     const file = document.getElementById('fb-evfile');
     const note = document.getElementById('fb-ntfile');
+    const fm = document.getElementById('fb-fmfile');
     if (list) list.hidden = show !== 'list';
     if (file) file.hidden = show !== 'file';
     if (note) note.hidden = show !== 'note';
+    if (fm) fm.hidden = show !== 'form';
     hl.fileShown = show !== 'list';
     hl.face = show;
     // The face swaps while the paper is down: an agenda that was up comes
@@ -10121,7 +10238,8 @@ function layersDrawerAway(on) {
     layersRender();
     if (k < 1) { requestAnimationFrame(step); return; }
     if (on && hl.face !== 'list') {
-      ['fb-evlist', 'fb-evfile', 'fb-ntfile'].forEach(i => {
+      if (hl.form) { hl.form = null; paintAddsPressed(); }
+      ['fb-evlist', 'fb-evfile', 'fb-ntfile', 'fb-fmfile'].forEach(i => {
         const el = document.getElementById(i);
         if (el) el.hidden = i !== 'fb-evlist';
       });
@@ -10225,7 +10343,7 @@ function layersLocked() {
 }
 function scrollerAt(el) {
   for (let n = el; n && n !== box; n = n.parentElement) {
-    if (n.classList && (n.classList.contains('fbl-rows') || n.classList.contains('fbl-ntscroll')) && n.scrollHeight > n.clientHeight + 2) return n;
+    if (n.classList && (n.classList.contains('fbl-rows') || n.classList.contains('fbl-ntscroll') || n.classList.contains('fbl-fmscroll')) && n.scrollHeight > n.clientHeight + 2) return n;
   }
   return null;
 }
@@ -10237,6 +10355,9 @@ function layersDown(e) {
     id: e.pointerId, x0: e.clientX, y0: e.clientY, p0: hl.pos, moved: false, target: t,
     face: face ? face.dataset.vd : null, scroller: scrollerAt(t), hist: [[e.timeStamp, e.clientY]],
   };
+  // A form in the drawer is being written: a drag on it is its own scroll
+  // (or nothing), never a walk between the stops that would put it away.
+  if (hl.form && t && t.closest && t.closest('#fb-evdrawer')) { hl.drag = null; return; }
   // A drag on the week's drawer at the city is the agenda's own.
   if (t && t.closest && t.closest('#fb-evdrawer') && Math.round(hl.pos) === -1 && !homeOpen && !hl.fileShown) {
     const rows = document.getElementById('fb-evweek');
@@ -10318,6 +10439,8 @@ function layersUp(e) {
   // An open note's window goes with any tap that is not on it or a note's
   // own mark (that mark's click toggles it itself).
   if (notePop && !inside('#fb-notepop, #fb-home-dots [data-k="n"], #fb-evdrawer')) closeNotePop();
+  // A form in the drawer goes with a tap on the map (what was typed is kept).
+  if (hl.form && !inside('#fb-evdrawer, #fb-home-adds')) closeDrawerForm();
   // The drawer's head (its grip and its title) is the agenda's handle:
   // pressed, the week comes up; pressed again, it goes back.
   if (d.agenda && inside('#fb-evdrawer .fbl-grip, #fb-evdrawer .fbl-head') && !inside('.fbl-add')) {
@@ -10400,7 +10523,7 @@ function wireLayers() {
     hl.vvWired = true;
     visualViewport.addEventListener('resize', () => { if (layersOn() && !hiveWhole) layersLayout(); });
   }
-  hl.pos = 0; hl.file = 0; hl.drop = 0; hl.whole = 0; hl.agenda = 0; hl.shownLevel = null; hl.fileShown = false; hl.face = 'list'; hl.cardUp = false; hl.petekFile = false;
+  hl.pos = 0; hl.file = 0; hl.drop = 0; hl.whole = 0; hl.agenda = 0; hl.shownLevel = null; hl.fileShown = false; hl.face = 'list'; hl.cardUp = false; hl.form = null; hl.formArriving = false; hl.petekFile = false;
   hl.fp = null; hl.gamesOn = false; hl.shown.pos = 0; hl.drag = null; hl.warmAt = 0;
   syncLayers();
   // The games stop is one pull away: have its board ready before it is.
@@ -14502,7 +14625,7 @@ function unmount() {
   if (window.IstSeaBrush) IstSeaBrush.unmount();
   hl.anim++; hl.swapId++; hl.wholeAnim++; hl.popId++; hl.popOut = false;
   { const m = document.getElementById('fb-map'); if (m) popClear(m); }
-  hl.drag = null; hl.petekFile = false; hl.fileShown = false; hl.face = 'list'; hl.cardUp = false; hl.gamesOn = false;
+  hl.drag = null; hl.petekFile = false; hl.fileShown = false; hl.face = 'list'; hl.cardUp = false; hl.form = null; hl.formArriving = false; hl.gamesOn = false;
   if (window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
   // The plan form is body-level THE sheet: nothing left to slide in front
   // of, so it goes at once -- keeping what was typed, as a close does.
