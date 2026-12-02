@@ -615,7 +615,7 @@
   <div class="gn-page" id="gn-page">
     <header class="gn-head">
       <div class="ui-label">Güncel</div>
-      <h1 class="ui-h" id="gn-q" lang="tr">Hangileri dün oldu?</h1>
+      <h1 class="ui-h" id="gn-q" lang="tr">&nbsp;</h1>
       <p class="ui-sub" id="gn-sub"></p>
       <div class="gn-meta"><div class="gn-lives" id="gn-lives" aria-live="polite"></div></div>
     </header>
@@ -1309,15 +1309,53 @@ function paintGuncelIntro() {
   ov.setAttribute('lang', en() ? 'en' : 'tr');
   giStair($('gi-title'), ['GÜN', 'CEL'], 44, (ch, i, pos) =>
     '<div class="gi-hex" style="--i:' + i + ';' + pos + '" aria-hidden="true">' + ch + '</div>');
-  $('gi-legend').innerHTML =
-    '<div class="gi-lg"><div class="gi-mini hit"><b>' + esc(upper(L('Dün', 'Yesterday'))) + '</b></div><span>' +
-      esc(L('Doğru: dün oldu', 'Right: yesterday')) + '</span></div>' +
-    '<div class="gi-lg"><div class="gi-mini miss"><b>' + esc(upper(L('Geçen yıl', 'Last year'))) + '</b>' +
+  paintGuncelLegend();
+  $('gi-foot').textContent = L('ya da herhangi bir yere dokun', 'or tap anywhere');
+  // Blank until the board lands: its template decides the question
+  // (fillGuncelIntro), and a stand-in flashed the wrong one first.
+  if (!puzzle) $('gi-q').textContent = '\u00a0';
+  $('gi-go').textContent = L('Başla', 'Start');
+}
+// The intro's key says THIS board's rule: "Doğru: Kasım'da oldu" on a
+// month board, not yesterday's. The right example is the window's own
+// name (DÜN / KASIM / 2025), the wrong one is what a card from just
+// before the window is stamped (EKİM'DE, 2024'TE). Before the board has
+// loaded it stands invisible, holding its room, so nothing flashes.
+function guncelLegend() {
+  const kind = boardKind();
+  const D = NIGHT_DAY();
+  const from = (kind && window.IstGuncel) ? IstGuncel.rowWindow(puzzle)[0]
+    : new Date((dayNumber(D) - Math.max(1, answerSpan())) * 86400000).toISOString().slice(0, 10);
+  const F = ymd(from);
+  const MON_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const MON_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const hit = kind === 'ay' ? L(MON_TR[F.m - 1], MON_EN[F.m - 1])
+    : kind === 'yil' ? String(F.y)
+    : kind === 'hafta' ? L('Geçen hafta', 'Last week')
+    : kind === 'haftasonu' ? L('Hafta sonu', 'Weekend')
+    : (!kind && answerSpan() > 1) ? L('Doğru', 'Right')
+    : L('Dün', 'Yesterday');
+  // "Hangileri Kasım'da oldu?" -> "Doğru: Kasım'da oldu".
+  const q = question().replace(/\?\s*$/, '');
+  const rule = en()
+    ? 'Right: ' + q.replace(/^Which of these\s+/i, '')
+    : 'Doğru: ' + q.replace(/^Hangileri\s+/i, '');
+  const back = kind === 'ay' || kind === 'yil' ? 1 : kind === 'dun' || !kind ? 400 : 60;
+  const missDate = new Date((dayNumber(from) - back) * 86400000).toISOString().slice(0, 10);
+  const miss = whenOf(missDate).stamp;
+  return { hit, rule, miss };
+}
+function paintGuncelLegend() {
+  const lg = puzzle ? guncelLegend()
+    : { hit: L('Dün', 'Yesterday'), rule: L('Doğru: dün oldu', 'Right: yesterday'), miss: L('Geçen yıl', 'Last year') };
+  const el = $('gi-legend');
+  el.style.visibility = puzzle ? '' : 'hidden';
+  el.innerHTML =
+    '<div class="gi-lg"><div class="gi-mini hit"><b>' + esc(upper(lg.hit)) + '</b></div><span>' +
+      esc(lg.rule) + '</span></div>' +
+    '<div class="gi-lg"><div class="gi-mini miss"><b>' + esc(upper(lg.miss)) + '</b>' +
       esc(L('bir can gider', 'a life lost')) + '</div><span>' +
       esc(L('Yanlış: ne zaman oldu', 'Wrong: when it was')) + '</span></div>';
-  $('gi-foot').textContent = L('ya da herhangi bir yere dokun', 'or tap anywhere');
-  $('gi-q').textContent = L('Hangileri dün oldu?', 'Which of these happened yesterday?');
-  $('gi-go').textContent = L('Başla', 'Start');
 }
 function fillGuncelIntro() {
   if (gnIntroClosed) return;
@@ -1331,6 +1369,7 @@ function fillGuncelIntro() {
     return;
   }
   const n = answers().length;
+  paintGuncelLegend();
   const lost = mistakes();
   $('gi-q').textContent = question();
   $('gi-q').lang = en() ? 'en' : 'tr';
