@@ -3891,25 +3891,62 @@
   // kefil and the reader still paint, everyone else reads "no answer".
   let _hiveEv = null;
 
+  // Guest-list answers per event, kept a minute: a card turned to the
+  // next evening paints its guests at once instead of waiting a round trip
+  // with the petek hidden (prefetchHiveEventStates asks for a whole week
+  // in one call when a card opens). Both RPCs answer only for everybody
+  // else on the caller's map; the reader's own hexagon is the page's.
+  const HIVE_EV_TTL = 60000;
+  const _hiveEvCache = new Map();
+  function hiveEvStatesFrom(verdicts, going, ids) {
+    const out = new Map();
+    ids.forEach(id => out.set(String(id), new Map()));
+    verdicts.forEach(row => {
+      const m = out.get(String(row.event_id));
+      if (m && row.verdict === 'no') m.set(String(row.member_id), 'no');
+    });
+    // Going wins over a stale "no": the RSVP is the later, louder fact.
+    going.forEach(row => {
+      const m = out.get(String(row.event_id));
+      if (m) m.set(String(row.member_id), 'go');
+    });
+    return out;
+  }
+  async function fetchHiveEventStates(sb, ids) {
+    const ask = (fn) => sb.rpc(fn, { p_event_ids: ids })
+      .then(r => (r && !r.error && r.data) ? r.data : null)
+      .catch(() => null);
+    const [verdicts, going] = await Promise.all([
+      ask('hive_event_interest_status'),
+      ask('hive_event_rsvp_status'),
+    ]);
+    // A failed ask is not "nobody is going": nothing is cached for it.
+    if (!verdicts || !going) return null;
+    const by = hiveEvStatesFrom(verdicts, going, ids);
+    const at = Date.now();
+    by.forEach((states, id) => _hiveEvCache.set(id, { at, states }));
+    return by;
+  }
+  function hiveEvCached(eventId) {
+    const c = _hiveEvCache.get(String(eventId));
+    return c && Date.now() - c.at < HIVE_EV_TTL ? c.states : null;
+  }
+  function prefetchHiveEventStates(sb, eventIds) {
+    const ids = [...new Set((eventIds || []).filter(Boolean).map(String))].filter(id => !hiveEvCached(id));
+    if (!sb || !ids.length) return Promise.resolve();
+    return fetchHiveEventStates(sb, ids).catch(() => null);
+  }
   async function paintHiveEventStates(sb, eventId, opts) {
     const o = opts || {};
     const token = {};
-    _hiveEv = { eventId, kefilId: o.kefilId || null, mine: o.mine || null, states: new Map(), token };
+    const cached = hiveEvCached(eventId);
+    _hiveEv = { eventId, kefilId: o.kefilId || null, mine: o.mine || null, states: new Map(cached || []), token };
     applyHiveEventStates();
-    const ask = (fn) => sb.rpc(fn, { p_event_ids: [eventId] })
-      .then(r => (r && !r.error && r.data) ? r.data : [])
-      .catch(() => []);
-    let verdicts = [], going = [];
-    try {
-      [verdicts, going] = await Promise.all([
-        ask('hive_event_interest_status'),
-        ask('hive_event_rsvp_status'),
-      ]);
-    } catch (e) { return; }
-    if (!_hiveEv || _hiveEv.token !== token) return;   // closed or replaced meanwhile
-    verdicts.forEach(row => { if (row.verdict === 'no') _hiveEv.states.set(String(row.member_id), 'no'); });
-    // Going wins over a stale "no": the RSVP is the later, louder fact.
-    going.forEach(row => _hiveEv.states.set(String(row.member_id), 'go'));
+    if (cached) return;
+    let by = null;
+    try { by = await fetchHiveEventStates(sb, [eventId]); } catch (e) { return; }
+    if (!by || !_hiveEv || _hiveEv.token !== token) return;   // failed, closed or replaced meanwhile
+    _hiveEv.states = new Map(by.get(String(eventId)) || []);
     applyHiveEventStates();
   }
 
@@ -5284,6 +5321,7 @@
     paintHiveEventMarks,
     clearHiveEventMarks,
     paintHiveEventStates,
+    prefetchHiveEventStates,
     setHiveEventMine,
     clearHiveEventStates,
     paintHiveGameStates,
