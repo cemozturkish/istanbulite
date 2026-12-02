@@ -2818,7 +2818,9 @@ they fade out by the petek stop so a mark never sits on a hexagon.
     and arrived already finished on others. The curve overshoots by 3.7% at most: the gap between
     hexagons is 6.4% of one, and the old `cubic-bezier(.34, 1.56, .64, 1)` (~10%) grew ring 1 into
     the reader's hexagon and each other. While it pops (`.fbl-popping`) nothing inside a hexagon
-    transitions, and it waits out the guest list's word swap (`ist-hive-txt-out`), so the hexagons
+    transitions, and the guest list's words are written in the same call (a board's words
+    CROSSFADE: a frozen copy of the old ones, `.ist-hive-name-old`, fades out over the new ones,
+    `.ist-hive-txt-fresh`, so a hexagon is never blank mid-move), so the hexagons
     arrive already in their final colours rather than easing from pale to red as they grow. Each
     hexagon stays its own layer while the guest list stands (`.fbl-popped`), so nothing
     re-rasterises the moment the pop ends.
@@ -2835,7 +2837,9 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   **The names stay on the board** (small, over the results): with them hidden, a night nobody had
   played yet was a petek of blank hexagons with dashes in them. Over the petek a caption
   (`#fb-gcap`, filled by `layersPaintGames`) names the two halves' games and says how many have
-  played ("OYNAYAN: 2 / 6", or "BU GECE HENÜZ KİMSE OYNAMADI").
+  played ("OYNAYAN: 2 / 6", or "BU GECE HENÜZ KİMSE OYNAMADI"). The caption is written whole
+  and once (the line keeps its last text until the count lands) and the poke hangs under it out
+  of flow (`placeGcap` counts its room), so nothing in it moves while the reader walks in.
 - **The gesture is the book's, in the CAPTURE phase** (`layersDown/Move/Up`): a press is left
   alone until it moves 8px vertically; from then on the petek's own press is cancelled (a synthetic
   `pointercancel`) and the click it would end in is swallowed. It stands down while a sheet, the

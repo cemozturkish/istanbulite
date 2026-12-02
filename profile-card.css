@@ -2251,15 +2251,21 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
 
 /* ── Boards come and go smoothly ──
    Turning tonight's board (or an evening's guest list) on or off used to
-   snap every hexagon at once. The words are swapped behind a short fade
-   (.ist-hive-txt-out, applyHiveEventStates in profile-card.js); the
-   hexagons do the rest on their own transitions -- the fill already eases
-   (.ist-hive-hex), and here the edge, the dimming of a member who has not
-   played, the half edges and a result landing late. */
+   snap every hexagon at once. The words CROSSFADE (applyHiveEventStates
+   in profile-card.js): a copy of the old words is laid over the hexagon
+   and fades out (.ist-hive-name-old) while the new ones fade in under it
+   (.ist-hive-txt-fresh), so a hexagon is never blank between the two.
+   The hexagons do the rest on their own transitions -- the fill already
+   eases (.ist-hive-hex), and here the edge, the dimming of a member who
+   has not played, the half edges and a result landing late. */
 .ist-hive-page .ist-hive-name-in > * { transition: opacity 0.2s ease; }
-.ist-hive-page.ist-hive-txt-out .ist-hive-name-in > * {
-  opacity: 0 !important;
-  transition-duration: 0.12s;
+@keyframes istHiveFadeOut { to { opacity: 0; } }
+.ist-hive-page .ist-hive-name-in.ist-hive-name-old {
+  pointer-events: none;
+  animation: istHiveFadeOut 0.26s ease forwards;
+}
+.ist-hive-page.ist-hive-txt-fresh .ist-hive-name-in:not(.ist-hive-name-old) > * {
+  animation: istHiveFadeIn 0.26s ease;
 }
 @keyframes istHiveFadeIn { from { opacity: 0; } }
 .ist-hive-page :is(.ist-hive-gg-score, .ist-hive-gg, .ist-hive-gg2) { animation: istHiveFadeIn 0.28s ease; }
@@ -2270,6 +2276,7 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
 .ist-hive-page .ist-hive-cell[data-ring="1"] { transition: opacity 320ms ease, transform 320ms ease, filter 0.3s ease; }
 .ist-hive-page.ist-hive-game2-on .ist-hive-cell .ist-hive-half { animation: istHiveFadeIn 0.3s ease; }
 @media (prefers-reduced-motion: reduce) {
+  .ist-hive-page.ist-hive-txt-fresh .ist-hive-name-in:not(.ist-hive-name-old) > *,
   .ist-hive-page :is(.ist-hive-gg-score, .ist-hive-gg, .ist-hive-gg2),
   .ist-hive-page.ist-hive-game2-on .ist-hive-cell .ist-hive-half { animation: none; }
 }
