@@ -34,7 +34,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=21">
-  <script src="onboarding.js?v=27" defer></script>
+  <script src="onboarding.js?v=28" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=3">
   <script src="edition-notice.js?v=5" defer></script>
@@ -4200,7 +4200,9 @@
       .fbl-levels {
         position: absolute;
         left: 10px;
-        top: calc(var(--fbl-map-top, 64px) + 14px);
+        /* Lowered with the map (layersLayout): it stands in the empty sea
+           beside the drawing, under the NOT / ETKİNLİK row. */
+        top: var(--fbl-levels-top, calc(var(--fbl-map-top, 64px) + 14px));
         z-index: 5;
         display: grid;
         gap: 10px;
@@ -4241,6 +4243,37 @@
 
       .fb.fb-layers:is(.fb-whole-wash, .fb-ingame) .fb-home-games {
         translate: 0 calc(var(--fb-dock) + var(--fb-home-games-h) + 40px);
+        pointer-events: none;
+      }
+
+      /* ── NOT / ETKİNLİK: the city's two buttons, under the top bar ──
+         The game buttons' mirror image (the same .fb-gbtn, name over
+         state): at the petek they stand faded under the bar and a press
+         only walks up to the city; at the city they step DOWN a little
+         (ADDS_DROP) at full strength and are the buttons they are; at the
+         games stop they are gone. Their top, opacity and step are the
+         script's (layersLayout / layersRender). They step away while an
+         evening's card or a note's window stands on the map (the card is
+         pinned under them), and leave upwards with the whole petek or a
+         game, as the game buttons leave downwards. */
+      .fbl-adds {
+        position: absolute;
+        left: var(--fb-inset, 16px);
+        right: var(--fb-inset, 16px);
+        top: var(--fbl-adds-top, 80px);
+        height: var(--fb-home-games-h);
+        z-index: 4;
+        display: grid;
+        grid-template-columns: repeat(var(--fbl-adds-n, 2), minmax(0, 1fr));
+        gap: clamp(6px, 2.6vw, 10px);
+        pointer-events: auto;
+        transition: translate 0.36s cubic-bezier(0.6, 0, 0.85, 0.3), opacity 0.2s ease;
+      }
+      .fbl-adds[hidden] { display: none; }
+      .fb:not(.fb-layers) .fbl-adds { display: none; }
+      .fbl-adds.fbl-adds-away { opacity: 0 !important; pointer-events: none !important; }
+      .fb.fb-layers:is(.fb-whole-wash, .fb-ingame) .fbl-adds {
+        translate: 0 calc(-1 * (var(--fbl-adds-top, 80px) + var(--fb-home-games-h) + 40px));
         pointer-events: none;
       }
     }
@@ -8891,6 +8924,7 @@ function seatHomeParts() {
   const home = document.getElementById('fb-home');
   if (layersOn()) {
     ensureLevels();
+    ensureAdds();
     // The agenda button stays home, hidden: the drawer is the agenda.
     if (plan && home && plan.parentNode !== home) home.appendChild(plan);
     // The card stays home too: an evening opens as a card pinned to its
@@ -8937,9 +8971,11 @@ function layersRenderList() {
   const nttag = document.getElementById('fb-nttag');
   if (nttag) nttag.textContent = en ? 'NOTE' : 'NOT';
   const add = document.getElementById('fb-evadd');
-  if (add) { add.hidden = !homeData.plansOpen; add.textContent = up(tEv('plan.week.new')); add.lang = lang; }
+  // Both now stand under the top bar (renderHomeAdds), not in the drawer.
+  if (add) { add.hidden = true; add.textContent = up(tEv('plan.week.new')); add.lang = lang; }
   const nadd = document.getElementById('fb-noteadd');
-  if (nadd) { nadd.hidden = !homeNotes.open; nadd.textContent = up(tEv('note.add')); nadd.lang = lang; }
+  if (nadd) { nadd.hidden = true; nadd.textContent = up(tEv('note.add')); nadd.lang = lang; }
+  renderHomeAdds();
   const week = weekEveningsHTML({ agenda: true });
   const count = document.getElementById('fb-evcount');
   if (count) count.textContent = week.countText;
@@ -9262,7 +9298,12 @@ function layersLayout() {
   }
   const gamesH = games ? games.offsetHeight : 64;
   if (mapEl && !hiveWhole) {
-    const top = Math.round(barBottom + 8) + 'px';
+    // Under the NOT / ETKİNLİK row where it stands (faded, at the petek),
+    // the way the game buttons stand under the petek: a press on the row
+    // walks up to the city, so it must never lie over a hexagon.
+    const addsEl = document.getElementById('fb-home-adds');
+    const addsFoot = addsEl && !addsEl.hidden ? barBottom + ADDS_GAP + addsEl.offsetHeight + 8 : barBottom + 8;
+    const top = Math.round(addsFoot) + 'px';
     box.style.setProperty('--fbl-petek-top', top);
     mapEl.style.top = top;
     // The floor is raised to ~70% down the screen whatever the game
@@ -9301,6 +9342,16 @@ function layersLayout() {
     const slack = navTop - barBottom - mapH;
     if (mapH && slack > 0) hl.mapDrop = Math.round(Math.max(0, (barBottom + slack / 2 - mapTop) * MAP_CITY_DROP));
   }
+  // The NOT / ETKİNLİK row under the bar, and the level rail lowered
+  // with the map into the sea beside it -- but never up into that row as
+  // it stands at the city (stepped down by ADDS_DROP).
+  const adds = document.getElementById('fb-home-adds');
+  const addsTop = Math.round(barBottom + ADDS_GAP);
+  box.style.setProperty('--fbl-adds-top', addsTop + 'px');
+  const addsH = adds && !adds.hidden ? adds.offsetHeight : 0;
+  let levelsTop = Math.round(barBottom + 2 + 14 + hl.mapDrop);
+  if (addsH) levelsTop = Math.max(levelsTop, addsTop + addsH + ADDS_DROP + 14);
+  box.style.setProperty('--fbl-levels-top', levelsTop + 'px');
   hl.geo = {
     w: b.width, h: b.height, barBottom, petek: pr,
     evH: ev ? ev.offsetHeight : 0,
@@ -9474,6 +9525,18 @@ function layersRender() {
     games.style.transform = 'translateY(' + atStops([0, 0, -GAMES_LIFT]).toFixed(1) + 'px)';
     games.classList.toggle('fbl-dormant', p < 0.5);
   }
+  // ── NOT / ETKİNLİK ──
+  // The game buttons' mirror: faded under the bar at the petek (a press
+  // walks up), stepped down and pressable at the city, gone at the games.
+  const adds = document.getElementById('fb-home-adds');
+  if (adds) {
+    const ao = atStops([1, ADDS_DORMANT, 0]);
+    adds.style.opacity = ao.toFixed(3);
+    adds.style.visibility = ao < 0.02 ? 'hidden' : '';
+    adds.style.transform = 'translateY(' + atStops([ADDS_DROP, 0, 0]).toFixed(1) + 'px)';
+    adds.classList.toggle('fbl-dormant', p > -0.5);
+    adds.classList.toggle('fbl-adds-away', !!homeOpen || !!notePop || hl.agenda > 0.02);
+  }
   const gcap = document.getElementById('fb-gcap');
   // It follows the stops rather than the board's switch, so leaving the
   // games it fades with the move instead of vanishing as the move starts.
@@ -9498,6 +9561,9 @@ const MAP_CITY_DROP = 0.6;   // how far toward centred the map stands at the cit
 const MAP_FILE_LIFT = -12;   // where the map is bumped up to with an evening open
 const MAP_PETEK_DROP = 0.55; // how much of the city's drop the map keeps from the petek down
 const GAMES_LIFT = 28;       // how far they step up at the games stop
+const ADDS_DORMANT = 0.35;   // the NOT / ETKİNLİK row at the petek: as faded as the game buttons
+const ADDS_DROP = 28;        // how far it steps down at the city
+const ADDS_GAP = 10;         // its air under the top bar
 
 // The three levels, stacked down the left edge under the top bar: the
 // city above, the petek in the middle, the games below -- the same order
@@ -9543,6 +9609,64 @@ function ensureLevels() {
   });
   hl.shownLevel = null;
   return el;
+}
+
+// ── NOT / ETKİNLİK (the city's two buttons, .fbl-adds) ──
+// Built once per mount in #fb-home; each button stands only while its
+// table is there (homeNotes.open / homeData.plansOpen), and the row goes
+// with both. Pressed at the petek (dormant) it only walks up to the city.
+function ensureAdds() {
+  const home = document.getElementById('fb-home');
+  if (!home) return null;
+  let el = document.getElementById('fb-home-adds');
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'fb-home-adds';
+  el.className = 'fbl-adds';
+  el.hidden = true;
+  home.appendChild(el);
+  // In the CAPTURE phase, so a dormant press is never also the button.
+  el.addEventListener('click', (e) => {
+    if (!layersOn()) return;
+    if (el.classList.contains('fbl-dormant')) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!layersLocked()) layersGo(-1);
+      return;
+    }
+    const b = e.target.closest && e.target.closest('[data-add]');
+    if (!b) return;
+    if (b.dataset.add === 'note') {
+      if (!homeNotes.open) return;
+      if (notePop) closeNotePop();
+      openNoteForm();
+    } else {
+      if (!homeData.plansOpen) return;
+      if (homeOpen) closeHomeCard();
+      openPlanForm(null, null);
+    }
+  }, true);
+  return el;
+}
+function renderHomeAdds() {
+  const el = ensureAdds();
+  if (!el) return;
+  const en = planEnglish();
+  const lang = en ? 'en' : 'tr';
+  const add = en ? 'ADD' : 'EKLE';
+  const btns = [];
+  if (homeNotes.open) btns.push(['note', en ? 'Note' : 'Not']);
+  if (homeData.plansOpen) btns.push(['plan', en ? 'Event' : 'Etkinlik']);
+  const was = el.hidden;
+  el.hidden = !btns.length;
+  el.lang = lang;
+  el.style.setProperty('--fbl-adds-n', String(Math.max(1, btns.length)));
+  el.innerHTML = btns.map(([k, nm]) =>
+    '<button type="button" class="fb-gbtn" data-add="' + k + '" lang="' + lang + '">' +
+      '<span class="nm">' + esc(nm) + '</span><span class="st">+ ' + esc(add) + '</span></button>').join('');
+  // The level rail stands under the row, so the row arriving (or going)
+  // moves the rail: measured again.
+  if (was !== el.hidden && layersOn() && hl.geo) layersLayout();
 }
 
 // The marks follow their districts wherever the shores are.
