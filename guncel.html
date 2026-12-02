@@ -105,7 +105,16 @@
     /* The game's name stands on the back arrow's own line, so the
        question under it starts as high as the page allows. */
     .gn-head .ui-label { line-height: 38px; }
-    .gn-head .ui-h { font-size: 1.3rem; line-height: 1.2; }
+    /* The question is ONE line, centred: fitQuestion steps its size down
+       until it fits rather than letting it wrap. */
+    .gn-head .ui-h {
+      font-size: 1.3rem;
+      line-height: 1.2;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     .gn-meta {
       display: flex;
       align-items: center;
@@ -139,10 +148,13 @@
       position: relative;
       min-width: 0;
       min-height: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 4px;
+      /* Three rows: the day at the top, the sentence in the middle
+         (centred both ways), the stamp at the foot. Named areas, so a row
+         whose item is hidden stays empty instead of the others shifting. */
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      grid-template-areas: "d" "t" "w";
       padding: 6px 5px;
       background: var(--lit-hi, #fff);
       color: var(--ink);
@@ -162,7 +174,10 @@
     .gn-card.pressing { border-bottom-width: 2px; transform: translateY(3px); }
     .gn-card:disabled { cursor: default; }
     .gn-t {
-      flex: 0 1 auto;
+      grid-area: t;
+      align-self: center;
+      justify-self: stretch;
+      max-height: 100%;
       min-height: 0;
       overflow: hidden;
       font-size: 13px;
@@ -177,8 +192,10 @@
     .gn-t.gn-break { overflow-wrap: anywhere; }
     .gn-w {
       display: none;
-      flex: none;
-      align-self: center;
+      grid-area: w;
+      justify-self: center;
+      align-self: end;
+      margin-top: 4px;
       font-size: 0.58rem;
       font-weight: 800;
       letter-spacing: 0.05em;
@@ -194,7 +211,10 @@
        to be yesterday's -- "8 YIL ÖNCE" says how far, this says when. */
     .gn-d {
       display: none;
-      flex: none;
+      grid-area: d;
+      justify-self: center;
+      align-self: start;
+      margin-bottom: 4px;
       font-size: 0.56rem;
       font-weight: 600;
       line-height: 1;
@@ -315,7 +335,7 @@
     /* A 3×3 that had to scroll keeps its three columns (fitAll). */
     .gn-grid.gn-scroll.gn-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .gn-grid.gn-scroll .gn-card { min-height: 64px; overflow: visible; }
-    .gn-grid.gn-scroll .gn-t { flex: none; overflow: visible; }
+    .gn-grid.gn-scroll .gn-t { overflow: visible; max-height: none; }
 
     /* Share, once the board is over (shareText). */
     .gn-share { margin-top: 4px; }
@@ -419,25 +439,11 @@
        row and as wide as its own corner's controls, keep the first lines
        clear; every line below them has the whole width. The type steps
        down with the screen as well. */
-    html.ist-inline .gn-head { display: block; padding: 0; text-align: center; }
-    html.ist-inline .gn-head::before,
-    html.ist-inline #gn-q::before {
-      content: '';
-      height: 36px;
-    }
-    html.ist-inline .gn-head::before { float: left; width: 38px; }
-    html.ist-inline #gn-q::before { float: right; width: 78px; }
-    /* With the other game's tile beside the back arrow (game-switch.js),
-       the left corner reaches to where that tile ends. */
-    html.ist-inline.ist-has-gswitch .gn-head::before {
-      width: calc(var(--gsw-end, 150px) - var(--screen-inset, 18px) + 4px);
-    }
-    html.ist-inline .gn-head .ui-h {
-      font-size: min(1.3rem, 5.4vw);
-      /* No break inside a word: one too long to stand beside a corner's
-         controls drops below them, where the line is the full width. */
-      overflow-wrap: normal;
-    }
+    /* The question stands on its own line UNDER the controls' row,
+       centred across the whole width -- never squeezed in beside the
+       corner buttons (the other game's tile made it lean right). */
+    html.ist-inline .gn-head { display: block; padding: 40px 0 0; text-align: center; }
+    html.ist-inline .gn-head .ui-h { font-size: min(1.3rem, 5.4vw); }
     html.ist-inline .gn-head .ui-sub { margin-top: 4px; }
     html.ist-inline .gn-head .gn-meta { margin-top: 4px; }
     /* ── Arriving: the board is laid in card by card ──
@@ -636,10 +642,6 @@ function mistakes() { return picks.filter(i => !isAnswer(i)).length; }
 function found() { return picks.filter(isAnswer).length; }
 function cardText(c) { return (en() && c.text_en) ? c.text_en : c.text; }
 
-// "16 olaydan 4'ü" -- the Turkish suffix after a numeral follows how the
-// numeral is SAID, so it is looked up rather than built.
-const TR_OF = { 1: "1'i", 2: "2'si", 3: "3'ü", 4: "4'ü", 5: "5'i", 6: "6'sı", 7: "7'si", 8: "8'i", 9: "9'u", 10: "10'u" };
-
 // The admin's own question, if the board carries one.
 function customQuestion() {
   if (!puzzle || boardKind()) return '';
@@ -676,8 +678,21 @@ function renderHead() {
   $('gn-q').textContent = question();
   $('gn-q').lang = en() ? 'en' : 'tr';
   $('gn-sub').textContent = L(
-    CARD_COUNT + ' olaydan ' + (TR_OF[n] || n) + ' · ' + found() + '/' + n + ' bulundu',
-    n + ' of these ' + CARD_COUNT + ' · ' + found() + '/' + n + ' found');
+    found() + '/' + n + ' bulundu',
+    found() + '/' + n + ' found');
+  fitQuestion();
+}
+
+// The question is one line: its size steps down until it fits the width.
+function fitQuestion() {
+  const q = $('gn-q');
+  if (!q) return;
+  q.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(q).fontSize) || 20;
+  while (size > 11 && q.scrollWidth > q.clientWidth + 1) {
+    size -= 0.5;
+    q.style.fontSize = size + 'px';
+  }
 }
 
 function cardState(i) {
@@ -801,7 +816,7 @@ function fitAll() {
     if (t.scrollWidth > t.clientWidth + 1) t.classList.add('gn-break');
   });
 }
-function refitFromTop() { gridMode = 0; fitAll(); }
+function refitFromTop() { gridMode = 0; fitQuestion(); fitAll(); }
 let _fitT = null;
 window.addEventListener('resize', () => { clearTimeout(_fitT); _fitT = setTimeout(refitFromTop, 80); });
 // The board is first fitted in whatever face is up at that moment; Inter
