@@ -1807,7 +1807,9 @@ of an evening's mark in the same district). Its words are read by pressing it.
   It lives inside the marks' own layer, so it fades and stops taking presses with them; leaving
   the city stop, a press outside it and the drawer, or Escape puts it away. Several notes in one
   district are paged ‹ 1/2 ›.
-- **On a phone the same press turns the week's drawer over to the note's REPLIES** — the agenda
+- **On a phone the same press turns the week's drawer over to the note's REPLIES** — and the map
+  bumps up and fades a step exactly as it does for an evening's card (`layersFileTween` in
+  `showNoteFace`) — the agenda
   goes down and the replies come up in its place, the way an evening's file does (`#fb-ntfile`,
   the drawer's third face: `hl.face` is `'list' | 'file' | 'note'`, `showNoteFace`). There is no
   separate window to open for them. Oldest first, a place to reply (`map_note_replies`, 1–500

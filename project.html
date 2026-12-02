@@ -7033,8 +7033,11 @@ function showNoteFace(on) {
     if (hl.face === 'note') { hl.fp = null; layersRender(); return; }
     if (Math.round(hl.pos) !== -1 && !(notePop && notePop.arriving)) layersGo(-1);
     layersSwap('note');
+    // The map bumps up for a note the way it does for an evening's card.
+    layersFileTween(1);
   } else if (hl.face === 'note') {
     layersSwap('list');
+    if (!hl.cardUp) layersFileTween(0);
   }
 }
 // After the marks are rebuilt: the window goes back into their layer,
