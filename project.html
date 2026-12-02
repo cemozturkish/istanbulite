@@ -4247,8 +4247,8 @@
       }
 
       /* ── NOT / ETKİNLİK: the city's two buttons, under the top bar ──
-         The game buttons' mirror image (the same .fb-gbtn, name over
-         state): at the petek they stand faded under the bar and a press
+         The game buttons' mirror image in how they MOVE (not in how they
+         look -- see .fbl-addbox): at the petek they stand faded under the bar and a press
          only walks up to the city; at the city they step DOWN a little
          (ADDS_DROP) at full strength and are the buttons they are; at the
          games stop they are gone. Their top, opacity and step are the
@@ -4256,19 +4256,42 @@
          evening's card or a note's window stands on the map (the card is
          pinned under them), and leave upwards with the whole petek or a
          game, as the game buttons leave downwards. */
+      /* Two small boxes, one at each end of the line, in the old
+         Posta Kutusu box's style (kutuphane.html .lib-box): paper, a 2px
+         ink frame on a 3px foot, one line of small capitals. Ink only --
+         no red flag, no state chip. */
       .fbl-adds {
         position: absolute;
         left: var(--fb-inset, 16px);
         right: var(--fb-inset, 16px);
         top: var(--fbl-adds-top, 80px);
-        height: var(--fb-home-games-h);
         z-index: 4;
-        display: grid;
-        grid-template-columns: repeat(var(--fbl-adds-n, 2), minmax(0, 1fr));
-        gap: clamp(6px, 2.6vw, 10px);
-        pointer-events: auto;
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 8px;
+        pointer-events: none;
         transition: translate 0.36s cubic-bezier(0.6, 0, 0.85, 0.3), opacity 0.2s ease;
       }
+      .fbl-addbox {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        min-width: 0;
+        padding: 6px 10px;
+        background: var(--lit-hi, var(--paper, #fff));
+        color: var(--ink);
+        border: 2px solid var(--ink);
+        border-bottom-width: 3px;
+        font: 700 0.66rem/1.2 var(--font-ui);
+        letter-spacing: 1.4px;
+        white-space: nowrap;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        transition: border-bottom-width 0.1s ease, transform 0.1s ease;
+      }
+      .fbl-addbox:active { border-bottom-width: 2px; transform: translateY(1px); }
+      @media (max-width: 360px) { .fbl-addbox { padding: 5px 8px; letter-spacing: 0.8px; font-size: 0.6rem; } }
       .fbl-adds[hidden] { display: none; }
       .fb:not(.fb-layers) .fbl-adds { display: none; }
       .fbl-adds.fbl-adds-away { opacity: 0 !important; pointer-events: none !important; }
@@ -9653,17 +9676,16 @@ function renderHomeAdds() {
   if (!el) return;
   const en = planEnglish();
   const lang = en ? 'en' : 'tr';
-  const add = en ? 'ADD' : 'EKLE';
+  // Capitals in JS, never by CSS: the document is lang="tr".
+  const up = (t) => t.toLocaleUpperCase(en ? 'en' : 'tr-TR');
   const btns = [];
-  if (homeNotes.open) btns.push(['note', en ? 'Note' : 'Not']);
-  if (homeData.plansOpen) btns.push(['plan', en ? 'Event' : 'Etkinlik']);
+  if (homeNotes.open) btns.push(['note', en ? 'Add note +' : 'Not ekle +']);
+  if (homeData.plansOpen) btns.push(['plan', en ? 'Add event +' : 'Etkinlik ekle +']);
   const was = el.hidden;
   el.hidden = !btns.length;
   el.lang = lang;
-  el.style.setProperty('--fbl-adds-n', String(Math.max(1, btns.length)));
-  el.innerHTML = btns.map(([k, nm]) =>
-    '<button type="button" class="fb-gbtn" data-add="' + k + '" lang="' + lang + '">' +
-      '<span class="nm">' + esc(nm) + '</span><span class="st">+ ' + esc(add) + '</span></button>').join('');
+  el.innerHTML = btns.map(([k, label]) =>
+    '<button type="button" class="fbl-addbox" data-add="' + k + '" lang="' + lang + '">' + esc(up(label)) + '</button>').join('');
   // The level rail stands under the row, so the row arriving (or going)
   // moves the rail: measured again.
   if (was !== el.hidden && layersOn() && hl.geo) layersLayout();
