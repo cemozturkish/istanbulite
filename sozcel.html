@@ -2932,7 +2932,7 @@
       <button class="result-close" id="score-mobile-close" type="button" aria-label="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
       <div class="result-title" id="score-top-title" style="margin-bottom:6px;">Haftanın Skor Tahtası</div>
       <ol class="scoreboard-list" id="score-top-list"></ol>
-      <div class="score-hive-sub" id="score-hive-sub">Peteğin bu geceki Sözcel'de</div>
+      <div class="score-hive-sub" id="score-hive-sub">Peteğin bugünkü Sözcel'de</div>
       <div id="score-hive-page"></div>
     </div>
   </div>
@@ -6501,7 +6501,7 @@ function showShareToast(msg) {
     document.getElementById('score-top-title').textContent = I18N.t('games.weeklyscoreboard');
     const sub = document.getElementById('score-hive-sub');
     sub.lang = en ? 'en' : 'tr';
-    sub.textContent = en ? "Your petek in tonight's Sözcel" : "Peteğin bu geceki Sözcel'de";
+    sub.textContent = en ? "Your petek in today's Sözcel" : "Peteğin bugünkü Sözcel'de";
     loadScoreTop(en);
     PC.mountHivePage({ sb, I18N, mountId: 'score-hive-page' });
     PC.paintHiveGameStates(sb, 'sozcel', dailySeed,
@@ -8059,7 +8059,7 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
 
     function paintStatic() {
       const E = en();
-      $('szi-kicker').textContent = E ? "Tonight's word" : 'Bu gecenin sözcüğü';
+      $('szi-kicker').textContent = E ? "Today's word" : 'Bugünün sözcüğü';
       $('szi-title').innerHTML = 'SÖZCEL'.split('').map((ch, i) =>
         '<div class="szi-hex' + (i === 1 ? ' szi-red' : '') + '" style="--i:' + i + '" aria-hidden="true">' + ch + '</div>'
       ).join('');
@@ -8116,7 +8116,7 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
       }
 
       if (typeof TODAY_SOZCU_LABEL === 'string' && TODAY_SOZCU_LABEL) {
-        $('szi-sozcu').innerHTML = (E ? "Tonight's sözcü · " : 'Sözcü · ') + '<b></b>';
+        $('szi-sozcu').innerHTML = (E ? "Today's sözcü · " : 'Sözcü · ') + '<b></b>';
         $('szi-sozcu').querySelector('b').textContent = TODAY_SOZCU_LABEL;
       }
 
@@ -8134,7 +8134,7 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
                           : 'Bugünkü sözcüğü ' + n + '. tahminde buldun.') + small(next);
         btn.textContent = E ? 'See the board' : 'Tahtaya bak';
       } else if (gameOver && n >= MAX) {
-        st.innerHTML = (E ? 'Not tonight.' : 'Bu gece olmadı.') + small(next);
+        st.innerHTML = (E ? 'Not today.' : 'Bugün olmadı.') + small(next);
         btn.textContent = E ? 'See the board' : 'Tahtaya bak';
       } else if (gameOver) {
         st.textContent = msg;
