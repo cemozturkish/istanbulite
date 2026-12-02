@@ -615,7 +615,7 @@
   <div class="gn-page" id="gn-page">
     <header class="gn-head">
       <div class="ui-label">Güncel</div>
-      <h1 class="ui-h" id="gn-q" lang="tr">Hangileri dün oldu?</h1>
+      <h1 class="ui-h" id="gn-q" lang="tr">&nbsp;</h1>
       <p class="ui-sub" id="gn-sub"></p>
       <div class="gn-meta"><div class="gn-lives" id="gn-lives" aria-live="polite"></div></div>
     </header>
@@ -1316,7 +1316,9 @@ function paintGuncelIntro() {
       esc(L('bir can gider', 'a life lost')) + '</div><span>' +
       esc(L('Yanlış: ne zaman oldu', 'Wrong: when it was')) + '</span></div>';
   $('gi-foot').textContent = L('ya da herhangi bir yere dokun', 'or tap anywhere');
-  $('gi-q').textContent = L('Hangileri dün oldu?', 'Which of these happened yesterday?');
+  // Blank until the board lands: its template decides the question
+  // (fillGuncelIntro), and a stand-in flashed the wrong one first.
+  if (!puzzle) $('gi-q').textContent = '\u00a0';
   $('gi-go').textContent = L('Başla', 'Start');
 }
 function fillGuncelIntro() {
