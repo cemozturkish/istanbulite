@@ -7,6 +7,8 @@
           { "/": "/admin.html", "exclude": true, "comment": "the admin desk stays in the browser" },
           { "/": "/gizlilik.html", "exclude": true, "comment": "the privacy page is linked from the App Store and stays readable in Safari" },
           { "/": "/.well-known/*", "exclude": true },
+          { "/": "*", "#": "*type=recovery*", "exclude": true, "comment": "a password reset link is finished in Safari: the app has no way to read the link it was opened with" },
+          { "/": "*", "#": "*error_code=*", "exclude": true, "comment": "a spent or expired auth link lands in Safari too, where index.html says so" },
           { "/": "*", "comment": "everything else opens the app" }
         ]
       }
