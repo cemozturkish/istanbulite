@@ -2656,7 +2656,7 @@ the finger carries them between the poses (`layersRender`, one continuous `hl.po
 
 | Stop | Map | Petek | Front |
 |---|---|---|---|
-| **-1 Şehir** (pull down) | full strength, its two shores **joined** | hidden — until an evening is opened | the week's evenings come up from behind the bottom bar as a **drawer** (`#fb-evdrawer`), which IS the agenda: pulled up it becomes the whole week |
+| **-1 Şehir** (pull down) | full strength, its two shores **joined**, standing **lower** (`hl.mapDrop`, `MAP_CITY_DROP` = 0.6 of the way to centred between the bars) | hidden — until an evening is opened | the reader's **agenda** comes up from behind the bottom bar as a **drawer** (`#fb-evdrawer`): only the evenings they said GİDİYORUM to and their own plans; pulled up it becomes the whole week |
 | **0 Petek** (where it opens) | faded (0.38), its two shores **apart** — Avrupa a little left and up, Anadolu right and further down — with the petek in the water between | at rest, standing on the floor of its window | tonight's **game buttons** (`#fb-home-games`) stand on the dock line under the petek, **faded with the map** (`GAMES_DORMANT`, `.fbl-dormant`): a press there only walks down to the games stop. The petek's **"+" seats live here and nowhere else** (`.fbl-seats-off` hides them at the other stops and with a file open) — this is the stop where members attach |
 | **+1 Oyunlar** (push up) | fainter still (0.1 — the most transparent the map ever is) | stays where it stands and becomes **tonight's board** — the friends' results on their hexagons | the game buttons step up `GAMES_LIFT` (28px), at full strength, and are pressable |
 
@@ -2700,6 +2700,10 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   in the paper, outline in `--map-ink`, red while its file is open; a red halo is today. The marks
   are still `#fb-home-dots`, placed off the vector map (`vmapPoint`) and re-placed every frame
   (`layersPlaceDots`), so the tour's selectors are unchanged.
+- **The drawer is the reader's AGENDA, not the city's listings** (`weekEveningsHTML({ agenda: true })`,
+  head "AJANDAM"): its peek lists only what they are going to (`homeData.going`) and their own plans.
+  Everything else this week is a mark on the map; saying GİDİYORUM on a mark's card is what puts an
+  evening in the drawer (`answerHomeEvent` re-renders it), GİTMİYORUM takes it out.
 - **The week's drawer IS the weekly agenda** (`hl.agenda`, `agendaDrag` / `agendaTo`). It stands
   `--fb-inset` in from both edges, exactly as wide as the row of game buttons under the petek, and
   at night its paper is a step lighter than the street (`--paper` mixed toward `--lit`). There is no
@@ -2717,13 +2721,16 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   scrolls its list itself, because a native scroll would claim the folding pull with a
   `pointercancel`. **+ YENİ PLAN** in its head opens the plan form (`#fb-evadd`); the form's
   "‹ Ajanda" just closes the sheet. A desktop keeps the button and the week sheet.
-- **An evening opens as a FILE, in the drawer it came from** (`layersCardShown/Hidden`): the
-  drawer goes down with the list and comes back up with the file — the home screen's own card
-  (`#fb-evcard`, `renderHomeCard`, RSVP and all) laid flat in it under "‹ Bu hafta" — while the
-  map steps back and the **petek pops up over the sea as that evening's guest list**
+- **An evening opens as a CARD PINNED TO ITS MARK, the way a note's window does**
+  (`layersCardShown/Hidden`, `placeHomeCardOnMap`): the home screen's own card (`#fb-evcard`,
+  `renderHomeCard`, RSVP and all) stands over the map above its mark (below it, or held between,
+  when there is no room), re-placed every frame the map moves. The map **bumps up** (to
+  `MAP_FILE_LIFT`, past where it hangs from the petek down) and fades a step, the drawer goes
+  down out of the way (`layersDrawerAway`, `hl.cardUp`), and the **petek pops up at the foot of
+  the screen, on the dock line, as that evening's guest list**
   (`paintHiveEventStates`, unchanged). It pops in **the logo's own wave**: the reader's hexagon
   first, then each ring `HIVE_CHAIN_STEP` (95ms) later, from nothing, no fade; out
-  again backwards. A tap anywhere but the drawer, the petek or a mark puts it away; so does a drag.
+  again backwards. A tap anywhere but the card, the petek or a mark puts it away; so does a drag. Put away, the drawer comes back up with the agenda.
   - **The pop is written per frame in JS (`layersPetekPop` / `popRun`), never a CSS animation.**
     Its clock advances by at most `POP_FRAME_MAX` per frame, so the frozen frames an iPhone shows
     after a tap delay the wave instead of eating it — as a keyframe it played in full on some opens

@@ -34,7 +34,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=21">
-  <script src="onboarding.js?v=26" defer></script>
+  <script src="onboarding.js?v=27" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=3">
   <script src="edition-notice.js?v=5" defer></script>
@@ -4114,28 +4114,25 @@
         transform: none;
       }
 
-      /* The file: the evening the reader opened, in the drawer it came out
-         of. The card is the home screen's own (#fb-evcard, renderHomeCard),
-         laid flat in the drawer rather than pinned to a dot. */
+      /* An evening opened on the map: the home screen's own card
+         (#fb-evcard, renderHomeCard) pinned to its mark like a note's
+         window (placeHomeCardOnMap), never laid in the drawer -- the
+         drawer is the reader's agenda and goes down while a card is up,
+         leaving the foot of the screen to the petek's guest list. */
+      .fb.fb-layers #fb-evcard {
+        left: 0; top: 0;
+        width: min(286px, calc(100% - 20px));
+        z-index: 5;
+        animation: fb-np-in 0.16s ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) { .fb.fb-layers #fb-evcard { animation: none; } }
+      /* A note's replies still open in the drawer (its third face). */
       .fbl-filehead { display: flex; justify-content: space-between; align-items: center; }
       .fbl-back {
         background: none; border: 0; padding: 4px 0; cursor: pointer;
         font: 900 0.7rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--ink); text-transform: uppercase;
       }
       .fbl-tag { font: 900 0.56rem/1 var(--font-ui); letter-spacing: 0.2em; color: var(--paper); background: var(--ink); padding: 4px 6px; }
-      .fb.fb-layers .fbl-drawer .fb-evcard {
-        position: relative;
-        left: auto !important; top: auto !important;
-        width: auto;
-        padding: 0 0 0 12px;
-        background: none;
-        border: 0;
-        box-shadow: none;
-        z-index: auto;
-      }
-      .fb.fb-layers .fbl-drawer .fb-evcard-tail,
-      .fb.fb-layers .fbl-drawer .fb-evcard-x { display: none !important; }
-      .fb.fb-layers .fbl-drawer .fb-evcard-top { padding-right: 0; }
 
       /* Tonight's games: the home screen's own two buttons, standing on the
          dock line under the petek (not a drawer). Their bottom is the
@@ -6407,9 +6404,7 @@ function openHomeCard(kind, d, id) {
 
 function closeHomeCard() {
   const card = document.getElementById('fb-evcard');
-  // The layered home's drawer swaps it out as it goes down; emptied
-  // there once it is out of sight.
-  if (card && !layersOn()) { card.hidden = true; card.innerHTML = ''; }
+  if (card) { card.hidden = true; card.innerHTML = ''; card.style.opacity = ''; }
   layersCardHidden();
   homeOpen = null;
   homeEventDistrict = null;
@@ -6616,8 +6611,12 @@ function wireHomeCardSwipe(card) {
 function placeHomeCard() {
   const card = document.getElementById('fb-evcard');
   if (!card || !homeOpen || !box) return;
-  // The layered home lays it flat in the week's drawer instead.
-  if (layersOn()) { card.style.left = ''; card.style.top = ''; return; }
+  // The layered home pins it to its mark off the stops' own arithmetic.
+  if (layersOn()) {
+    card._w = card.offsetWidth; card._h = card.offsetHeight;
+    placeHomeCardOnMap();
+    return;
+  }
   const dot = document.querySelector('#fb-home-dots [data-k="' + homeOpen.kind + '"][data-d="' + CSS.escape(homeOpen.district) + '"]');
   const rect = box.getBoundingClientRect();
   const bar = document.getElementById('ist-pc-mount');
@@ -6679,6 +6678,44 @@ function placeHomeCard() {
   }
 }
 
+// The layered home: pinned to its mark like a note's window. Called every
+// frame the marks move (layersPlaceDots), so it reads the mark's own style
+// and the card's size from its last render rather than off the layout.
+// Above the mark where there is room under the top bar, below it where
+// that still ends over the petek's guest list, else held between the two.
+function placeHomeCardOnMap(geo) {
+  const card = document.getElementById('fb-evcard');
+  geo = geo || hl.geo;
+  if (!card || !homeOpen || !geo || card.hidden) return;
+  const dot = document.querySelector('#fb-home-dots [data-k="' + homeOpen.kind + '"][data-d="' + CSS.escape(homeOpen.district) + '"]');
+  const W = geo.w, barTop = geo.barBottom;
+  let x = W / 2, y = barTop + 60;
+  if (dot && dot.style.left) { x = parseFloat(dot.style.left); y = parseFloat(dot.style.top); }
+  const w = card._w || card.offsetWidth, h = card._h || card.offsetHeight;
+  // The floor: the top of the petek where the guest list will stand.
+  let floor = geo.h - geo.evDock;
+  if (geo.petek) {
+    const fp = hl.fp || filePose();
+    floor = Math.min(floor, geo.petek.b + fp.y - (geo.petek.b - geo.petek.t) * fp.s - 8);
+  }
+  const gap = 22, edge = 10;
+  const above = y - gap - h >= barTop + 6;
+  const below = y + gap + h <= floor;
+  let top = above ? y - gap - h : below ? y + gap : Math.max(barTop + 6, Math.min(y - h / 2, floor - h));
+  top = Math.max(barTop + 6, top);
+  const left = Math.min(Math.max(x - w / 2, edge), Math.max(edge, W - edge - w));
+  card.style.left = left.toFixed(1) + 'px';
+  card.style.top = top.toFixed(1) + 'px';
+  const tail = card.querySelector('.fb-evcard-tail');
+  if (tail) {
+    const over = !above && !below;
+    tail.style.display = over ? 'none' : '';
+    tail.className = 'fb-evcard-tail ' + (above ? 'dn' : 'up');
+    tail.style.top = '';
+    tail.style.left = Math.min(Math.max(x - left - 7, 10), w - 24).toFixed(1) + 'px';
+  }
+}
+
 async function answerHomeEvent(ev, going) {
   // The card, the reader's own hexagon and the record move together; the
   // write follows, and setEventRsvp is the same one the column used.
@@ -6687,6 +6724,8 @@ async function answerHomeEvent(ev, going) {
   if (window.IstProfileCard && IstProfileCard.setHiveEventMine) IstProfileCard.setHiveEventMine(going ? 'go' : 'no');
   _homeAnswers++;
   renderHomeCard(false);
+  // GİDİYORUM puts it in the agenda (the drawer), GİTMİYORUM takes it out.
+  if (layersOn()) layersRenderList();
   await setEventRsvp(ev, going);
 }
 // How many answers the reader has given on this page, for the tour.
@@ -8851,11 +8890,11 @@ function seatHomeParts() {
   const home = document.getElementById('fb-home');
   if (layersOn()) {
     ensureLevels();
-    const list = document.getElementById('fb-evlist');
-    const file = document.getElementById('fb-evfile');
     // The agenda button stays home, hidden: the drawer is the agenda.
     if (plan && home && plan.parentNode !== home) home.appendChild(plan);
-    if (card && file && card.parentNode !== file) file.appendChild(card);
+    // The card stays home too: an evening opens as a card pinned to its
+    // mark on the map (placeHomeCardOnMap), not in the drawer.
+    if (card && home && card.parentNode !== home) home.prepend(card);
     // The games stay home too: two buttons on the dock line, not a drawer.
     if (games && home && games.parentNode !== home) home.appendChild(games);
   } else if (home && wide) {
@@ -8887,7 +8926,7 @@ function layersRenderList() {
   const lang = en ? 'en' : 'tr';
   const up = (s) => String(s || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
   const head = document.getElementById('fb-evhead');
-  if (head) { head.textContent = en ? 'This week' : 'Bu hafta'; head.lang = lang; }
+  if (head) { head.textContent = en ? 'My agenda' : 'Ajandam'; head.lang = lang; }
   const back = document.getElementById('fb-evback');
   if (back) { back.textContent = '‹ ' + (en ? 'This week' : 'Bu hafta'); back.lang = lang; }
   const tag = document.getElementById('fb-evtag');
@@ -8900,7 +8939,7 @@ function layersRenderList() {
   if (add) { add.hidden = !homeData.plansOpen; add.textContent = up(tEv('plan.week.new')); add.lang = lang; }
   const nadd = document.getElementById('fb-noteadd');
   if (nadd) { nadd.hidden = !homeNotes.open; nadd.textContent = up(tEv('note.add')); nadd.lang = lang; }
-  const week = weekEveningsHTML();
+  const week = weekEveningsHTML({ agenda: true });
   const count = document.getElementById('fb-evcount');
   if (count) count.textContent = week.countText;
   rows.lang = lang;
@@ -8954,17 +8993,26 @@ function weekRowHTML({ ev, k }, en) {
     '<span class="t">' + esc(title || '') + '</span>' +
     '<span class="m">' + esc(up(where)) + '</span>' + kefil + rsvpMarkHTML(ans, en) + '</button>';
 }
-function weekEveningsHTML() {
+// `agenda`: only what the reader is going to (and their own plans) -- the
+// phone's drawer, which IS their agenda. Everything else this week is a
+// mark on the map, opened as a card pinned to it; saying GİDİYORUM there
+// is what puts an evening in the drawer.
+function weekEveningsHTML(opts) {
+  const agenda = !!(opts && opts.agenda);
   const en = planEnglish();
   const lang = en ? 'en' : 'tr';
   const up = (s) => String(s || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
   const all = (homeData.events || []).map(ev => ({ ev, k: 'c' }))
     .concat((homeData.plans || []).map(ev => ({ ev, k: 'p' })))
+    .filter(it => !agenda || it.ev._mine || homeData.going.has(it.ev.id))
     .sort((a, b) => new Date(a.ev.event_date) - new Date(b.ev.event_date));
   const countText = all.length ? all.length + (en ? (all.length === 1 ? ' evening' : ' evenings') : ' etkinlik') : '';
   if (!all.length) {
-    return { count: 0, countText, html: '<div class="fbl-empty" lang="' + lang + '">' +
-      esc(homeData.failed ? tEv('events.failed') : (en ? 'Nothing on this week yet.' : 'Bu hafta henüz etkinlik yok.')) + '</div>' };
+    const empty = homeData.failed ? tEv('events.failed')
+      : agenda ? (en ? 'Nothing in your agenda yet. Press a mark on the map and say GOING.'
+                     : 'Ajandanda henüz bir şey yok. Haritadaki bir işarete bas, GİDİYORUM de.')
+      : (en ? 'Nothing on this week yet.' : 'Bu hafta henüz etkinlik yok.');
+    return { count: 0, countText, html: '<div class="fbl-empty" lang="' + lang + '">' + esc(empty) + '</div>' };
   }
   const loc = en ? 'en-GB' : 'tr-TR';
   const today = IstDate.iso(0), tomorrow = IstDate.iso(1);
@@ -9157,6 +9205,8 @@ const hl = {
   fileShown: false,    // a face other than the list is up (an evening's file or a note)
   face: 'list',        // which of the drawer's faces is up: 'list' | 'file' | 'note'
   petekFile: false,    // the petek is standing as the open evening's guest list
+  cardUp: false,       // an evening's card is pinned to its mark (the drawer is away)
+  mapDrop: 0,          // px: how far the map stands lower at the city stop (layersLayout)
   drop: 0,             // 0..1: the week's drawer gone down to swap its face
   agenda: 0,           // 0..1: the week's drawer pulled up into the whole agenda
   agendaAnim: 0,
@@ -9237,6 +9287,19 @@ function layersLayout() {
     pe.style.transform = was;
     if (l < Infinity) pr = { l: l - b.left, t: t - b.top, r: r - b.left, b: bt - b.top, ox: l - peR.left, oy: t - peR.top };
   }
+  // ── The map stands LOWER at the city ──
+  // Not centred in the band between the bars, but a good part of the way
+  // there (MAP_CITY_DROP of the way): the drawing hung from the top bar
+  // left a long run of sea under it with nothing on it. Opening an
+  // evening bumps it back up (layersRender), which is what leaves the
+  // foot of the screen to the petek's guest list.
+  hl.mapDrop = 0;
+  if (vmap && Number.isFinite(navTop) && navTop > 0) {
+    const mapH = vmap.svg.offsetHeight;
+    const mapTop = barBottom + 2;
+    const slack = navTop - barBottom - mapH;
+    if (mapH && slack > 0) hl.mapDrop = Math.round(Math.max(0, (barBottom + slack / 2 - mapTop) * MAP_CITY_DROP));
+  }
   hl.geo = {
     w: b.width, h: b.height, barBottom, petek: pr,
     evH: ev ? ev.offsetHeight : 0,
@@ -9254,7 +9317,9 @@ function layersLayout() {
 function filePose() {
   const g = hl.geo;
   if (!g || !g.petek) return { y: 0, s: 1 };
-  const drawerTop = g.h - evPeek();
+  // With an evening's card pinned to the map the drawer is away, so the
+  // petek stands on the dock line itself.
+  const drawerTop = hl.cardUp ? g.h - g.evDock - 4 : g.h - evPeek();
   const ph = g.petek.b - g.petek.t;
   const room = drawerTop - 14 - (g.barBottom + 10);
   const s = Math.max(0.5, Math.min(0.86, room / ph));
@@ -9299,9 +9364,12 @@ function layersRender() {
   // Full at the city, faded at the petek, fainter still at the games:
   // each stop down steps the city further back.
   let mo = atStops([1, 0.38, 0.1]);
-  let my = 0;
+  // Lower at the city (hl.mapDrop), where it always was from the petek
+  // down; an evening opened bumps it up past where it was, so the petek
+  // has the foot of the screen.
+  let my = atStops([hl.mapDrop, 0, 0]);
   mo = lerp(mo, 0.62, hl.file);
-  my = lerp(0, -12, hl.file);
+  my = lerp(my, MAP_FILE_LIFT, hl.file);
   if (vmap) {
     vmap.svg.style.opacity = mo.toFixed(3);
     vmap.svg.style.transform = 'translate3d(0,' + my.toFixed(1) + 'px,0)';
@@ -9333,6 +9401,9 @@ function layersRender() {
     }
     layersPlaceDots();
   }
+  // The card pinned to a mark fades with the marks it belongs to.
+  const card = homeOpen ? document.getElementById('fb-evcard') : null;
+  if (card) card.style.opacity = dots ? dots.style.opacity : '';
   // ── the petek ──
   const pe = document.getElementById('fb-petek');
   if (pe) {
@@ -9374,7 +9445,7 @@ function layersRender() {
       const en = planEnglish();
       const head = document.getElementById('fb-evhead');
       const count = document.getElementById('fb-evcount');
-      if (head) head.textContent = up ? tEv('plan.week.title') : (en ? 'This week' : 'Bu hafta');
+      if (head) head.textContent = up ? tEv('plan.week.title') : (en ? 'My agenda' : 'Ajandam');
       if (count) count.style.visibility = up ? 'hidden' : '';
     }
   }
@@ -9410,6 +9481,8 @@ function layersRender() {
   }
 }
 const GAMES_DORMANT = 0.35;  // the game buttons at the petek: as faded as the map
+const MAP_CITY_DROP = 0.6;   // how far toward centred the map stands at the city
+const MAP_FILE_LIFT = -12;   // where the map is bumped up to with an evening open
 const GAMES_LIFT = 28;       // how far they step up at the games stop
 
 // The three levels, stacked down the left edge under the top bar: the
@@ -9488,6 +9561,7 @@ function layersPlaceDots(geo) {
     dot.style.top = (pt.y + oy).toFixed(1) + 'px';
   });
   if (notePop) placeNotePop(geo);
+  if (homeOpen && hl.cardUp) placeHomeCardOnMap(geo);
 }
 
 // Settling on a stop. Ease out with a breath of settle, like the
@@ -9870,20 +9944,48 @@ function layersPetekPop(on) {
     popRun(mapEl, true, finish);
   }
 }
-// Called by renderHomeCard whenever the card is up.
+// The drawer goes down out of the way while an evening's card stands on
+// the map (and comes back up with the agenda when it is put away). It
+// shares layersSwap's token, so either cancels the other; any face that
+// was up is swapped back to the list while the paper is out of sight.
+function layersDrawerAway(on) {
+  const id = ++hl.swapId;
+  const from = hl.drop, to = on ? 1 : 0;
+  const dur = on ? 200 : 300;
+  const t0 = performance.now();
+  const step = (now) => {
+    if (id !== hl.swapId) return;
+    const k = Math.min(1, (now - t0) / dur);
+    const e = on ? k * k : 1 - Math.pow(1 - k, 3);
+    hl.drop = from + (to - from) * e;
+    layersRender();
+    if (k < 1) { requestAnimationFrame(step); return; }
+    if (on && hl.face !== 'list') {
+      ['fb-evlist', 'fb-evfile', 'fb-ntfile'].forEach(i => {
+        const el = document.getElementById(i);
+        if (el) el.hidden = i !== 'fb-evlist';
+      });
+      hl.face = 'list';
+      hl.fileShown = false;
+    }
+  };
+  if (on) { hl.agendaAnim++; hl.agenda = 0; }
+  requestAnimationFrame(step);
+}
+// Called by renderHomeCard whenever the card is up: the map bumps up,
+// the drawer goes down, and the petek pops up at the foot of the screen
+// as the evening's guest list. The card itself is pinned to its mark.
 function layersCardShown() {
   if (!layersOn()) return;
   if (Math.round(hl.pos) !== -1 || hl.drag) layersGo(-1);
   if (hl.gamesOn) hl.gamesOn = false;
-  // A file being put away is brought straight back, petek and all.
-  if (hl.face !== 'file' || hl.popOut) {
-    layersSwap('file', () => {
-      // Measured with the file's own height, once it is the face up.
-      hl.fp = null;
-      if (!hl.petekFile || hl.popOut) layersPetekPop(true);
-      else { hl.fp = filePose(); layersRender(); }
-    });
+  if (!hl.cardUp || hl.popOut) {
+    hl.cardUp = true;
+    hl.fp = null;
+    layersDrawerAway(true);
     layersFileTween(1);
+    if (!hl.petekFile || hl.popOut) layersPetekPop(true);
+    else { hl.fp = filePose(); layersRender(); }
   } else if (hl.petekFile) {
     hl.fp = filePose();
     layersRender();
@@ -9893,7 +9995,7 @@ function layersCardShown() {
 function layersCardHidden() {
   if (!layersOn()) return;
   layersPetekPop(false);
-  if (hl.face === 'file') layersSwap('list');
+  if (hl.cardUp) { hl.cardUp = false; layersDrawerAway(false); }
   layersFileTween(0);
 }
 
@@ -10084,7 +10186,7 @@ function layersUp(e) {
   }
   // With a file open, a tap anywhere but the drawer, the petek or a mark
   // is a tap out: the petek goes and the list comes back.
-  if (homeOpen && !inside('#fb-evdrawer, #fb-petek, #fb-home-dots [data-d]')) closeHomeCard();
+  if (homeOpen && !inside('#fb-evcard, #fb-evdrawer, #fb-petek, #fb-home-dots [data-d]')) closeHomeCard();
 }
 function layersClick(e) {
   if (!hl.swallow) return;
@@ -10138,7 +10240,7 @@ function wireLayers() {
     hl.vvWired = true;
     visualViewport.addEventListener('resize', () => { if (layersOn() && !hiveWhole) layersLayout(); });
   }
-  hl.pos = 0; hl.file = 0; hl.drop = 0; hl.whole = 0; hl.agenda = 0; hl.shownLevel = null; hl.fileShown = false; hl.face = 'list'; hl.petekFile = false;
+  hl.pos = 0; hl.file = 0; hl.drop = 0; hl.whole = 0; hl.agenda = 0; hl.shownLevel = null; hl.fileShown = false; hl.face = 'list'; hl.cardUp = false; hl.petekFile = false;
   hl.fp = null; hl.gamesOn = false; hl.shown.pos = 0; hl.drag = null; hl.warmAt = 0;
   syncLayers();
   // The games stop is one pull away: have its board ready before it is.
@@ -14240,7 +14342,7 @@ function unmount() {
   if (window.IstSeaBrush) IstSeaBrush.unmount();
   hl.anim++; hl.swapId++; hl.wholeAnim++; hl.popId++; hl.popOut = false;
   { const m = document.getElementById('fb-map'); if (m) popClear(m); }
-  hl.drag = null; hl.petekFile = false; hl.fileShown = false; hl.face = 'list'; hl.gamesOn = false;
+  hl.drag = null; hl.petekFile = false; hl.fileShown = false; hl.face = 'list'; hl.cardUp = false; hl.gamesOn = false;
   if (window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
   // The plan form is body-level THE sheet: nothing left to slide in front
   // of, so it goes at once -- keeping what was typed, as a close does.

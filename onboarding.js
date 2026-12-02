@@ -65,8 +65,8 @@
       en: 'This is your page. Dress your avatar here; hats and badges are earned outside, by going to evenings — they cannot be bought.\n\nYour kefil code is here too. Give it to somebody you would really vouch for: if they misbehave, it is on you.',
     },
     city: {
-      tr: 'Burası şehir. Haritadaki işaretler bu haftanın akşamları; kırmızı haleli olan bugün. Birine bas: ne, nerede, kim gidiyor.\n\nAltta haftalık ajandan duruyor — yukarı çekersen bütün hafta açılır.',
-      en: 'This is the city. The marks on the map are this week’s evenings; the one with a red halo is today. Press one: what, where, who is going.\n\nYour weekly agenda sits at the bottom — pull it up for the whole week.',
+      tr: 'Burası şehir. Haritadaki işaretler bu haftanın akşamları; kırmızı haleli olan bugün. Birine bas: ne, nerede, kim gidiyor.\n\nAltta ajandan duruyor: gideceğini söylediğin akşamlar — yukarı çekersen bütün hafta açılır.',
+      en: 'This is the city. The marks on the map are this week’s evenings; the one with a red halo is today. Press one: what, where, who is going.\n\nYour agenda sits at the bottom: the evenings you said you are going to — pull it up for the whole week.',
     },
     games: {
       tr: 'Burası oyunlar. Her gece yarısı yenileri gelir; bugün {games} var.\n\nPeteğindekilerin sonuçları altıgenlerinde görünür. Günün skorları da İstanbulite’in Instagram hesabından paylaşılıyor.',
@@ -134,7 +134,7 @@
     profile: () => [[sheetOf('profile-overlay')]],
     city:    () => [[$('#fb-evdrawer')]].concat($$('#fb-home-dots > *').map(d => [d])),
     games:   () => $$(GAME_BTNS).map(b => [b]).concat(hexes()),
-    event:   () => [[$('#fb-evdrawer') || $('#fb-evcard:not([hidden])')]].concat(hexes()),
+    event:   () => [[$('#fb-evcard:not([hidden])') || $('#fb-evdrawer')]].concat(hexes()),
     agenda:  () => [[sheetOf('fb-plan-overlay') || $('#fb-evdrawer')]],
     plan:    () => [[sheetOf('fb-plan-overlay')]],
   };
