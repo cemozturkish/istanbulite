@@ -388,13 +388,19 @@ const resolveLoading = LoadingScreen.start(() => {
 async function checkSession() {
   const { data: { session } } = await sb.auth.getSession();
   if (session && IS_RECOVERY) { showPanel('recover'); resolveLoading(); return; }
-  if (session) { enterSite(); return; }
+  // Checked before an existing session is let in: a member who opens a
+  // spent reset link in a browser where they are still signed in asked
+  // for a new password, and must be told the link failed rather than be
+  // walked into the app as if it had worked.
   if (LINK_ERROR) {
     history.replaceState(null, '', location.pathname);
     forgotMsg.classList.add('ui-err');
     forgotMsg.textContent = window.I18N ? I18N.t('auth.linkexpired') : 'Bu bağlantı kullanılmış ya da süresi dolmuş. Yeni bir bağlantı iste.';
     showPanel('forgot');
+    resolveLoading();
+    return;
   }
+  if (session) { enterSite(); return; }
   resolveLoading();
 }
 
