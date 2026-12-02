@@ -2813,6 +2813,11 @@ they fade out by the petek stop so a mark never sits on a hexagon.
     arrive already in their final colours rather than easing from pale to red as they grow. Each
     hexagon stays its own layer while the guest list stands (`.fbl-popped`), so nothing
     re-rasterises the moment the pop ends.
+  - **Only what is drawn is in the wave** (`popCells` skips `.ist-hive-ghost` and `.ist-hive-away`):
+    counted, the field's invisible rings made the way OUT wait ~0.6s before a visible hexagon moved.
+    Out is faster than in (`POP_STEP_OUT` 55ms, `POP_OUT` 170ms), and the guest-list colours stay
+    on until the petek has shrunk away (cleared in `layersPetekPop`'s finish, not in
+    `closeHomeCard`), so it never flashes the plain petek on the way out.
 - **Tonight's board** (`layersPaintGames`, `IstProfileCard.paintHiveGamesStates`): at the games
   stop every member's result stands on their own hexagon, names gone. One game reads exactly as
   Sözcel's scoreboard petek does. **Two games cut every hexagon down the middle**: the LEFT half is

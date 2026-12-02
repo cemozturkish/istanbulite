@@ -6645,7 +6645,7 @@ function closeHomeCard() {
   }
   homeEventDistrict = null;
   paintHomeDistricts();
-  if (window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
+  if (!(layersOn() && hl.petekFile) && window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
   markHomeDots();
 }
 
@@ -10344,12 +10344,17 @@ function layersFileTween(to) {
 // elapsed, capped at POP_FRAME_MAX. A frozen stretch after the tap (an
 // iPhone paints nothing for a few hundred ms) therefore delays the pop
 // rather than eating it, so every open shows the whole wave.
-const POP_STEP = 95, POP_IN = 300, POP_OUT = 190, POP_FRAME_MAX = 1000 / 40;
+const POP_STEP = 95, POP_STEP_OUT = 55, POP_IN = 300, POP_OUT = 170, POP_FRAME_MAX = 1000 / 40;
 const popIn = (k) => { const u = k - 1; return 1 + 2 * u * u * u + u * u; };   // easeOutBack, c1 = 1
 const popOut = (k) => 1 - k * k * k;
+// Only what is DRAWN is in the wave: the field's ghost hexagons and the
+// cells standing past the ceiling (.ist-hive-away) are invisible, and
+// counted they made the wave as long as the field is deep -- on the way
+// out the visible rings waited ~0.6s for six rings of nothing to leave
+// first, so the petek stood there after its card had gone.
 function popCells(mapEl) {
   const rings = [];
-  mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back)').forEach(el => {
+  mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back):not(.ist-hive-ghost):not(.ist-hive-away)').forEach(el => {
     const r = Math.max(0, Number(el.dataset.ring) || 0);
     (rings[r] = rings[r] || []).push(el);
   });
@@ -10360,9 +10365,10 @@ function popRun(mapEl, out, done) {
   let rings = popCells(mapEl);
   const last = Math.max(0, rings.length - 1);
   const dur = out ? POP_OUT : POP_IN;
-  const total = last * POP_STEP + dur;
+  const stepMs = out ? POP_STEP_OUT : POP_STEP;
+  const total = last * stepMs + dur;
   // Out runs the wave inward: the outer ring leaves first.
-  const delay = (r) => (out ? last - r : r) * POP_STEP;
+  const delay = (r) => (out ? last - r : r) * stepMs;
   const paint = (t) => {
     // renderHive may rebuild the cells while the wave runs (a fit, a
     // remount); the new ones are picked up rather than left at full size.
@@ -10441,9 +10447,12 @@ function layersPetekPop(on) {
       popClear(mapEl);
       hl.petekFile = false;
       hl.fp = null;
-      // Gone from sight: the petek is the reader's own again.
-      if (!homeOpen && window.IstProfileCard && IstProfileCard.setHiveFocus) {
-        IstProfileCard.setHiveFocus(null);
+      // Gone from sight: the petek is the reader's own again, and its
+      // guest-list colours come off only now -- taken off while it was
+      // still standing, it flashed the plain petek before shrinking.
+      if (!homeOpen && window.IstProfileCard) {
+        if (IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
+        if (IstProfileCard.setHiveFocus) IstProfileCard.setHiveFocus(null);
         layersLayout();
       }
       layersRender();
