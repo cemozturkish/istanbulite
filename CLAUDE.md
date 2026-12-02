@@ -2923,7 +2923,10 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
   when there is room under the top bar, else beside it on a wide screen, else below. The
   card's pages are the **whole week** (city evenings and plans together, soonest first, the
   agenda's own order — `homeWeekList`), turned with ‹ › or a sideways swipe on the card
-  (`turnHomeCard`, `wireHomeCardSwipe`; left is the next evening, no wrap at either end); the
+  (`turnHomeCard`, `wireHomeCardSwipe`; left is the next evening, no wrap at either end). On the
+  layered home the ‹ 1 / 2 › stands UNDER the guest list, in the room `FILE_PETEK_LIFT` leaves
+  above the dock line (`#fb-evpager`, `--fbl-pager-y`), and a sideways drag ANYWHERE on the
+  screen turns the page (`d.turn` in `layersMove`, `homeCardSwipeDrag` / `homeCardSwipeRelease`); the
   district, the mark and the petek's guest list follow the evening on the card. The same dot, the ×, Escape or a press on the bare map
   closes it; a press on the petek does not — looking at who is going is what it is for.
 - **While a card is open the petek is its guest list**
