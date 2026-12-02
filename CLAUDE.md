@@ -2700,9 +2700,11 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   in the paper, outline in `--map-ink`, red while its file is open; a red halo is today. The marks
   are still `#fb-home-dots`, placed off the vector map (`vmapPoint`) and re-placed every frame
   (`layersPlaceDots`), so the tour's selectors are unchanged.
-- **NOT / ETKİNLİK are the game buttons' mirror, under the top bar** (`ensureAdds` /
-  `renderHomeAdds`, `.fbl-adds`, the same `.fb-gbtn`): "+ EKLE" under each name, opening
-  `openNoteForm` / `openPlanForm`. Each stands only while its table is there (`homeNotes.open`,
+- **NOT / ETKİNLİK move as the game buttons' mirror, under the top bar** (`ensureAdds` /
+  `renderHomeAdds`, `.fbl-adds`), but they LOOK like the old Posta Kutusu box (kutuphane.html's
+  `.lib-box`, here `.fbl-addbox`): two small paper boxes, one at each end of the line, a 2px ink
+  frame on a 3px foot, ink only, one line of capitals — "NOT EKLE +" / "ETKİNLİK EKLE +" (uppercased
+  in JS). They open `openNoteForm` / `openPlanForm`. Each stands only while its table is there (`homeNotes.open`,
   `homeData.plansOpen`). Gone at the games stop, stepped away while an evening's card, a note's
   window or the pulled-up agenda stands, and off the top with the whole petek or a game. The
   drawer's head no longer carries "+ YORUM" / "+ YENİ PLAN" on a phone. The level rail stands
