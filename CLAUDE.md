@@ -2704,7 +2704,17 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   `renderHomeAdds`, `.fbl-adds`), but they LOOK like the old Posta Kutusu box (kutuphane.html's
   `.lib-box`, here `.fbl-addbox`): two small paper boxes, one at each end of the line, a 2px ink
   frame on a 3px foot, ink only, one line of capitals — "NOT EKLE +" / "ETKİNLİK EKLE +" (uppercased
-  in JS). They open `openNoteForm` / `openPlanForm`. Each stands only while its table is there (`homeNotes.open`,
+  in JS). **Their forms open IN THE DRAWER, not as THE sheet** (`formInDrawer`, `showDrawerForm` /
+  `closeDrawerForm`, the drawer's fourth face `#fb-fmfile`, `hl.face === 'form'`, `hl.form`): the
+  form is laid into `#fb-fmbody` (`openNoteForm` / `openPlanForm` write there on the layered home,
+  and into their sheets on a desktop) and the drawer comes up with it, never taller than what
+  leaves the button row in view (`--fbl-form-max`, scrolling inside `.fbl-fmscroll`). The open
+  form's button stands **inked and pressed**, the other at 0.45 (`paintAddsPressed`) — the
+  profile's Kişiselleştir / Kefalet pose. The other button swaps the form in place, the pressed one
+  again, a tap on the map, Escape, the form's own "‹" or walking off the city stop puts it away
+  (what was typed is kept, `saveDrawerDraft`), and the agenda comes back. Sent, a plan opens its
+  card and a note its window, as before. A drag that starts on the drawer while a form is up is the
+  form's own scroll, never a walk between the stops. Each stands only while its table is there (`homeNotes.open`,
   `homeData.plansOpen`). Gone at the games stop, stepped away while an evening's card, a note's
   window or the pulled-up agenda stands, and off the top with the whole petek or a game. The
   drawer's head no longer carries "+ YORUM" / "+ YENİ PLAN" on a phone. The level rail stands
