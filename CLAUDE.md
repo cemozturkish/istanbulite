@@ -2656,8 +2656,8 @@ the finger carries them between the poses (`layersRender`, one continuous `hl.po
 
 | Stop | Map | Petek | Front |
 |---|---|---|---|
-| **-1 Şehir** (pull down) | full strength, its two shores **joined**, standing **lower** (`hl.mapDrop`, `MAP_CITY_DROP` = 0.6 of the way to centred between the bars) | hidden — until an evening is opened | the reader's **agenda** comes up from behind the bottom bar as a **drawer** (`#fb-evdrawer`): only the evenings they said GİDİYORUM to and their own plans; pulled up it becomes the whole week |
-| **0 Petek** (where it opens) | faded (0.38), its two shores **apart** — Avrupa a little left and up, Anadolu right and further down — with the petek in the water between | at rest, standing on the floor of its window | tonight's **game buttons** (`#fb-home-games`) stand on the dock line under the petek, **faded with the map** (`GAMES_DORMANT`, `.fbl-dormant`): a press there only walks down to the games stop. The petek's **"+" seats live here and nowhere else** (`.fbl-seats-off` hides them at the other stops and with a file open) — this is the stop where members attach |
+| **-1 Şehir** (pull down) | full strength, its two shores **joined**, standing **lower** (`hl.mapDrop`, `MAP_CITY_DROP` = 0.6 of the way to centred between the bars) | hidden — until an evening is opened | the reader's **agenda** comes up from behind the bottom bar as a **drawer** (`#fb-evdrawer`): only the evenings they said GİDİYORUM to and their own plans; pulled up it becomes the whole week. Under the top bar the **NOT / ETKİNLİK** buttons (`#fb-home-adds`) step down `ADDS_DROP` (28px) at full strength and are pressable |
+| **0 Petek** (where it opens) | faded (0.38), its two shores **apart** (`VMAP_APART`) — Avrupa a little left and barely up, Anadolu right and well down — with the petek in the water between; the map keeps `MAP_PETEK_DROP` (0.55) of the city's drop, so walking down does not lift it back up | at rest, standing on the floor of its window | tonight's **game buttons** (`#fb-home-games`) stand on the dock line under the petek, **faded with the map** (`GAMES_DORMANT`, `.fbl-dormant`): a press there only walks down to the games stop. The petek's **"+" seats live here and nowhere else** (`.fbl-seats-off` hides them at the other stops and with a file open) — this is the stop where members attach. Under the top bar the **NOT / ETKİNLİK** buttons stand faded the same way (`ADDS_DORMANT`): a press only walks up to the city. The petek's window starts under them |
 | **+1 Oyunlar** (push up) | fainter still (0.1 — the most transparent the map ever is) | stays where it stands and becomes **tonight's board** — the friends' results on their hexagons | the game buttons step up `GAMES_LIFT` (28px), at full strength, and are pressable |
 
 Letting go settles on the nearest stop (or the next one, past a flick). **Which stop the reader is on is drawn down the left edge** under the top bar (`#fb-levels`, `ensureLevels`): three house-style tiles on a hairline — a map, a petek (the reader's hexagon filled, six around it), a game console — in the order the stops lie, the current one inked; pressing another walks there. It is a `div` with `role="navigation"`, never a `<nav>`: the book's own nav rules stretch a nav across the screen, over the game buttons. The marks are the city's:
@@ -2700,6 +2700,13 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   in the paper, outline in `--map-ink`, red while its file is open; a red halo is today. The marks
   are still `#fb-home-dots`, placed off the vector map (`vmapPoint`) and re-placed every frame
   (`layersPlaceDots`), so the tour's selectors are unchanged.
+- **NOT / ETKİNLİK are the game buttons' mirror, under the top bar** (`ensureAdds` /
+  `renderHomeAdds`, `.fbl-adds`, the same `.fb-gbtn`): "+ EKLE" under each name, opening
+  `openNoteForm` / `openPlanForm`. Each stands only while its table is there (`homeNotes.open`,
+  `homeData.plansOpen`). Gone at the games stop, stepped away while an evening's card, a note's
+  window or the pulled-up agenda stands, and off the top with the whole petek or a game. The
+  drawer's head no longer carries "+ YORUM" / "+ YENİ PLAN" on a phone. The level rail stands
+  under the row, lowered with the map (`--fbl-levels-top`, set in `layersLayout`).
 - **The drawer is the reader's AGENDA, not the city's listings** (`weekEveningsHTML({ agenda: true })`,
   head "AJANDAM"): its peek lists only what they are going to (`homeData.going`) and their own plans.
   Everything else this week is a mark on the map; saying GİDİYORUM on a mark's card is what puts an

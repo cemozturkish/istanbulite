@@ -132,7 +132,7 @@
     self:    () => [{ hex: $('#fb-petek .ist-hive-cell[data-me]') }],
     member:  () => [[$('#ist-pc-me')], { hex: $('#fb-petek .ist-hive-picked') }],
     profile: () => [[sheetOf('profile-overlay')]],
-    city:    () => [[$('#fb-evdrawer')]].concat($$('#fb-home-dots > *').map(d => [d])),
+    city:    () => [[$('#fb-evdrawer')], [$('#fb-home-adds')]].concat($$('#fb-home-dots > *').map(d => [d])),
     games:   () => $$(GAME_BTNS).map(b => [b]).concat(hexes()),
     event:   () => [[$('#fb-evcard:not([hidden])') || $('#fb-evdrawer')]].concat(hexes()),
     agenda:  () => [[sheetOf('fb-plan-overlay') || $('#fb-evdrawer')]],
