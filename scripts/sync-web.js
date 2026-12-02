@@ -37,6 +37,8 @@ const EXCLUDE = new Set([
   'admin.html',
   // The daily Instagram templates (instagram.html) are an admin's tool too.
   'instagram.html',
+  // Read from the live site by app-update.js, never from the bundle.
+  'app-version.json',
 ]);
 
 function copyRecursive(src, dest) {
