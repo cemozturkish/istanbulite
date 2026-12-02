@@ -2738,7 +2738,10 @@ they fade out by the petek stop so a mark never sits on a hexagon.
 - **An evening's mark is the "ist" mark in the palette's ink**: letters (`assets/ist-mark-letters.png`)
   in the paper, outline in `--map-ink`, red while its file is open; a red halo is today. The marks
   are still `#fb-home-dots`, placed off the vector map (`vmapPoint`) and re-placed every frame
-  (`layersPlaceDots`), so the tour's selectors are unchanged.
+  (`layersPlaceDots`), so the tour's selectors are unchanged. **An evening already opened steps back**: its mark (and a
+  plan's red dot) goes to 0.42 once every evening under it has been opened on the card
+  (`evMarkSeen`, `ist_ev_seen_<uid>` in localStorage, pruned to the map's week), the way a read
+  note's bubble goes to an outline.
 - **NOT / ETKİNLİK move as the game buttons' mirror, under the top bar** (`ensureAdds` /
   `renderHomeAdds`, `.fbl-adds`), but they LOOK like the old Posta Kutusu box (kutuphane.html's
   `.lib-box`, here `.fbl-addbox`): two small paper boxes, one at each end of the line, a 2px ink
