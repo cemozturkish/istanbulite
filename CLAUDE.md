@@ -2711,10 +2711,15 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   leaves the button row in view (`--fbl-form-max`, scrolling inside `.fbl-fmscroll`). The open
   form's button stands **inked and pressed**, the other at 0.45 (`paintAddsPressed`) — the
   profile's Kişiselleştir / Kefalet pose. The other button swaps the form in place, the pressed one
-  again, a tap on the map, Escape, the form's own "‹" or walking off the city stop puts it away
-  (what was typed is kept, `saveDrawerDraft`), and the agenda comes back. Sent, a plan opens its
-  card and a note its window, as before. A drag that starts on the drawer while a form is up is the
-  form's own scroll, never a walk between the stops. Each stands only while its table is there (`homeNotes.open`,
+  again, a tap on the map, Escape, a pull DOWN on the form, or walking off the city stop puts it
+  away (what was typed is kept, `saveDrawerDraft`), and the agenda comes back. Sent, a plan opens
+  its card and a note its window, as before. A drag that starts on the drawer while a form is up is
+  the form's own (`formDrag` / `formRelease`, never a walk between the stops): it scrolls the form
+  by hand (`.fbl-fmscroll` is `touch-action: none`, the agenda's reason), and scrolled back to its
+  top the same drag takes the paper down — let go past 90px or flicked, the form goes, otherwise it
+  springs back. The plan form's "‹ Bu haftam" is hidden in the drawer, and its seven day chips
+  stand on ONE line, all the same width (`.fb-plan-days`, a 7-column grid: BUGÜN, YARIN, then the
+  weekday's short name), so the plan form is about the note form's size. Each stands only while its table is there (`homeNotes.open`,
   `homeData.plansOpen`). Gone at the games stop, stepped away while an evening's card, a note's
   window or the pulled-up agenda stands, and off the top with the whole petek or a game. The
   drawer's head no longer carries "+ YORUM" / "+ YENİ PLAN" on a phone. The level rail stands
