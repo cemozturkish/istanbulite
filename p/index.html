@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <title>İstanbulite · Davet</title>
+  <!-- What WhatsApp and Messages print under the link. Static: GitHub Pages
+       cannot say who sent it, so the message the link travels in does. -->
+  <meta property="og:title" content="İstanbulite">
+  <meta property="og:description" content="Bir arkadaşın seni peteğine çağırıyor.">
+  <meta property="og:image" content="https://istanbulite.net/assets/favicon.png">
+  <link rel="icon" type="image/png" href="../assets/favicon.png">
+  <link rel="apple-touch-icon" href="../assets/favicon.png">
+  <link rel="stylesheet" href="../palette.css?v=19">
+  <link rel="stylesheet" href="../ui.css?v=3">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../i18n.js?v=44"></script>
+  <script src="../invite.js?v=1"></script>
+  <style>
+    /* THE INVITE PAGE: where a petek link lands when the app is not there
+       to open it (invite.js, db/hive_invite_links.sql). The login gate's
+       own ground and inverted house components (index.html, "THE FRONT
+       DOOR"): one screen, who is calling, and the way in. */
+    html, body { margin: 0; height: 100%; }
+    body {
+      --ink: #f4f4f4;
+      --muted: #9a9a9a;
+      --lit-hi: #0c0c0c;
+      --ink-red: #ff6b61;
+      background: #000;
+      color: var(--ink);
+      font-family: var(--font-ui);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(24px + env(safe-area-inset-top, 0px)) 24px calc(24px + env(safe-area-inset-bottom, 0px));
+      box-sizing: border-box;
+      text-align: center;
+    }
+    .inv-logo { width: 220px; max-width: 70%; height: auto; margin-bottom: 32px; }
+    .inv { width: 320px; max-width: 100%; display: flex; flex-direction: column; gap: 12px; }
+    .inv-who { margin: 0; }
+    .inv .ui-note { color: var(--muted); }
+    .inv a.ui-btn { text-decoration: none; box-sizing: border-box; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <img class="inv-logo" src="../assets/loading/logo-dark-mono-01.jpg" alt="istanbulite">
+  <main class="inv">
+    <h1 class="ui-h inv-who" id="inv-who">İstanbulite</h1>
+    <p class="ui-body" id="inv-what">İstanbul'da yaşayanların uygulaması.</p>
+    <a class="ui-btn ui-block" id="inv-store" href="https://apps.apple.com/tr/app/istanbulite/id6794325557?l=tr">Uygulamayı indir</a>
+    <a class="ui-btn ui-ghost ui-block" id="inv-open" href="#">Uygulamam var, aç</a>
+    <a class="ui-link" id="inv-web" href="../index.html">Tarayıcıda devam et</a>
+    <p class="ui-note" id="inv-note">Link 10 dakika ve tek kişi için geçerli.</p>
+  </main>
+  <script>
+  (function () {
+    const en = !!(window.I18N && I18N.isEnglish && I18N.isEnglish());
+    const T = en ? {
+      who: (n, d) => (d ? n + ' from ' + d : n) + ' is calling you to their petek.',
+      what: 'İstanbulite is the app for people who live in İstanbul.',
+      store: 'Download the app', open: 'I have the app, open it', web: 'Continue in the browser',
+      note: 'The link works for 10 minutes and for one person.',
+      expired: (n) => 'This link has run out. Ask ' + n + ' for a new one.',
+      spent: (n) => 'This link has been used. Ask ' + n + ' for a new one.',
+      invalid: 'This link does not work.',
+    } : {
+      who: (n, d) => (d ? IstInvite.from(d) + ' ' + n : n) + ' seni peteğine çağırıyor.',
+      what: 'İstanbulite, İstanbul\'da yaşayanların uygulaması.',
+      store: 'Uygulamayı indir', open: 'Uygulamam var, aç', web: 'Tarayıcıda devam et',
+      note: 'Link 10 dakika ve tek kişi için geçerli.',
+      expired: (n) => 'Bu linkin süresi doldu. ' + IstInvite.from(n) + ' yenisini iste.',
+      spent: (n) => 'Bu link kullanıldı. ' + IstInvite.from(n) + ' yenisini iste.',
+      invalid: 'Bu link geçersiz.',
+    };
+    document.documentElement.lang = en ? 'en' : 'tr';
+    const $ = (id) => document.getElementById(id);
+    $('inv-what').textContent = T.what;
+    $('inv-store').textContent = T.store;
+    $('inv-open').textContent = T.open;
+    $('inv-web').textContent = T.web;
+    $('inv-note').textContent = T.note;
+
+    // invite.js has already kept the code from this page's own address,
+    // for "continue in the browser" (index.html picks it up there).
+    const code = window.IstInvite && IstInvite.parse(location.href);
+    // The app is opened through its own scheme: a universal link pressed
+    // on its own domain stays in Safari.
+    if (code) $('inv-open').href = 'istanbulite://p?' + code;
+    // Only an iPhone or an iPad can have the app.
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios) { $('inv-store').hidden = true; $('inv-open').hidden = true; }
+
+    if (!code) { $('inv-note').textContent = T.invalid; return; }
+    const sb = supabase.createClient('https://fgxispjoiynnoqitwpks.supabase.co',
+      'sb_publishable_iCNHaPaYLC-WRfmsfNPxYg_x2XJtI9Z');
+    IstInvite.info(sb, code).then((who) => {
+      if (!who) return;
+      if (who.status === 'invalid' || !who.first_name) { $('inv-note').textContent = T.invalid; return; }
+      $('inv-who').textContent = T.who(who.first_name, who.neighborhood);
+      if (who.status === 'expired' || who.status === 'spent') {
+        $('inv-note').textContent = T[who.status](who.first_name);
+        $('inv-open').hidden = true;
+        $('inv-web').hidden = true;
+        IstInvite.clear();
+      }
+    });
+  })();
+  </script>
+</body>
+</html>
