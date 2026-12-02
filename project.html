@@ -11,7 +11,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="router.js?v=15"></script>
-  <script src="i18n.js?v=43"></script>
+  <script src="i18n.js?v=44"></script>
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
@@ -34,7 +34,8 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=21">
-  <script src="onboarding.js?v=29" defer></script>
+  <script src="onboarding.js?v=30" defer></script>
+  <script src="invite.js?v=1" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=3">
   <script src="edition-notice.js?v=5" defer></script>
@@ -4297,6 +4298,7 @@
       .fbl-lv.on { background: var(--ink); color: var(--lit-hi, #fff); transform: scale(1.08); }
       .fbl-lv:active { transform: translateY(2px); }
       .fb.fb-layers:is(.fb-whole-wash, .fb-ingame) .fbl-levels { opacity: 0; pointer-events: none; }
+      .fbl-levels.fbl-levels-quiet { opacity: 0.18; }
       .fb.fb-ingame .fbl-gcap { visibility: hidden; }
       .fb:not(.fb-layers) .fbl-levels { display: none; }
 
@@ -4383,6 +4385,19 @@
         pointer-events: none;
       }
     }
+    /* THE PETEK INVITE LINK: the one line said when a link is spent
+       (sayInvite). Over everything but the intro cards, under the top bar. */
+    #fb-invite-msg {
+      position: fixed; left: 50%; z-index: 1900;
+      top: calc(env(safe-area-inset-top, 0px) + var(--navbar-h-top, 56px) + 12px);
+      width: min(420px, calc(100% - 32px)); box-sizing: border-box;
+      padding: 12px 16px; margin: 0;
+      background: var(--lit-hi, #fff); color: var(--ink);
+      opacity: 0; pointer-events: none;
+      transform: translate(-50%, -8px);
+      transition: opacity 0.2s ease, transform 0.24s ease;
+    }
+    #fb-invite-msg.show { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
   </style>
 </head>
 <body data-page="project">
@@ -8249,8 +8264,22 @@ async function renderHomeGames() {
   btns.splice(1, 0, homeSozcuHTML(sozcu));
   bar.classList.toggle('fb-g4', btns.length > 3);
   bar.innerHTML = btns.join('');
+  // A game finished and nobody to compare it with: the moment a member
+  // alone is most likely to want a friend on their petek (the 'alone'
+  // intro, onboarding.js). Asked once a game is done, while no game is
+  // open over the screen.
+  if (state.played.size && petekAlone()) {
+    introFirst('alone', () => !inlineGame && !IstSheet.isOpen('fb-game-overlay') && petekAlone());
+  }
   // The board in the desktop's right column follows tonight's lineup.
   if (wide) renderDeskScore();
+}
+
+// Whether the reader's petek has nobody attached to them yet: a map that
+// has landed and holds no bond of theirs. Before the map lands, not alone.
+function petekAlone() {
+  const m = window.IstProfileCard && IstProfileCard.hiveMapCells && IstProfileCard.hiveMapCells();
+  return !!(m && m.loaded && !m.cells.some(c => c.bonded));
 }
 
 // ── SÖZCÜ ──
@@ -9711,6 +9740,12 @@ function layersRender() {
     adds.classList.toggle('fbl-dormant', p > -0.5);
     adds.classList.toggle('fbl-adds-away', !!homeOpen || !!notePop || (hl.agenda > 0.02 && !hl.form));
   }
+  // ── the level rail steps back while something is open over the map ──
+  // An evening's card, a note's window, its replies, a form or the
+  // pulled-up agenda: the three tiles are loud ink beside it, so they
+  // go see-through until it is put away.
+  const lvs = document.getElementById('fb-levels');
+  if (lvs) lvs.classList.toggle('fbl-levels-quiet', !!homeOpen || !!notePop || !!hl.form || hl.face !== 'list' || hl.agenda > 0.02);
   const gcap = document.getElementById('fb-gcap');
   // It follows the stops rather than the board's switch, so leaving the
   // games it fades with the move instead of vanishing as the move starts.
@@ -13662,7 +13697,11 @@ async function runOnboarding() {
     const { data } = await IstRouter.sb.auth.getUser();
     if (!data || !data.user) return;
     signedIn = true;
+    // Opened by a petek link: take that seat first, so the first card a
+    // new member meets can say who called them (invite.js).
+    const invited = await claimPendingInvite(true);
     if (window.IstOnboarding) {
+      if (invited && IstOnboarding.setInvitedBy) IstOnboarding.setInvitedBy(invited);
       onboardingRan = await IstOnboarding.maybeRun({ sb: IstRouter.sb, user: data.user });
     }
   } catch (err) {
@@ -13672,6 +13711,76 @@ async function runOnboarding() {
     if (signedIn) startPush(!onboardingRan);
   }
 }
+
+// ── THE PETEK INVITE LINK ──
+// A link to a seat (https://istanbulite.net/p/?CODE, invite.js) is kept
+// wherever it was opened -- the app's launch URL, a URL handed to the
+// running app, the invite page on the web -- and spent here, once
+// somebody is signed in: hive_claim_slot puts them in that seat, the
+// petek is re-read, and a line says what happened. Asked on load and
+// whenever a link arrives while the app is open. Answers the sender's
+// first name on success, else null. `quiet` leaves the success unsaid
+// for a brand-new member, whose first intro card says it instead.
+let inviteBusy = false;
+async function claimPendingInvite(quiet) {
+  if (inviteBusy || !window.IstInvite) return null;
+  const code = IstInvite.pending();
+  if (!code) return null;
+  inviteBusy = true;
+  const sb = IstRouter.sb;
+  const t = (k) => (window.I18N ? I18N.t(k) : k);
+  try {
+    const { data: auth } = await sb.auth.getUser();
+    if (!auth || !auth.user) return null;      // index.html carries it to sign-up
+    const who = await IstInvite.info(sb, code);
+    const name = (who && who.first_name) || '';
+    const { data, error } = await sb.rpc('hive_claim_slot', { p_code: code });
+    const row = Array.isArray(data) ? data[0] : data;
+    const status = error ? 'failed' : ((row && row.status) || 'failed');
+    // Spent or refused, the code is done with either way: a second try
+    // could only ever say the same thing.
+    if (status !== 'failed') IstInvite.clear();
+    const fill = (k) => t(k).replace('{name}', name).replace('{from}', name ? IstInvite.from(name) : '');
+    if (status === 'ok') {
+      if (window.IstProfileCard && IstProfileCard.refreshHive) IstProfileCard.refreshHive();
+      const prof = await sb.from('profiles').select('onboarded_at').eq('id', auth.user.id).maybeSingle();
+      if (!(quiet && prof.data && !prof.data.onboarded_at)) sayInvite(fill('invite.joined'));
+      return name || ' ';
+    }
+    if (status === 'expired' || status === 'invalid_code') {
+      sayInvite(fill(status === 'expired' && name ? 'invite.expired' : 'invite.invalid'));
+    } else if (status === 'spent' && name) {
+      sayInvite(fill('invite.spent'));
+    } else {
+      sayInvite(t('profile.hive.err.' + status));
+    }
+    return null;
+  } catch (err) {
+    console.error('[invite]', err);
+    return null;
+  } finally {
+    inviteBusy = false;
+  }
+}
+// One line of news across the top of the screen, in the house box; a
+// press or six seconds puts it away.
+function sayInvite(text) {
+  let el = document.getElementById('fb-invite-msg');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'fb-invite-msg';
+    el.className = 'ui-box ui-foot ui-body';
+    el.setAttribute('role', 'status');
+    el.addEventListener('click', () => el.classList.remove('show'));
+    document.body.appendChild(el);
+  }
+  el.lang = (window.I18N && I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr';
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 6000);
+}
+window.addEventListener('ist-invite', () => { if (ready) claimPendingInvite(false); });
 
 // Push notifications (push.js, db/push_notifications.sql). iOS asks its
 // permission question on the first launch AFTER the one onboarding ran

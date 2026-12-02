@@ -8,11 +8,12 @@
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/favicon.png">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="i18n.js?v=43"></script>
+  <script src="i18n.js?v=44"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <script src="loading-screen.js?v=5"></script>
+  <script src="invite.js?v=1"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
        been parsed: both subsets, since Turkish needs latin-ext (İ, ğ, ş). -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -200,6 +201,13 @@
     <div class="ui-note ui-err error-msg" id="recover-error" role="alert"></div>
   </form>
 
+  <!-- Password changed: said before anything else, since the member most
+       likely asked for the link from the app and should go back there -->
+  <form class="login-panel" id="recovered-form">
+    <div class="ui-note kefil-note" data-i18n="auth.passchanged">Şifren değişti. Uygulamaya dönüp yeni şifrenle giriş yapabilirsin.</div>
+    <button type="button" class="ui-btn ui-block" id="recovered-continue" data-i18n="auth.continueweb">Siteye devam et</button>
+  </form>
+
   <!-- Referral code prompt -->
   <form class="login-panel" id="kefil-form" autocomplete="off">
     <div class="ui-label ui-quiet kefil-note" data-i18n="auth.kefilnote">Kayıt için kefil kodu</div>
@@ -256,6 +264,10 @@
 // hash on init, and a recovery session must open the new-password form
 // rather than walk straight into the app.
 const IS_RECOVERY = /type=recovery/.test(location.hash);
+// A reset link that was already spent (or ran out) comes back from
+// Supabase as #error_code=otp_expired&... -- say so instead of showing
+// the plain sign-in form as if nothing had happened.
+const LINK_ERROR = /error_code=|[#&?]error=/.test(location.hash + location.search);
 
 // THE KEFIL GATE IS PARKED. With this false, "Kayıt Ol" opens the sign-up
 // form directly and sends no referral code; db/kefil_parked.sql fills in
@@ -334,8 +346,12 @@ document.getElementById('recover-form').addEventListener('submit', async (e) => 
   const { error } = await sb.auth.updateUser({ password });
   if (error) { recoverError.textContent = error.message; return; }
   history.replaceState(null, '', location.pathname);
-  enterSite();
+  // Inside the app there is nowhere to go back to; on the web the member
+  // is told the new password is set before being let in.
+  if (window.Capacitor) { enterSite(); return; }
+  showPanel('recovered');
 });
+document.getElementById('recovered-continue').addEventListener('click', enterSite);
 
 document.querySelectorAll('[data-back]').forEach(btn => {
   btn.addEventListener('click', () => showPanel(btn.dataset.back));
@@ -373,8 +389,41 @@ const resolveLoading = LoadingScreen.start(() => {
 async function checkSession() {
   const { data: { session } } = await sb.auth.getSession();
   if (session && IS_RECOVERY) { showPanel('recover'); resolveLoading(); return; }
+  // Checked before an existing session is let in: a member who opens a
+  // spent reset link in a browser where they are still signed in asked
+  // for a new password, and must be told the link failed rather than be
+  // walked into the app as if it had worked.
+  if (LINK_ERROR) {
+    history.replaceState(null, '', location.pathname);
+    forgotMsg.classList.add('ui-err');
+    forgotMsg.textContent = window.I18N ? I18N.t('auth.linkexpired') : 'Bu bağlantı kullanılmış ya da süresi dolmuş. Yeni bir bağlantı iste.';
+    showPanel('forgot');
+    resolveLoading();
+    return;
+  }
   if (session) { enterSite(); return; }
   resolveLoading();
+  showInvite();
+}
+
+// ── Opened by a petek link (invite.js) ──
+// Somebody who arrives through a friend's link almost certainly has no
+// account yet, so the sign-up form is what they see first, with one line
+// over it saying who is calling them. Signing in instead is one press
+// back, and the link is spent in project.html either way.
+let inviteCode = null;
+async function showInvite() {
+  if (!window.IstInvite) return;
+  inviteCode = IstInvite.pending();
+  if (!inviteCode) return;
+  const who = await IstInvite.info(sb, inviteCode);
+  if (!who || !who.first_name) return;
+  const t = (k) => (window.I18N ? I18N.t(k) : k);
+  kefilConfirmed.textContent = t('invite.signup').replace('{name}', who.first_name);
+  kefilConfirmed.lang = (window.I18N && I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr';
+  kefilConfirmed.hidden = false;
+  signupError.textContent = '';
+  showPanel('signup');
 }
 
 signinForm.addEventListener('submit', async (e) => {
@@ -483,6 +532,10 @@ signupForm.addEventListener('submit', async (e) => {
         birth_place: birthPlace,
         // Parked gate: no code is sent and the server assigns the admin.
         ...(verifiedKefil ? { referral_code: verifiedKefil.code } : {}),
+        // Came through a petek link: its sender becomes the kefil
+        // (kefil_default_admin, db/hive_invite_links.sql). project.html
+        // then puts the new member in that seat.
+        ...(inviteCode ? { petek_code: inviteCode } : {}),
       },
     },
   });

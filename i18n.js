@@ -325,6 +325,16 @@
     'profile.hive.err.too_far':        { default: 'Aynı petektesiniz ama yan yana değilsiniz.', more_english: "You're on the same petek, but not side by side." },
     'profile.hive.err.no_room':        { default: 'İki petek buraya sığmıyor.',  more_english: "The two peteks don't fit together there." },
     'profile.hive.err.failed':         { default: 'Olmadı, tekrar dene.',        more_english: "That didn't work, try again." },
+    // The petek invite link (invite.js): under a seat's code, what became
+    // of its link; and what the app says when it was opened by one.
+    'profile.hive.link.sent':   { default: 'GÖNDERİLDİ',      more_english: 'SENT' },
+    'profile.hive.link.copied': { default: 'LİNK KOPYALANDI', more_english: 'LINK COPIED' },
+    'profile.hive.link.again':  { default: 'GÖNDERMEK İÇİN BAS', more_english: 'PRESS TO SEND' },
+    'invite.joined':   { default: '{name} ile artık yan yanasınız.', more_english: 'You and {name} now stand side by side.' },
+    'invite.expired':  { default: 'Bu linkin süresi doldu. {from} yenisini iste.', more_english: 'This link has run out. Ask {name} for a new one.' },
+    'invite.spent':    { default: 'Bu link kullanıldı. {from} yenisini iste.',     more_english: 'This link has been used. Ask {name} for a new one.' },
+    'invite.invalid':  { default: 'Bu link geçersiz.',                  more_english: 'This link does not work.' },
+    'invite.signup':   { default: '{name} seni peteğine çağırıyor. Kayıt ol, yanına yerleş.', more_english: '{name} is calling you to their petek. Sign up to join them.' },
 
     // login / signup (index.html)
     'auth.email':          { default: 'E-posta',             more_english: 'Email' },
@@ -347,6 +357,9 @@
     'auth.newpassnote':    { default: 'Yeni şifreni belirle', more_english: 'Set your new password' },
     'auth.newpassword':    { default: 'Yeni Şifre',          more_english: 'New Password' },
     'auth.savepassword':   { default: 'Şifreyi Kaydet',      more_english: 'Save Password' },
+    'auth.linkexpired':    { default: 'Bu bağlantı kullanılmış ya da süresi dolmuş. Yeni bir bağlantı iste.', more_english: 'This link has been used or has expired. Ask for a new one.' },
+    'auth.passchanged':    { default: 'Şifren değişti. Uygulamaya dönüp yeni şifrenle giriş yapabilirsin.', more_english: 'Your password has been changed. You can go back to the app and sign in with it.' },
+    'auth.continueweb':    { default: 'Siteye devam et',     more_english: 'Continue on the web' },
     'auth.privacypolicy':  { default: 'Gizlilik Politikası',  more_english: 'Privacy Policy' },
     'auth.privacyagree':   { default: '<a href="gizlilik.html" target="_blank">Gizlilik Politikası</a>nı ve <a href="gizlilik.html#kurallar" target="_blank">Topluluk Kuralları</a>nı okudum ve kabul ediyorum.', more_english: 'I have read and accept the <a href="gizlilik.html" target="_blank">Privacy Policy</a> and the <a href="gizlilik.html#rules" target="_blank">Community Rules</a>.' },
 

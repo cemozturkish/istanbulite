@@ -41,20 +41,31 @@
   // falls back to the text written here.
   const COPY = {
     petek: {
-      tr: 'Burası peteğin. Ortadaki altıgen sensin; etrafındakiler, yanına eklemlenen İstanbulitler.\n\nYanına biri yüz yüze eklemlenir: boş bir +’ya bas, çıkan kodu ona söyle, o da kendi altıgenine basıp yazsın.\n\nLogoya basarsan bütün peteği görürsün.',
-      en: 'This is your petek. The hexagon in the middle is you; around it, the Istanbulites attached to you.\n\nSomebody attaches face to face: press an empty +, read them the code, and they press their own hexagon and type it in.\n\nPress the logo to see the whole petek.',
+      tr: 'Bu senin peteğin. Ortadaki altıgen sensin.\n\nBoş bir yere bas, linki bir arkadaşına gönder. Açınca yanına gelir.',
+      en: 'This is your petek. The hexagon in the middle is you.\n\nPress an empty place and send the link to a friend. When they open it, they land beside you.',
+    },
+    // The same first card for somebody who arrived through a petek link
+    // ({name} is who sent it; see setInvitedBy).
+    invited: {
+      tr: 'Bu senin peteğin. Seni {name} çağırdı, artık yan yanasınız.\n\nBoş yerlere sen de arkadaşlarını çağırabilirsin.',
+      en: 'This is your petek. {name} called you here; now you stand side by side.\n\nYou can call your own friends into the empty places.',
+    },
+    // After the first game is finished, while nobody is attached yet.
+    alone: {
+      tr: 'Peteğindekilerin sonuçları altıgenlerinde görünür. Şu an kimse yok: bir arkadaşını çağır.',
+      en: 'Your petek’s results show on their hexagons. There is nobody yet: call a friend.',
     },
     whole: {
       tr: 'Bu bütün petek: birbirine bağlı herkes. Herkes yanındakiyle yüz yüze tanıştı; sen de öyle büyüteceksin.\n\nLogoya bir daha bas, geri dön. Logoyu basılı tutarsan da uygulama Türkçe ile İngilizce arasında geçiş yapar.',
       en: 'This is the whole petek: everybody joined to everybody. Each of them met the one beside them face to face — and that is how yours grows too.\n\nPress the logo again to come back. Hold it down and the app switches between Turkish and English.',
     },
     seat: {
-      tr: 'Bu kod bu boş yerin: on dakika geçerli, tek kişilik. Yanındakine söyle; kendi altıgenine basıp yazsın, tam buraya yerleşir.',
-      en: 'This code is this empty place: good for ten minutes, for one person. Read it to the person beside you; they press their own hexagon, type it in, and land right here.',
+      tr: 'Link 10 dakika ve tek kişi için geçerli. Açan kişi tam buraya gelir.',
+      en: 'The link works for 10 minutes and for one person. Whoever opens it lands right here.',
     },
     self: {
-      tr: 'Biri sana kod söylediyse buraya yaz: onun yanına yerleşirsin. Kodlar yalnızca yüz yüzeyken verilir.',
-      en: 'If somebody read you a code, type it here: you land next to them. Codes are only ever given face to face.',
+      tr: 'Biri sana kod söylediyse buraya yaz: onun yanına yerleşirsin..',
+      en: 'If somebody read you a code, type it here: you land next to them..',
     },
     member: {
       tr: 'Adı yukarıda, çubukta. Ada basarsan profilini görürsün.\n\nİstanbulite’te kimseye mesaj yazılmaz — ama onu dışarıda bulabilirsin.',
@@ -126,7 +137,9 @@
   const GAME_BTNS = '#fb-home-games .fb-gbtn:not(.fb-sozbtn):not([data-sozcu])';
   const sheetOf = (id) => $('#' + id + ':not([hidden]) .ist-sheet');
   const FOCUS = {
-    petek:   () => hexes().concat([[$('#fb-logo-btn')]]),
+    petek:   () => hexes(),
+    invited: () => hexes(),
+    alone:   () => hexes(),
     whole:   () => [[$('#fb-map')], [$('#fb-logo-btn')]],
     seat:    () => [{ hex: $('#fb-petek .ist-hive-cell-open[data-dir]') }],
     self:    () => [{ hex: $('#fb-petek .ist-hive-cell[data-me]') }],
@@ -152,6 +165,7 @@
   let decided = false;         // maybeRun has finished deciding `active`
   let seen = new Set();        // keys already introduced
   let welcomePending = false;  // the next card carries WELCOME
+  let invitedBy = '';          // who sent the petek link this account came by
   let hasColumn = true;        // profiles.intro_seen exists
   let dbCopy = {};             // admin overrides, keyed 'intro.<key>'
   const queue = [];            // [{ key, still }] waiting for the card
@@ -360,7 +374,10 @@
     if (welcomePending) {
       welcomePending = false;
       const w = WELCOME[l];
-      lead.textContent = w.lead + (kefilName ? ' ' + w.kefil.replace('{KEFIL}', kefilName) : '');
+      // Just the welcome. Naming the kefil here told a stranger "Cem
+      // vouched for you" about an admin they have never heard of, and
+      // told somebody who came by a link what the card under it says.
+      lead.textContent = w.lead;
       lead.hidden = false;
     } else {
       lead.hidden = true;
@@ -403,6 +420,7 @@
   // {games}: tonight's games, read off the buttons the card is about, so
   // the text names exactly what is lit.
   function fillVars(text, l) {
+    text = text.replace(/\{name\}/g, invitedBy);
     if (text.indexOf('{games}') < 0) return text;
     const names = $$(GAME_BTNS + ' .nm').map(n => n.textContent.trim()).filter(Boolean);
     const and = l === 'en' ? ' and ' : ' ve ';
@@ -416,6 +434,12 @@
     if (!active || showing) return;
     while (queue.length) {
       const next = queue.shift();
+      // Came through a petek link: the first card says who called them
+      // instead, and the plain one is not owed any more.
+      if (next.key === 'petek' && invitedBy && !seen.has('invited')) {
+        next.key = 'invited';
+        seen.add('petek');
+      }
       if (seen.has(next.key)) continue;
       if (next.still && !safe(next.still)) continue;   // left it; not seen
       showCard(next.key);
@@ -562,6 +586,8 @@
   global.IstOnboarding = {
     maybeRun,
     first,
+    // project.html, when a petek link was spent on this launch.
+    setInvitedBy(name) { invitedBy = String(name || '').trim(); },
     get active() { return active; },
     // The copy, for admin.html's editor to show the defaults.
     COPY,
