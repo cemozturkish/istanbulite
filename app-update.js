@@ -52,7 +52,7 @@
       'position:fixed', 'inset:0', 'z-index:2147483647',
       'display:flex', 'flex-direction:column', 'align-items:center', 'justify-content:center',
       'gap:18px', 'padding:32px', 'text-align:center',
-      'background:var(--map-page,#ffffff)', 'color:var(--map-ink,#000000)',
+      'background:#f7f7f7', 'color:#111111',
       'font-family:var(--font-ui,-apple-system,BlinkMacSystemFont,sans-serif)',
       'touch-action:none',
     ].join(';');
