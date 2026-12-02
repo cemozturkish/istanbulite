@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="profile-card.css?v=107">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=5" defer></script>
-  <script src="profile-card.js?v=109" defer></script>
+  <script src="profile-card.js?v=110" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=7"></script>
@@ -6664,6 +6664,11 @@ function openHomeCard(kind, d, id) {
   if (!id && homeOpen && homeOpen.district === d && homeOpen.kind === kind) { closeHomeCard(); return; }
   if (notePop) closeNotePop();
   homeOpen = { kind, district: d, list, idx: at };
+  // The whole week's guest lists in one ask, so turning the card's pages
+  // paints each next petek at once (paintHiveEventStates reads the cache).
+  if (window.IstProfileCard && IstProfileCard.prefetchHiveEventStates) {
+    IstProfileCard.prefetchHiveEventStates(IstRouter.sb, list.map(ev => ev.id));
+  }
   renderHomeCard(true);
   introFirst('event', () => !!homeOpen);
 }
@@ -10435,18 +10440,23 @@ const popOut = (k) => 1 - k * k * k;
 // first, so the petek stood there after its card had gone.
 function popCells(mapEl) {
   const rings = [];
-  mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back):not(.ist-hive-ghost):not(.ist-hive-away)').forEach(el => {
+  // A ghost is the empty field and never drawn here -- except a hidden
+  // member's dark hexagon (.ist-hive-hidden), which is, and has to leave
+  // and arrive with the others or it stands alone on an empty sea.
+  mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back):not(.ist-hive-away):is(:not(.ist-hive-ghost), .ist-hive-hidden)').forEach(el => {
     const r = Math.max(0, Number(el.dataset.ring) || 0);
     (rings[r] = rings[r] || []).push(el);
   });
   return rings;
 }
-function popRun(mapEl, out, done) {
+// `speed` ({ step, dur }) overrides the wave's timing (a page turn's
+// quicker one, REPOP_OUT / REPOP_IN).
+function popRun(mapEl, out, done, speed) {
   const id = ++hl.popId;
   let rings = popCells(mapEl);
   const last = Math.max(0, rings.length - 1);
-  const dur = out ? POP_OUT : POP_IN;
-  const stepMs = out ? POP_STEP_OUT : POP_STEP;
+  const dur = speed ? speed.dur : out ? POP_OUT : POP_IN;
+  const stepMs = speed ? speed.step : out ? POP_STEP_OUT : POP_STEP;
   const total = last * stepMs + dur;
   // Out runs the wave inward: the outer ring leaves first.
   const delay = (r) => (out ? last - r : r) * stepMs;
@@ -10493,7 +10503,7 @@ function layersRepop(swap) {
   const mapEl = document.getElementById('fb-map');
   if (!mapEl) { swap(); return; }
   mapEl.classList.add('fbl-popped', 'fbl-popping');
-  popRun(mapEl, true, () => {
+  const afterOut = () => {
     // Full size for the measuring the swap does (layersLayout reads the
     // cells' boxes), and back to nothing before the frame is drawn.
     mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back)').forEach(el => { el.style.scale = ''; el._popFrom = null; });
@@ -10514,12 +10524,20 @@ function layersRepop(swap) {
         popRun(mapEl, false, () => {
           mapEl.classList.remove('fbl-popping');
           mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back)').forEach(el => { el.style.scale = ''; });
-        });
+        }, REPOP_IN);
       });
     });
-  });
+  };
+  // Already gone (a turn landing while the last one was still waiting to
+  // pop in): nothing to wave out, so the swap is made at once.
+  const gone = popCells(mapEl).every(g => !g || g.every(el => (parseFloat(el.style.scale) || 1) < 0.05));
+  if (gone) { ++hl.popId; afterOut(); }
+  else popRun(mapEl, true, afterOut, REPOP_OUT);
 }
 const REPOP_WAIT_MAX = 1500;
+// A page turn's wave: quicker than the card opening's, so turning through
+// a few evenings in a row keeps a petek on screen most of the time.
+const REPOP_OUT = { step: 30, dur: 120 }, REPOP_IN = { step: 60, dur: 240 };
 function popClear(mapEl) {
   mapEl.classList.remove('fbl-popping', 'fbl-popped');
   mapEl.querySelectorAll('#fb-petek :is(.ist-hive-cell, .ist-hive-back)').forEach(el => { el.style.scale = ''; });
