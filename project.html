@@ -20,10 +20,10 @@
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="palette.css?v=19">
   <link rel="stylesheet" href="ui.css?v=2">
-  <link rel="stylesheet" href="profile-card.css?v=105">
+  <link rel="stylesheet" href="profile-card.css?v=106">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=5" defer></script>
-  <script src="profile-card.js?v=108" defer></script>
+  <script src="profile-card.js?v=109" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=7"></script>
@@ -6636,6 +6636,13 @@ function closeHomeCard() {
   if (card) { card.hidden = true; card.innerHTML = ''; card.style.opacity = ''; }
   layersCardHidden();
   homeOpen = null;
+  // The petek is the reader's own again -- once its guest list has
+  // popped out (layersPetekPop's finish does it then), or now, when there
+  // is no pop to wait out.
+  if ((!layersOn() || !hl.petekFile) && window.IstProfileCard && IstProfileCard.setHiveFocus) {
+    IstProfileCard.setHiveFocus(null);
+    if (layersOn()) layersLayout();
+  }
   homeEventDistrict = null;
   paintHomeDistricts();
   if (window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
@@ -6720,6 +6727,15 @@ function renderHomeCard(paint) {
     '<button type="button" class="fb-evcard-x" aria-label="✕">×</button>' +
     '<span class="fb-evcard-tail"></span>';
   card.hidden = false;
+  // The guest list is the KEFİL's petek, not the reader's: drawn around
+  // whoever stands behind the evening (a plan's creator, a city evening's
+  // kefil), the reader wherever they stand beside them. Somebody not on
+  // the reader's map leaves the petek as it is (setHiveFocus). Set before
+  // the card is shown, so the pop measures the petek it will draw.
+  if (paint && window.IstProfileCard && IstProfileCard.setHiveFocus) {
+    IstProfileCard.setHiveFocus((ev._plan ? ev.created_by : ev.kefil_id) || null);
+    if (layersOn()) layersLayout();
+  }
   placeHomeCard();
   layersCardShown();
   card.querySelectorAll('[data-rsvp]').forEach(b => b.addEventListener('click', () => {
@@ -10425,6 +10441,11 @@ function layersPetekPop(on) {
       popClear(mapEl);
       hl.petekFile = false;
       hl.fp = null;
+      // Gone from sight: the petek is the reader's own again.
+      if (!homeOpen && window.IstProfileCard && IstProfileCard.setHiveFocus) {
+        IstProfileCard.setHiveFocus(null);
+        layersLayout();
+      }
       layersRender();
     };
     if (reduce) { finish(); return; }

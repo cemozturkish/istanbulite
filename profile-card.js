@@ -2686,6 +2686,14 @@
     // their frame either.
     const occupied = new Set(taken); occupied.add('0,0');
 
+    // ── Drawn around somebody else ──
+    // An evening's guest list is THEIR petek -- the kefil's -- not the
+    // reader's (setHiveFocus): the rings, the fit and what is drawn count
+    // from the kefil's cell, the reader stays drawn wherever they stand
+    // beside them, and the reader's own free seats are not drawn at all.
+    const focus = opts.focus || null;
+    const F = focus ? { q: focus.q, r: focus.r } : { q: 0, r: 0 };
+
     const items = [{ q: 0, r: 0, kind: 'me' }];
     cells.forEach(c => items.push({ q: c.q, r: c.r, kind: 'member', member: c }));
     hidden.forEach(c => items.push({ q: c.q, r: c.r, kind: 'hidden' }));
@@ -2772,14 +2780,17 @@
       // rather than recomputed from a coordinate the DOM never carried.
       // --ring mirrors data-ring as a CSS custom property, since calc()
       // cannot read a data-* attribute.
-      const ring = hiveRing(item.q, item.r);
+      let ring = hiveRing(item.q - F.q, item.r - F.r);
+      if (focus && item.kind === 'me') ring = Math.min(ring, HIVE_RING_CEILING);
+      if (focus && item.kind === 'empty') ring = HIVE_FIELD_MAX;
       // Which side of the reader a ring-1 cell stands on: used for the
       // name (member cells only, see nameSide below) and for the
       // direction a cell standing past the ceiling slides away in (see
       // .ist-hive-away[data-side] in profile-card.css).
-      const side = (item.q + item.r / 2) < 0 ? 'left' : 'right';
+      const side = ((item.q - F.q) + (item.r - F.r) / 2) < 0 ? 'left' : 'right';
+      const isFocus = focus && item.kind === 'member' && String(item.member.member_id) === String(focus.id);
       const meta = `style="left: calc(var(--ist-hive-step-x) * ${p.x}); top: calc(var(--ist-hive-step-y) * ${p.y}); --ring: ${ring};" `
-        + `data-ring="${ring}"` + (ring === 1 ? ` data-side="${side}"` : '');
+        + `data-ring="${ring}"` + (ring === 1 ? ` data-side="${side}"` : '') + (isFocus ? ' data-focus="1"' : '');
       if (item.kind !== 'ghost') {
         back += `<svg class="ist-hive-back" ${meta} viewBox="${HIVE_FLAT_VB}" aria-hidden="true">`
           + `<use href="#ist-hive-flat"/></svg>`;
@@ -3144,7 +3155,9 @@
     const view = document.getElementById('po-hive-view');
     const plane = document.getElementById('po-hive-plane');
     if (!view || !plane) return;
-    const me = plane.querySelector('.ist-hive-me');
+    // The point the drawing is centred and scaled about: the reader, or
+    // the member it is drawn around (setHiveFocus).
+    const me = plane.querySelector('.ist-hive-cell[data-focus]') || plane.querySelector('.ist-hive-me');
     if (!me) return;
 
     const vw = view.clientWidth;
@@ -3415,6 +3428,30 @@
     state.hiveBoxNode = view;
   }
 
+  // ── Whose petek is drawn ──
+  // By default the reader's own. An evening's card asks for its kefil's
+  // instead (project.html, renderHomeCard): the guest list of an evening
+  // is the people around whoever stands behind it. Only a member standing
+  // on the reader's own map can be drawn around -- anybody else (a city
+  // evening's kefil the reader is not joined to, the reader themselves)
+  // leaves the petek as it was. Never on the whole shape.
+  let _hiveFocusId = null;
+  function hiveFocusCell(state) {
+    if (!_hiveFocusId || _hiveWhole || !state || !state.hive) return null;
+    const c = (state.hive.cells || []).find(x => String(x.member_id) === String(_hiveFocusId));
+    return c ? { q: c.q, r: c.r, id: c.member_id } : null;
+  }
+  // Answers whether the petek is now drawn around them.
+  function setHiveFocus(memberId) {
+    const id = memberId ? String(memberId) : null;
+    if (id === _hiveFocusId) return !!(_hive && hiveFocusCell(_hive));
+    const was = !!(_hive && hiveFocusCell(_hive));
+    _hiveFocusId = id;
+    const now = !!(_hive && hiveFocusCell(_hive));
+    if (_hive && (was || now)) renderHive(_hive);
+    return now;
+  }
+
   function renderHive(state) {
     const mount = document.getElementById('po-hive-mount');
     if (!mount) return;
@@ -3430,6 +3467,7 @@
       displayName: state.hiveDisplayName || '',
       hive: state.hive, open: state.hiveOpen, selected: state.hiveSelected || null, t,
       pokeShaken: _pokeShaken,
+      focus: hiveFocusCell(state),
     });
     applyHiveLevel(state);
     fitHive(state);
@@ -5228,6 +5266,7 @@
     mountHivePage,
     unmountHivePage,
     setHiveWhole,
+    setHiveFocus,
     refitHive,
     releaseHiveAnchor,
     revealHivePage,
