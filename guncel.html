@@ -1088,6 +1088,19 @@ async function initBoard() {
     return;
   }
 
+  // A board this copy of the game cannot read -- a template it does not
+  // know, or one under which none of the cards is an answer -- is never
+  // played. Played, it was "0/0 bulundu" and a win after the first press,
+  // landing on the scoreboard as a real result.
+  const unreadable = (puzzle.kind && !(window.IstGuncel && IstGuncel.kindOf(puzzle)))
+    || !puzzle.cards.some(c => whenOf(c.date).answer);
+  if (unreadable) {
+    puzzle = null;
+    showEmpty('Bugünkü Güncel açılamadı. Uygulamayı güncelleyip tekrar dene.',
+      "Today's Güncel couldn't be opened. Update the app and try again.");
+    return;
+  }
+
   boardShape(puzzle.cards.length);
   if (!(await restoreState())) {
     order = boardOrder(puzzle.puzzle_date, CARD_COUNT);
