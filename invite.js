@@ -5,8 +5,9 @@
 //
 //   https://istanbulite.net/p/?K7M2QX
 //
-// Single use, that one seat, ten minutes -- the code's own rules; the link
-// only carries it. Whoever opens it:
+// The code is the seat's and stands until somebody takes the seat: the
+// same link can go to anyone, anywhere, and the first to open it lands
+// there (db/hive_invite_links_v2_standing.sql). Whoever opens it:
 //   - with the app installed: the link is a universal link
 //     (.well-known/apple-app-site-association), the app opens, this module
 //     reads the URL it was opened with (@capacitor/app) and keeps the code;
@@ -119,12 +120,10 @@
   // 'copied' | 'gesture' | 'failed'.
   function message(name) {
     const n = String(name || '').trim();
-    if (isEnglish()) {
-      return (n ? n + ' is calling you to their petek on İstanbulite.' : 'You are called to a petek on İstanbulite.') +
-             ' The link works for 10 minutes:';
-    }
-    return (n ? n + ' seni İstanbulite\'te peteğine çağırıyor.' : 'İstanbulite\'te bir peteğe çağrıldın.') +
-           ' Link 10 dakika geçerli:';
+    // No time limit and no "one person" in it: the seat's link stands until
+    // somebody takes the seat (db/hive_invite_links_v2_standing.sql).
+    if (isEnglish()) return n ? n + ' is calling you to their petek!' : 'You are called to a petek!';
+    return n ? n + ' seni peteğine çağırıyor!' : 'Bir peteğe çağrıldın!';
   }
   async function share(code, name) {
     const url = link(code);

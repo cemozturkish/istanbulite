@@ -332,9 +332,9 @@
     'profile.hive.link.again':  { default: 'GÖNDERMEK İÇİN BAS', more_english: 'PRESS TO SEND' },
     'invite.joined':   { default: '{name} ile artık yan yanasınız.', more_english: 'You and {name} now stand side by side.' },
     'invite.expired':  { default: 'Bu linkin süresi doldu. {from} yenisini iste.', more_english: 'This link has run out. Ask {name} for a new one.' },
-    'invite.spent':    { default: 'Bu link kullanıldı. {from} yenisini iste.',     more_english: 'This link has been used. Ask {name} for a new one.' },
+    'invite.spent':    { default: 'Bu yere başkası yerleşti. {from} yenisini iste.', more_english: 'Somebody has already taken this place. Ask {name} for a new one.' },
     'invite.invalid':  { default: 'Bu link geçersiz.',                  more_english: 'This link does not work.' },
-    'invite.signup':   { default: '{name} seni peteğine çağırıyor. Kayıt ol, yanına yerleş.', more_english: '{name} is calling you to their petek. Sign up to join them.' },
+    'invite.signup':   { default: '{name} seni peteğine çağırıyor! Kayıt ol, yanına yerleş.', more_english: '{name} is calling you to their petek! Sign up to join them.' },
 
     // login / signup (index.html)
     'auth.email':          { default: 'E-posta',             more_english: 'Email' },
