@@ -1897,6 +1897,40 @@ don't retain" names as an anti-goal.
 - **Native:** `@capacitor/push-notifications`, `aps-environment` in `App.entitlements`, and the
   two `didRegisterForRemoteNotifications…` forwards in `AppDelegate.swift`.
 
+## The petek invite link — `invite.js` + `p/index.html` + `db/hive_invite_links.sql`
+
+**A free "+" is sent as a LINK, not read out.** Pressing a free side of your own hexagon still
+mints that seat's code (single use, ten minutes, that one place), and then opens the phone's share
+sheet with "Cem seni İstanbulite'te peteğine çağırıyor. Link 10 dakika geçerli:
+https://istanbulite.net/p/?K7M2QX" (`shareHiveOffer` in profile-card.js → `IstInvite.share`:
+`@capacitor/share` in the app, `navigator.share` on the web, the clipboard last). The seat keeps
+printing the code and its clock, plus what became of the link; pressing it again re-sends while
+the code lives. The code is still the seat, so typing it into your own hexagon still works —
+it is simply no longer the way the app teaches.
+
+- **Why a link:** a stranger who downloads the app knows nobody on it, and the old "+ → read the
+  code out → they press their own hexagon and type it" was the thing new members did not
+  understand. Sending a link to somebody is itself attention given to a person who matters to you,
+  so the petek is still made of people you chose — "yüz yüze" in spirit, not in the room.
+- **Opening it:** with the app installed the link is a universal link (`.well-known/
+  apple-app-site-association` already sends every path to the app); `invite.js` reads the launch URL
+  and every URL handed to the running app (`@capacitor/app`) and keeps the code
+  (`ist_petek_invite`). Without the app, `p/index.html` says who is calling ("Kadıköy'den Cem seni
+  peteğine çağırıyor"), offers the App Store, the app through its own scheme
+  (`istanbulite://p?CODE`, `CFBundleURLTypes` in Info.plist — a universal link pressed on its own
+  domain stays in Safari) and the browser.
+- **Spending it:** project.html (`claimPendingInvite`) calls `hive_claim_slot` once somebody is
+  signed in — before the intros start, so a new member's first card is `invited` ("Seni Cem
+  çağırdı, artık yan yanasınız") instead of `petek`. A spent or refused code is never retried
+  (`ist_petek_invite_done`: the app's launch URL stays the same for the life of the process).
+  Not signed in: index.html opens straight on the sign-up form with "Cem seni peteğine
+  çağırıyor" over it.
+- **Kefil:** signing up through a link sends `petek_code` in the metadata, and
+  `kefil_default_admin` fills in the link owner's referral code (expired or not, as long as nobody
+  claimed it) instead of the admin's. `hive_offer_info(code)` (anon-callable) answers status, first
+  name and district for the invite page and nothing else.
+- Run `db/hive_invite_links.sql`, and `npm install && npm run cap:sync` for the two new plugins.
+
 ## Oyuna dürt — `db/hive_pokes.sql`
 
 On tonight's board (the layered home's games stop, `layersPaintGames` → `renderPoke` / `doPoke` in

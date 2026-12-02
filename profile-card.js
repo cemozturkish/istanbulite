@@ -2554,9 +2554,15 @@
       if (open.error) {
         inner = `<span class="ist-hive-cell-msg">${esc(open.error)}</span>`;
       } else if (open.offer) {
+        // Under the code and its clock: what became of the link
+        // (shareHiveOffer). "Again" where it was not sent -- pressing the
+        // seat opens the share sheet again.
+        const sentKey = { shared: 'profile.hive.link.sent', copied: 'profile.hive.link.copied' }[open.sent]
+          || (open.sent ? 'profile.hive.link.again' : '');
         inner = `
           <span class="ist-hive-cell-code">${esc(open.offer.code)}</span>
           <span class="ist-hive-cell-left" id="po-hive-left">${esc(hiveOfferLeft(open.offer))}</span>
+          ${sentKey ? `<span class="ist-hive-cell-left ist-hive-cell-sent">${esc(t(sentKey))}</span>` : ''}
         `;
       } else {
         inner = `<span class="ist-hive-cell-code ist-hive-cell-waiting">••••••</span>`;
@@ -4306,9 +4312,16 @@
     if (cell.dataset.dir != null) {
       cell.addEventListener('click', () => {
         const dir = parseInt(cell.dataset.dir, 10);
-        // Pressing the open hexagon again folds it back up, so the frame
-        // is its own close button and nothing else has to carry one.
-        if (state.hiveOpen && state.hiveOpen.dir === dir) { setHiveOpen(state, null, cell); return; }
+        // Pressing the open seat again sends its link again while the code
+        // is still live (a share sheet closed by mistake, or a web browser
+        // that wanted a fresh press, see shareHiveOffer); otherwise it
+        // folds back up, so the frame is its own close button.
+        if (state.hiveOpen && state.hiveOpen.dir === dir) {
+          const o = state.hiveOpen.offer;
+          if (o && new Date(o.expires_at).getTime() > Date.now()) { shareHiveOffer(state, dir); return; }
+          setHiveOpen(state, null, cell);
+          return;
+        }
         setHiveOpen(state, { dir, offer: null, error: '' }, cell);
         offerHiveSlot(state, dir);
       });
@@ -4448,6 +4461,27 @@
     const cell = mount && mount.querySelector(`.ist-hive-cell[data-dir="${dir}"]`);
     if (cell) { repaintHiveCell(state, cell); wireHiveOfferClock(state); }
     else renderHive(state);
+    if (state.hiveOpen.offer) shareHiveOffer(state, dir);
+  }
+
+  // ── The seat is sent as a LINK ──
+  // The code is still the seat (single use, ten minutes, this place), but
+  // it goes out as https://istanbulite.net/p/?CODE through the phone's own
+  // share sheet (invite.js, db/hive_invite_links.sql): whoever opens it
+  // lands right here. The seat keeps printing the code and its clock, and
+  // under them what happened to the link -- sent, copied, or "press again"
+  // where a web browser refused a share that was no longer inside the
+  // press that asked for it.
+  async function shareHiveOffer(state, dir) {
+    const open = state.hiveOpen;
+    if (!open || open.dir !== dir || !open.offer || !global.IstInvite) return;
+    const p = state.profile || {};
+    const res = await IstInvite.share(open.offer.code, p.first_name || '');
+    if (state !== _hive || state.hiveOpen !== open) return;
+    open.sent = res;
+    const mount = document.getElementById('po-hive-mount');
+    const cell = mount && mount.querySelector(`.ist-hive-cell[data-dir="${dir}"]`);
+    if (cell) { repaintHiveCell(state, cell); wireHiveOfferClock(state); }
   }
 
   // Taking a seat somebody just offered you. The direction is the
