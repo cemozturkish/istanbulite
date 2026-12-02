@@ -1324,6 +1324,11 @@
       transform: scale(1.3);
     }
     .fb-pldot.dim { opacity: 0.3; }
+    /* An evening (or plan) the reader has already opened steps back on
+       the map: the marks still at full ink are the ones not yet looked at
+       (evMarkSeen). Open or dimmed by another open card wins. */
+    .fb-evdot.seen:not(.on):not(.dim),
+    .fb-pldot.seen:not(.on):not(.dim) { opacity: 0.42; }
     /* Off the drawing, a plan's edge tag carries a small solid dot: full
        red today, a paler red later in the week. */
     .fb-evedge i.hx {
@@ -6384,6 +6389,7 @@ async function renderHomeDots() {
   };
   data.events.forEach(ev => add('c', ev));
   data.plans.forEach(ev => add('p', ev));
+  const evSeen = evSeenPrune(data);
   // A member's note on the map ('n'): only its mark shows; its words
   // wait for a press (openNotePop).
   notes.rows.forEach(nt => add('n', nt));
@@ -6435,7 +6441,7 @@ async function renderHomeDots() {
     if (onScreen) {
       const at = ' style="left:' + pt.x.toFixed(1) + 'px;top:' + pt.y.toFixed(1) + 'px"' +
         ' aria-label="' + esc(nb + ' · ' + n) + '">';
-      const sc = ' ' + shoreClass(d);
+      const sc = ' ' + shoreClass(d) + (kind !== 'n' && list.every(ev => ev._mine || evSeen.has(String(ev.id))) ? ' seen' : '');
       dots.push(kind === 'n'
         ? noteDotHTML(sc, list, attrs + at)
         : kind === 'p'
@@ -6661,6 +6667,7 @@ function renderHomeCard(paint) {
   const x = card.querySelector('.fb-evcard-x');
   if (x) x.addEventListener('click', closeHomeCard);
   if (paint) {
+    evMarkSeen(ev);
     homeEventDistrict = ev.neighborhood || null;
     paintHomeDistricts();
     if (window.IstProfileCard && IstProfileCard.paintHiveEventStates) {
@@ -6962,6 +6969,38 @@ function homeNotesData() {
 }
 
 // ── Read, once ──
+// An evening the reader has opened on the map steps back there, the way
+// a read note does: only marks with something not yet looked at stay at
+// full ink. Kept per member in this browser, pruned to what is still on
+// the map's week.
+function evSeenKey(uid) { return 'ist_ev_seen_' + (uid || 'anon'); }
+function evSeenSet(uid) {
+  try { return new Set(JSON.parse(localStorage.getItem(evSeenKey(uid)) || '[]')); }
+  catch (_) { return new Set(); }
+}
+function evSeenSave(uid, set) {
+  try { localStorage.setItem(evSeenKey(uid), JSON.stringify([...set])); } catch (_) {}
+}
+function evSeenPrune(data) {
+  const seen = evSeenSet(data.uid);
+  const live = new Set([...data.events, ...data.plans].map(ev => String(ev.id)));
+  const kept = new Set([...seen].filter(id => live.has(id)));
+  if (kept.size !== seen.size) evSeenSave(data.uid, kept);
+  return kept;
+}
+function evMarkSeen(ev) {
+  if (!ev || ev.id == null) return;
+  const set = evSeenSet(homeData.uid);
+  if (set.has(String(ev.id))) return;
+  set.add(String(ev.id));
+  evSeenSave(homeData.uid, set);
+  const kind = ev._plan ? 'p' : 'c';
+  const d = ev.neighborhood || 'istanbul';
+  const list = (ev._plan ? homeData.plans : homeData.events).filter(e => (e.neighborhood || 'istanbul') === d);
+  const all = list.every(e => e._mine || set.has(String(e.id)));
+  document.querySelectorAll('#fb-home-dots [data-k="' + kind + '"][data-d="' + CSS.escape(d) + '"]').forEach(el => el.classList.toggle('seen', all));
+}
+
 // A note stays up its 24 hours (its replies live under it), but a note
 // the reader has opened steps back on the map: the mark of what they have
 // not read yet is the dark one. Kept per member in this browser -- it is
