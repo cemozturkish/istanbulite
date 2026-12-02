@@ -8495,10 +8495,11 @@ const VMAP_DIVIDE = [[600, -600], [600, 230], [610, 240], [598, 260], [593, 280]
   [540, 540], [536, 560], [523, 580], [501, 600], [477, 620], [467, 640], [469, 660], [479, 680], [481, 700],
   [490, 720], [520, 780], [520, 2600]];
 // Where each shore stands at the petek stop, in drawing pixels: Avrupa a
-// little left and a little up, Anadolu right and further down, so the
-// strait opens into a diagonal channel the petek stands in. At the city
-// they are joined.
-const VMAP_APART = { w: [-55, -24], e: [55, 82] };
+// little left and barely up, Anadolu right and well down, so the strait
+// opens into a diagonal channel the petek stands in. At the city they are
+// joined. (Avrupa rose too far once the map stood lower at the city: the
+// whole map rising back with it on top of this lift was too much.)
+const VMAP_APART = { w: [-55, -8], e: [55, 110] };
 // Where they go while the whole petek stands (the logo): off the screen.
 const VMAP_WHOLE = { w: [-760, -60], e: [760, 140] };
 // ── THE DESKTOP'S drawing is the LANDSCAPE one ──
@@ -9375,10 +9376,11 @@ function layersRender() {
   // Full at the city, faded at the petek, fainter still at the games:
   // each stop down steps the city further back.
   let mo = atStops([1, 0.38, 0.1]);
-  // Lower at the city (hl.mapDrop), where it always was from the petek
-  // down; an evening opened bumps it up past where it was, so the petek
-  // has the foot of the screen.
-  let my = atStops([hl.mapDrop, 0, 0]);
+  // Lower at the city (hl.mapDrop), and still part of the way lower from
+  // the petek down (MAP_PETEK_DROP), so walking down to the petek does not
+  // lift the whole map back up under the shores' own parting; an evening
+  // opened bumps it up past the top, so the petek has the foot of the screen.
+  let my = atStops([hl.mapDrop, hl.mapDrop * MAP_PETEK_DROP, hl.mapDrop * MAP_PETEK_DROP]);
   mo = lerp(mo, 0.62, hl.file);
   my = lerp(my, MAP_FILE_LIFT, hl.file);
   if (vmap) {
@@ -9494,6 +9496,7 @@ function layersRender() {
 const GAMES_DORMANT = 0.35;  // the game buttons at the petek: as faded as the map
 const MAP_CITY_DROP = 0.6;   // how far toward centred the map stands at the city
 const MAP_FILE_LIFT = -12;   // where the map is bumped up to with an evening open
+const MAP_PETEK_DROP = 0.55; // how much of the city's drop the map keeps from the petek down
 const GAMES_LIFT = 28;       // how far they step up at the games stop
 
 // The three levels, stacked down the left edge under the top bar: the
