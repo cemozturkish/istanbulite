@@ -4293,7 +4293,10 @@
       .fbl-lv.on { background: var(--ink); color: var(--lit-hi, #fff); transform: scale(1.08); }
       .fbl-lv:active { transform: translateY(2px); }
       .fb.fb-layers:is(.fb-whole-wash, .fb-ingame) .fbl-levels { opacity: 0; pointer-events: none; }
-      .fbl-levels.fbl-levels-quiet { opacity: 0.18; }
+      /* Behind whatever is open, not only faded: the marks layer (and a
+         note's window in it) is an earlier sibling inside #fb-home, so
+         the rail has to drop under it to let the window stand in front. */
+      .fbl-levels.fbl-levels-quiet { opacity: 0.18; z-index: -1; }
       .fb.fb-ingame .fbl-gcap { visibility: hidden; }
       .fb:not(.fb-layers) .fbl-levels { display: none; }
 
