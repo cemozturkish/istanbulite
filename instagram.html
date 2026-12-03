@@ -9,7 +9,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ist-date.js?v=9"></script>
 <script src="guncel-kinds.js?v=1"></script>
-<script src="scoreboard.js?v=7"></script>
+<script src="scoreboard.js?v=8"></script>
 <!--
   THE DAILY INSTAGRAM ROW — three templates that fill themselves.
 
@@ -1397,7 +1397,10 @@
       ? `${leader} ile ${names[dist[1][0]] || dist[1][0]} başa baş.`
       : (sunday ? `Haftayı ${leader} kazandı.` : `Bu hafta ${leader} önde.`);
     if (state.autoPlayers) {
-      S['p2.players'] = [...score.entries()].sort((a, b) => b[1].pts - a[1].pts).slice(0, 5).map(([uid, s]) => {
+      // The admin's points stay in their district above; they are only
+      // left out of the list of players (IstScoreboard.offPlayers).
+      const off = await SB.offPlayers(sb);
+      S['p2.players'] = [...score.entries()].filter(([uid]) => !off.has(uid)).sort((a, b) => b[1].pts - a[1].pts).slice(0, 5).map(([uid, s]) => {
         const p = prof.get(uid) || {};
         const first = String(p.first_name || 'Anonim').trim().split(/\s+/)[0];
         const nm = first.charAt(0).toLocaleUpperCase('tr-TR') + first.slice(1).toLocaleLowerCase('tr-TR');

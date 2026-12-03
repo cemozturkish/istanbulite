@@ -175,29 +175,26 @@
     return { scores, error: null };
   }
 
-  // ── Off the board ──
-  // The admin plays the games to check them and sets the words, so a
-  // score of theirs on the city's board is the house competing with its
-  // own members. Their rows are dropped BEFORE scoring -- so the member
-  // who solved first after them takes the first-solver bonus -- and any
-  // Sözcü credit that would land on them is dropped after. Resolved once
-  // per session by email (profiles.email is readable to members); a
-  // failed lookup leaves the board as it was rather than breaking it.
-  const OFF_BOARD_EMAILS = ['cemwozturk@gmail.com'];
-  let _offBoard = null;
-  function offBoard(sb) {
-    if (!_offBoard) {
-      _offBoard = sb.from('profiles').select('id').in('email', OFF_BOARD_EMAILS)
+  // ── Not a player of the week ──
+  // The admin's points COUNT: on the app's board, on their profile and in
+  // their district's total (Bakırköy keeps what they scored). What they
+  // are kept off is the list of PEOPLE the house holds up -- the "Haftanın
+  // oyuncusu" lines of the Instagram post and the week notice -- because
+  // the house naming itself the week's best player is the house competing
+  // with its own members. Resolved once per session by email
+  // (profiles.email is readable to members); a failed lookup returns an
+  // empty set, so nobody is hidden rather than the list breaking.
+  const OFF_PLAYERS_EMAILS = ['cemwozturk@gmail.com'];
+  let _offPlayers = null;
+  function offPlayers(sb) {
+    if (!_offPlayers) {
+      _offPlayers = sb.from('profiles').select('id').in('email', OFF_PLAYERS_EMAILS)
         .then(({ data, error }) => {
-          if (error) { _offBoard = null; return new Set(); }
+          if (error) { _offPlayers = null; return new Set(); }
           return new Set((data || []).map(p => p.id));
-        }, () => { _offBoard = null; return new Set(); });
+        }, () => { _offPlayers = null; return new Set(); });
     }
-    return _offBoard;
-  }
-  function dropOff(scores, off) {
-    off.forEach(uid => scores.delete(uid));
-    return scores;
+    return _offPlayers;
   }
 
   // One game's week: uid -> { score, neighborhood, lastDate }.
@@ -222,9 +219,7 @@
     } catch (e) {
       return { scores: null, error: e };
     }
-    const off = await offBoard(sb);
-    const kept = results.filter(r => !off.has(r.user_id));
-    return { scores: dropOff(scoreRows(game, kept, neighborhoodFilter, sozcuRows), off), error: null };
+    return { scores: scoreRows(game, results, neighborhoodFilter, sozcuRows), error: null };
   }
 
   // One game's rows, already fetched, scored: uid -> { score, neighborhood,
@@ -379,7 +374,6 @@
     const today = isoOf(global.IstDate.now());
     const thisWeek = isoOf(weekCutoff());
     const weeks = new Map();              // week -> Map(uid -> score)
-    const off = await offBoard(sb);
     try {
       for (const game of ALL_GAMES) {
         const results = await readPages(() => sb
@@ -394,7 +388,7 @@
         const rowsByWeek = new Map(), sozcuByWeek = new Map();
         results.forEach(r => {
           const d = global.IstDate.parseYMD(r.date);
-          if (!d || isoOf(d) > today || isoOf(d) < HISTORY_START || off.has(r.user_id)) return;
+          if (!d || isoOf(d) > today || isoOf(d) < HISTORY_START) return;
           const w = weekOf(isoOf(d));
           if (!rowsByWeek.has(w)) rowsByWeek.set(w, []);
           rowsByWeek.get(w).push(r);
@@ -406,7 +400,7 @@
           sozcuByWeek.get(w).push(r);
         });
         rowsByWeek.forEach((rows, w) => {
-          const scores = dropOff(scoreRows(game, rows, null, sozcuByWeek.get(w) || []), off);
+          const scores = scoreRows(game, rows, null, sozcuByWeek.get(w) || []);
           if (!weeks.has(w)) weeks.set(w, new Map());
           const wk = weeks.get(w);
           scores.forEach((v, uid) => wk.set(uid, (wk.get(uid) || 0) + v.score));
@@ -498,7 +492,7 @@
     }).join('');
   }
 
-  global.IstScoreboard = { weekly, rowsHTML, weekCutoff, gamePoints, pointsFor, totals, history, memberRecord, ALL_GAMES, firstSolverBonus, sozcuPoints,
+  global.IstScoreboard = { offPlayers, weekly, rowsHTML, weekCutoff, gamePoints, pointsFor, totals, history, memberRecord, ALL_GAMES, firstSolverBonus, sozcuPoints,
                            TOP_N, ISTANBUL_FIRST_BONUS, NEIGHBORHOOD_FIRST_BONUS, HISTORY_START };
 })(window);
 
