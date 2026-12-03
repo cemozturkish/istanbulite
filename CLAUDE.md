@@ -61,9 +61,10 @@ credit), so the numbers always agree with the weekly board and the week notice. 
 counts toward the total but not toward wins; a tie at the top is a shared first. **The record starts on
 Monday 16 November 2026** (`HISTORY_START`), the first week the board went out on Instagram; nothing
 played before it counts.
-**The admin is off every board** (`OFF_BOARD_EMAILS` / `offBoard` in scoreboard.js): their rows are
-dropped before scoring (so the next solver takes the first-solver bonus) and any Sözcü credit to them
-after, on the weekly board, the week notice, Instagram's board and the profile record alike. Cached five minutes
+**The admin's points count, but the admin is never "the week's player"** (`OFF_PLAYERS_EMAILS` /
+`offPlayers` in scoreboard.js): their games score on the weekly board, their profile record and
+their district's total like anybody's; they are only left out of the list of named players on the
+Instagram scoreboard post and of the week notice's "Haftanın oyuncusu". Cached five minutes
 per session (`HISTORY_TTL`). A page that does not load scoreboard.js prints no record block.
 
 **Members' own plans** ("I'll be here, this day, this time") are built and gated on the database,

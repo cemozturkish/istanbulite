@@ -251,11 +251,13 @@
 
     const byNb = new Map();
     const players = [];
+    // The admin counts toward their district but is never the week's player.
+    const off = global.IstScoreboard.offPlayers ? await global.IstScoreboard.offPlayers(sb) : new Set();
     t.scores.forEach((v, uid) => {
       const p = prof.get(uid) || {};
       const nb = v.neighborhood || p.neighborhood || null;
       if (nb && nb !== 'istanbul_disi') byNb.set(nb, (byNb.get(nb) || 0) + v.score);
-      players.push({ uid, score: v.score, nb, name: displayName(p.first_name) });
+      if (!off.has(uid)) players.push({ uid, score: v.score, nb, name: displayName(p.first_name) });
     });
     players.sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'tr'));
     const districts = [...byNb.entries()].sort((a, b) => b[1] - a[1]);
