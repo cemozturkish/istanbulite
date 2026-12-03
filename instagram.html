@@ -1399,7 +1399,11 @@
     if (state.autoPlayers) {
       // The admin's points stay in their district above; they are only
       // left out of the list of players (IstScoreboard.offPlayers).
-      const off = await SB.offPlayers(sb);
+      // The page is only ever opened by the admin, so their own session
+      // is the surest way to know who to leave out; the email lookup is a
+      // second net, and a failed lookup never empties the list.
+      const off = new Set(SB.offPlayers ? await SB.offPlayers(sb).catch(() => new Set()) : []);
+      if (session && session.user && session.user.id) off.add(session.user.id);
       S['p2.players'] = [...score.entries()].filter(([uid]) => !off.has(uid)).sort((a, b) => b[1].pts - a[1].pts).slice(0, 5).map(([uid, s]) => {
         const p = prof.get(uid) || {};
         const first = String(p.first_name || 'Anonim').trim().split(/\s+/)[0];
