@@ -99,7 +99,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 27</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 28</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -883,65 +883,63 @@
     return { nb: '', first: raw.trim() };
   }
 
-  // ── Colour: every painted district is as dark as the house red; what
-  // its points change is how much colour it keeps. The leader is the red
-  // itself, the rest go greyer step by step (the red's own hue and
-  // lightness, less saturation), never paler. A district's own half of
-  // every border is its colour a step darker, so it reads as one piece. ──
+  // ── Colour: a district is painted between the unplayed land and the
+  // house red by its points: the leader is the red itself, the rest come
+  // back toward the land's own tone and lose their colour faster than
+  // their darkness, so a low score reads as a greyed land rather than as a
+  // pink. A district's own half of every border is its colour a step
+  // darker, so it reads as one piece. ──
   function hslHex(h, s, l) {
     const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
     const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
     return '#' + [f(0), f(8), f(4)].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
   }
   const RED_HSL = [2.6, 0.58, 0.459];   // #B93631
+  const LAND_HSL = [43, 0.13, 0.85];    // #dedbd3, the unplayed land
   const MAP_LAND = '#dedbd3', MAP_EDGE = '#bdb9af';
   function heatColors(districts) {
     const max = Math.max(1, ...districts.map(d => d.n || 0));
     const out = {};
     districts.forEach(d => {
       const m = districtOf(d.name); if (!m || !d.n) return;
-      const sat = RED_HSL[1] * (0.08 + 0.92 * Math.pow(d.n / max, 1.3));
-      out[m.id] = { fill: hslHex(RED_HSL[0], sat, RED_HSL[2]), edge: hslHex(RED_HSL[0], sat, RED_HSL[2] * 0.72) };
+      const k = d.n / max;
+      const l = LAND_HSL[2] + (RED_HSL[2] - LAND_HSL[2]) * Math.pow(k, 1.4);
+      const sat = LAND_HSL[1] * (1 - k) + RED_HSL[1] * Math.pow(k, 3);
+      const hue = k > 0.15 ? RED_HSL[0] : LAND_HSL[0];
+      out[m.id] = { fill: hslHex(hue, sat, l), edge: hslHex(hue, sat, l * 0.8) };
     });
     return out;
   }
-  // The part of the drawing a post shows: the city's served districts.
-  const CROP = { x0: 236, y0: 172, x1: 1636, y1: 872 };
-  // Draws the two shores into a box, opened by `gap`; returns the
-  // projection from map units to the post. The land runs on past the
-  // box's foot at both corners (the coast goes on to Silivri and Tuzla),
-  // so the drawing is made on a sheet of its own and its foot fades into
-  // the paper rather than being cut off in a straight line.
-  const FADE = 110;
-  function drawShores(ctx, box, colors, gap) {
-    const s = Math.min(box.w / (CROP.x1 - CROP.x0 + 2 * gap), box.h / (CROP.y1 - CROP.y0));
-    const ox = (box.w - (CROP.x1 - CROP.x0) * s) / 2 - CROP.x0 * s;
-    const oy = (box.h - (CROP.y1 - CROP.y0) * s) / 2 - CROP.y0 * s;
-    const shift = { w: [-gap * s, -6], e: [gap * s, 14] };
-    const sheet = document.createElement('canvas'); sheet.width = W; sheet.height = Math.ceil(box.h);
-    const c = sheet.getContext('2d');
+  // Where each shore is cut. The two shores are not one picture cropped:
+  // Avrupa is pinned by its map x XL to the post's left edge and Anadolu by
+  // XR to its right, with the Boğaz opened between them by whatever is
+  // left. The window runs from the Black Sea coast (Y0) to below the
+  // Marmara coast at both edges (Y1), so the land comes in from the sides
+  // and is never cut off along the map's foot. (Measured off the vector
+  // land: the coast's lowest point is 901 at x 300 and 921 at x 1600, and
+  // no lower anywhere between them on either shore.)
+  const SHORE = { y0: 165, y1: 945, xl: 300, xr: 1600 };
+  function drawShores(ctx, box, colors) {
+    const s = box.h / (SHORE.y1 - SHORE.y0);
+    const off = { w: [-SHORE.xl * s, box.y - SHORE.y0 * s], e: [W - SHORE.xr * s, box.y - SHORE.y0 * s] };
     [['w', MAP.west], ['e', MAP.east]].forEach(([k, clip]) => {
-      c.save();
-      c.setTransform(s, 0, 0, s, box.x + ox + shift[k][0], oy + shift[k][1]);
-      c.clip(clip);
-      c.fillStyle = MAP_LAND; c.fill(MAP.land, 'evenodd');
-      MAP.districts.forEach(d => { const q = colors[d.id]; if (q) { c.fillStyle = q.fill; c.fill(d.path); } });
-      c.fillStyle = MAP_EDGE; c.fill(MAP.edge, 'evenodd');
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0, box.y, W, box.h); ctx.clip();
+      ctx.setTransform(s, 0, 0, s, off[k][0], off[k][1]);
+      ctx.clip(clip);
+      ctx.fillStyle = MAP_LAND; ctx.fill(MAP.land, 'evenodd');
+      MAP.districts.forEach(d => { const q = colors[d.id]; if (q) { ctx.fillStyle = q.fill; ctx.fill(d.path); } });
+      ctx.fillStyle = MAP_EDGE; ctx.fill(MAP.edge, 'evenodd');
       MAP.districts.forEach(d => {
         const q = colors[d.id]; if (!q) return;
-        c.save(); c.clip(d.cell); c.fillStyle = q.edge; c.fill(MAP.edge, 'evenodd'); c.restore();
+        ctx.save(); ctx.clip(d.cell); ctx.fillStyle = q.edge; ctx.fill(MAP.edge, 'evenodd'); ctx.restore();
       });
-      c.fillStyle = INK; c.fill(MAP.ink, 'evenodd');
-      c.restore();
+      ctx.fillStyle = INK; ctx.fill(MAP.ink, 'evenodd');
+      ctx.restore();
     });
-    const g = c.createLinearGradient(0, sheet.height - FADE, 0, sheet.height);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
-    c.globalCompositeOperation = 'destination-out';
-    c.fillStyle = g; c.fillRect(0, sheet.height - FADE, W, FADE);
-    ctx.drawImage(sheet, 0, box.y);
     return (x, y, id) => {
-      const [dx, dy] = shift[EAST.has(id) ? 'e' : 'w'];
-      return [box.x + ox + x * s + dx, box.y + oy + y * s + dy];
+      const o = off[EAST.has(id) ? 'e' : 'w'];
+      return [o[0] + x * s, o[1] + y * s];
     };
   }
 
@@ -982,8 +980,8 @@
     const lead = side.e.sum > side.w.sum ? 'e' : side.w.sum > side.e.sum ? 'w' : null;
 
     // The map, its two shores apart.
-    const mapY = y - 24, mapH = 540;
-    const proj = drawShores(ctx, { x: 0, y: mapY, w: W, h: mapH }, heatColors(districts), 34);
+    const mapY = y - 30, mapH = 540;
+    const proj = drawShores(ctx, { x: 0, y: mapY, w: W, h: mapH }, heatColors(districts));
 
     // The city's top five, each a numbered hexagon on their own district,
     // pushed clear of each other (and away from the Boğaz, so a pin never
@@ -1036,26 +1034,30 @@
     // Under the map: each shore's total, its name under it, then its own
     // top five districts. Anadolu is Avrupa turned over: ranged right, the
     // rank at the right edge and the points at the left.
-    const top = mapY + mapH + 18, colW = (W - 2 * M - 64) / 2;
+    const top = mapY + mapH + 16, colW = (W - 2 * M - 64) / 2;
+    const max = Math.max(1, ...districts.map(d => d.n || 0));
     [['w', 'AVRUPA YAKASI', M], ['e', 'ANADOLU YAKASI', M + colW + 64]].forEach(([k, lab, x]) => {
       const mirror = k === 'e', edge = mirror ? x + colW : x, align = mirror ? 'right' : 'left';
-      font(ctx, 900, 56); tracking(ctx, -0.03, 56);
+      font(ctx, 900, 52); tracking(ctx, -0.03, 52);
       ctx.fillStyle = lead === k ? (t.head || t.fg) : t.sub; ctx.textAlign = align;
-      ctx.fillText(groupNum(side[k].sum), edge, top + 46); noTracking(ctx); ctx.textAlign = 'left';
-      font(ctx, 800, 21); ctx.fillStyle = lead === k ? t.kick : t.faint;
-      drawSpaced(ctx, lab, edge, top + 80, 4.2, align);
-      ctx.fillStyle = lead === k ? RED : t.hair; ctx.fillRect(x, top + 96, colW, lead === k ? 5 : 2);
+      ctx.fillText(groupNum(side[k].sum), edge, top + 44); noTracking(ctx); ctx.textAlign = 'left';
+      font(ctx, 800, 20); ctx.fillStyle = lead === k ? t.kick : t.faint;
+      drawSpaced(ctx, lab, edge, top + 74, 4.2, align);
+      ctx.fillStyle = lead === k ? RED : t.hair; ctx.fillRect(x, top + 88, colW, lead === k ? 5 : 2);
       const ds = side[k].ds.slice(0, 5);
-      if (ds.length) miniRank(ctx, t, ds, x, top + 102, colW, 36, 23, mirror);
+      if (ds.length) miniRank(ctx, t, ds, x, top + 90, colW, 41, 22, mirror, max);
       else { font(ctx, 700, 24); ctx.fillStyle = t.sub; ctx.textAlign = align; ctx.fillText('Bu hafta puan yok.', edge, top + 134); ctx.textAlign = 'left'; }
     });
   }
-  // A ranking in a column: rank, name, points; the first line inked.
-  // Mirrored, the rank stands at the right edge, the name ranged right
-  // against it and the points at the left edge.
-  function miniRank(ctx, t, rows, x, y, w, rowH, fs, mirror) {
+  // A ranking in a column: rank, name, points, and under them a bar
+  // measured off the week's leading district (of both shores, so the two
+  // columns can be compared), the list look's own bar. Mirrored, the rank
+  // stands at the right edge, the name ranged right against it, the
+  // points at the left edge and the bar grows from the right.
+  function miniRank(ctx, t, rows, x, y, w, rowH, fs, mirror, max) {
     const L = mirror ? 'right' : 'left', R = mirror ? 'left' : 'right';
     const near = mirror ? x + w : x, far = mirror ? x : x + w, dir = mirror ? -1 : 1;
+    const top = max || Math.max(1, ...rows.map(r => r.n || 0));
     rows.forEach((r, i) => {
       const base = y + i * rowH + fs + 4;
       font(ctx, 900, fs); noTracking(ctx); ctx.fillStyle = t.accent; ctx.textAlign = L;
@@ -1070,7 +1072,13 @@
         ctx.fillText(r.raw, far, base);
       }
       ctx.textAlign = 'left';
-      if (i < rows.length - 1) { ctx.fillStyle = t.hair; ctx.globalAlpha = 0.35; ctx.fillRect(x, base + rowH - fs - 2, w, 1.5); ctx.globalAlpha = 1; }
+      const barY = base + 8, barW = w - fs * 1.45, bx = mirror ? x : nx;
+      ctx.fillStyle = t.track; ctx.fillRect(bx, barY, barW, 5);
+      if (r.n != null) {
+        const len = barW * Math.min(1, r.n / top);
+        ctx.fillStyle = r.n >= top ? t.barLead : t.bar;
+        ctx.fillRect(mirror ? bx + barW - len : bx, barY, len, 5);
+      }
     });
   }
   const groupNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
