@@ -200,6 +200,14 @@ $$;
 -- caller about it, with their first name and whether they are attached
 -- (so the card can say "AYŞE SENİ DÜRTTÜ · PETEĞİNİN PETEĞİNDEN").
 -- Nothing about pokes between other people.
+--
+-- ONLY WHILE THE CALLER CAN STILL READ THE EVENING. A poke row outlives
+-- what made it legal: a plan's reach can be narrowed, or a block can land,
+-- after somebody was poked about it. This is SECURITY DEFINER, so without
+-- the gate it would go on handing back who poked them (a name, a bond)
+-- about a plan they can no longer see. The same fence event_readable()
+-- puts on the row: a city evening is everybody's; a plan is its creator's
+-- and whoever its reach still reaches along hive_bonds (blocks win).
 create or replace function public.event_pokes_for(p_event uuid)
 returns table (member_id uuid, dir text, first_name text, bonded boolean, poked_at timestamptz)
 language sql
@@ -207,9 +215,18 @@ stable
 security definer
 set search_path = public, pg_temp
 as $$
+  with visible as (
+    select 1 from public.events e
+    where e.id = p_event
+      and (e.audience is distinct from 'petek'
+           or e.created_by = auth.uid()
+           or (e.created_by is not null
+               and public.hive_reaches(e.created_by, auth.uid(), public.plan_reach_hops(e.reach))))
+  )
   select p.poked, 'out', null::text, null::boolean, p.poked_at
   from public.event_pokes p
   where p.event_id = p_event and p.poker = auth.uid()
+    and exists (select 1 from visible)
   union all
   select p.poker, 'in', pr.first_name,
          exists (select 1 from public.hive_bonds hb
@@ -218,6 +235,7 @@ as $$
   from public.event_pokes p
   join public.profiles pr on pr.id = p.poker
   where p.event_id = p_event and p.poked = auth.uid()
+    and exists (select 1 from visible)
     and not exists (select 1 from public.member_blocks b
                     where (b.blocker = p.poker and b.blocked = auth.uid())
                        or (b.blocker = auth.uid() and b.blocked = p.poker));
