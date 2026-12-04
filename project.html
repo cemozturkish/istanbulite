@@ -1248,6 +1248,26 @@
     .fb-evcard-btns button.on { background: var(--lit-red, var(--ink-red, #B93631)); color: var(--lit-hi, #fff); }
     .fb-evcard-btns button.dim { color: var(--muted); }
     .fb-evcard-btns button.dim:first-child { background: var(--lit, var(--paper)); }
+    /* ETKİNLİĞE DÜRT: one line over the answer, said or pressed. Empty,
+       it takes no room. */
+    .fb-evcard-poke:empty { display: none; }
+    .fb-evcard-poke {
+      position: relative; z-index: 1;
+      margin: 0 -1px;
+      padding: 6px 10px 7px;
+      border-top: 2px dashed var(--ink);
+      text-align: center;
+      font-size: 0.62rem; font-weight: 800; letter-spacing: 0.1em; line-height: 1.3;
+    }
+    .fb-evpoke-note { color: var(--muted); }
+    .fb-evpoke-btn {
+      border: 0; background: none; padding: 2px 4px;
+      color: var(--lit-red, var(--ink-red, #B93631));
+      font: inherit; letter-spacing: inherit; cursor: pointer;
+      text-decoration: underline; text-underline-offset: 3px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .fb-evpoke-btn:disabled { opacity: 0.5; cursor: default; }
     .fb-evcard-pager {
       margin: -4px 0 6px;
       display: flex; align-items: center; justify-content: center; gap: 14px;
@@ -6685,6 +6705,7 @@ function closeHomeCard() {
   if (pager) { pager.hidden = true; pager.innerHTML = ''; }
   layersCardHidden();
   homeOpen = null;
+  evPoke.eventId = null; evPoke.picked = null;
   // The petek is the reader's own again -- once its guest list has
   // popped out (layersPetekPop's finish does it then), or now, when there
   // is no pop to wait out.
@@ -6782,6 +6803,7 @@ function renderHomeCard(paint) {
       '</div>' +
     '</div>' +
     (list.length > 1 && !layersOn() ? '<div class="fb-evcard-pager">' + pagerInner + '</div>' : '') +
+    '<div class="fb-evcard-poke" id="fb-evpoke"></div>' +
     btnHTML +
     '<button type="button" class="fb-evcard-x" aria-label="✕">×</button>' +
     '<span class="fb-evcard-tail"></span>';
@@ -6815,6 +6837,9 @@ function renderHomeCard(paint) {
   const repop = paint && layersOn() && hl.petekFile && !hl.popOut &&
     !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   if (paint && !repop) focusPetek();
+  // ETKİNLİĞE DÜRT: a new evening on the card starts its pokes afresh.
+  if (evPoke.eventId !== ev.id) evPokeOpen(ev, kefilId);
+  renderEvPoke(true);
   placeHomeCard();
   layersCardShown();
   card.querySelectorAll('[data-rsvp]').forEach(b => b.addEventListener('click', () => {
@@ -6837,8 +6862,11 @@ function renderHomeCard(paint) {
     evMarkSeen(ev);
     homeEventDistrict = ev.neighborhood || null;
     paintHomeDistricts();
-    if (repop) layersRepop(() => { focusPetek(); return paintGuests(); });
-    else paintGuests();
+    // The guest list's colours decide who may be poked, so the poke line
+    // is said again once they land.
+    const guests = () => { const pr = paintGuests(); Promise.resolve(pr).then(() => renderEvPoke()); return pr; };
+    if (repop) layersRepop(() => { focusPetek(); return guests(); });
+    else guests();
   }
   markHomeDots();
 }
@@ -10304,16 +10332,18 @@ async function layersPaintGames() {
 
 // ── OYUNA DÜRT (db/hive_pokes.sql) ──
 // On tonight's board, and only there: press a friend who has not finished
-// tonight's games and you may poke them to play -- ONE poke a day, on
-// anybody, so it is a choice and never a spray. The server holds every
-// rule (attached, no block, one a day, not already played) and queues the
-// push; this only says what is possible under the caption.
-const poke = { picked: null, used: null, sentTo: null, msg: '', busy: false, games: [], seed: null };
+// tonight's games and you may poke them to play -- once a day per
+// friend, no daily total. The server holds every rule (attached, no
+// block, once per friend, not already played) and queues the push; this
+// only says what is possible under the caption. `sent` is whom the reader
+// has poked today (hive_pokes_today's out_at); null until it is known,
+// and while the RPC is missing, which hides the poke altogether.
+const poke = { picked: null, sent: null, msg: '', busy: false, games: [], seed: null };
 async function refreshPokeUsed() {
   try {
-    const { data, error } = await IstRouter.sb.rpc('hive_poke_used_today');
-    poke.used = error ? null : !!data;
-  } catch (_) { poke.used = null; }
+    const { data, error } = await IstRouter.sb.rpc('hive_pokes_today');
+    poke.sent = error ? null : new Set((data || []).filter(r => r.out_at).map(r => String(r.member_id)));
+  } catch (_) { poke.sent = null; }
   renderPoke();
 }
 function pokeCell(id) {
@@ -10330,18 +10360,18 @@ function renderPoke() {
   const up = (t) => String(t || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
   slot.lang = en ? 'en' : 'tr';
   // Not deployed yet (no RPC): no poke at all, the board is unchanged.
-  if (poke.used === null) { slot.innerHTML = ''; return; }
+  if (!poke.sent) { slot.innerHTML = ''; return; }
   const cell = pokeCell(poke.picked);
   const name = up(pokeName(cell));
   let html = '';
   if (poke.msg) {
     html = '<span class="fbl-poke-note">' + esc(up(poke.msg)) + '</span>';
-  } else if (poke.used) {
-    html = '<span class="fbl-poke-note">' + esc(up(en ? "You've used today's poke" : 'Bugünkü dürtme hakkını kullandın')) + '</span>';
   } else if (cell) {
     const ev = cell.dataset.ev || 'none';
     if (!cell.classList.contains('ist-hive-bonded')) {
       html = '<span class="fbl-poke-note">' + esc(up(en ? 'You can only poke people you are attached to' : 'Sadece bağlı olduğun kişileri dürtebilirsin')) + '</span>';
+    } else if (poke.sent.has(String(poke.picked))) {
+      html = '<span class="fbl-poke-note">' + esc(up(en ? 'You poked ' + name + ' today' : name + ' bugün dürtüldü')) + '</span>';
     } else if (ev === 'go') {
       html = '<span class="fbl-poke-note">' + esc(up(en ? name + ' has played today' : name + ' bugün oynadı')) + '</span>';
     } else {
@@ -10350,14 +10380,14 @@ function renderPoke() {
     }
   } else {
     const any = [...document.querySelectorAll('#fb-petek .ist-hive-cell.ist-hive-bonded[data-member-id]')]
-      .some(c => (c.dataset.ev || 'none') !== 'go');
+      .some(c => (c.dataset.ev || 'none') !== 'go' && !poke.sent.has(String(c.dataset.memberId)));
     if (any) html = '<span class="fbl-poke-note">' + esc(up(en ? 'Press someone who has not played to poke them' : 'Oynamayan birine bas, oyuna dürt')) + '</span>';
   }
   slot.innerHTML = html;
 }
 async function doPoke() {
   const id = poke.picked;
-  if (!id || poke.busy || poke.used) return;
+  if (!id || poke.busy || !poke.sent || poke.sent.has(String(id))) return;
   const en = planEnglish();
   const name = pokeName(pokeCell(id));
   poke.busy = true; renderPoke();
@@ -10369,7 +10399,7 @@ async function doPoke() {
   poke.busy = false;
   const words = {
     ok:         en ? 'You poked ' + name + '. They will get a notification.' : name + ' dürtüldü. Bildirimi gitti.',
-    already:    en ? "You've used today's poke" : 'Bugünkü dürtme hakkını kullandın',
+    already:    en ? 'You poked ' + name + ' today' : name + ' bugün dürtüldü',
     played:     en ? name + ' has played today' : name + ' bugün oynadı',
     not_bonded: en ? 'You can only poke people you are attached to' : 'Sadece bağlı olduğun kişileri dürtebilirsin',
     blocked:    en ? 'You cannot poke this person' : 'Bu kişiyi dürtemezsin',
@@ -10377,7 +10407,7 @@ async function doPoke() {
     error:      en ? 'Could not poke, try again' : 'Dürtülemedi, tekrar dene',
   };
   poke.msg = words[status] || words.error;
-  if (status === 'ok' || status === 'already') { poke.used = true; poke.sentTo = id; }
+  if (status === 'ok' || status === 'already') poke.sent.add(String(id));
   if (status === 'ok' && IstProfileCard.reloadHivePokes) IstProfileCard.reloadHivePokes();
   renderPoke();
   // The answer stands a moment, then the caption goes back to saying
@@ -10396,6 +10426,134 @@ document.addEventListener('ist-hive-pick', (e) => {
 // otherwise take the picked member down under the very press poking them.
 window.addEventListener('click', (e) => {
   if (e.target.closest && e.target.closest('#fb-poke-btn')) { e.stopPropagation(); doPoke(); }
+}, true);
+
+// ── ETKİNLİĞE DÜRT (db/event_pokes.sql) ──
+// On an evening's card the petek is the KEFİL's (setHiveFocus). A reader
+// standing on that petek -- or who IS the kefil -- may press anybody
+// drawn beside the kefil who has not answered yet and poke them: "are you
+// coming?". Not only the reader's own bonds: the guest list is the
+// kefil's petek, and putting people who barely know each other in the
+// same evening is the point. The receiver is told how it reached them
+// (Peteğinden / Peteğinin peteğinden). Once per person per evening. The
+// server holds every rule; this only says what is possible on the card.
+// `out` is whom the reader has poked about this evening (null until known,
+// and while the RPC is missing, which hides the poke altogether); `inn`
+// is who poked the reader about it.
+const evPoke = { eventId: null, kefilId: null, mine: false, picked: null, out: null, inn: [],
+                 uid: null, msg: '', busy: false, seq: 0 };
+async function evPokeOpen(ev, kefilId) {
+  const seq = ++evPoke.seq;
+  Object.assign(evPoke, { eventId: ev.id, kefilId: kefilId ? String(kefilId) : null,
+    mine: !!(ev._plan && ev._mine), picked: null, out: null, inn: [], msg: '', busy: false });
+  let uid = null;
+  try { uid = await doneUid(); } catch (_) {}
+  let out = null, inn = [];
+  try {
+    const { data, error } = await IstRouter.sb.rpc('event_pokes_for', { p_event: ev.id });
+    if (!error) {
+      out = new Set((data || []).filter(r => r.dir === 'out').map(r => String(r.member_id)));
+      inn = (data || []).filter(r => r.dir === 'in');
+    }
+  } catch (_) {}
+  if (seq !== evPoke.seq || evPoke.eventId !== ev.id) return;
+  evPoke.uid = uid ? String(uid) : null;
+  evPoke.out = out;
+  evPoke.inn = inn;
+  renderEvPoke();
+}
+// The guest list is the reader's to poke on: drawn around the kefil
+// (a focused cell), or the reader is the kefil and it is their own petek.
+function evPokeOnPetek() {
+  if (document.querySelector('#fb-petek .ist-hive-cell[data-focus]')) return true;
+  return !!(evPoke.kefilId && evPoke.uid && evPoke.kefilId === evPoke.uid);
+}
+// Who on the guest list can be poked: right beside the kefil (ring 1 of
+// the drawing, measured from the kefil), no answer yet, not poked already.
+function evPokable(cell) {
+  return !!cell && cell.dataset.memberId && !cell.dataset.focus && cell.dataset.ring === '1' &&
+    (cell.dataset.ev || 'none') === 'none' && !(evPoke.out && evPoke.out.has(String(cell.dataset.memberId)));
+}
+function renderEvPoke(noPlace) {
+  const slot = document.getElementById('fb-evpoke');
+  if (!slot || !homeOpen) return;
+  const en = planEnglish();
+  const up = (t) => String(t || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
+  const note = (t) => '<span class="fb-evpoke-note">' + esc(up(t)) + '</span>';
+  let html = '';
+  if (evPoke.out) {
+    const cell = pokeCell(evPoke.picked);
+    const name = pokeName(cell);
+    const onPetek = evPokeOnPetek();
+    const answered = homeMine(evPoke.eventId);
+    if (evPoke.msg) {
+      html = note(evPoke.msg);
+    } else if (cell && onPetek && cell.dataset.memberId && !cell.dataset.focus && cell.dataset.ring === '1') {
+      const st = cell.dataset.ev || 'none';
+      if (st === 'go' || st === 'no') html = note(en ? name + ' has answered' : name + ' cevap verdi');
+      else if (evPoke.out.has(String(evPoke.picked))) html = note(en ? 'You poked ' + name : name + ' dürtüldü');
+      else html = '<button type="button" class="fb-evpoke-btn" id="fb-evpoke-btn"' + (evPoke.busy ? ' disabled' : '') + '>' +
+        esc(up(en ? 'Ask ' + name + ' · poke' : name + ' · etkinliğe dürt')) + '</button>';
+    } else if (evPoke.inn.length && !answered && !evPoke.mine) {
+      // Somebody asked the reader: said on the card until they answer.
+      const p = evPoke.inn[evPoke.inn.length - 1];
+      const who = (p.first_name || (en ? 'Someone' : 'Biri'));
+      const more = evPoke.inn.length > 1 ? (en ? ' +' : ' +') + (evPoke.inn.length - 1) : '';
+      html = note((en ? who + more + ' poked you' : who + more + ' seni dürttü') +
+        (p.bonded ? '' : (en ? " · from your petek's petek" : ' · peteğinin peteğinden')));
+    } else if (onPetek && [...document.querySelectorAll('#fb-petek .ist-hive-cell[data-member-id]')].some(evPokable)) {
+      html = note(en ? 'Press someone who has not answered to poke them' : 'Cevap vermeyen birine bas, dürt');
+    }
+  }
+  if (slot.dataset.h === html) return;
+  slot.dataset.h = html;
+  slot.lang = en ? 'en' : 'tr';
+  slot.innerHTML = html;
+  if (!noPlace) placeHomeCard();
+}
+async function doEvPoke() {
+  const id = evPoke.picked, eventId = evPoke.eventId;
+  if (!id || !eventId || evPoke.busy || !evPoke.out || evPoke.out.has(String(id))) return;
+  const en = planEnglish();
+  const name = pokeName(pokeCell(id));
+  evPoke.busy = true; renderEvPoke();
+  let status = 'error';
+  try {
+    const { data, error } = await IstRouter.sb.rpc('event_poke', { p_event: eventId, p_member: id });
+    if (!error && data) status = data;
+  } catch (_) { /* worded below */ }
+  if (evPoke.eventId !== eventId) return;
+  evPoke.busy = false;
+  const words = {
+    ok:           en ? 'You poked ' + name + '. They will get a notification.' : name + ' dürtüldü. Bildirimi gitti.',
+    ok_far:       en ? 'You poked ' + name + " -- from their petek's petek." : name + ' dürtüldü. "Peteğinin peteğinden" diye bildirim gitti.',
+    already:      en ? 'You poked ' + name : name + ' dürtüldü',
+    answered:     en ? name + ' has answered' : name + ' cevap verdi',
+    kefil:        en ? 'That is the kefil' : 'Bu etkinliğin kefili',
+    not_on_petek: en ? 'Only people on the kefil’s petek' : 'Sadece kefilin peteğindekiler dürtülebilir',
+    not_visible:  en ? name + ' cannot see this evening' : name + ' bu etkinliği göremiyor',
+    blocked:      en ? 'You cannot poke this person' : 'Bu kişiyi dürtemezsin',
+    self:         en ? 'You cannot poke yourself' : 'Kendini dürtemezsin',
+    past:         en ? 'This evening is over' : 'Bu etkinlik bitti',
+    error:        en ? 'Could not poke, try again' : 'Dürtülemedi, tekrar dene',
+  };
+  evPoke.msg = words[status] || words.error;
+  if (['ok', 'ok_far', 'already'].includes(status)) evPoke.out.add(String(id));
+  renderEvPoke();
+  clearTimeout(evPoke.msgT);
+  evPoke.msgT = setTimeout(() => { evPoke.msg = ''; renderEvPoke(); }, 3200);
+}
+document.addEventListener('ist-hive-pick', (e) => {
+  if (!homeOpen) return;
+  evPoke.picked = (e.detail && e.detail.id) || null;
+  evPoke.msg = '';
+  renderEvPoke();
+});
+// On the window, in capture, for the same reason as the game poke: the
+// petek's own "press elsewhere puts your name back" would otherwise take
+// the picked member down under the press poking them.
+window.addEventListener('click', (e) => {
+  if (e.target.closest && e.target.closest('#fb-evpoke-btn')) { e.stopPropagation(); doEvPoke(); }
 }, true);
 
 // ── The evening's file ──

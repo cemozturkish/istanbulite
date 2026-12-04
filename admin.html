@@ -11212,7 +11212,7 @@ async function deleteNotification(id) {
 // ══════════════════════════════════════════
 // Bildirimler — iOS push (db/push_notifications.sql)
 // ══════════════════════════════════════════
-// The four kinds, in the order the desk lists them. `sample` fills the
+// The kinds, in the order the desk lists them. `sample` fills the
 // placeholders for the preview line under each one.
 const PUSH_KINDS = [
   { kind: 'plan_new', label: 'Petekten yeni plan',
@@ -11225,8 +11225,11 @@ const PUSH_KINDS = [
     sub: 'Gideceğin bir akşamdan ya da plandan önce (süre solda). Planın sahibine de gider.',
     sample: { title: 'Kadıköy Kitap Gecesi', place: 'Kadıköy', day: 'Bugün', time: '20:00' } },
   { kind: 'poke', label: 'Oyuna dürtme',
-    sub: 'Peteğinde bağlı olduğu biri, bugünkü oyunları henüz bitirmemiş birini oyun panosunda dürttüğünde (günde bir dürtme).',
+    sub: 'Peteğinde bağlı olduğu biri, bugünkü oyunları henüz bitirmemiş birini oyun panosunda dürttüğünde (her arkadaşa günde bir).',
     sample: { name: 'Ayşe' } },
+  { kind: 'event_poke', label: 'Etkinliğe dürtme',
+    sub: 'Bir akşamın kefilinin peteğinde duran biri, henüz cevap vermemiş birini "geliyor musun?" diye dürttüğünde (aynı kişi aynı akşam için bir kez). {from}: "Peteğinden" ya da "Peteğinin peteğinden".',
+    sample: { name: 'Ayşe', from: 'Peteğinin peteğinden', title: 'Kadıköy Kitap Gecesi', place: 'Kadıköy', day: 'Yarın', time: '20:00' } },
   { kind: 'announcement', label: 'Duyurular',
     sub: 'Senin elle gönderdiklerin (sağda). Metni her seferinde yazılır.', noTemplate: true },
 ];
