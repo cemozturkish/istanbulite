@@ -99,7 +99,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 24</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 25</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -156,7 +156,7 @@
     <div>
       <div class="k">2</div>
       <h2>Skor tahtası</h2>
-      <p class="sub">Haftanın puanları, bütün oyunlar toplanmış (uygulamadaki Skor Tahtası'nın hesabı), pazartesiden oyun gününe kadar, ilçelere göre toplanmış; sağ üstte haftanın tamamı (pazartesi–pazar) yazar. Her satır <i>Kadıköy 412</i>; en fazla 8 ilçe. Altında haftanın ilk 5 oyuncusu, <i>Sarıyer'den Deniz 86</i> diye. İsimler gönderide büyük harfle yazılır. Oyuncular kutusu boşsa o bölüm çizilmez.</p>
+      <p class="sub">Haftanın puanları, bütün oyunlar toplanmış (uygulamadaki Skor Tahtası'nın hesabı), pazartesiden oyun gününe kadar, ilçelere göre toplanmış; sağ üstte haftanın tamamı (pazartesi–pazar) yazar. Her satır <i>Kadıköy 412</i>; listede en fazla 8 ilçe (harita biçimleri hepsini kullanır). Altında haftanın ilk 5 oyuncusu, <i>Sarıyer'den Deniz 86</i> diye. İsimler gönderide büyük harfle yazılır. Oyuncular kutusu boşsa o bölüm çizilmez.</p>
       <label class="f"><span>Başlık</span><input data-k="p2.head" placeholder="Bu hafta Kadıköy önde."></label>
       <label class="f"><span>İlçeler</span><textarea data-k="p2.districts" rows="6" placeholder="Kadıköy 412&#10;Beşiktaş 388&#10;Üsküdar 301&#10;Şişli 266&#10;Beyoğlu 240"></textarea></label>
       <label class="f"><span>Oyuncular <em>(isteğe bağlı, en fazla 5)</em></span><textarea data-k="p2.players" rows="4" placeholder="Sarıyer'den Deniz 86&#10;Beşiktaş'tan Bihter 80"></textarea></label>
@@ -164,6 +164,12 @@
       <label class="f"><span>Görünüm <em>(oyun günü pazarsa kendiliğinden hafta sonu olur)</em></span><select data-k="p2.mode">
         <option value="">Haftanın gidişi</option>
         <option value="final">Hafta sonu: kazananlar</option>
+      </select></label>
+      <label class="f"><span>Biçim</span><select data-k="p2.style">
+        <option value="">Liste</option>
+        <option value="isi">Harita · ilçeler puana göre boyalı</option>
+        <option value="pin">Harita · oyuncular ilçelerinde</option>
+        <option value="yaka">Harita · Avrupa – Anadolu</option>
       </select></label>
       <div class="row2">
         <label class="f"><span>Sol üst</span><input data-k="p2.kicker"></label>
@@ -707,7 +713,9 @@
     kicker(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'));
     let y = headline(ctx, t, valOr('p2.head', sampleOf('p2.head')), 196) + 66;
 
-    const ds = parseRows(val('p2.districts')).slice(0, 8);
+    // Every district is kept (the two shores' totals count them all); the
+    // list and the map looks print the first few.
+    const ds = parseRows(val('p2.districts'));
     const districts = ds.length ? ds : parseRows(sampleOf('p2.districts'));
     // A player is "Bakırköy'den Cem"; a line kept from the old "Cem · Bakırköy"
     // shape is turned round the same way. Printed in capitals without the
@@ -717,13 +725,16 @@
       const name = m ? `${trFrom(m[2])} ${m[1]}` : p.name;
       return { ...p, name: name.replace(/['’]/g, '') };
     });
+    const style = val('p2.style');
+    const MAPDRAW = { isi: drawMapHeat, pin: drawMapPins, yaka: drawMapShores }[style];
+    if (MAPDRAW && MAP) { MAPDRAW(ctx, t, y, districts, players); footer(ctx, t); return; }
     if (val('p2.mode') === 'final') { drawFinal(ctx, t, y, districts, players); footer(ctx, t); return; }
-    const units = districts.length + (players.length ? players.length * 0.72 + 1.3 : 0);
+    const units = Math.min(8, districts.length) + (players.length ? players.length * 0.72 + 1.3 : 0);
     const rowH = Math.min(104, (H - 200 - y) / units);
     const max = Math.max(1, ...districts.map(d => d.n || 0));
 
     // The districts: rank, name and points over a bar measured off the leader.
-    districts.forEach((d, i) => {
+    districts.slice(0, 8).forEach((d, i) => {
       const base = y + rowH * 0.62;
       const fs = Math.round(Math.min(40, rowH * 0.5));
       font(ctx, 900, fs); noTracking(ctx);
@@ -830,6 +841,259 @@
     restP.forEach((p, i) => {
       rankLine(ctx, t, i + 2, p.name, p.raw, y + 48 * k * 0.62, Math.round(28 * k), false);
       y += 48 * k;
+    });
+  }
+
+  // ── POST 2 ON THE MAP: the week's board drawn over İstanbul ──
+  // The map is the app's own wide vector drawing (assets/map/
+  // istanbul-map-vector-wide.json: land, kenar and ink as even-odd paths,
+  // every district's face), so a district is filled exactly inside its
+  // drawn borders. Three looks (p2.style):
+  //   isi   the districts filled by their points, the top three numbered
+  //   pin   the week's top players pinned on their own districts
+  //   yaka  Avrupa against Anadolu: the two shores apart, each with its total
+  // The district a row names is found by its name, so the rows stay
+  // editable as text.
+  let MAP = null;
+  const EAST = new Set(['adalar', 'atasehir', 'beykoz', 'cekmekoy', 'kadikoy', 'kartal', 'maltepe',
+    'pendik', 'sancaktepe', 'sile', 'sultanbeyli', 'tuzla', 'umraniye', 'uskudar']);
+  const foldTr = (s) => String(s || '').toLocaleLowerCase('tr-TR').replace(/['’\s]/g, '');
+  function prepMap(json) {
+    const byName = new Map();
+    const districts = json.districts.map(d => {
+      const o = { id: d.id, name: d.name, cx: d.cx, cy: d.cy, area: d.area, path: new Path2D(d.d) };
+      byName.set(foldTr(d.name), o);
+      return o;
+    });
+    const div = json.divide || [];
+    const west = new Path2D(), east = new Path2D();
+    west.moveTo(-5000, -5000); div.forEach(p => west.lineTo(p[0], p[1])); west.lineTo(-5000, 5000); west.closePath();
+    east.moveTo(5000, -5000); div.forEach(p => east.lineTo(p[0], p[1])); east.lineTo(5000, 5000); east.closePath();
+    MAP = { land: new Path2D(json.land), edge: new Path2D(json.edge), ink: new Path2D(json.ink),
+      districts, byName, west, east };
+  }
+  // A district by its printed name ("Kadıköy", "KADIKÖY", "Gaziosmanpaşa").
+  const districtOf = (name) => MAP && MAP.byName.get(foldTr(name));
+  // "Sarıyer'den Deniz" → its district's name; "Deniz · Sarıyer" too.
+  // The board strips the apostrophe ("Sarıyerden Deniz"), so the suffix is
+  // tried with and without it, and only a real district counts.
+  function playerParts(raw) {
+    const m = raw.match(/^(.+?)['’]?(?:dan|den|tan|ten)\s+(.+)$/i);
+    if (m && (!MAP || districtOf(m[1]))) return { nb: m[1].trim(), first: m[2].trim() };
+    const n = raw.match(/^(.+?)\s*·\s*(.+)$/);
+    if (n) return { nb: n[2].trim(), first: n[1].trim() };
+    return { nb: '', first: raw.trim() };
+  }
+  // The map's own tones on each post colour.
+  const MAP_TONES = {
+    light: { land: '#dcd9d1', edge: '#bdb9af', ink: INK, heat: RED, mark: INK, markText: PAPER },
+    dark:  { land: '#474747', edge: '#262626', ink: '#0d0d0d', heat: RED, mark: PAPER, markText: INK },
+    red:   { land: '#a8302c', edge: '#7c231f', ink: INK, heat: PAPER, mark: INK, markText: PAPER }
+  };
+  // The part of the drawing every post shows: the city's served districts.
+  const CROP = { x0: 236, y0: 172, x1: 1636, y1: 872 };
+  // Draws the map scaled into a box; returns the projection from map units.
+  // opts.shift: per-shore offset { w: [dx, dy], e: [dx, dy] } (the yaka look).
+  function drawMap(ctx, t, box, fills, opts) {
+    const o = opts || {}, tone = MAP_TONES[t.key];
+    const s = Math.min(box.w / (CROP.x1 - CROP.x0), box.h / (CROP.y1 - CROP.y0));
+    const ox = box.x + (box.w - (CROP.x1 - CROP.x0) * s) / 2 - CROP.x0 * s;
+    const oy = box.y + (box.h - (CROP.y1 - CROP.y0) * s) / 2 - CROP.y0 * s;
+    const shores = o.shift ? [['w', MAP.west], ['e', MAP.east]] : [[null, null]];
+    shores.forEach(([k, clip]) => {
+      const [dx, dy] = k ? o.shift[k] : [0, 0];
+      ctx.save();
+      // The drawing runs off the post's sides but never under what is
+      // printed above or below its box.
+      ctx.beginPath(); ctx.rect(0, box.y, W, box.h); ctx.clip();
+      ctx.setTransform(s, 0, 0, s, ox + dx, oy + dy);
+      if (clip) ctx.clip(clip);
+      ctx.fillStyle = tone.land; ctx.fill(MAP.land, 'evenodd');
+      ctx.fillStyle = tone.edge; ctx.fill(MAP.edge, 'evenodd');
+      MAP.districts.forEach(d => {
+        const f = fills[d.id];
+        if (f == null) return;
+        ctx.globalAlpha = f; ctx.fillStyle = tone.heat; ctx.fill(d.path); ctx.globalAlpha = 1;
+      });
+      ctx.fillStyle = tone.ink; ctx.fill(MAP.ink, 'evenodd');
+      ctx.restore();
+    });
+    return (x, y, id) => {
+      const [dx, dy] = o.shift ? o.shift[EAST.has(id) ? 'e' : 'w'] : [0, 0];
+      return [ox + x * s + dx, oy + y * s + dy];
+    };
+  }
+  // Each scored district's fill strength: never fainter than 0.22, so a
+  // district with any points at all reads as lit.
+  function heatFills(districts) {
+    const max = Math.max(1, ...districts.map(d => d.n || 0));
+    const f = {};
+    districts.forEach(d => { const m = districtOf(d.name); if (m && d.n) f[m.id] = 0.22 + 0.78 * d.n / max; });
+    return f;
+  }
+  // A numbered hexagon (a district's rank, a player's place).
+  function hexMark(ctx, t, x, y, w, label, fillC, textC) {
+    hexPath(ctx, x, y, w + 8); ctx.fillStyle = t.bg; ctx.fill();
+    hexPath(ctx, x, y, w); ctx.fillStyle = fillC; ctx.fill();
+    font(ctx, 900, Math.round(w * 0.5)); noTracking(ctx);
+    ctx.fillStyle = textC; ctx.textAlign = 'center';
+    ctx.fillText(label, x, y + w * 0.18); ctx.textAlign = 'left';
+  }
+  // A ranking in a column: rank, name, points; the first line inked.
+  function miniRank(ctx, t, rows, x, y, w, rowH, fs, start) {
+    rows.forEach((r, i) => {
+      const base = y + i * rowH + fs;
+      const lead = (start || 1) + i === 1;
+      font(ctx, 900, fs); noTracking(ctx); ctx.fillStyle = t.accent; ctx.textAlign = 'left';
+      ctx.fillText(String((start || 1) + i), x, base);
+      const nx = x + fs * 1.45;
+      const pw = (() => { font(ctx, 800, fs); return r.raw ? ctx.measureText(r.raw).width : 0; })();
+      const nf = fit(ctx, up(r.name), lead ? 900 : 700, fs, Math.round(fs * 0.6), w - (nx - x) - pw - 14, 1, -0.01);
+      ctx.fillStyle = lead ? (t.head || t.fg) : t.fg;
+      ctx.fillText(nf.lines[0] || '', nx, base); noTracking(ctx);
+      if (r.raw) {
+        font(ctx, 800, fs); ctx.textAlign = 'right'; ctx.fillStyle = lead ? (t.head || t.fg) : t.sub;
+        ctx.fillText(r.raw, x + w, base); ctx.textAlign = 'left';
+      }
+      ctx.fillStyle = t.hair; ctx.globalAlpha = 0.5;
+      ctx.fillRect(x, base + fs * 0.55, w, 1.5); ctx.globalAlpha = 1;
+    });
+  }
+  const groupNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+  // 1 · ISI: the map lit by the week's points, the top three numbered on it,
+  // the districts and the players in two columns under it.
+  function drawMapHeat(ctx, t, y, districts, players) {
+    const mapH = 470;
+    const proj = drawMap(ctx, t, { x: 0, y: y - 10, w: W, h: mapH }, heatFills(districts));
+    const tone = MAP_TONES[t.key];
+    districts.slice(0, 3).forEach((d, i) => {
+      const m = districtOf(d.name); if (!m) return;
+      const [x, yy] = proj(m.cx, m.cy, m.id);
+      hexMark(ctx, t, x, yy, i ? 48 : 62, String(i + 1), i ? tone.mark : t.head || tone.mark, i ? tone.markText : t.bg);
+    });
+    const top = y - 10 + mapH + 34;
+    const colW = (W - 2 * M - 56) / 2, rowH = 50, fs = 28;
+    sectionLabel2(ctx, t, 'İLÇELER', M, top, colW);
+    miniRank(ctx, t, districts.slice(0, 5), M, top + 26, colW, rowH, fs);
+    if (players.length) {
+      sectionLabel2(ctx, t, 'OYUNCULAR', M + colW + 56, top, colW);
+      miniRank(ctx, t, players.slice(0, 5), M + colW + 56, top + 26, colW, rowH, fs);
+    }
+  }
+  // A label with its hairline, inside a column.
+  function sectionLabel2(ctx, t, text, x, y, w) {
+    font(ctx, 800, 21); ctx.fillStyle = t.faint;
+    const lw = drawSpaced(ctx, text, x, y, 4.4);
+    ctx.fillStyle = t.hair; ctx.fillRect(x + lw + 16, y - 8, w - lw - 16, 2);
+  }
+
+  // 2 · PİN: the week's top players stand on their own districts, a
+  // numbered hexagon each with a tag carrying their name and points; the
+  // districts' ranking under the map.
+  function drawMapPins(ctx, t, y, districts, players) {
+    const mapH = 540;
+    const fills = heatFills(districts);
+    Object.keys(fills).forEach(k => { fills[k] *= 0.55; });
+    const proj = drawMap(ctx, t, { x: 0, y: y - 16, w: W, h: mapH }, fills);
+    const tone = MAP_TONES[t.key];
+    const top0 = y - 16, bot0 = top0 + mapH;
+    // The hexagons first: each on its district, pushed clear of any already
+    // standing (two players from one district, or two districts side by side).
+    const pins = [];
+    players.slice(0, 5).forEach((p, i) => {
+      const parts = playerParts(p.name);
+      const m = districtOf(parts.nb);
+      if (!m) return;
+      const hw = i ? 50 : 62;
+      let [x, yy] = proj(m.cx, m.cy, m.id);
+      const D = [[0, 0], [1, 0], [-1, 0], [0.5, 0.87], [-0.5, 0.87], [0.5, -0.87], [-0.5, -0.87], [2, 0], [-2, 0]];
+      for (const [a, b] of D) {
+        const cx = x + a * 58, cy = yy + b * 58;
+        if (!pins.some(q => Math.hypot(q.x - cx, q.y - cy) < (q.hw + hw) / 2 + 6)) { x = cx; yy = cy; break; }
+      }
+      pins.push({ x, y: yy, hw, i, first: parts.first, raw: p.raw });
+    });
+    // The tags stand in two columns at the post's edges, a pin on the
+    // European half tagged on the left, the rest on the right, each column
+    // in the order its pins stand top to bottom, with a line to its pin.
+    const tags = [];
+    ['l', 'r'].forEach(side => {
+      const mine = pins.filter(q => (q.x < W / 2) === (side === 'l')).sort((a, b) => a.y - b.y);
+      let next = top0 + 20;
+      mine.forEach(q => {
+        const fs = q.i ? 25 : 29;
+        font(ctx, 900, fs);
+        const label = `${up(q.first)}  ${q.raw}`;
+        const tw = spacedWidth(ctx, label, fs * 0.04) + 28, th = fs + 22;
+        const ty = Math.min(bot0 - th - 10, Math.max(next, q.y - th / 2 - (side === 'l' ? 70 : 0)));
+        tags.push({ x: side === 'l' ? 28 : W - 28 - tw, y: ty, w: tw, h: th, label, fs, q });
+        next = ty + th + 14;
+      });
+    });
+    tags.forEach(r => {
+      ctx.strokeStyle = tone.mark; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(r.q.x, r.q.y);
+      ctx.lineTo(r.x < r.q.x ? r.x + r.w : r.x, r.y + r.h / 2); ctx.stroke();
+    });
+    tags.forEach(r => {
+      ctx.fillStyle = r.q.i ? t.card : (t.key === 'red' ? INK : RED);
+      ctx.fillRect(r.x, r.y, r.w, r.h);
+      ctx.strokeStyle = t.key === 'dark' ? '#0d0d0d' : INK; ctx.lineWidth = 3; ctx.strokeRect(r.x, r.y, r.w, r.h);
+      font(ctx, 900, r.fs); ctx.fillStyle = r.q.i ? t.cardText : PAPER;
+      drawSpaced(ctx, r.label, r.x + 14, r.y + r.h / 2 + r.fs * 0.36, r.fs * 0.04);
+    });
+    pins.forEach(p => hexMark(ctx, t, p.x, p.y, p.hw, String(p.i + 1),
+      p.i ? tone.mark : (t.key === 'red' ? INK : RED), p.i ? tone.markText : PAPER));
+    // The districts, two columns of four.
+    const top = y - 16 + mapH + 34;
+    sectionLabel(ctx, t, 'İLÇELER', top);
+    const colW = (W - 2 * M - 56) / 2, ds = districts.slice(0, 8);
+    miniRank(ctx, t, ds.slice(0, 4), M, top + 20, colW, 48, 27, 1);
+    miniRank(ctx, t, ds.slice(4, 8), M + colW + 56, top + 20, colW, 48, 27, 5);
+  }
+
+  // 3 · YAKA: Avrupa against Anadolu. The two shores drawn apart with the
+  // Boğaz opened between them, each shore's total over it, its own
+  // districts and its best player under it. The totals count every
+  // district in the list, the ones not drawn on the map too.
+  function drawMapShores(ctx, t, y, districts, players) {
+    const side = { w: { sum: 0, ds: [], ps: [] }, e: { sum: 0, ds: [], ps: [] } };
+    const isEast = (name) => { const m = districtOf(name); return m ? EAST.has(m.id) : EAST.has(foldTr(name)); };
+    districts.forEach(d => { const k = isEast(d.name) ? 'e' : 'w'; side[k].sum += d.n || 0; side[k].ds.push(d); });
+    players.forEach(p => { side[isEast(playerParts(p.name).nb) ? 'e' : 'w'].ps.push(p); });
+    const lead = side.e.sum > side.w.sum ? 'e' : side.w.sum > side.e.sum ? 'w' : null;
+    const colW = (W - 2 * M - 70) / 2, colX = { w: M, e: M + colW + 70 };
+    // The two totals.
+    const totY = y + 6;
+    [['w', 'AVRUPA YAKASI'], ['e', 'ANADOLU YAKASI']].forEach(([k, lab]) => {
+      const right = k === 'e', x = right ? W - M : M;
+      font(ctx, 800, 22); ctx.fillStyle = lead === k ? t.kick : t.faint;
+      drawSpaced(ctx, lab, x, totY + 20, 4.4, right ? 'right' : 'left');
+      font(ctx, 900, 92); tracking(ctx, -0.03, 92);
+      ctx.fillStyle = lead === k ? (t.head || t.fg) : t.sub; ctx.textAlign = right ? 'right' : 'left';
+      ctx.fillText(groupNum(side[k].sum), x, totY + 108); noTracking(ctx); ctx.textAlign = 'left';
+    });
+    // The map, shores apart.
+    const mapY = totY + 126, mapH = 400;
+    drawMap(ctx, t, { x: 30, y: mapY, w: W - 60, h: mapH }, heatFills(districts),
+      { shift: { w: [-34, -6], e: [34, 16] } });
+    // Under each shore: its districts, then its best player.
+    const top = mapY + mapH + 34;
+    ['w', 'e'].forEach(k => {
+      const x = colX[k];
+      sectionLabel2(ctx, t, 'İLÇELER', x, top, colW);
+      const ds = side[k].ds.slice(0, 3);
+      if (ds.length) miniRank(ctx, t, ds, x, top + 20, colW, 46, 27);
+      else { font(ctx, 700, 26); ctx.fillStyle = t.sub; ctx.fillText('Bu hafta puan yok.', x, top + 54); }
+      const best = side[k].ps[0];
+      if (best) {
+        const by = top + 20 + 3 * 46 + 34;
+        sectionLabel2(ctx, t, 'EN İYİ OYUNCU', x, by, colW);
+        const nf = fit(ctx, up(best.name), 900, 32, 22, colW - 80, 1, -0.01);
+        ctx.fillStyle = t.head || t.fg; ctx.fillText(nf.lines[0] || '', x, by + 46); noTracking(ctx);
+        font(ctx, 900, 32); ctx.textAlign = 'right'; ctx.fillText(best.raw || '', x + colW, by + 46); ctx.textAlign = 'left';
+      }
     });
   }
 
@@ -1385,7 +1649,9 @@
       if (!nb) return;
       byNb.set(nb, (byNb.get(nb) || 0) + s.pts);
     });
-    const dist = [...byNb.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8);
+    // Every district that scored: the list prints eight, the two shores'
+    // totals add them all.
+    const dist = [...byNb.entries()].sort((a, b) => b[1] - a[1]);
     if (!dist.length) {
       N.push('<span class="warn">Skor: bu hafta henüz oynayan yok.</span>');
       S['p2.districts'] = ''; return;
@@ -1754,6 +2020,7 @@
   Promise.all([
     loadImg('assets/social/wordmark-ring.png').then(i => { masks.ring = i; }),
     loadImg('assets/social/wordmark-fill.png').then(i => { masks.fill = i; }),
+    fetch('assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then(prepMap).catch(() => {}),
     ...[500, 600, 700, 800, 900].map(w => document.fonts.load(`${w} 40px Inter`, 'AaŞşİıĞğÜüÖöÇç')),
     sb ? sb.auth.getSession().then(({ data }) => { session = data.session; }).catch(() => {}) : null
   ]).then(() => {
