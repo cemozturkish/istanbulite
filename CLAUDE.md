@@ -1855,8 +1855,9 @@ nothing is lost.
 
 ## Push notifications — `push.js` + `db/push_notifications.sql` + `supabase/functions/send-push`
 
-iOS lock-screen pushes, and **only five kinds, each about a real person going to a real place**
-(the fifth, `poke`, is a friend asking you to play tonight's games — see "Oyuna dürt" below):
+iOS lock-screen pushes, and **only six kinds, each about a real person going to a real place**
+(`poke` is a friend asking you to play tonight's games, `event_poke` somebody on an evening's
+guest list asking whether you are coming — see "Oyuna dürt" and "Etkinliğe dürt" below):
 a plan that reaches you is put up (`plan_new` — the plan's own reach and blocks decide who,
 through `hive_reaches`, the fence `event_readable()` uses), somebody joins your plan
 (`plan_join`), an evening or plan you are going to is about to start (`event_reminder`, also to a
@@ -1947,8 +1948,11 @@ On tonight's board (the layered home's games stop, `layersPaintGames` → `rende
 project.html) a member may press a friend who has **not finished tonight's games** and poke them to
 play. Under the board's caption: "AYŞE · OYUNA DÜRT".
 
-- **One poke a day per member, on anybody** (`hive_pokes`, unique `(poker, ist_day)`) — a choice,
-  never a spray. A member can still receive several, one per friend.
+- **Once a day per friend, no daily total** (`hive_pokes`, unique `(poker, poked, ist_day)`). It
+  was one poke a day on anybody; what is guarded against now is one person being pinged twice,
+  not a member calling everybody they know. The board reads whom the reader poked today off
+  `hive_pokes_today()`'s `out_at` (`poke.sent`); `hive_poke_used_today` stays only for a cached
+  older app.
 - **Only the two ends of a bond, never across a block**, and only while the target has not finished
   every game on the night's board (`hive_poke(p_member, p_game_key, p_games)` answers `played`
   otherwise; the key and the lineup are the client's, as for `hive_member_status`).
@@ -1961,6 +1965,30 @@ play. Under the board's caption: "AYŞE · OYUNA DÜRT".
   "DÜRTTÜN".
 - Gated on the database: until `db/hive_pokes.sql` (and a re-run of `db/push_notifications.sql`)
   has been run, `hive_poke_used_today` is missing and nothing about pokes is drawn.
+
+## Etkinliğe dürt — `db/event_pokes.sql`
+
+On an evening's card the petek is the **kefil's** (`setHiveFocus`). A member standing on that same
+petek (the kefil's `map_id`) — or the kefil themselves — may press anybody drawn beside the kefil
+who has **not answered yet** and poke them: "geliyor musun?" (`evPoke`, `renderEvPoke` /
+`doEvPoke` in project.html; a dashed line over the card's answer buttons, `#fb-evpoke`).
+
+- **Not only your own bonds, on purpose.** The guest list is the kefil's petek and the people on
+  it are often strangers to the reader; putting Istanbulites who barely know each other in the
+  same evening is what the app is for. The push says how it reached them — `{from}` is
+  "Peteğinden" when the two are attached, "Peteğinin peteğinden" otherwise (kind `event_poke`,
+  admin-editable in Bildirimler); the card says the same to the receiver until they answer.
+- **The whole rule is `event_poke_check(poker, poked, event)`**, used by `event_poke()` and again
+  by `push_compose()` at release: the evening has not ended, the poked is grid-adjacent to the
+  kefil on that map (what the guest list draws) and is not the kefil, both can read the evening
+  (`hive_reaches` for a plan), no block either way, and no RSVP or verdict from the poked yet.
+- **Once per person per evening** (unique `(event_id, poker, poked)`), no daily total. No words.
+- `event_pokes_for(event)` answers whom the caller poked about it and who poked the caller
+  (first name, whether attached) — nothing about pokes between other people. A tap on the push
+  opens the evening's card (`openFromPush`, via `event_id`).
+- Run `db/event_pokes.sql`, then re-run `db/push_notifications.sql` and `db/hive_pokes.sql`
+  (the latter widens the game poke to once per friend). Until then `event_pokes_for` is missing
+  and the card shows no poke line.
 
 ## Site-wide defaults
 

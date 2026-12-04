@@ -17,11 +17,12 @@
 -- people you are actually attached to, not everybody standing on the
 -- same grid -- and never across a block, in either direction.
 --
--- HOW OFTEN: ONE poke a day per member, in total -- not one per friend.
--- Having just one makes it a choice (whom do I want on the board
--- tonight?) rather than a spray, and a member can still receive several,
--- one from each friend who picked them. A second poke the same day
--- answers 'already' and changes nothing.
+-- HOW OFTEN: once a day per FRIEND -- no daily total. It used to be one
+-- poke a day in all, on anybody, so it was a choice; that made the board
+-- quieter than it needed to be, and the thing worth guarding against is
+-- one person being pinged twice, not a member calling everybody they
+-- know. A second poke on the same friend the same day answers 'already'
+-- and changes nothing.
 --
 -- WHAT THE RECEIVER GETS: a lock-screen push (kind 'poke', see
 -- db/push_notifications.sql -- quiet hours hold, and it is re-checked at
@@ -44,14 +45,17 @@ create table if not exists public.hive_pokes (
   poked     uuid        not null references public.profiles(id) on delete cascade,
   -- The İstanbul calendar day it was given on (content -- and the games
   -- -- turn at midnight, see "Launch state" in CLAUDE.md). The unique
-  -- index on (poker, ist_day) is the one-a-day rule, enforced where two
-  -- quick presses cannot race.
+  -- index on (poker, poked, ist_day) is the once-a-day-per-friend rule,
+  -- enforced where two quick presses cannot race.
   ist_day   date        not null default ((now() at time zone 'Europe/Istanbul')::date),
   poked_at  timestamptz not null default now(),
   check (poker <> poked)
 );
 drop index if exists public.hive_pokes_daily_idx;
-create unique index if not exists hive_pokes_one_a_day_idx on public.hive_pokes (poker, ist_day);
+-- The first cut was one poke a day in total (poker, ist_day); re-running
+-- this file widens it to one per friend.
+drop index if exists public.hive_pokes_one_a_day_idx;
+create unique index if not exists hive_pokes_per_friend_idx on public.hive_pokes (poker, poked, ist_day);
 create index if not exists hive_pokes_poked_idx on public.hive_pokes (poked, ist_day);
 
 alter table public.hive_pokes enable row level security;
@@ -62,7 +66,7 @@ alter table public.hive_pokes enable row level security;
 -- ── Poke ─────────────────────────────────────────────────────────────
 -- Answers a status the UI words itself (profile.poke.err.* in i18n.js):
 --   ok           poked; the push is queued
---   already      you already used today's poke (on anybody)
+--   already      you already poked them today
 --   played       they have already finished today's games
 --   not_bonded   you are not attached to them (or never were)
 --   blocked      one of you blocked the other
@@ -101,7 +105,7 @@ begin
   end if;
 
   insert into public.hive_pokes (poker, poked) values (me, p_member)
-  on conflict (poker, ist_day) do nothing;
+  on conflict (poker, poked, ist_day) do nothing;
   get diagnostics n = row_count;
   if n = 0 then return 'already'; end if;
 
@@ -112,7 +116,7 @@ begin
     -- worthless once they have turned over.
     perform public.push_enqueue(p_member, 'poke', null,
       jsonb_build_object('actor', me),
-      'poke:' || me || ':' || ((now() at time zone 'Europe/Istanbul')::date)::text,
+      'poke:' || me || ':' || ((now() at time zone 'Europe/Istanbul')::date)::text,   -- per recipient already
       (((now() at time zone 'Europe/Istanbul')::date + 1)::timestamp at time zone 'Europe/Istanbul'));
   exception when others then
     raise warning 'hive_poke push: %', sqlerrm;
@@ -153,8 +157,9 @@ as $$
                     or (p.poker = auth.uid() and p.poked = bonds.m)));
 $$;
 
--- Has the caller spent today's poke? (On a member the reader may since
--- have lost their bond to, too -- it is still spent.)
+-- Has the caller poked anybody today? Kept for a cached older app, which
+-- read it as "today's one poke is spent"; the app reads
+-- hive_pokes_today()'s out_at per friend now.
 create or replace function public.hive_poke_used_today()
 returns boolean
 language sql
