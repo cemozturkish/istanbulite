@@ -99,7 +99,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 26</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 27</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -848,8 +848,8 @@
   // every border), split down the Boğaz and opened like the layered home's
   // two shores. Each shore's total stands over its own column of districts
   // under the map; the city's top five players stand on the map itself, in
-  // their own districts, each a hexagon with their avatar and a card over
-  // it the way an evening's card stands over its mark in the app.
+  // their own districts, each a numbered hexagon with a card beside it the
+  // way an evening's card stands by its mark in the app.
   // A district is found by its printed name, so every row stays editable.
   let MAP = null;
   const EAST = new Set(['adalar', 'atasehir', 'beykoz', 'cekmekoy', 'kadikoy', 'kartal', 'maltepe',
@@ -883,118 +883,97 @@
     return { nb: '', first: raw.trim() };
   }
 
-  // ── Colour: a district is painted from a pale rose to the house red by
-  // its points, and its own half of every border is that colour a step
-  // darker, so a painted district reads as one piece, edge and all. ──
-  const hexRgb = (h) => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const mixHex = (a, b, k) => {
-    const A = hexRgb(a), B = hexRgb(b);
-    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('');
-  };
-  const MAP_LAND = '#dedbd3', MAP_EDGE = '#bdb9af', HEAT_LO = '#efcfc8';
+  // ── Colour: every painted district is as dark as the house red; what
+  // its points change is how much colour it keeps. The leader is the red
+  // itself, the rest go greyer step by step (the red's own hue and
+  // lightness, less saturation), never paler. A district's own half of
+  // every border is its colour a step darker, so it reads as one piece. ──
+  function hslHex(h, s, l) {
+    const k = (n) => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+    const f = (n) => l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+    return '#' + [f(0), f(8), f(4)].map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+  }
+  const RED_HSL = [2.6, 0.58, 0.459];   // #B93631
+  const MAP_LAND = '#dedbd3', MAP_EDGE = '#bdb9af';
   function heatColors(districts) {
     const max = Math.max(1, ...districts.map(d => d.n || 0));
     const out = {};
     districts.forEach(d => {
       const m = districtOf(d.name); if (!m || !d.n) return;
-      const fill = mixHex(HEAT_LO, RED, Math.pow(d.n / max, 0.8));
-      out[m.id] = { fill, edge: mixHex(fill, '#000000', 0.26) };
+      const sat = RED_HSL[1] * (0.08 + 0.92 * Math.pow(d.n / max, 1.3));
+      out[m.id] = { fill: hslHex(RED_HSL[0], sat, RED_HSL[2]), edge: hslHex(RED_HSL[0], sat, RED_HSL[2] * 0.72) };
     });
     return out;
   }
   // The part of the drawing a post shows: the city's served districts.
   const CROP = { x0: 236, y0: 172, x1: 1636, y1: 872 };
   // Draws the two shores into a box, opened by `gap`; returns the
-  // projection from map units to the post.
+  // projection from map units to the post. The land runs on past the
+  // box's foot at both corners (the coast goes on to Silivri and Tuzla),
+  // so the drawing is made on a sheet of its own and its foot fades into
+  // the paper rather than being cut off in a straight line.
+  const FADE = 110;
   function drawShores(ctx, box, colors, gap) {
     const s = Math.min(box.w / (CROP.x1 - CROP.x0 + 2 * gap), box.h / (CROP.y1 - CROP.y0));
-    const ox = box.x + (box.w - (CROP.x1 - CROP.x0) * s) / 2 - CROP.x0 * s;
-    const oy = box.y + (box.h - (CROP.y1 - CROP.y0) * s) / 2 - CROP.y0 * s;
+    const ox = (box.w - (CROP.x1 - CROP.x0) * s) / 2 - CROP.x0 * s;
+    const oy = (box.h - (CROP.y1 - CROP.y0) * s) / 2 - CROP.y0 * s;
     const shift = { w: [-gap * s, -6], e: [gap * s, 14] };
+    const sheet = document.createElement('canvas'); sheet.width = W; sheet.height = Math.ceil(box.h);
+    const c = sheet.getContext('2d');
     [['w', MAP.west], ['e', MAP.east]].forEach(([k, clip]) => {
-      ctx.save();
-      // The drawing runs off the post's sides but never under what is
-      // printed above or below its box.
-      ctx.beginPath(); ctx.rect(0, box.y, W, box.h); ctx.clip();
-      ctx.setTransform(s, 0, 0, s, ox + shift[k][0], oy + shift[k][1]);
-      ctx.clip(clip);
-      ctx.fillStyle = MAP_LAND; ctx.fill(MAP.land, 'evenodd');
-      MAP.districts.forEach(d => { const c = colors[d.id]; if (c) { ctx.fillStyle = c.fill; ctx.fill(d.path); } });
-      ctx.fillStyle = MAP_EDGE; ctx.fill(MAP.edge, 'evenodd');
+      c.save();
+      c.setTransform(s, 0, 0, s, box.x + ox + shift[k][0], oy + shift[k][1]);
+      c.clip(clip);
+      c.fillStyle = MAP_LAND; c.fill(MAP.land, 'evenodd');
+      MAP.districts.forEach(d => { const q = colors[d.id]; if (q) { c.fillStyle = q.fill; c.fill(d.path); } });
+      c.fillStyle = MAP_EDGE; c.fill(MAP.edge, 'evenodd');
       MAP.districts.forEach(d => {
-        const c = colors[d.id]; if (!c) return;
-        ctx.save(); ctx.clip(d.cell); ctx.fillStyle = c.edge; ctx.fill(MAP.edge, 'evenodd'); ctx.restore();
+        const q = colors[d.id]; if (!q) return;
+        c.save(); c.clip(d.cell); c.fillStyle = q.edge; c.fill(MAP.edge, 'evenodd'); c.restore();
       });
-      ctx.fillStyle = INK; ctx.fill(MAP.ink, 'evenodd');
-      ctx.restore();
+      c.fillStyle = INK; c.fill(MAP.ink, 'evenodd');
+      c.restore();
     });
+    const g = c.createLinearGradient(0, sheet.height - FADE, 0, sheet.height);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,1)');
+    c.globalCompositeOperation = 'destination-out';
+    c.fillStyle = g; c.fillRect(0, sheet.height - FADE, W, FADE);
+    ctx.drawImage(sheet, 0, box.y);
     return (x, y, id) => {
       const [dx, dy] = shift[EAST.has(id) ? 'e' : 'w'];
-      return [ox + x * s + dx, oy + y * s + dy];
+      return [box.x + ox + x * s + dx, box.y + oy + y * s + dy];
     };
   }
 
-  // ── Avatars: the app's own stacked layers (avatar.js), cut to a
-  // hexagon round the head and shoulders. p2.avatars holds, per player
-  // line, [hair, shirt, accessory, hat]; a player with none is drawn in
-  // the default (bald, white shirt), the way the app draws them. ──
-  const AV_LAYERS = {
-    base: 'base', 'shirt:white': 'shirt-white', 'shirt:black': 'shirt-black',
-    'hair:buzz': 'hair-buzz', 'hair:short': 'hair-short', 'hair:long': 'hair-long',
-    'hair:curly-long': 'hair-curly-long', 'acc:glasses': 'accessory-glasses'
-  };
-  const avImg = {};
-  const loadAvatars = () => Promise.all(Object.entries(AV_LAYERS).map(([k, f]) =>
-    loadImg(`assets/avatar/${f}.png`).then(i => { avImg[k] = i; }).catch(() => {})));
-  function avatarsOf() { try { return JSON.parse(val('p2.avatars') || '{}'); } catch (e) { return {}; } }
-  function drawAvatarHex(ctx, cx, cy, w, look) {
-    const [hair, shirt, acc] = look || [];
-    hexPath(ctx, cx, cy, w + 10); ctx.fillStyle = INK; ctx.fill();
-    ctx.save();
-    hexPath(ctx, cx, cy, w); ctx.fillStyle = '#e2ded5'; ctx.fill(); ctx.clip();
-    // The figure spans x 175–849, y 540–1331 of its 1024×1536 canvas: the
-    // hexagon shows its head and shoulders.
-    const h = w * 2 / Math.sqrt(3), sw = 700, sh = sw * h / w, sx = 512 - sw / 2, sy = 560;
-    ['base', `shirt:${shirt || 'white'}`, acc && `acc:${acc}`, hair && `hair:${hair}`].forEach(k => {
-      const im = k && avImg[k];
-      if (im) ctx.drawImage(im, sx, sy, sw, sh, cx - w / 2, cy - h / 2, w, h);
-    });
-    ctx.restore();
-  }
-
-  // A card over a player's hexagon, like an evening's card over its mark:
-  // paper, an ink frame on a heavier foot, the rank in an ink leaf on the
-  // left, the name, the district in red and the points.
-  const CARD = { h: 72, leaf: 52 };
+  // A card beside a player's numbered hexagon, like an evening's card
+  // beside its mark: paper on an ink frame with a heavier foot, the name,
+  // the district in red and the points.
+  const CARD = { h: 68 };
   function cardSize(ctx, p) {
-    font(ctx, 900, 27); const nw = ctx.measureText(up(p.first)).width;
-    font(ctx, 800, 16); const dw = spacedWidth(ctx, up(p.nb), 2.4);
+    font(ctx, 900, 26); const nw = ctx.measureText(up(p.first)).width;
+    font(ctx, 800, 15); const dw = spacedWidth(ctx, up(p.nb), 2.4);
     font(ctx, 900, 30); const pw = ctx.measureText(p.raw || '').width;
-    return CARD.leaf + 14 + Math.max(nw, dw) + 18 + pw + 16;
+    return 16 + Math.max(nw, dw) + 20 + pw + 16;
   }
   function drawCard(ctx, t, r) {
     const p = r.p, x = r.x, y = r.y, w = r.w, h = CARD.h;
-    // The tail: a small triangle from the card's foot down (or up) to the hexagon.
     ctx.fillStyle = INK; ctx.beginPath();
     const ty = y + h / 2;
-    if (r.side === 'r') { ctx.moveTo(x - 1, ty - 13); ctx.lineTo(x - 1, ty + 13); ctx.lineTo(x - 15, ty); }
-    else if (r.side === 'l') { ctx.moveTo(x + w + 1, ty - 13); ctx.lineTo(x + w + 1, ty + 13); ctx.lineTo(x + w + 15, ty); }
+    if (r.side === 'r') { ctx.moveTo(x - 1, ty - 12); ctx.lineTo(x - 1, ty + 12); ctx.lineTo(x - 14, ty); }
+    else if (r.side === 'l') { ctx.moveTo(x + w + 1, ty - 12); ctx.lineTo(x + w + 1, ty + 12); ctx.lineTo(x + w + 14, ty); }
     else {
       const tx = Math.max(x + 18, Math.min(x + w - 18, r.ax));
       if (r.side === 'b') { ctx.moveTo(tx - 12, y + 1); ctx.lineTo(tx + 12, y + 1); ctx.lineTo(tx, y - 13); }
-      else { ctx.moveTo(tx - 13, y + h + 4); ctx.lineTo(tx + 13, y + h + 4); ctx.lineTo(tx, y + h + 18); }
+      else { ctx.moveTo(tx - 12, y + h + 4); ctx.lineTo(tx + 12, y + h + 4); ctx.lineTo(tx, y + h + 17); }
     }
     ctx.fill();
     ctx.fillStyle = INK; ctx.fillRect(x - 2, y - 2, w + 4, h + 7);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(x, y, w, h);
-    ctx.fillStyle = p.i === 0 ? RED : INK; ctx.fillRect(x, y, CARD.leaf, h);
-    font(ctx, 900, 40); noTracking(ctx); ctx.fillStyle = PAPER; ctx.textAlign = 'center';
-    ctx.fillText(String(p.i + 1), x + CARD.leaf / 2, y + h / 2 + 14); ctx.textAlign = 'left';
-    const tx0 = x + CARD.leaf + 14;
-    font(ctx, 900, 27); ctx.fillStyle = INK; ctx.fillText(up(p.first), tx0, y + 33);
-    font(ctx, 800, 16); ctx.fillStyle = RED; drawSpaced(ctx, up(p.nb), tx0, y + 57, 2.4);
+    font(ctx, 900, 26); noTracking(ctx); ctx.fillStyle = INK; ctx.textAlign = 'left';
+    ctx.fillText(up(p.first), x + 16, y + 31);
+    font(ctx, 800, 15); ctx.fillStyle = RED; drawSpaced(ctx, up(p.nb), x + 16, y + 54, 2.4);
     font(ctx, 900, 30); ctx.fillStyle = INK; ctx.textAlign = 'right';
-    ctx.fillText(p.raw || '', x + w - 14, y + h / 2 + 11); ctx.textAlign = 'left';
+    ctx.fillText(p.raw || '', x + w - 16, y + h / 2 + 11); ctx.textAlign = 'left';
   }
 
   function drawMapShores(ctx, t, y, districts, players) {
@@ -1006,42 +985,40 @@
     const mapY = y - 24, mapH = 540;
     const proj = drawShores(ctx, { x: 0, y: mapY, w: W, h: mapH }, heatColors(districts), 34);
 
-    // The top five, each on their own district: hexagons first, pushed
-    // clear of each other, then each card where it covers no other card
-    // or hexagon — over its hexagon if it can, else under, else sideways.
-    const looks = avatarsOf(), HW = 74;
+    // The city's top five, each a numbered hexagon on their own district,
+    // pushed clear of each other (and away from the Boğaz, so a pin never
+    // crosses to the other shore).
+    const HW = 58;
     const pins = [];
     players.slice(0, 5).forEach((pl, i) => {
       const parts = playerParts(pl.name);
       const m = districtOf(parts.nb); if (!m) return;
       let [x, yy] = proj(m.cx, m.cy, m.id);
-      // Pushed away from the Boğaz, so a pin never crosses to the other shore.
       const out = EAST.has(m.id) ? 1 : -1;
       const D = [[0, 0], [1, 0], [0.5, 0.87], [0.5, -0.87], [1.5, 0.87], [1.5, -0.87], [2, 0], [-0.5, 0.87], [-0.5, -0.87]];
       for (const [a, b] of D) {
-        const cx = x + out * a * (HW + 14), cy = yy + b * (HW + 14);
-        if (!pins.some(q => Math.hypot(q.x - cx, q.y - cy) < HW + 12)) { x = cx; yy = cy; break; }
+        const cx = x + out * a * (HW + 12), cy = yy + b * (HW + 12);
+        if (!pins.some(q => Math.hypot(q.x - cx, q.y - cy) < HW + 10)) { x = cx; yy = cy; break; }
       }
-      pins.push({ x, y: yy, i, first: parts.first, nb: parts.nb, raw: pl.raw, look: looks[foldTr(pl.name)] });
+      pins.push({ x, y: yy, i, first: parts.first, nb: parts.nb, raw: pl.raw });
     });
     const boxes = pins.map(q => ({ x: q.x - HW / 2 - 6, y: q.y - HW * 0.58 - 6, w: HW + 12, h: HW * 1.16 + 12 }));
     const hits = (r) => boxes.some(b => r.x < b.x + b.w + 6 && r.x + r.w + 6 > b.x && r.y < b.y + b.h + 6 && r.y + r.h + 6 > b.y);
     // A card stands right beside its hexagon, its tail touching it: to the
-    // outside of the city first (a European pin's card to its left, an
-    // Anatolian one's to its right), then the other side, then over or
-    // under, each slid a little up or down if that is what clears it.
+    // outside of the city first, then the other side, then over or under,
+    // each slid a little if that is what clears it.
     const cards = [];
     pins.forEach(q => {
-      const w = cardSize(ctx, q), h = CARD.h + 5, gapX = HW / 2 + 20, gapY = HW * 0.58 + 22;
+      const w = cardSize(ctx, q), h = CARD.h + 5, gapX = HW / 2 + 18, gapY = HW * 0.58 + 20;
       const outer = q.x < W / 2 ? 'l' : 'r', inner = outer === 'l' ? 'r' : 'l';
-      const at = (side, dy) => side === 'l' ? { x: q.x - gapX - w, y: q.y - h / 2 + dy, side }
-        : side === 'r' ? { x: q.x + gapX, y: q.y - h / 2 + dy, side }
-        : side === 't' ? { x: q.x - w / 2 + dy, y: q.y - gapY - h, side }
-        : { x: q.x - w / 2 + dy, y: q.y + gapY, side };
+      const at = (sd, d) => sd === 'l' ? { x: q.x - gapX - w, y: q.y - h / 2 + d, side: sd }
+        : sd === 'r' ? { x: q.x + gapX, y: q.y - h / 2 + d, side: sd }
+        : sd === 't' ? { x: q.x - w / 2 + d, y: q.y - gapY - h, side: sd }
+        : { x: q.x - w / 2 + d, y: q.y + gapY, side: sd };
       const opts = [];
-      [0, -40, 40].forEach(dy => opts.push(at(outer, dy)));
-      [0, -40, 40].forEach(dy => opts.push(at(inner, dy)));
-      [0, -80, 80].forEach(dx => { opts.push(at('t', dx)); opts.push(at('b', dx)); });
+      [0, -40, 40].forEach(d => opts.push(at(outer, d)));
+      [0, -40, 40].forEach(d => opts.push(at(inner, d)));
+      [0, -80, 80].forEach(d => { opts.push(at('t', d)); opts.push(at('b', d)); });
       const fits = (o) => o.x >= 14 && o.x + w <= W - 14 && o.y >= mapY + 4 && o.y + h <= mapY + mapH - 4;
       let pick = opts.find(o => fits(o) && !hits({ ...o, w, h }));
       if (!pick) pick = opts.find(fits) || opts[0];
@@ -1049,46 +1026,50 @@
       cards.push(r); boxes.push({ x: r.x, y: r.y, w, h });
     });
     pins.forEach(q => {
-      drawAvatarHex(ctx, q.x, q.y, HW, q.look);
-      // The rank again, on the hexagon's foot, so a pin and its card can
-      // never be read as somebody else's.
-      const bx = q.x, by = q.y + HW * 0.52;
-      ctx.beginPath(); ctx.arc(bx, by, 17, 0, Math.PI * 2); ctx.fillStyle = q.i ? INK : RED; ctx.fill();
-      ctx.lineWidth = 3; ctx.strokeStyle = '#ffffff'; ctx.stroke();
-      font(ctx, 900, 20); noTracking(ctx); ctx.fillStyle = PAPER; ctx.textAlign = 'center';
-      ctx.fillText(String(q.i + 1), bx, by + 7); ctx.textAlign = 'left';
+      hexPath(ctx, q.x, q.y, HW + 10); ctx.fillStyle = '#ffffff'; ctx.fill();
+      hexPath(ctx, q.x, q.y, HW); ctx.fillStyle = q.i ? INK : RED; ctx.fill();
+      font(ctx, 900, 30); noTracking(ctx); ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+      ctx.fillText(String(q.i + 1), q.x, q.y + 11); ctx.textAlign = 'left';
     });
     cards.forEach(r => drawCard(ctx, t, r));
 
-    // Under the map: each shore's total over its own top five districts.
-    const top = mapY + mapH + 26, colW = (W - 2 * M - 64) / 2;
+    // Under the map: each shore's total, its name under it, then its own
+    // top five districts. Anadolu is Avrupa turned over: ranged right, the
+    // rank at the right edge and the points at the left.
+    const top = mapY + mapH + 18, colW = (W - 2 * M - 64) / 2;
     [['w', 'AVRUPA YAKASI', M], ['e', 'ANADOLU YAKASI', M + colW + 64]].forEach(([k, lab, x]) => {
-      font(ctx, 800, 21); ctx.fillStyle = lead === k ? t.kick : t.faint;
-      drawSpaced(ctx, lab, x, top + 6, 4.2);
+      const mirror = k === 'e', edge = mirror ? x + colW : x, align = mirror ? 'right' : 'left';
       font(ctx, 900, 56); tracking(ctx, -0.03, 56);
-      ctx.fillStyle = lead === k ? (t.head || t.fg) : t.sub;
-      ctx.fillText(groupNum(side[k].sum), x, top + 62); noTracking(ctx);
-      ctx.fillStyle = lead === k ? RED : t.hair; ctx.fillRect(x, top + 76, colW, lead === k ? 5 : 2);
+      ctx.fillStyle = lead === k ? (t.head || t.fg) : t.sub; ctx.textAlign = align;
+      ctx.fillText(groupNum(side[k].sum), edge, top + 46); noTracking(ctx); ctx.textAlign = 'left';
+      font(ctx, 800, 21); ctx.fillStyle = lead === k ? t.kick : t.faint;
+      drawSpaced(ctx, lab, edge, top + 80, 4.2, align);
+      ctx.fillStyle = lead === k ? RED : t.hair; ctx.fillRect(x, top + 96, colW, lead === k ? 5 : 2);
       const ds = side[k].ds.slice(0, 5);
-      if (ds.length) miniRank(ctx, t, ds, x, top + 82, colW, 38, 23);
-      else { font(ctx, 700, 24); ctx.fillStyle = t.sub; ctx.fillText('Bu hafta puan yok.', x, top + 128); }
+      if (ds.length) miniRank(ctx, t, ds, x, top + 102, colW, 36, 23, mirror);
+      else { font(ctx, 700, 24); ctx.fillStyle = t.sub; ctx.textAlign = align; ctx.fillText('Bu hafta puan yok.', edge, top + 134); ctx.textAlign = 'left'; }
     });
   }
   // A ranking in a column: rank, name, points; the first line inked.
-  function miniRank(ctx, t, rows, x, y, w, rowH, fs) {
+  // Mirrored, the rank stands at the right edge, the name ranged right
+  // against it and the points at the left edge.
+  function miniRank(ctx, t, rows, x, y, w, rowH, fs, mirror) {
+    const L = mirror ? 'right' : 'left', R = mirror ? 'left' : 'right';
+    const near = mirror ? x + w : x, far = mirror ? x : x + w, dir = mirror ? -1 : 1;
     rows.forEach((r, i) => {
       const base = y + i * rowH + fs + 4;
-      font(ctx, 900, fs); noTracking(ctx); ctx.fillStyle = t.accent; ctx.textAlign = 'left';
-      ctx.fillText(String(i + 1), x, base);
-      const nx = x + fs * 1.45;
+      font(ctx, 900, fs); noTracking(ctx); ctx.fillStyle = t.accent; ctx.textAlign = L;
+      ctx.fillText(String(i + 1), near, base);
+      const nx = near + dir * fs * 1.45;
       font(ctx, 800, fs); const pw = r.raw ? ctx.measureText(r.raw).width : 0;
-      const nf = fit(ctx, up(r.name), i ? 700 : 900, fs, Math.round(fs * 0.6), w - (nx - x) - pw - 14, 1, -0.01);
-      ctx.fillStyle = i ? t.fg : (t.head || t.fg);
+      const nf = fit(ctx, up(r.name), i ? 700 : 900, fs, Math.round(fs * 0.6), w - fs * 1.45 - pw - 14, 1, -0.01);
+      ctx.fillStyle = i ? t.fg : (t.head || t.fg); ctx.textAlign = L;
       ctx.fillText(nf.lines[0] || '', nx, base); noTracking(ctx);
       if (r.raw) {
-        font(ctx, 800, fs); ctx.textAlign = 'right'; ctx.fillStyle = i ? t.sub : (t.head || t.fg);
-        ctx.fillText(r.raw, x + w, base); ctx.textAlign = 'left';
+        font(ctx, 800, fs); ctx.textAlign = R; ctx.fillStyle = i ? t.sub : (t.head || t.fg);
+        ctx.fillText(r.raw, far, base);
       }
+      ctx.textAlign = 'left';
       if (i < rows.length - 1) { ctx.fillStyle = t.hair; ctx.globalAlpha = 0.35; ctx.fillRect(x, base + rowH - fs - 2, w, 1.5); ctx.globalAlpha = 1; }
     });
   }
@@ -1637,11 +1618,7 @@
     // Names and districts for every member who scored.
     const ids = [...score.keys()], prof = new Map();
     for (let i = 0; i < ids.length; i += 100) {
-      // The avatar's columns too (the map look draws the top five's
-      // avatars); a database without them still answers the names.
-      let r = await sb.from('profiles').select('id, first_name, neighborhood, avatar_hair, avatar_shirt, avatar_accessory').in('id', ids.slice(i, i + 100));
-      if (r.error) r = await sb.from('profiles').select('id, first_name, neighborhood').in('id', ids.slice(i, i + 100));
-      const data = r.data;
+      const { data } = await sb.from('profiles').select('id, first_name, neighborhood').in('id', ids.slice(i, i + 100));
       (data || []).forEach(p => prof.set(p.id, p));
     }
     const byNb = new Map();
@@ -1671,20 +1648,16 @@
       // second net, and a failed lookup never empties the list.
       const off = new Set(SB.offPlayers ? await SB.offPlayers(sb).catch(() => new Set()) : []);
       if (session && session.user && session.user.id) off.add(session.user.id);
-      // Each player's avatar, keyed by their line's name, for the map look.
-      const looks = {};
       S['p2.players'] = [...score.entries()].filter(([uid]) => !off.has(uid)).sort((a, b) => b[1].pts - a[1].pts).slice(0, 5).map(([uid, s]) => {
         const p = prof.get(uid) || {};
         const first = String(p.first_name || 'Anonim').trim().split(/\s+/)[0];
         const nm = first.charAt(0).toLocaleUpperCase('tr-TR') + first.slice(1).toLocaleLowerCase('tr-TR');
         const nb = names[s.nb || p.neighborhood] || '';
         const line = `${nb ? trFrom(nb) + ' ' : ''}${nm}`;
-        looks[foldTr(line)] = [p.avatar_hair || null, p.avatar_shirt || null, p.avatar_accessory || null];
         return `${line} ${s.pts}`;
       }).join('\n');
-      S['p2.avatars'] = JSON.stringify(looks);
     } else {
-      S['p2.players'] = ''; S['p2.avatars'] = '';
+      S['p2.players'] = '';
     }
   }
 
@@ -1903,7 +1876,7 @@
   // filled starting from these empty, so a day with no row for something
   // shows nothing there rather than the previous day's content.
   const CONTENT_KEYS = ['p1.word', 'p1.kind', 'p1.root', 'p1.sozcu', 'p1.def', 'p1.stat',
-    'p2.head', 'p2.districts', 'p2.players', 'p2.avatars', 'p3.items', 'p3.stat', 'p3.hive'];
+    'p2.head', 'p2.districts', 'p2.players', 'p3.items', 'p3.stat', 'p3.hive'];
   function blankDay(iso) {
     const d = fromIso(iso);
     const S = {
@@ -2027,7 +2000,6 @@
     loadImg('assets/social/wordmark-ring.png').then(i => { masks.ring = i; }),
     loadImg('assets/social/wordmark-fill.png').then(i => { masks.fill = i; }),
     fetch('assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then(prepMap).catch(() => {}),
-    loadAvatars(),
     ...[500, 600, 700, 800, 900].map(w => document.fonts.load(`${w} 40px Inter`, 'AaŞşİıĞğÜüÖöÇç')),
     sb ? sb.auth.getSession().then(({ data }) => { session = data.session; }).catch(() => {}) : null
   ]).then(() => {
