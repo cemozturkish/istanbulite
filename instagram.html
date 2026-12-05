@@ -986,7 +986,7 @@
     // The city's top five, each a numbered hexagon on their own district,
     // pushed clear of each other (and away from the Boğaz, so a pin never
     // crosses to the other shore).
-    const HW = 58;
+    const HW = 42;
     const pins = [];
     players.slice(0, 5).forEach((pl, i) => {
       const parts = playerParts(pl.name);
@@ -1024,10 +1024,10 @@
       cards.push(r); boxes.push({ x: r.x, y: r.y, w, h });
     });
     pins.forEach(q => {
-      hexPath(ctx, q.x, q.y, HW + 10); ctx.fillStyle = '#ffffff'; ctx.fill();
+      hexPath(ctx, q.x, q.y, HW + 8); ctx.fillStyle = '#ffffff'; ctx.fill();
       hexPath(ctx, q.x, q.y, HW); ctx.fillStyle = q.i ? INK : RED; ctx.fill();
-      font(ctx, 900, 30); noTracking(ctx); ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-      ctx.fillText(String(q.i + 1), q.x, q.y + 11); ctx.textAlign = 'left';
+      font(ctx, 900, 23); noTracking(ctx); ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+      ctx.fillText(String(q.i + 1), q.x, q.y + 8); ctx.textAlign = 'left';
     });
     cards.forEach(r => drawCard(ctx, t, r));
 
