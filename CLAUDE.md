@@ -2836,7 +2836,7 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   (`IstProfileCard.setHiveFocus(id)`, set in `renderHomeCard` before the pop): the rings, the fit
   and what is drawn count from the kefil's cell (`data-focus`; a plan's creator, a city evening's
   `kefil_id`), the reader is drawn wherever they stand beside them (in the reader's own tone), and
-  the reader's free seats are not drawn. A kefil not on the reader's map, or the reader
+  the reader's free seats are not drawn. **It reaches as far as the plan does** (`setHiveFocus(id, { reach })`, `hiveFocusRings`): a plan for Peteğimin peteği draws two rings round its kefil, one for İstanbul everybody on the map (to the furthest member's ring); a plan for Peteğim and a city evening stay one ring. Rings on the grid stand in for bonds. A kefil not on the reader's map, or the reader
   themselves, leaves the petek as it was. It goes back to the reader's own once the guest list has
   popped out (`layersPetekPop`'s finish, or `closeHomeCard` when there is no pop). It pops in **the logo's own wave**: the reader's hexagon
   first, then each ring `HIVE_CHAIN_STEP` (95ms) later, from nothing, no fade; out

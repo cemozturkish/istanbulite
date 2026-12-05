@@ -1919,7 +1919,10 @@
   // the reader stands in the MIDDLE of the window rather than on its
   // floor, since the shape grows out in every direction.
   let _hiveWhole = false;
-  function hiveCeiling() { return _hiveWhole ? Infinity : HIVE_RING_CEILING; }
+  function hiveCeiling() {
+    if (_hiveWhole) return Infinity;
+    return (_hive && hiveFocusCell(_hive)) ? hiveFocusRings(_hive) : HIVE_RING_CEILING;
+  }
 
   // ── The whole shape comes in as a CHAIN, ring by ring outward ──
   // Each ring outside the petek that was already standing is let in one
@@ -2781,7 +2784,7 @@
       // --ring mirrors data-ring as a CSS custom property, since calc()
       // cannot read a data-* attribute.
       let ring = hiveRing(item.q - F.q, item.r - F.r);
-      if (focus && item.kind === 'me') ring = Math.min(ring, HIVE_RING_CEILING);
+      if (focus && item.kind === 'me') ring = Math.min(ring, focus.rings || HIVE_RING_CEILING);
       if (focus && item.kind === 'empty') ring = HIVE_FIELD_MAX;
       // Which side of the reader a ring-1 cell stands on: used for the
       // name (member cells only, see nameSide below) and for the
@@ -3250,7 +3253,7 @@
       // the very frame the shape opened and again when it closed.
       if (_hiveWhole) {
         if (cell.classList.contains('ist-hive-ghost')) return;
-      } else if (ring > HIVE_RING_CEILING) return;
+      } else if (ring > hiveCeiling()) return;
       // A box with no size reports its offsets as zero — measured, it
       // would drag the required box out to the plane's own origin and
       // shrink the drawing to fit something nobody can see.
@@ -3443,18 +3446,44 @@
   // on the reader's own map can be drawn around -- anybody else (a city
   // evening's kefil the reader is not joined to, the reader themselves)
   // leaves the petek as it was. Never on the whole shape.
+  //
+  // ── And as far out as the evening travels ──
+  // A plan put up for "Peteğimin peteği" reaches two bonds out, so its
+  // guest list draws two rings around the kefil; one put up for İstanbul
+  // (the big petek) draws everybody on the map. Anything else (a plan
+  // for the kefil's own petek, a city evening) stays the six touching
+  // them. Rings on the grid stand in for bonds here: it is a drawing of
+  // who is around the kefil, and the RSVP colours on it are still only
+  // the ones the reader is allowed to see.
   let _hiveFocusId = null;
+  let _hiveFocusReach = 1;   // 1, 2, or Infinity (the whole map)
   function hiveFocusCell(state) {
     if (!_hiveFocusId || _hiveWhole || !state || !state.hive) return null;
     const c = (state.hive.cells || []).find(x => String(x.member_id) === String(_hiveFocusId));
-    return c ? { q: c.q, r: c.r, id: c.member_id } : null;
+    return c ? { q: c.q, r: c.r, id: c.member_id, rings: hiveFocusRings(state) } : null;
   }
-  // Answers whether the petek is now drawn around them.
-  function setHiveFocus(memberId) {
+  // How many rings the guest list draws. "The whole map" is resolved to
+  // the ring of the furthest member from the kefil, so the field of empty
+  // places beyond them is never what the drawing is fitted to.
+  function hiveFocusRings(state) {
+    if (_hiveFocusReach !== Infinity) return Math.max(HIVE_RING_CEILING, _hiveFocusReach);
+    const cells = (state && state.hive && state.hive.cells) || [];
+    const f = cells.find(x => String(x.member_id) === String(_hiveFocusId));
+    if (!f) return HIVE_RING_CEILING;
+    let max = hiveRing(-f.q, -f.r);   // the reader, at (0,0)
+    cells.forEach(c => { max = Math.max(max, hiveRing(c.q - f.q, c.r - f.r)); });
+    return Math.max(HIVE_RING_CEILING, max);
+  }
+  // Answers whether the petek is now drawn around them. opts.reach is a
+  // plan's own reach ('petek' | 'petek2' | 'istanbul'); absent, one ring.
+  function setHiveFocus(memberId, opts) {
     const id = memberId ? String(memberId) : null;
-    if (id === _hiveFocusId) return !!(_hive && hiveFocusCell(_hive));
+    const r = opts && opts.reach;
+    const reach = r === 'istanbul' ? Infinity : r === 'petek2' ? 2 : 1;
+    if (id === _hiveFocusId && reach === _hiveFocusReach) return !!(_hive && hiveFocusCell(_hive));
     const was = !!(_hive && hiveFocusCell(_hive));
     _hiveFocusId = id;
+    _hiveFocusReach = id ? reach : 1;
     const now = !!(_hive && hiveFocusCell(_hive));
     if (_hive && (was || now)) renderHive(_hive);
     return now;
