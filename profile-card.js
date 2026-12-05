@@ -2795,6 +2795,8 @@
       let ring = hiveRing(item.q - F.q, item.r - F.r);
       if (focus && item.kind === 'me') ring = Math.min(ring, focus.rings || HIVE_RING_CEILING);
       if (focus && item.kind === 'empty') ring = HIVE_FIELD_MAX;
+      // A guest list is people: the empty field around them is not drawn.
+      if (focus && item.kind === 'ghost') ring = HIVE_FIELD_MAX;
       // Which side of the reader a ring-1 cell stands on: used for the
       // name (member cells only, see nameSide below) and for the
       // direction a cell standing past the ceiling slides away in (see
