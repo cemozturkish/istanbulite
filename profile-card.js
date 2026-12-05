@@ -1919,6 +1919,15 @@
   // the reader stands in the MIDDLE of the window rather than on its
   // floor, since the shape grows out in every direction.
   let _hiveWhole = false;
+  // What the fit measures. A guest list drawn further out than one ring
+  // (a plan for Peteğimin peteği or İstanbul) is still FITTED to one
+  // ring: the hexagons keep the size they have on every other card and
+  // the outer rings run on past the window's edges instead of shrinking
+  // the whole drawing to fit them.
+  function hiveFitCeiling() {
+    if (_hiveWhole) return Infinity;
+    return Math.min(hiveCeiling(), HIVE_RING_CEILING);
+  }
   function hiveCeiling() {
     if (_hiveWhole) return Infinity;
     return (_hive && hiveFocusCell(_hive)) ? hiveFocusRings(_hive) : HIVE_RING_CEILING;
@@ -3229,6 +3238,10 @@
     // touching the reader" apart from the whole transparent field drawn
     // around them, and the field is most of the nodes on the plane.
     let minL = cx, maxR = cx, minT = cy, maxB = cy;
+    // The foot of everything DRAWN, which can be further down than the
+    // fitted box when a guest list runs past one ring (hiveFitCeiling):
+    // the drawing still stands on its floor with nobody cut off below.
+    let footB = cy;
     // Whatever hangs outside a cell's own box on this level and still has
     // to be on the paper: a member's name, and the avatar arrows at the
     // depth that shows them. A capital with letter-spacing after it
@@ -3259,6 +3272,8 @@
       // shrink the drawing to fit something nobody can see.
       if (!cell.offsetWidth) return;
       const l = cell.offsetLeft, t = cell.offsetTop;
+      if (t + cell.offsetHeight > footB) footB = t + cell.offsetHeight;
+      if (!_hiveWhole && ring > hiveFitCeiling()) return;
       if (l < minL) minL = l;
       if (l + cell.offsetWidth > maxR) maxR = l + cell.offsetWidth;
       if (t < minT) minT = t;
@@ -3308,7 +3323,7 @@
     // foot of the drawing would meet a card standing open (the strip's
     // opened height, plus a little paper). The first is where the petek
     // wants to be; the second is the promise that nothing lands on it.
-    const belowMe = (maxB - cy) * scale;
+    const belowMe = (Math.max(maxB, footB) - cy) * scale;
     // ── The petek stands at the FOOT of its window ──
     // It used to be centred in the band the strip leaves when it is
     // shut, clamped to whatever kept an open card off it. A drawing
