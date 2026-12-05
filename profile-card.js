@@ -3443,9 +3443,9 @@
   // By default the reader's own. An evening's card asks for its kefil's
   // instead (project.html, renderHomeCard): the guest list of an evening
   // is the people around whoever stands behind it. Only a member standing
-  // on the reader's own map can be drawn around -- anybody else (a city
-  // evening's kefil the reader is not joined to, the reader themselves)
-  // leaves the petek as it was. Never on the whole shape.
+  // on the reader's own map, or the reader themselves (their own plan),
+  // can be drawn around -- anybody else (a city evening's kefil on another
+  // petek) leaves the petek as it was. Never on the whole shape.
   //
   // ── And as far out as the evening travels ──
   // A plan put up for "Peteğimin peteği" reaches two bonds out, so its
@@ -3459,8 +3459,14 @@
   let _hiveFocusReach = 1;   // 1, 2, or Infinity (the whole map)
   function hiveFocusCell(state) {
     if (!_hiveFocusId || _hiveWhole || !state || !state.hive) return null;
+    // The reader is never in hive_map()'s cells: they stand at (0,0). A
+    // plan of their own has THEM as its kefil, and its reach still counts.
+    if (hiveFocusIsMe(state)) return { q: 0, r: 0, id: _hiveFocusId, rings: hiveFocusRings(state) };
     const c = (state.hive.cells || []).find(x => String(x.member_id) === String(_hiveFocusId));
     return c ? { q: c.q, r: c.r, id: c.member_id, rings: hiveFocusRings(state) } : null;
+  }
+  function hiveFocusIsMe(state) {
+    return !!(state && state.user && _hiveFocusId && String(state.user.id) === String(_hiveFocusId));
   }
   // How many rings the guest list draws. "The whole map" is resolved to
   // the ring of the furthest member from the kefil, so the field of empty
@@ -3468,7 +3474,8 @@
   function hiveFocusRings(state) {
     if (_hiveFocusReach !== Infinity) return Math.max(HIVE_RING_CEILING, _hiveFocusReach);
     const cells = (state && state.hive && state.hive.cells) || [];
-    const f = cells.find(x => String(x.member_id) === String(_hiveFocusId));
+    const f = hiveFocusIsMe(state) ? { q: 0, r: 0 }
+      : cells.find(x => String(x.member_id) === String(_hiveFocusId));
     if (!f) return HIVE_RING_CEILING;
     let max = hiveRing(-f.q, -f.r);   // the reader, at (0,0)
     cells.forEach(c => { max = Math.max(max, hiveRing(c.q - f.q, c.r - f.r)); });
