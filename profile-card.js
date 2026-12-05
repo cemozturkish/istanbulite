@@ -3452,7 +3452,7 @@
   // guest list draws two rings around the kefil; one put up for İstanbul
   // (the big petek) draws everybody on the map. Anything else (a plan
   // for the kefil's own petek, a city evening) stays the six touching
-  // them. Rings on the grid stand in for bonds here: it is a drawing of
+  // them. Rings on the grid ARE the reach (db/petek_no_bonds.sql): it is a drawing of
   // who is around the kefil, and the RSVP colours on it are still only
   // the ones the reader is allowed to see.
   let _hiveFocusId = null;
