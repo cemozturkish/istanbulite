@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="profile-card.css?v=108">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=5" defer></script>
-  <script src="profile-card.js?v=113" defer></script>
+  <script src="profile-card.js?v=114" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=7"></script>
@@ -4029,6 +4029,13 @@
            the petek's own as the hexagons grew, so the reader's hexagon
            came up pale orange and darkened under the finger. */
       .fb.fb-layers #fb-map.fbl-popped :is(.ist-hive-cell, .ist-hive-back) { will-change: transform; }
+      /* The guest list's outer rings run past the window's sides (the fit
+         measures one ring, so the hexagons keep their size): while it
+         stands it is clipped top and bottom only, never at the sides. */
+      .fb.fb-layers #fb-map.fbl-popped :is(.fb-petek, .ist-hive-page, .ist-hive) {
+        overflow: visible;
+        clip-path: inset(0 -100vw);
+      }
       .fb.fb-layers #fb-map.fbl-popping :is(.ist-hive-cell, .ist-hive-back),
       .fb.fb-layers #fb-map.fbl-popping .ist-hive-cell * { transition: none !important; }
 
