@@ -56,8 +56,8 @@
       en: 'Your petek’s results show on their hexagons. There is nobody yet: call a friend.',
     },
     whole: {
-      tr: 'Bu bütün petek: birbirine bağlı herkes. Herkes yanındakiyle yüz yüze tanıştı; sen de öyle büyüteceksin.\n\nLogoya bir daha bas, geri dön. Logoyu basılı tutarsan da uygulama Türkçe ile İngilizce arasında geçiş yapar.',
-      en: 'This is the whole petek: everybody joined to everybody. Each of them met the one beside them face to face — and that is how yours grows too.\n\nPress the logo again to come back. Hold it down and the app switches between Turkish and English.',
+      tr: 'Bu bütün petek: yan yana duran herkes. Herkes yanındakiyle yüz yüze tanıştı; sen de öyle büyüteceksin.\n\nLogoya bir daha bas, geri dön. Logoyu basılı tutarsan da uygulama Türkçe ile İngilizce arasında geçiş yapar.',
+      en: 'This is the whole petek: everybody standing side by side. Each of them met the one beside them face to face — and that is how yours grows too.\n\nPress the logo again to come back. Hold it down and the app switches between Turkish and English.',
     },
     seat: {
       tr: 'Bu yerin linki. İstediğin kadar kişiye gönderebilirsin; ilk açan buraya gelir.',
@@ -108,8 +108,8 @@
       en: 'Your weekly agenda: every evening you said you are going to and your own plans, day by day. Press a day to make a plan for it.',
     },
     plan: {
-      tr: 'Bir yere mi gidiyorsun? Ne, nerede, ne zaman. Kimin göreceğini sen seçersin: peteğin, peteğinin peteği ya da sana bağlı bütün İstanbul.',
-      en: 'Going somewhere? What, where, when. You choose who sees it: your petek, your petek’s petek, or all of İstanbul joined to you.',
+      tr: 'Bir yere mi gidiyorsun? Ne, nerede, ne zaman. Kimin göreceğini sen seçersin: peteğin, peteğinin peteği ya da peteğindeki bütün İstanbul.',
+      en: 'Going somewhere? What, where, when. You choose who sees it: your petek, your petek’s petek, or all of İstanbul on your petek.',
     },
   };
   // The first card a new account meets carries a welcome over it.

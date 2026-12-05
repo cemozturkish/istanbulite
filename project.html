@@ -12,7 +12,7 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="router.js?v=15"></script>
-  <script src="i18n.js?v=45"></script>
+  <script src="i18n.js?v=46"></script>
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
@@ -35,7 +35,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=21">
-  <script src="onboarding.js?v=31" defer></script>
+  <script src="onboarding.js?v=32" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=3">
@@ -6656,8 +6656,19 @@ function markHomeDots() {
 // the reader is "from your petek" whatever the plan's reach; anybody
 // else reached them along it, which is all the page knows of the chain
 // between them (the database decided they may read it).
+// Where the creator stands on the reader's petek decides it -- there are
+// no bonds, only the grid (db/petek_no_bonds.sql): touching the reader is
+// PETEĞİNDEN, two rings out PETEĞİNİN PETEĞİNDEN, further BÜYÜK PETEKTEN.
+// Without a map to read, the plan's own reach says it.
 function planFromKey(ev) {
-  if (homeBondedIds.has(String(ev.created_by))) return 'plan.frompetek';
+  const id = String(ev.created_by);
+  const map = window.IstProfileCard && IstProfileCard.hiveMapCells ? IstProfileCard.hiveMapCells() : null;
+  const c = map && (map.cells || []).find(x => String(x.member_id) === id);
+  if (c) {
+    const d = (Math.abs(c.q) + Math.abs(c.r) + Math.abs(c.q + c.r)) / 2;   // reader at (0,0)
+    return d <= 1 ? 'plan.frompetek' : d <= 2 ? 'plan.frompetek2' : 'plan.fromistanbul';
+  }
+  if (homeBondedIds.has(id)) return 'plan.frompetek';
   const r = PLAN_REACH[planReachIndex(ev.reach)];
   return r === 'petek2' ? 'plan.frompetek2' : r === 'istanbul' ? 'plan.fromistanbul' : 'plan.frompetek';
 }

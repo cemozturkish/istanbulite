@@ -84,9 +84,19 @@ regardless of the week's lock and hides each from the other's `hive_map()`
 `hive_hidden_cells()`. Nobody else's petek changes. The rules they enforce are the
 "Topluluk Kuralları" section of `gizlilik.html`, agreed to at signup.
 **How far a plan travels is its creator's choice, per plan**: a three-stop slider in the form —
-**Peteğim · Peteğimin peteği · İstanbul** — counted in bonds, where İstanbul is the big petek
-(everybody joined to the creator by any chain of bonds), never every member
-(`db/events_v4_plan_reach.sql`, see "How far a plan travels" under "Plans"). Gated the same way:
+**Peteğim · Peteğimin peteği · İstanbul** — counted in rings of the petek's grid, where İstanbul
+is everybody standing on the creator's petek, never every member
+(`db/events_v4_plan_reach.sql` + `db/petek_no_bonds.sql`, see "How far a plan travels" under
+"Plans").
+
+**There are no bonds, only the petek** (`db/petek_no_bonds.sql`). Who is near whom is where they
+stand on the grid and nothing else: the members touching you are your petek, two rings out is your
+petek's petek, the whole map is İstanbul. `hive_reaches` counts axial grid distance on the same map
+(blocks still win), `plan_reach_counts` counts the same rings, and `hive_bonds` survives only as a
+table kept EQUAL to grid adjacency (minus blocked pairs) by a deferred trigger on `hive_cells`
+(`hive_sync_bonds`), so every `bonded` the database and the client still read means "side by
+side". Where this file below says "attached", "bond" or "hand to hand", read "standing next to each
+other on the petek". Gated the same way:
 until that file has been run there is no slider and every plan reaches one bond, as before.
 
 ---
@@ -2836,7 +2846,7 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   (`IstProfileCard.setHiveFocus(id)`, set in `renderHomeCard` before the pop): the rings, the fit
   and what is drawn count from the kefil's cell (`data-focus`; a plan's creator, a city evening's
   `kefil_id`), the reader is drawn wherever they stand beside them (in the reader's own tone), and
-  the reader's free seats are not drawn. **It reaches as far as the plan does** (`setHiveFocus(id, { reach })`, `hiveFocusRings`): a plan for Peteğimin peteği draws two rings round its kefil, one for İstanbul everybody on the map (to the furthest member's ring); a plan for Peteğim and a city evening stay one ring. Rings on the grid stand in for bonds. A kefil not on the reader's map, or the reader
+  the reader's free seats are not drawn. **It reaches as far as the plan does** (`setHiveFocus(id, { reach })`, `hiveFocusRings`): a plan for Peteğimin peteği draws two rings round its kefil, one for İstanbul everybody on the map (to the furthest member's ring); a plan for Peteğim and a city evening stay one ring. Rings on the grid ARE the reach (`db/petek_no_bonds.sql`). A kefil not on the reader's map, or the reader
   themselves, leaves the petek as it was. It goes back to the reader's own once the guest list has
   popped out (`layersPetekPop`'s finish, or `closeHomeCard` when there is no pop). It pops in **the logo's own wave**: the reader's hexagon
   first, then each ring `HIVE_CHAIN_STEP` (95ms) later, from nothing, no fade; out
@@ -3118,15 +3128,15 @@ the people who know them finding out.
   in).
 - **How far a plan travels** (`db/events_v4_plan_reach.sql`, `events.reach`, `PLAN_REACH`). The
   form's **KİM GÖRSÜN** is a three-stop slider (ui.css's `.ui-stops`, wired by `wireStops`):
-  **Peteğim** (`'petek'`, one bond — the members attached to the creator), **Peteğimin peteği**
-  (`'petek2'`, two bonds at most) and **İstanbul** (`'istanbul'`, any number of bonds — the big
-  petek). İstanbul is NOT every member: a member nobody on the creator's petek is attached to, by
-  any route, still does not see it; that is what a city evening (`audience = 'city'`) is for.
-  - **Distance is counted in BONDS, never cells** (`hive_reaches(from, to, hops)`, internal, no
-    grant to anyone since it answers about any two members). Adjacency on the grid is not
-    attachment, and a map can hold two halves no longer joined (a block breaks a bond without
-    re-splitting the map), so the map is only a quick "no" before the walk. Blocks win at every
-    distance.
+  **Peteğim** (`'petek'`, ring 1 — the members standing next to the creator on the grid),
+  **Peteğimin peteği** (`'petek2'`, the two rings around them) and **İstanbul** (`'istanbul'`,
+  everybody on the creator's petek, however far). İstanbul is NOT every member: a member standing
+  on another petek does not see it; that is what a city evening (`audience = 'city'`) is for.
+  - **Distance is counted in CELLS of the grid, never bonds** (`hive_reaches(from, to, hops)`,
+    rewritten by `db/petek_no_bonds.sql`; internal, no grant to anyone since it answers about any
+    two members): axial hex distance between the two cells on one map. There used to be bonds
+    besides the grid, and two people could stand side by side without one; that second concept is
+    gone. Blocks win at every distance.
   - **Null `reach` is `'petek'`**: every plan written before the column, and any written by a
     cached old script, reaches exactly as far as it always did. An unknown value fails narrow
     (`plan_reach_hops`).

@@ -82,8 +82,8 @@
     'plan.time':           { default: 'Saat',                 more_english: 'Time' },
     'plan.day0':           { default: 'BUGÜN',                more_english: 'TODAY' },
     'plan.day1':           { default: 'YARIN',                more_english: 'TMRW' },
-    'plan.who':            { default: 'Peteğinde sana bağlı {n} kişi bunu haritasında görecek. Günü bitince gece yarısı kendiliğinden kalkar.', more_english: 'The {n} people attached to you on your petek will see this on their map. It comes down by itself at midnight after its day.' },
-    'plan.who0':           { default: 'Peteğinde henüz sana bağlı kimse yok: bunu şimdilik yalnız sen göreceksin.', more_english: 'Nobody is attached to you on your petek yet, so for now only you will see this.' },
+    'plan.who':            { default: 'Peteğinde yanındaki {n} kişi bunu haritasında görecek. Günü bitince gece yarısı kendiliğinden kalkar.', more_english: 'The {n} people beside you on your petek will see this on their map. It comes down by itself at midnight after its day.' },
+    'plan.who0':           { default: 'Peteğinde henüz yanında kimse yok: bunu şimdilik yalnız sen göreceksin.', more_english: 'Nobody is beside you on your petek yet, so for now only you will see this.' },
     'plan.send':           { default: 'Peteğime duyur',       more_english: 'Tell my petek' },
     'plan.sending':        { default: 'Gönderiliyor…',        more_english: 'Sending…' },
     'plan.kefil':          { default: 'KEFİL',                more_english: 'HOST' },
@@ -105,7 +105,7 @@
     'member.report.sure':  { default: 'Bu üye uygunsuz bir şey mi yazdı ya da yaptı? Yöneticiye bildirilecek; şu an duran planları da bildirime eklenir.', more_english: 'Has this member written or done something inappropriate? It will be sent to the admin, with any plans of theirs that are up.' },
     'member.blocked':      { default: 'Bu üyeyi engelledin. Birbirinizin planlarını ve notlarını görmüyorsunuz.', more_english: "You blocked this member. You don't see each other's plans or notes." },
     'member.unblock':      { default: 'Engeli kaldır',        more_english: 'Unblock' },
-    'member.unblocked':    { default: 'Engel kalktı. Peteğe yeniden bağlanmak için yüz yüze kod gerekir.', more_english: 'Unblocked. Joining each other on the petek again takes a code, face to face.' },
+    'member.unblocked':    { default: 'Engel kalktı. Yeniden yan yana durmak için peteğe bir kodla girmek gerekir.', more_english: 'Unblocked. Standing side by side again takes a code into the petek.' },
     'member.flag.missing': { default: 'Bu henüz açık değil.',  more_english: "This isn't available yet." },
     'plan.err':            { default: 'Gönderilemedi, tekrar dene.', more_english: "Couldn't send it, try again." },
     'plan.err.what':       { default: 'Ne yapacağını yaz.',   more_english: 'Say what you are doing.' },
@@ -133,16 +133,16 @@
     'plan.week.count':     { default: '5 plan hakkından {n} tanesi duruyor.', more_english: '{n} of your 5 plans are up.' },
     'plan.err.edit.missing': { default: 'Planı düzenlemek için veritabanı güncellemesi eksik (db/events_v3_plan_edit.sql).', more_english: 'The database update for editing plans is missing (db/events_v3_plan_edit.sql).' },
     // How far a plan travels (db/events_v4_plan_reach.sql): the three
-    // stops of the slider in the plan form, counted in bonds. İstanbul is
-    // the big petek -- everybody joined to the creator by any chain of
-    // bonds -- never every member.
+    // stops of the slider in the plan form, counted in rings of the petek's
+    // grid (db/petek_no_bonds.sql). İstanbul is everybody on the creator's
+    // petek -- never every member.
     'plan.reach':          { default: 'Kim görsün',           more_english: 'Who sees it' },
     'plan.reach.petek':    { default: 'Peteğim',              more_english: 'My petek' },
     'plan.reach.petek2':   { default: 'Peteğimin peteği',     more_english: "My petek's petek" },
     'plan.reach.istanbul': { default: 'İstanbul',             more_english: 'İstanbul' },
-    'plan.reach.say.petek':    { default: 'Peteğinde sana elden bağlı olanlar.', more_english: 'The people attached to you on your petek, hand to hand.' },
-    'plan.reach.say.petek2':   { default: 'Onlar ve onların peteğindekiler: sana en fazla iki bağ uzaktaki herkes.', more_english: 'Them, and the people on their petek: everyone up to two bonds away from you.' },
-    'plan.reach.say.istanbul': { default: 'Büyük petekte sana bir yoldan bağlı olan herkes, ne kadar uzakta olursa olsun. Bütün üyeler değil.', more_english: 'Everyone joined to you on the big petek by any chain of bonds, however far. Not every member.' },
+    'plan.reach.say.petek':    { default: 'Petekte hemen yanında duranlar.', more_english: 'The people standing right beside you on the petek.' },
+    'plan.reach.say.petek2':   { default: 'Etrafındaki iki halka: yanındakiler ve onların yanındakiler.', more_english: 'The two rings around you: the people beside you, and the people beside them.' },
+    'plan.reach.say.istanbul': { default: 'Peteğinde duran herkes, ne kadar uzakta olursa olsun. Bütün üyeler değil.', more_english: 'Everyone standing on your petek, however far. Not every member.' },
     'plan.reach.n':        { default: '{n} kişi bunu haritasında görecek. Günü bitince gece yarısı kendiliğinden kalkar.', more_english: '{n} people will see this on their map. It comes down by itself at midnight after its day.' },
     'plan.reach.n0':       { default: 'Şimdilik bunu yalnız sen göreceksin. Günü bitince gece yarısı kendiliğinden kalkar.', more_english: 'For now only you will see this. It comes down by itself at midnight after its day.' },
     'plan.reach.nq':       { default: 'Günü bitince gece yarısı kendiliğinden kalkar.', more_english: 'It comes down by itself at midnight after its day.' },
@@ -321,7 +321,7 @@
     'profile.hive.err.spent':          { default: 'Bu yeri başkası aldı.',       more_english: 'Somebody already took that seat.' },
     'profile.hive.err.self':           { default: 'Bu senin kendi yerin.',       more_english: "That's your own seat." },
     'profile.hive.err.dir_taken':      { default: 'O yere başkası geçmiş.',      more_english: 'Somebody moved into that place first.' },
-    'profile.hive.err.already_bonded': { default: 'Bu üye zaten peteğinde.',     more_english: 'You two are already attached.' },
+    'profile.hive.err.already_bonded': { default: 'Bu üye zaten peteğinde.',     more_english: 'You two are already side by side.' },
     'profile.hive.err.too_far':        { default: 'Aynı petektesiniz ama yan yana değilsiniz.', more_english: "You're on the same petek, but not side by side." },
     'profile.hive.err.no_room':        { default: 'İki petek buraya sığmıyor.',  more_english: "The two peteks don't fit together there." },
     'profile.hive.err.failed':         { default: 'Olmadı, tekrar dene.',        more_english: "That didn't work, try again." },
