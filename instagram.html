@@ -99,7 +99,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 29</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 30</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -1468,7 +1468,13 @@
     }, 200);
   }
 
-  fields.forEach(f => f.addEventListener('input', () => { state[f.dataset.k] = f.value; save(); render(); }));
+  fields.forEach(f => f.addEventListener('input', () => {
+    state[f.dataset.k] = f.value; save(); render();
+    // The "Sözlük + Sözcü" look draws nothing extra while the Sözcü's own
+    // meaning is empty; say why instead of leaving the post unchanged.
+    if (f.dataset.k === 'p1.style' && f.value === 'sozcu' && !String(state['p1.own'] || '').trim())
+      say('<span class="warn">Sözcü\'nün bildiği anlam boş, gönderide bu yüzden görünmüyor. “Verilerden doldur”a bas; yine boşsa Sözcü o gün kendi anlamını yazmamış demektir — kutuya elle yazabilirsin.</span>');
+  }));
   // Bumped by every preset press, day change and full fill: a pending
   // Etkinlikler/Tahminler fill applies its answer only if nothing has moved.
   let p3Seq = 0;
