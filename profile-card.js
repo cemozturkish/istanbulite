@@ -4106,15 +4106,39 @@
   const _hiveGameRows = new Map();   // key -> { at, promise, rows }
   const HIVE_GAME_ROWS_FRESH = 15000;
   function hiveGameRowsKey(list, seed) { return list.join(',') + '|' + seed; }
+  // How many cards the night's Güncel board had (9 or 16), read off the
+  // puzzle itself: an older result row carries only its presses, and the
+  // presses cannot say the board's size. Kept per night; a failed or
+  // empty ask answers null and the row keeps its ✓/✗ marks.
+  const _hiveGuncelN = new Map();
+  function hiveGuncelBoardSize(sb, seed) {
+    if (_hiveGuncelN.has(seed)) return _hiveGuncelN.get(seed);
+    const p = String(seed).split('-').map(Number);
+    if (p.length !== 3 || p.some(n => !n)) return Promise.resolve(null);
+    const iso = p[0] + '-' + String(p[1]).padStart(2, '0') + '-' + String(p[2]).padStart(2, '0');
+    const ask = Promise.resolve(sb.from('guncel_puzzles').select('cards').eq('puzzle_date', iso).maybeSingle())
+      .then(({ data, error }) => {
+        const n = !error && data && Array.isArray(data.cards) ? data.cards.length : 0;
+        if (n !== 9 && n !== 16) { _hiveGuncelN.delete(seed); return null; }
+        return n;
+      })
+      .catch(() => { _hiveGuncelN.delete(seed); return null; });
+    _hiveGuncelN.set(seed, ask);
+    return ask;
+  }
   function hiveGameRows(sb, list, seed, maxAge) {
     const key = hiveGameRowsKey(list, seed);
     const hit = _hiveGameRows.get(key);
     if (hit && Date.now() - hit.at < maxAge) return hit.promise;
     const entry = { at: Date.now(), rows: hit ? hit.rows : null, promise: null };
-    entry.promise = Promise.resolve(sb.from('game_results')
-      .select('user_id, game, won, attempts, guesses').in('game', list).eq('date', seed).gte('attempts', 1))
-      .then(({ data, error }) => {
+    entry.promise = Promise.all([
+      sb.from('game_results')
+        .select('user_id, game, won, attempts, guesses').in('game', list).eq('date', seed).gte('attempts', 1),
+      list.includes('guncel') ? hiveGuncelBoardSize(sb, seed) : null,
+    ])
+      .then(([{ data, error }, boardN]) => {
         if (error || !data) throw error || new Error('no rows');
+        if (boardN) data.forEach(r => { if (r.game === 'guncel') r.board_n = boardN; });
         entry.rows = data;
         return data;
       })
@@ -4198,28 +4222,25 @@
   // words; rows from before that (a flat list of presses) answer null and
   // keep the ✓/✗ marks.
   // Rows written the older way -- a flat list of presses in PRESS order
-  // (an app still holding a cached guncel.html writes these), or no list at
-  // all -- are drawn as a board too, so every Güncel on the petek reads the
-  // same: the presses laid out in the order they were made, then the cards
-  // never pressed. Where each card stood is not known for those rows, only
-  // what was found and what was missed, which is what the picture says.
-  // With no list, the attempts say it (a win is 1 + the mistakes over the
-  // board's 4 answers; a loss is the 4 lives gone).
+  // (an app still holding a cached guncel.html writes these) -- are drawn
+  // as a board too, so every Güncel on the petek reads the same: the
+  // presses laid out in the order they were made, then the cards never
+  // pressed. Where each card stood is not known for those rows, only what
+  // was found and what was missed, which is what the picture says. Two
+  // things it will not guess: the board's size, which comes from the
+  // night's puzzle (r.board_n, set by hiveGameRows -- a 16-card run never
+  // has more than 7 presses, so the presses cannot say it), and the
+  // presses themselves -- a row with no list keeps the ✓/✗ marks, since
+  // a loss's attempts are fixed whatever was found before it.
   function hiveGuncelGrid(r) {
     const g = r && r.guesses;
     if (Array.isArray(g) && g.length && g.every(Array.isArray)) return g;
-    let presses = null;
-    if (Array.isArray(g) && g.length && g.every(x => typeof x === 'string')) {
-      presses = g.map(x => x === 'correct' ? 'correct' : 'present');
-    } else if (r && Number(r.attempts) >= 1) {
-      const a = Number(r.attempts);
-      presses = r.won
-        ? Array(4).fill('correct').concat(Array(Math.max(0, a - 1)).fill('present'))
-        : Array(4).fill('present');
-    }
-    if (!presses) return null;
-    const n = presses.length > 9 ? 16 : 9, cols = n === 16 ? 4 : 3;
-    const cells = presses.slice(0, n).concat(Array(Math.max(0, n - presses.length)).fill('absent'));
+    const n = Number(r && r.board_n);
+    if (!(n === 9 || n === 16)) return null;
+    if (!Array.isArray(g) || !g.length || !g.every(x => typeof x === 'string') || g.length > n) return null;
+    const cols = n === 16 ? 4 : 3;
+    const cells = g.map(x => x === 'correct' ? 'correct' : 'present')
+      .concat(Array(n - g.length).fill('absent'));
     const rows = [];
     for (let i = 0; i < n; i += cols) rows.push(cells.slice(i, i + cols));
     return rows;
