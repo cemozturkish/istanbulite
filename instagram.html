@@ -99,7 +99,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 33</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 36</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -121,9 +121,7 @@
       <button type="button" data-scheme="gun">Gün başına tek renk</button>
       <button type="button" data-scheme="sutun">Her post kendi rengi</button>
       <button type="button" data-scheme="rotasyon">Rotasyon</button>
-      <button type="button" data-scheme="nobet">Sütunlar · iki ton nöbetleşe</button>
-      <button type="button" data-scheme="basamak">Sütunlar · üç ton basamak</button>
-      <button type="button" data-scheme="kirmizi">Sütunlar · yalnız kırmızı nefes alır</button>
+      <button type="button" data-scheme="nobet">Her post kendi rengi · satırlar nöbetleşe</button>
     </div>
     <div class="igrid" id="igrid"></div>
   </section>
@@ -287,36 +285,44 @@
   // account's red column), the scoreboard light (the white phone column), the
   // second game dark (its white cards stand out most on it).
   const COLUMNS = ['red', 'light', 'dark'];
-  // Each colour a step darker (d) and a step lighter (l), so that rows of
-  // the same column can differ from the rows above and below them without
-  // leaving their family. Only the ground moves; everything on it is the
-  // family's own. A variant is keyed "red:d" and carries the family's key.
-  const TONES = {
-    red:   { d: '#a52f2b', l: '#c84640' },
-    light: { d: '#e6e3dc', l: '#faf9f6' },
-    dark:  { d: '#232323', l: '#3b3b3b' }
+  // The row scheme: the columns stay red · light · dark, and every other
+  // grid row wears all three a step off, so a row stands apart from the
+  // rows above and below it. A step, not a jump, and the same way for all
+  // three: the red, the paper and the dark each a shade deeper. A row is { red, light, dark }, each a ground (and
+  // optionally the red its accents are drawn in); rows are taken in turn,
+  // day by day. Variants are keyed "light:nobet1".
+  const ROWS = {
+    nobet: [
+      {},
+      { red: { bg: '#a3302c' }, light: { bg: '#ebe9e3' }, dark: { bg: '#1e1e1e' } }
+    ]
   };
-  Object.entries(TONES).forEach(([fam, v]) => Object.entries(v).forEach(([tn, bg]) => {
-    THEMES[`${fam}:${tn}`] = Object.assign({}, THEMES[fam], { bg });
-  }));
-  const tone = (fam, tn) => tn ? `${fam}:${tn}` : fam;
+  Object.entries(ROWS).forEach(([sc, rows]) => rows.forEach((row, i) => Object.entries(row).forEach(([fam, o]) => {
+    const t = Object.assign({}, THEMES[fam], { bg: o.bg });
+    if (o.red) Object.keys(t).forEach(k => {
+      if (k === 'bg') return;
+      if (t[k] === RED) t[k] = o.red;
+      else if (typeof t[k] === 'string' && t[k].startsWith('rgba(185,54,49')) t[k] = t[k].replace('185,54,49', '203,90,22');
+    });
+    THEMES[`${fam}:${sc}${i}`] = t;
+  })));
+  function rowTheme(scheme, d, n) {
+    const rows = ROWS[scheme], i = ((d % rows.length) + rows.length) % rows.length;
+    const fam = COLUMNS[n - 1];
+    return rows[i][fam] ? `${fam}:${scheme}${i}` : fam;
+  }
 
   // ── The scheme: which colour post n wears on a given day ──
   //   gun       one colour a day, all three posts — each grid row one colour
   //   sutun     post 1 red, 2 light, 3 dark (COLUMNS), every day — each column one colour
   //   rotasyon  the column colours shift one place a day — diagonals
-  //   nobet     the columns, every other row a step darker
-  //   basamak   the columns, three rows: darker, as is, lighter, and again
-  //   kirmizi   the columns, only the red one walks those three steps
+  //   nobet     the columns, every other row a step off (ROWS)
   const dayNo = (iso) => Math.round(fromIso(iso).getTime() / 86400000);
   function themeFor(scheme, iso, n) {
     const d = dayNo(iso);
     if (scheme === 'gun') return ORDER[((d % 3) + 3) % 3];
     if (scheme === 'rotasyon') return ORDER[(((n - 1 + d) % 3) + 3) % 3];
-    const step3 = ['d', '', 'l'][((d % 3) + 3) % 3];
-    if (scheme === 'nobet') return tone(COLUMNS[n - 1], ((d % 2) + 2) % 2 ? 'd' : '');
-    if (scheme === 'basamak') return tone(COLUMNS[n - 1], step3);
-    if (scheme === 'kirmizi') return tone(COLUMNS[n - 1], n === 1 ? step3 : '');
+    if (ROWS[scheme]) return rowTheme(scheme, d, n);
     return COLUMNS[n - 1];
   }
 
@@ -350,7 +356,7 @@
     ? { 'p2.mode': 'final', 'p2.kicker': 'HAFTANIN SONUCU' }
     : { 'p2.mode': '', 'p2.kicker': 'HAFTALIK SKOR TAHTASI' };
   const DEFAULTS = {
-    scheme: 'sutun', autoPlayers: true,
+    scheme: 'nobet', autoPlayers: true,
     'p1.kicker': 'DÜNÜN SÖZCÜĞÜ', 'p1.date': 'SÖZCEL', 'p2.kicker': 'HAFTALIK SKOR TAHTASI',
     'p1.color': 'auto', 'p2.color': 'auto', 'p3.color': 'auto',
     'p3.preset': 'guncel', ...PRESETS.guncel
@@ -446,6 +452,9 @@
   // v4 runs it again: a copy of this page that had lost those changes ran
   // under v: 3 and filled the old top lines back in.
   // v5: Güncel's card label carries the year ("16 KASIM 2026").
+  // The alternating rows replaced the plain columns as the default; a page
+  // still on the old default is moved across once.
+  if (!state.rowsV) { if (state.scheme === 'sutun') state.scheme = 'nobet'; state.rowsV = 1; }
   const TEMPLATE_V = 5;
   if (state.v < TEMPLATE_V) {
     Object.assign(state, {
