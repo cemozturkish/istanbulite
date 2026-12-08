@@ -99,7 +99,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 33</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 34</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -121,9 +121,9 @@
       <button type="button" data-scheme="gun">Gün başına tek renk</button>
       <button type="button" data-scheme="sutun">Her post kendi rengi</button>
       <button type="button" data-scheme="rotasyon">Rotasyon</button>
-      <button type="button" data-scheme="nobet">Sütunlar · iki ton nöbetleşe</button>
-      <button type="button" data-scheme="basamak">Sütunlar · üç ton basamak</button>
-      <button type="button" data-scheme="kirmizi">Sütunlar · yalnız kırmızı nefes alır</button>
+      <button type="button" data-scheme="nobet">Satırlar · koyu / açık</button>
+      <button type="button" data-scheme="basamak">Satırlar · üç basamak</button>
+      <button type="button" data-scheme="toprak">Satırlar · siyah-beyaz / kahverengi</button>
     </div>
     <div class="igrid" id="igrid"></div>
   </section>
@@ -287,36 +287,54 @@
   // account's red column), the scoreboard light (the white phone column), the
   // second game dark (its white cards stand out most on it).
   const COLUMNS = ['red', 'light', 'dark'];
-  // Each colour a step darker (d) and a step lighter (l), so that rows of
-  // the same column can differ from the rows above and below them without
-  // leaving their family. Only the ground moves; everything on it is the
-  // family's own. A variant is keyed "red:d" and carries the family's key.
-  const TONES = {
-    red:   { d: '#a52f2b', l: '#c84640' },
-    light: { d: '#e6e3dc', l: '#faf9f6' },
-    dark:  { d: '#232323', l: '#3b3b3b' }
+  // The row schemes: the columns stay red · light · dark, and each grid
+  // row's three grounds move together so a row differs from the rows above
+  // and below it. A row is { red, light, dark }, each a ground (and, for
+  // the brown row, the red every accent on it is drawn in). Rows are taken
+  // in turn, day by day. Variants are keyed "light:toprak1".
+  const BROWN_RED = '#CB5A16';
+  const ROWS = {
+    nobet: [
+      {},
+      { red: { bg: '#8f2824' }, light: { bg: '#dcd7cc' }, dark: { bg: '#4a4a4a' } }
+    ],
+    basamak: [
+      { red: { bg: '#8c2723' }, light: { bg: '#d8d3c8' }, dark: { bg: '#161616' } },
+      {},
+      { red: { bg: '#d4554d' }, light: { bg: '#ffffff' }, dark: { bg: '#4d4d4d' } }
+    ],
+    // The app's own two palettes, a row each: siyah-beyaz, then kahverengi.
+    toprak: [
+      {},
+      { red: { bg: BROWN_RED, red: BROWN_RED }, light: { bg: '#eddbd0', red: BROWN_RED }, dark: { bg: '#4C382A', red: BROWN_RED } }
+    ]
   };
-  Object.entries(TONES).forEach(([fam, v]) => Object.entries(v).forEach(([tn, bg]) => {
-    THEMES[`${fam}:${tn}`] = Object.assign({}, THEMES[fam], { bg });
-  }));
-  const tone = (fam, tn) => tn ? `${fam}:${tn}` : fam;
+  Object.entries(ROWS).forEach(([sc, rows]) => rows.forEach((row, i) => Object.entries(row).forEach(([fam, o]) => {
+    const t = Object.assign({}, THEMES[fam], { bg: o.bg });
+    if (o.red) Object.keys(t).forEach(k => {
+      if (k === 'bg') return;
+      if (t[k] === RED) t[k] = o.red;
+      else if (typeof t[k] === 'string' && t[k].startsWith('rgba(185,54,49')) t[k] = t[k].replace('185,54,49', '203,90,22');
+    });
+    THEMES[`${fam}:${sc}${i}`] = t;
+  })));
+  function rowTheme(scheme, d, n) {
+    const rows = ROWS[scheme], i = ((d % rows.length) + rows.length) % rows.length;
+    const fam = COLUMNS[n - 1];
+    return rows[i][fam] ? `${fam}:${scheme}${i}` : fam;
+  }
 
   // ── The scheme: which colour post n wears on a given day ──
   //   gun       one colour a day, all three posts — each grid row one colour
   //   sutun     post 1 red, 2 light, 3 dark (COLUMNS), every day — each column one colour
   //   rotasyon  the column colours shift one place a day — diagonals
-  //   nobet     the columns, every other row a step darker
-  //   basamak   the columns, three rows: darker, as is, lighter, and again
-  //   kirmizi   the columns, only the red one walks those three steps
+  //   nobet / basamak / toprak   the columns, rows told apart by tone (ROWS)
   const dayNo = (iso) => Math.round(fromIso(iso).getTime() / 86400000);
   function themeFor(scheme, iso, n) {
     const d = dayNo(iso);
     if (scheme === 'gun') return ORDER[((d % 3) + 3) % 3];
     if (scheme === 'rotasyon') return ORDER[(((n - 1 + d) % 3) + 3) % 3];
-    const step3 = ['d', '', 'l'][((d % 3) + 3) % 3];
-    if (scheme === 'nobet') return tone(COLUMNS[n - 1], ((d % 2) + 2) % 2 ? 'd' : '');
-    if (scheme === 'basamak') return tone(COLUMNS[n - 1], step3);
-    if (scheme === 'kirmizi') return tone(COLUMNS[n - 1], n === 1 ? step3 : '');
+    if (ROWS[scheme]) return rowTheme(scheme, d, n);
     return COLUMNS[n - 1];
   }
 
