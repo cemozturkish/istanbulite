@@ -99,7 +99,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 35</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 36</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -287,15 +287,14 @@
   const COLUMNS = ['red', 'light', 'dark'];
   // The row scheme: the columns stay red · light · dark, and every other
   // grid row wears all three a step off, so a row stands apart from the
-  // rows above and below it. A step, not a jump: the red a shade deeper,
-  // the paper a shade greyer, the dark a shade lighter (a darker dark does
-  // not read on a phone). A row is { red, light, dark }, each a ground (and
+  // rows above and below it. A step, not a jump, and the same way for all
+  // three: the red, the paper and the dark each a shade deeper. A row is { red, light, dark }, each a ground (and
   // optionally the red its accents are drawn in); rows are taken in turn,
   // day by day. Variants are keyed "light:nobet1".
   const ROWS = {
     nobet: [
       {},
-      { red: { bg: '#a3302c' }, light: { bg: '#e5e2da' }, dark: { bg: '#3c3c3c' } }
+      { red: { bg: '#a3302c' }, light: { bg: '#ebe9e3' }, dark: { bg: '#1e1e1e' } }
     ]
   };
   Object.entries(ROWS).forEach(([sc, rows]) => rows.forEach((row, i) => Object.entries(row).forEach(([fam, o]) => {
