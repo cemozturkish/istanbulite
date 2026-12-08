@@ -99,7 +99,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 37</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 38</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -1364,18 +1364,26 @@
     const label = val('p3.label');
     const stat = val('p3.stat');
     const bottom = stat ? H - 256 : H - 190;
-    const gap = items.length > 4 ? 16 : 22, pad = items.length > 4 ? 24 : 30;
-    const innerW = W - 2 * M - 2 * pad - 14;
-
-    // One text size for every card: the largest at which all of them fit.
-    let size = 40, layout = [];
-    for (; size >= 22; size -= 2) {
-      font(ctx, 700, size); tracking(ctx, -0.01, size);
-      layout = items.map(it => {
-        const lines = wrap(ctx, it.t, innerW);
-        return { lines, h: BAR + pad + 42 + lines.length * size * 1.22 + (it.src || it.district ? size * 0.9 + 6 : 0) + pad - 6 };
-      });
-      if (y + layout.reduce((a, b) => a + b.h, 0) + gap * (items.length - 1) <= bottom) break;
+    // One text size for every card: the largest at which all of them fit
+    // between where the cards start (y — under the headline, and under the
+    // new week's subtitle when it has one) and the stats line. If even the
+    // smallest size cannot hold them all, the last cards are left out
+    // rather than drawn over the stats and the footer.
+    let gap, pad, innerW, size, layout;
+    const fits = () => y + layout.reduce((a, b) => a + b.h, 0) + gap * (items.length - 1) <= bottom;
+    for (;;) {
+      gap = items.length > 4 ? 16 : 22; pad = items.length > 4 ? 24 : 30;
+      innerW = W - 2 * M - 2 * pad - 14;
+      for (size = 40; size >= 22; size -= 2) {
+        font(ctx, 700, size); tracking(ctx, -0.01, size);
+        layout = items.map(it => {
+          const lines = wrap(ctx, it.t, innerW);
+          return { lines, h: BAR + pad + 42 + lines.length * size * 1.22 + (it.src || it.district ? size * 0.9 + 6 : 0) + pad - 6 };
+        });
+        if (fits()) break;
+      }
+      if (size >= 22 || items.length <= 1) { size = Math.max(size, 22); break; }
+      items.pop();
     }
     noTracking(ctx);
 
