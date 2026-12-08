@@ -4197,9 +4197,32 @@
   // on a lost board). guncel.html records it as rows of those three
   // words; rows from before that (a flat list of presses) answer null and
   // keep the ✓/✗ marks.
+  // Rows written the older way -- a flat list of presses in PRESS order
+  // (an app still holding a cached guncel.html writes these), or no list at
+  // all -- are drawn as a board too, so every Güncel on the petek reads the
+  // same: the presses laid out in the order they were made, then the cards
+  // never pressed. Where each card stood is not known for those rows, only
+  // what was found and what was missed, which is what the picture says.
+  // With no list, the attempts say it (a win is 1 + the mistakes over the
+  // board's 4 answers; a loss is the 4 lives gone).
   function hiveGuncelGrid(r) {
     const g = r && r.guesses;
-    return Array.isArray(g) && g.length && g.every(Array.isArray) ? g : null;
+    if (Array.isArray(g) && g.length && g.every(Array.isArray)) return g;
+    let presses = null;
+    if (Array.isArray(g) && g.length && g.every(x => typeof x === 'string')) {
+      presses = g.map(x => x === 'correct' ? 'correct' : 'present');
+    } else if (r && Number(r.attempts) >= 1) {
+      const a = Number(r.attempts);
+      presses = r.won
+        ? Array(4).fill('correct').concat(Array(Math.max(0, a - 1)).fill('present'))
+        : Array(4).fill('present');
+    }
+    if (!presses) return null;
+    const n = presses.length > 9 ? 16 : 9, cols = n === 16 ? 4 : 3;
+    const cells = presses.slice(0, n).concat(Array(Math.max(0, n - presses.length)).fill('absent'));
+    const rows = [];
+    for (let i = 0; i < n; i += cols) rows.push(cells.slice(i, i + cols));
+    return rows;
   }
   function hiveGuncelGridHTML(r) {
     const g = hiveGuncelGrid(r);
