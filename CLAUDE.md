@@ -1808,8 +1808,9 @@ of an evening's mark in the same district). Its words are read by pressing it.
   Bakırköy. A BEFORE INSERT trigger (`map_notes_stamp`) stamps `profiles.neighborhood` and the
   24 hours whatever the client sends, and the form only says where it will appear.
 - **An evening's mark is the city's logo; a note's mark is somebody's words** — a speech bubble
-  with a pair of closing quotation marks (”) in it, tails down (`NOTE_QUOTE_PATH`, one glyph drawn twice). **Unread is ink, read is an outline**
-  (`.seen`, `ist_note_seen_<uid>` in localStorage, `noteMarkSeen` when its window shows): the note
+  with a pair of closing quotation marks (”) in it, tails down (`NOTE_QUOTE_PATH`, one glyph drawn twice). **Unread is red (the earth palette's orange, `--fb-home-red`), open has a light behind it, read
+  is the plain ink bubble at 0.42** (`.seen`, `ist_note_seen_<uid>` in localStorage, `noteMarkSeen`
+  when its window shows) -- the same three states an evening's mark has. The note
   stays up its 24 hours because its replies live under it, but what the reader has already seen
   steps back.
 
@@ -2788,9 +2789,14 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   darker** (a red copy of the kenar line clipped to its cell, `.fbv-edgesel`). Red on this map is
   the open evening alone — a week's other evenings are their marks.
 - **An evening's mark is the "ist" mark in the palette's ink**: letters (`assets/ist-mark-letters.png`)
-  in the paper, outline in `--map-ink`, red while its file is open; a red halo is today. The marks
+  in the paper, outline red (the earth palette's orange) until it has been opened, a light behind it while its
+  file is open, and the plain `--map-ink` mark once read; there is no halo for today. The marks
   are still `#fb-home-dots`, placed off the vector map (`vmapPoint`) and re-placed every frame
-  (`layersPlaceDots`), so the tour's selectors are unchanged. **An evening already opened steps back**: its mark (and a
+  (`layersPlaceDots`), so the tour's selectors are unchanged. **A mark is PINNED to the drawing**
+  (`vmapPin`): its point is worked out once per layout, in the drawing's own pixels, at the city
+  stop's pose (a district whose middle is off-screen gets a point on the part that shows there),
+  and then rides the map like any other point. It is never re-chosen against the screen per frame,
+  or a mark slides across the drawing as the stops move it. **An evening already opened steps back**: its mark (and a
   plan's red dot) goes to 0.42 once every evening under it has been opened on the card
   (`evMarkSeen`, `ist_ev_seen_<uid>` in localStorage, pruned to the map's week), the way a read
   note's bubble goes to an outline.
