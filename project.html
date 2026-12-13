@@ -54,6 +54,17 @@
        the charcoal bar. Nothing reads the root as paper: the book (.fb)
        is fixed over the whole viewport and paints its own --paper. */
     html, body { background: var(--navbar-ink, #2e2e2e); }
+    /* The ground under Safari's keyboard bar (wireKeyboardFloor): the bar's
+       ink, from the foot of what is visible down past the keyboard, only
+       while a field has focus, on a phone, in the browser. */
+    .fb-kb-floor { display: none; }
+    @media (max-width: 768px) {
+      .fb-kb-floor.on {
+        display: block; position: fixed; left: 0; right: 0; top: 100%;
+        height: 200vh; background: var(--navbar-ink, #2e2e2e);
+        z-index: 399; pointer-events: none;
+      }
+    }
     #main-site { display: grid; grid-template-columns: 1fr; grid-template-rows: 1fr; min-height: 100dvh; }
     .section-rule { grid-column: 1 / -1; grid-row: 1; display: flex; justify-content: center; align-items: center; }
     main { grid-column: 1; grid-row: 1; position: relative; overflow: hidden; }
@@ -15254,8 +15265,44 @@ function swapStopDrawing() {
 // with the page when #ist-content is swapped (see CLAUDE.md: "A page
 // script must not delegate on `document` for anything another page also
 // has").
+// ── The ground under Safari's keyboard bar ──
+// With the keyboard up, iOS Safari stands its own bar (the address pill,
+// ‹ › and ✓) on top of the keyboard, and that bar is glass: it takes its
+// colour from whatever the page paints under it -- the book's paper, so
+// it came up cream under the brown bottom bar. While a field has focus,
+// a strip of the bar's own ink is laid from the foot of what is visible
+// down past the keyboard, so the glass reads the bar's colour. The app
+// has its own keyboard bar and never sees this one.
+let kbFloorWired = false;
+function wireKeyboardFloor() {
+  if (kbFloorWired || !window.visualViewport) return;
+  if (document.documentElement.classList.contains('ist-native')) return;
+  kbFloorWired = true;
+  const floor = document.createElement('div');
+  floor.className = 'fb-kb-floor';
+  floor.setAttribute('aria-hidden', 'true');
+  document.body.appendChild(floor);
+  const isField = (el) => !!el && (el.tagName === 'TEXTAREA' ||
+    (el.tagName === 'INPUT' && !/^(button|submit|checkbox|radio|range|color|file|hidden|reset|image)$/i.test(el.type)) ||
+    el.isContentEditable);
+  const place = () => {
+    const vv = window.visualViewport;
+    floor.style.top = Math.round(vv.offsetTop + vv.height) + 'px';
+  };
+  const sync = () => {
+    const on = isField(document.activeElement);
+    floor.classList.toggle('on', on);
+    if (on) place();
+  };
+  document.addEventListener('focusin', sync);
+  document.addEventListener('focusout', () => setTimeout(sync, 0));
+  visualViewport.addEventListener('resize', () => { if (floor.classList.contains('on')) place(); });
+  visualViewport.addEventListener('scroll', () => { if (floor.classList.contains('on')) place(); });
+}
+
 function mount() {
   document.getElementById('main-site').classList.add('active');
+  wireKeyboardFloor();
   box = document.getElementById('fb');
   if (!box) return;
   box.style.setProperty('--fb-fit', FIT);
