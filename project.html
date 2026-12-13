@@ -7139,6 +7139,22 @@ const NOTE_MAX = 3;                          // standing at once, per member
 const NOTE_BODY_MAX = 280, NOTE_REPLY_MAX = 500;
 let homeNotes = { rows: [], open: false, replies: new Map(), uid: null };
 let homeNotesPromise = null;
+// A note stands 24 hours from when it was written (db/map_notes.sql).
+const NOTE_LIFE_MS = 24 * 3600 * 1000;
+let noteExpiryTimer = 0;
+// While the app stays open, the map is re-read the moment the oldest
+// standing note runs out, so it leaves without waiting for a reload.
+function scheduleNoteExpiry(rows) {
+  clearTimeout(noteExpiryTimer);
+  let next = Infinity;
+  (rows || []).forEach(n => {
+    const end = Math.min(Date.parse(n.expires_at) || Infinity, (Date.parse(n.created_at) || 0) + NOTE_LIFE_MS);
+    if (end < next) next = end;
+  });
+  if (!Number.isFinite(next)) return;
+  const wait = Math.max(1000, Math.min(next - Date.now() + 1000, 2147483000));
+  noteExpiryTimer = setTimeout(() => { if (box) refreshHomeDots(); }, wait);
+}
 let notePop = null;     // { district, list, idx }
 let noteSheet = null;   // { note, replies, failed, ask, done }
 let noteDraft = null;
@@ -7149,12 +7165,16 @@ function homeNotesData() {
     const out = { rows: [], open: false, replies: new Map(), uid: null };
     const sb = IstRouter.sb;
     try {
+      const nowIso = new Date().toISOString();
+      const dayAgo = new Date(Date.now() - NOTE_LIFE_MS).toISOString();
       const { data, error } = await sb.from('map_notes').select('*')
-        .gt('expires_at', new Date().toISOString())
+        .gt('expires_at', nowIso)
+        .gt('created_at', dayAgo)
         .order('created_at', { ascending: false }).limit(200);
       if (error) throw error;
       out.rows = data || [];
       out.open = true;
+      scheduleNoteExpiry(out.rows);
     } catch (err) {
       console.warn('[proje not] notes are not open on this database', err && (err.code || err.message));
       return out;
@@ -7546,11 +7566,9 @@ function noteActsHTML(target, mine, canDelete) {
       '<button type="button" class="ui-btn ui-small ui-danger" data-na="send" data-t="' + esc(target) + '">' + esc(tEv(yes)) + '</button>' +
       '<button type="button" class="ui-btn ui-small ui-ghost" data-na="cancel">' + esc(tEv('plan.flag.cancel')) + '</button></div>';
   }
+  // Şikayet et / Engelle stand on the member's profile sheet
+  // (mountMemberFlag), not under each thing they wrote.
   const links = [];
-  if (!mine) {
-    links.push('<button type="button" data-na="report" data-t="' + esc(target) + '">' + esc(tEv('plan.report')) + '</button>');
-    links.push('<button type="button" data-na="block" data-t="' + esc(target) + '">' + esc(tEv('plan.block')) + '</button>');
-  }
   if (canDelete) links.push('<button type="button" data-na="delete" data-t="' + esc(target) + '">' + esc(tEv('note.delete')) + '</button>');
   if (!links.length) return '';
   return '<div class="fb-evcard-flag fb-note-flag">' + links.join('<span aria-hidden="true">·</span>') + '</div>';
@@ -7578,7 +7596,7 @@ function renderNoteSheet() {
     '<div class="fb-note-reply">' +
       '<div class="fb-note-rtop">' + noteWhoHTML(r._who, r._mine) + '<span>' + esc(noteAgo(r.created_at)) + '</span></div>' +
       '<p class="ui-body">' + esc(r.body) + '</p>' +
-      noteActsHTML(r.id, r._mine, r._mine || nt._mine) +
+      noteActsHTML(r.id, r._mine, r._mine) +
     '</div>').join('');
   // In the drawer the note itself is the window over the map; the drawer
   // carries only what is said under it.
@@ -9304,12 +9322,12 @@ function ensureDrawers() {
       '<div class="fbl-evfile fbl-fmfile" id="fb-fmfile" hidden><div class="fbl-fmscroll" id="fb-fmbody"></div></div>' +
       // A note's replies, in the drawer the agenda was in (selectNote).
       '<div class="fbl-evfile fbl-ntfile" id="fb-ntfile" hidden>' +
-        '<div class="fbl-filehead"><button type="button" class="fbl-back" id="fb-ntback"></button><span class="fbl-tag" id="fb-nttag"></span></div>' +
+        // No head of its own: the replies are said by their own label
+        // (YANITLAR) and the note is put away from its window or the map.
         '<div class="fbl-ntscroll" id="fb-ntbody"></div>' +
       '</div>';
     home.appendChild(ev);
     ev.querySelector('#fb-evback').addEventListener('click', () => { if (homeOpen) closeHomeCard(); });
-    ev.querySelector('#fb-ntback').addEventListener('click', () => { if (notePop) closeNotePop(); });
     ev.querySelector('#fb-evrows').addEventListener('click', (e) => {
       const row = e.target.closest && e.target.closest('.fbl-row');
       if (row) openHomeCard(row.dataset.k, row.dataset.d, row.dataset.id);
@@ -9380,10 +9398,6 @@ function layersRenderList() {
   if (back) { back.textContent = '‹ ' + (en ? 'This week' : 'Bu hafta'); back.lang = lang; }
   const tag = document.getElementById('fb-evtag');
   if (tag) tag.textContent = en ? 'FILE' : 'DOSYA';
-  const ntback = document.getElementById('fb-ntback');
-  if (ntback) { ntback.textContent = '‹ ' + (en ? 'This week' : 'Bu hafta'); ntback.lang = lang; }
-  const nttag = document.getElementById('fb-nttag');
-  if (nttag) nttag.textContent = en ? 'NOTE' : 'NOT';
   const add = document.getElementById('fb-evadd');
   // Both now stand under the top bar (renderHomeAdds), not in the drawer.
   if (add) { add.hidden = true; add.textContent = up(tEv('plan.week.new')); add.lang = lang; }
