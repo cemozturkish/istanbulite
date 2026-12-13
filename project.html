@@ -1045,10 +1045,12 @@
       opacity: 0;
       transition: opacity 0.18s ease;
     }
-    .fb-evdot.on::before { opacity: 1; }
-    .fb-evdot.t {
-      filter: drop-shadow(0 0 3px var(--ink-red, #B93631)) drop-shadow(0 0 6px var(--ink-red, #B93631));
-    }
+    /* Not opened yet: the outline is the red (the earth palette's own
+       orange) until the reader has looked; then it is the plain ink mark,
+       stepped back (.seen). Open: a light behind it. There is no halo for
+       "today" any more -- the colour is the one signal a mark carries. */
+    .fb-evdot.on::before, .fb-evdot:not(.seen)::before { opacity: 1; }
+    .fb-evdot.on { filter: drop-shadow(0 0 4px var(--lit-hi, #fff)) drop-shadow(0 0 9px var(--lit-hi, #fff)); }
     /* The count rides the logo's top-right corner as a small red badge. */
     .fb-evdot.n::after {
       content: attr(data-n);
@@ -1306,7 +1308,8 @@
        A SOLID RED DOT, where a city evening is a dot with paper in it (a
        red ring, or red with a paper rim): no paper at all is what says
        this one came from somebody you know rather than from the city's
-       paper. Today's carries a soft red halo, later in the week is the
+       paper. Not yet opened, its outline is red; opened, a light behind it;
+       read, the plain ink mark stepped back. Later in the week is the
        dot alone, and several in one district is a bigger dot with the
        number in it. The button is the finger-sized press area; the
        drawing is the <i> in it. */
@@ -1338,10 +1341,8 @@
       opacity: 0;
       transition: opacity 0.18s ease;
     }
-    .fb-pldot.on::before { opacity: 1; }
-    .fb-pldot.t {
-      filter: drop-shadow(0 0 3px var(--ink-red, #B93631)) drop-shadow(0 0 6px var(--ink-red, #B93631));
-    }
+    .fb-pldot.on::before, .fb-pldot:not(.seen)::before { opacity: 1; }
+    .fb-pldot.on { filter: drop-shadow(0 0 4px var(--lit-hi, #fff)) drop-shadow(0 0 9px var(--lit-hi, #fff)); }
     .fb-pldot b {
       position: absolute;
       top: 4px; right: 4px;
@@ -1387,27 +1388,24 @@
       pointer-events: auto;
       -webkit-tap-highlight-color: transparent;
       filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.4));
-      transition: transform 0.18s ease, opacity 0.2s ease;
+      transition: transform 0.18s ease, opacity 0.2s ease, filter 0.2s ease;
     }
     .fb-ntdot svg { display: block; width: 100%; height: 100%; overflow: visible; }
-    /* Unread: an ink bubble with quotation marks in paper. Read: it
-       steps back to an outline. Open: red. */
+    /* Unread: a red bubble (the earth palette's orange) with quotation
+       marks in paper. Open: a light behind it. Read: the plain ink bubble,
+       stepped back like a read evening's mark. */
     .fb-ntdot .bg {
-      fill: var(--map-ink, var(--ink));
-      stroke: var(--map-ink, var(--ink));
+      fill: var(--fb-home-red, var(--ink-red, #B93631));
+      stroke: var(--fb-home-red, var(--ink-red, #B93631));
       stroke-width: 2;
       stroke-linejoin: round;
     }
     .fb-ntdot .ln { fill: none; stroke: var(--lit-hi, #fff); stroke-width: 2; stroke-linecap: round; }
     .fb-ntdot .qm { fill: var(--lit-hi, #fff); }
-    .fb-ntdot.seen { opacity: 0.75; }
-    .fb-ntdot.seen .bg { fill: var(--lit-hi, #fff); }
-    .fb-ntdot.seen .ln { stroke: var(--map-ink, var(--ink)); }
-    .fb-ntdot.seen .qm { fill: var(--map-ink, var(--ink)); }
-    .fb-ntdot.on { transform: scale(1.25); opacity: 1; }
+    .fb-ntdot.seen { opacity: 0.42; }
+    .fb-ntdot.seen .bg { fill: var(--map-ink, var(--ink)); stroke: var(--map-ink, var(--ink)); }
+    .fb-ntdot.on { transform: scale(1.25); opacity: 1; filter: drop-shadow(0 0 4px var(--lit-hi, #fff)) drop-shadow(0 0 9px var(--lit-hi, #fff)); }
     .fb-ntdot.on .bg { fill: var(--fb-home-red, var(--ink-red, #B93631)); stroke: var(--fb-home-red, var(--ink-red, #B93631)); }
-    .fb-ntdot.on .ln { stroke: #fff; }
-    .fb-ntdot.on .qm { fill: #fff; }
     .fb-ntdot.dim { opacity: 0.3; }
     .fb-ntdot b {
       position: absolute;
@@ -3853,7 +3851,8 @@
         -webkit-mask: url('assets/ist-mark-letters.png') center / contain no-repeat;
                 mask: url('assets/ist-mark-letters.png') center / contain no-repeat;
       }
-      .fb.fb-dvmap .fb-evdot::before { opacity: 1; background: var(--map-ink, var(--ink)); }
+      .fb.fb-dvmap .fb-evdot::before { opacity: 1; background: var(--fb-home-red, #B93631); }
+      .fb.fb-dvmap .fb-evdot.seen::before { background: var(--map-ink, var(--ink)); }
       .fb.fb-dvmap .fb-evdot.on::before { background: var(--fb-home-red, #B93631); }
 
       /* ── The bottom bar ──
@@ -3982,7 +3981,7 @@
       /* ── An evening's mark, in the palette's own ink ──
          The app's "ist" mark as two masks: its letters in the paper and
          its outline in the ink, which goes red while that evening's file
-         is open. A red halo is still today. */
+         is open. Unopened it is red throughout; read, ink (.seen). */
       .fb.fb-layers .fb-evdot {
         background: none;
       }
@@ -3996,7 +3995,8 @@
         -webkit-mask: url('assets/ist-mark-letters.png') center / contain no-repeat;
                 mask: url('assets/ist-mark-letters.png') center / contain no-repeat;
       }
-      .fb.fb-layers .fb-evdot::before { opacity: 1; background: var(--map-ink, var(--ink)); }
+      .fb.fb-layers .fb-evdot::before { opacity: 1; background: var(--fb-home-red, #B93631); }
+      .fb.fb-layers .fb-evdot.seen::before { background: var(--map-ink, var(--ink)); }
       .fb.fb-layers .fb-evdot.on::before { background: var(--fb-home-red, #B93631); }
       .fb.fb-layers #fb-home-dots { will-change: opacity; }
 
@@ -6469,11 +6469,11 @@ function vmapDistrictRings(d) {
   vmapRings.set(d, rings);
   return rings;
 }
-function homeDistrictVisiblePoint(d, boxRect, b) {
+function homeDistrictVisiblePoint(d, boxRect, b, mAt) {
   // Each candidate shape as a polygon in the book's own box.
   const polys = [];
   if (vmapOn()) {
-    const m = vmapMatrix(d);
+    const m = mAt || vmapMatrix(d);
     if (!m) return null;
     vmapDistrictRings(d).forEach(r => polys.push(r.map(([x, y]) => [m.x + m.s * x, m.y + m.s * y])));
   } else {
@@ -9105,6 +9105,7 @@ async function ensureVmap() {
 // the scale from the drawing's pixels to the screen's. The box is the
 // viewBox's own shape (aspect-ratio), so `meet` is one uniform scale.
 function vmapMeasure() {
+  vmapPins.clear();
   if (!vmap || !box) return;
   const b = box.getBoundingClientRect();
   const r = vmap.svg.getBoundingClientRect();
@@ -9112,6 +9113,36 @@ function vmapMeasure() {
   const [vx, vy, vw] = vmap.view.split(' ').map(Number);
   const s = r.width / vw;
   vmap.frame = { x: r.left - b.left - vx * s, y: r.top - b.top - vmap.y - vy * s, s };
+}
+// Where each district's mark is PINNED, in the drawing's own pixels:
+// worked out once per layout (vmapMeasure clears it), then carried by the
+// map like any point of the drawing. It used to be worked out again every
+// frame against the screen -- a district whose middle is off the screen
+// had its mark stood on "the part that shows", and as the map moved that
+// part changed, so the mark slid across the drawing instead of riding it.
+const vmapPins = new Map();
+function vmapPin(d, geo) {
+  if (vmapPins.has(d)) return vmapPins.get(d);
+  const dd = vmap && vmap.byId[d], f = vmap && vmap.frame;
+  if (!dd || !f || !geo) return null;
+  // The pose the marks are read at: the city stop on a phone (both shores
+  // home, the map at its drop), the map as it stands on a desktop.
+  const m = layersOn() ? { s: f.s, x: f.x, y: f.y + hl.mapDrop } : vmapMatrix(d);
+  if (!m) return null;
+  let pin = { cx: dd.cx, cy: dd.cy };
+  const x = m.x + m.s * dd.cx, y = m.y + m.s * dd.cy, top = geo.barBottom;
+  if (x < HOME_DOT_EDGE || x > geo.w - HOME_DOT_EDGE || y < top + HOME_DOT_EDGE || y > geo.h - HOME_DOT_EDGE) {
+    const seen = homeDistrictVisiblePoint(d, { left: 0, top: 0, width: geo.w, height: geo.h },
+      { left: 0, right: geo.w, top, bottom: geo.h }, m);
+    if (seen) {
+      const inX = HOME_DOT_EDGE + 11, inY = HOME_DOT_EDGE + 2;
+      const sx = Math.min(Math.max(seen.x, inX), geo.w - inX);
+      const sy = Math.min(Math.max(seen.y, top + inY), geo.h - inY);
+      pin = { cx: (sx - m.x) / m.s, cy: (sy - m.y) / m.s };
+    }
+  }
+  vmapPins.set(d, pin);
+  return pin;
 }
 // A district's drawing pixels -> the book's box, through the shore's
 // current offset and the map's own lift. Arithmetic, so asking costs no
@@ -10211,24 +10242,12 @@ function closeDrawerForm(sent) {
 function layersPlaceDots(geo) {
   geo = geo || hl.geo;
   if (!vmap || !box || !geo) return;
-  const rect = { left: 0, top: 0, width: geo.w, height: geo.h };
   document.querySelectorAll('#fb-home-dots .fb-evdot[data-d], #fb-home-dots .fb-pldot[data-d], #fb-home-dots .fb-ntdot[data-d]').forEach(dot => {
-    let pt = vmapPoint(dot.dataset.d);
-    if (!pt) return;
-    // A centroid off the screen: the mark stands on the part that shows
-    // (the same choice renderHomeDots made), or where it was.
-    if (pt.x < HOME_DOT_EDGE || pt.x > rect.width - HOME_DOT_EDGE ||
-        pt.y < HOME_DOT_EDGE || pt.y > rect.height - HOME_DOT_EDGE) {
-      const top = geo.barBottom;
-      const seen = homeDistrictVisiblePoint(dot.dataset.d, rect,
-        { left: 0, right: rect.width, top, bottom: rect.height });
-      if (!seen) return;
-      const inX = HOME_DOT_EDGE + 11, inY = HOME_DOT_EDGE + 2;
-      pt = {
-        x: Math.min(Math.max(seen.x, inX), rect.width - inX),
-        y: Math.min(Math.max(seen.y, top + inY), rect.height - inY),
-      };
-    }
+    // The mark rides the drawing: its pinned point (vmapPin), through the
+    // shore's current offset -- never re-chosen against the screen.
+    const m = vmapMatrix(dot.dataset.d), pin = vmapPin(dot.dataset.d, geo);
+    if (!m || !pin) return;
+    const pt = { x: m.x + m.s * pin.cx, y: m.y + m.s * pin.cy };
     const ox = Number(dot.dataset.ox) || 0, oy = Number(dot.dataset.oy) || 0;
     dot.style.left = (pt.x + ox).toFixed(1) + 'px';
     dot.style.top = (pt.y + oy).toFixed(1) + 'px';
