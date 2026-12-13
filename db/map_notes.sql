@@ -19,8 +19,8 @@
 --
 -- A REPLY IS READ BY WHOEVER CAN READ ITS NOTE, minus anybody either
 -- side of a block with the replier. It is not a DM: it is written under
--- a note everybody who can see the note can see, and the note's own
--- author can take any reply on it down.
+-- a note everybody who can see the note can see. Only a reply's own
+-- writer can take it down.
 --
 -- A NOTE STANDS FOR 24 HOURS, and its replies with it. Nothing deletes
 -- it; the read policy simply stops letting it through once expires_at
@@ -60,6 +60,8 @@ create table if not exists public.map_notes (
 
 -- A database that ran the first cut of this file (seven days) moves to 24 hours.
 alter table public.map_notes alter column expires_at set default (now() + interval '24 hours');
+update public.map_notes set expires_at = created_at + interval '24 hours'
+  where expires_at > created_at + interval '24 hours';
 
 -- Where and how long are the server's, never the client's.
 create or replace function public.map_notes_stamp()
@@ -192,15 +194,13 @@ create policy "map_note_replies insert own"
     and exists (select 1 from public.map_notes n where n.id = note_id)
   );
 
--- Your own reply, or any reply on your own note.
+-- Only your own reply: a note's author cannot take down what others
+-- said under it (db/map_notes_v2_reply_owner.sql).
 drop policy if exists "map_note_replies delete" on public.map_note_replies;
 create policy "map_note_replies delete"
   on public.map_note_replies for delete
   to authenticated
-  using (
-    author_id = auth.uid()
-    or exists (select 1 from public.map_notes n where n.id = note_id and n.created_by = auth.uid())
-  );
+  using (author_id = auth.uid());
 
 
 -- ── Reports reach notes and replies ──────────────────────────────────

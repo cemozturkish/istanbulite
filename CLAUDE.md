@@ -1816,8 +1816,9 @@ of an evening's mark in the same district). Its words are read by pressing it.
 - **Pressed, it opens a small window pinned to the mark** (`#fb-notepop`, `openNotePop` /
   `selectNote` / `placeNotePop`): who wrote it at the top ("BAKIRKÖY'DEN CEM", a `.kefil-link`,
   your own note too), the words, and a foot with the age and what can be done about it — **Sil**
-  for your own, **Şikayet et · Engelle** for anybody else's. On a phone it says nothing about
-  replies (the drawer under it is the replies) (`report_map_note`, Guideline 1.2 — a block also breaks the bond, as `report_plan` does).
+  for your own and nothing on anybody else's: Şikayet et · Engelle stand on the writer's profile
+  sheet (`mountMemberFlag`), not under each note or reply (`report_map_note` is still in the
+  database). On a phone it says nothing about replies (the drawer under it is the replies).
   It lives inside the marks' own layer, so it fades and stops taking presses with them; leaving
   the city stop, a press outside it and the drawer, or Escape puts it away. Several notes in one
   district are paged ‹ 1/2 ›.
@@ -1827,14 +1828,17 @@ of an evening's mark in the same district). Its words are read by pressing it.
   goes down and the replies come up in its place, the way an evening's file does (`#fb-ntfile`,
   the drawer's third face: `hl.face` is `'list' | 'file' | 'note'`, `showNoteFace`). There is no
   separate window to open for them. Oldest first, a place to reply (`map_note_replies`, 1–500
-  characters), Sil under your own reply and under any reply on your own note, Şikayet et ·
-  Engelle under anybody else's. "‹ Bu hafta" puts the note away. The face scrolls inside itself
+  characters), Sil under your own reply only — a note's author cannot delete what others replied
+  (`db/map_notes_v2_reply_owner.sql`). The face has no head of its own: just YANITLAR; the note's
+  window (×), the map or Escape puts it away. The face scrolls inside itself
   (`.fbl-ntscroll`, its own scroll container so `pan-y` holds against the drawer's
   `touch-action: none`; `scrollerAt` knows it). A desktop has no drawer, so there "Yanıtlar ›"
   opens THE sheet (`#fb-note-overlay`, `openNoteSheet`) instead.
 - **Written from "+ YORUM"** beside "+ YENİ PLAN" (the drawer's head on a phone, the week column's
   head on a desktop) — `openNoteForm`: words (1–280) and the plan's own reach slider. At most
-  three standing per member; a note and its replies come down after **24 hours** (`expires_at`),
+  three standing per member; a note and its replies come down after **24 hours** (`expires_at`, and the client also drops
+  anything written more than 24 hours ago and re-reads the map the moment the oldest note runs out,
+  `scheduleNoteExpiry`; v2 clamps rows left from the first seven-day cut),
   and there are no edits (a rewritten note would make its replies lie).
 - **Who sees it is the plan's fence** (`map_note_readable` → `hive_reaches` with the note's reach;
   blocks win). Replies are read by whoever can read the note, minus anybody either side of a block
