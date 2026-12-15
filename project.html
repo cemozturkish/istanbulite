@@ -1201,7 +1201,8 @@
       white-space: nowrap;
     }
     .fb-evcard-leaf .n { font-size: 1.7rem; font-weight: 900; letter-spacing: 0; padding: 5px 0 1px; }
-    .fb-evcard-leaf .w { font-size: 0.5rem; padding: 2px 0 4px; overflow: hidden; white-space: nowrap; }
+    /* The weekday may be CUMARTESİ: tracked tight enough to fit the leaf. */
+    .fb-evcard-leaf .w { font-size: 0.5rem; letter-spacing: 0.01em; padding: 2px 1px 4px; overflow: hidden; white-space: nowrap; }
     .fb-evcard-leaf .h { border-top: 2px solid var(--ink); font-size: 0.74rem; letter-spacing: 0.02em; padding: 4px 0; }
     .fb-evcard-leaf.rng .n { font-size: 1.15rem; padding: 7px 0 3px; letter-spacing: -0.02em; }
     .ist-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -4233,11 +4234,18 @@
          leaving the foot of the screen to the petek's guest list. */
       .fb.fb-layers #fb-evcard {
         left: 0; top: 0;
-        width: min(286px, calc(100% - 20px));
+        width: min(258px, calc(100% - 20px));
         z-index: 5;
         animation: fb-np-in 0.16s ease-out;
       }
       @media (prefers-reduced-motion: reduce) { .fb.fb-layers #fb-evcard { animation: none; } }
+      /* Smaller on the map, so it finds room beside its district rather
+         than over it (placeHomeCardOnMap). */
+      .fb.fb-layers #fb-evcard .fb-evcard-main { grid-template-columns: 52px minmax(0, 1fr); gap: 10px; padding: 10px 22px 10px 13px; }
+      .fb.fb-layers #fb-evcard .fb-evcard-leaf .n { font-size: 1.45rem; }
+      .fb.fb-layers #fb-evcard .fb-evcard-leaf .w { font-size: 0.46rem; }
+      .fb.fb-layers #fb-evcard .fb-evcard-t { font-size: 0.95rem; }
+      .fb.fb-layers #fb-evcard .fb-evcard-btns button { padding: 11px 4px 10px; }
       /* The week's pages are counted UNDER the guest list, in the room
          FILE_PETEK_LIFT leaves between the petek's foot and the dock line
          (--fbl-pager-y, layersLayout), not on the card: a sideways swipe
@@ -7076,8 +7084,32 @@ function placeHomeCard() {
 // The layered home: pinned to its mark like a note's window. Called every
 // frame the marks move (layersPlaceDots), so it reads the mark's own style
 // and the card's size from its last render rather than off the layout.
-// Above the mark where there is room under the top bar, below it where
-// that still ends over the petek's guest list, else held between the two.
+// It must never cover the three things it is about: its mark, its
+// district (the red one) and the petek's guest list under it. So the
+// card is tried above and below the mark, beside the district on either
+// side, and in the four corners of the free sea, and stands where it
+// covers least of those -- the nearest such place to its mark. The one
+// it stands in is kept until another is clearly better, so the card does
+// not hop about while the map is still moving.
+function homeDistrictBox(d) {
+  const dd = vmap && vmap.byId[d];
+  if (!dd) return null;
+  if (dd._bb === undefined) {
+    let bb = null;
+    (vmap.faces.get(d) || []).forEach(u => {
+      let r;
+      try { r = u.getBBox(); } catch (e) { return; }
+      if (!r || !r.width) return;
+      bb = bb ? { x: Math.min(bb.x, r.x), y: Math.min(bb.y, r.y),
+        r: Math.max(bb.r, r.x + r.width), b: Math.max(bb.b, r.y + r.height) }
+        : { x: r.x, y: r.y, r: r.x + r.width, b: r.y + r.height };
+    });
+    dd._bb = bb;
+  }
+  const bb = dd._bb, m = bb && vmapMatrix(d);
+  if (!m) return null;
+  return { l: m.x + m.s * bb.x, t: m.y + m.s * bb.y, r: m.x + m.s * bb.r, b: m.y + m.s * bb.b };
+}
 function placeHomeCardOnMap(geo) {
   const card = document.getElementById('fb-evcard');
   geo = geo || hl.geo;
@@ -7087,27 +7119,61 @@ function placeHomeCardOnMap(geo) {
   let x = W / 2, y = barTop + 60;
   if (dot && dot.style.left) { x = parseFloat(dot.style.left); y = parseFloat(dot.style.top); }
   const w = card._w || card.offsetWidth, h = card._h || card.offsetHeight;
-  // The floor: the top of the petek where the guest list will stand.
+  // The floor: the top of the petek where the guest list will stand --
+  // its outermost drawn ring, not only the six round the kefil.
   let floor = geo.h - geo.evDock;
   if (geo.petek) {
     const fp = hl.fp || filePose();
-    floor = Math.min(floor, geo.petek.b + fp.y - (geo.petek.b - geo.petek.t) * fp.s - 8);
+    const top = geo.petek.tAll != null ? geo.petek.tAll : geo.petek.t;
+    floor = Math.min(floor, geo.petek.b + fp.y - (geo.petek.b - top) * fp.s - 8);
   }
-  const gap = 22, edge = 10;
-  const above = y - gap - h >= barTop + 6;
-  const below = y + gap + h <= floor;
-  let top = above ? y - gap - h : below ? y + gap : Math.max(barTop + 6, Math.min(y - h / 2, floor - h));
-  top = Math.max(barTop + 6, top);
-  const left = Math.min(Math.max(x - w / 2, edge), Math.max(edge, W - edge - w));
+  const gap = 14, edge = 10, ceil = barTop + 6;
+  // What it must not cover: the district (clipped to the screen), the mark.
+  let dist = homeDistrictBox(homeOpen.district);
+  if (dist) dist = { l: Math.max(0, dist.l), t: Math.max(barTop, dist.t), r: Math.min(W, dist.r), b: Math.min(geo.h, dist.b) };
+  const mk = { l: x - 18, t: y - 18, r: x + 18, b: y + 18 };
+  const ov = (L, T, R) => R ? Math.max(0, Math.min(L + w, R.r) - Math.max(L, R.l)) * Math.max(0, Math.min(T + h, R.b) - Math.max(T, R.t)) : 0;
+  const clampX = (L) => Math.min(Math.max(L, edge), Math.max(edge, W - edge - w));
+  const clampY = (T) => Math.max(ceil, Math.min(T, Math.max(ceil, floor - h)));
+  const cost = (L, T) => ov(L, T, mk) * 50 + ov(L, T, dist) * 3
+    + w * Math.max(0, T + h - floor) * 8
+    + Math.hypot(L + w / 2 - x, T + h / 2 - y) * 0.5;
+  const D = dist || mk;
+  const cands = {
+    above: [x - w / 2, y - gap - h],
+    below: [x - w / 2, y + gap],
+    right: [D.r + gap, y - h / 2],
+    left: [D.l - gap - w, y - h / 2],
+    tr: [W - edge - w, ceil], tl: [edge, ceil],
+    br: [W - edge - w, floor - h], bl: [edge, floor - h],
+  };
+  let best = null;
+  Object.keys(cands).forEach(k => {
+    const L = clampX(cands[k][0]), T = clampY(cands[k][1]);
+    const c = cost(L, T);
+    if (!best || c < best.c) best = { k, L, T, c };
+  });
+  // Keep the place it is in unless another is clearly better.
+  const was = card._place && cands[card._place];
+  if (was && card._placeFor === homeOpen.district) {
+    const L = clampX(was[0]), T = clampY(was[1]), c = cost(L, T);
+    if (c <= best.c + 600) best = { k: card._place, L, T, c };
+  }
+  card._place = best.k;
+  card._placeFor = homeOpen.district;
+  const left = best.L, top = best.T;
   card.style.left = left.toFixed(1) + 'px';
   card.style.top = top.toFixed(1) + 'px';
   const tail = card.querySelector('.fb-evcard-tail');
   if (tail) {
-    const over = !above && !below;
-    tail.style.display = over ? 'none' : '';
-    tail.className = 'fb-evcard-tail ' + (above ? 'dn' : 'up');
+    // A tail only where the card stands straight over or under its mark.
+    const isAbove = top + h <= y - 6, isBelow = top >= y + 6;
+    const tx = x - left - 7;
+    const show = (isAbove || isBelow) && tx >= 10 && tx <= w - 24;
+    tail.style.display = show ? '' : 'none';
+    tail.className = 'fb-evcard-tail ' + (isAbove ? 'dn' : 'up');
     tail.style.top = '';
-    tail.style.left = Math.min(Math.max(x - left - 7, 10), w - 24).toFixed(1) + 'px';
+    tail.style.left = Math.min(Math.max(tx, 10), w - 24).toFixed(1) + 'px';
   }
 }
 
@@ -9800,6 +9866,24 @@ function layersLayout() {
     const peR = pe.getBoundingClientRect();
     pe.style.transform = was;
     if (l < Infinity) pr = { l: l - b.left, t: t - b.top, r: r - b.left, b: bt - b.top, ox: l - peR.left, oy: t - peR.top };
+    // The top of EVERYTHING drawn, not only rings 0 and 1: a guest list
+    // for a plan that reaches two rings (or the whole map) stands higher
+    // than the six around its kefil, and a card placed against ring 1
+    // came down over the outer row. Read off the cells' offsets on the
+    // plane (no transform touches them, the pop's scale included) and
+    // carried to the screen by rings 0-1's own measured height.
+    if (pr) {
+      let a0 = Infinity, a1 = -Infinity, all = Infinity;
+      pe.querySelectorAll('.ist-hive-cell:not(.ist-hive-ghost):not(.ist-hive-away)').forEach(c => {
+        const ring = parseInt(c.dataset.ring, 10) || 0;
+        const ot = c.offsetTop, oh = c.offsetHeight;
+        if (!oh) return;
+        all = Math.min(all, ot);
+        if (ring <= 1) { a0 = Math.min(a0, ot); a1 = Math.max(a1, ot + oh); }
+      });
+      const k = a1 > a0 ? (pr.b - pr.t) / (a1 - a0) : 0;
+      pr.tAll = (k && all < a0) ? pr.t - (a0 - all) * k : pr.t;
+    }
   }
   // ── The map stands LOWER at the city ──
   // Not centred in the band between the bars, but a good part of the way
