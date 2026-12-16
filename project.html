@@ -9911,6 +9911,9 @@ function layersLayout() {
   const addsH = adds && !adds.hidden ? adds.offsetHeight : 0;
   let levelsTop = Math.round(barBottom + 2 + 14 + hl.mapDrop);
   if (addsH) levelsTop = Math.max(levelsTop, addsTop + addsH + ADDS_DROP + 14);
+  // Lifted a step closer to the NOT / ETKİNLİK row (LEVELS_RAISE), never
+  // up into it.
+  levelsTop = Math.max(levelsTop - LEVELS_RAISE, addsH ? addsTop + addsH + ADDS_DROP + 8 : barBottom + 8);
   box.style.setProperty('--fbl-levels-top', levelsTop + 'px');
   // A form in the drawer is never taller than what leaves the row above
   // it standing in view: the pressed button and the other one stay seen.
@@ -10163,6 +10166,7 @@ const MAP_PETEK_DROP = 0.55; // how much of the city's drop the map keeps from t
 const GAMES_LIFT = 28;       // how far they step up at the games stop
 const ADDS_DORMANT = 0.35;   // the NOT / ETKİNLİK row at the petek: as faded as the game buttons
 const ADDS_DROP = 8;         // how far it steps down at the city (to 10px under the bar)
+const LEVELS_RAISE = 17;   // the level rail, lifted this far toward the row above it
 const ADDS_GAP = 2;          // its air under the top bar at the petek: leaning on the bar
 
 // The three levels, stacked down the left edge under the top bar: the
