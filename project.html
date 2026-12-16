@@ -9041,6 +9041,10 @@ const VMAP_DIVIDE = [[600, -600], [600, 230], [610, 240], [598, 260], [593, 280]
 const VMAP_APART = { w: [-55, -8], e: [55, 110] };
 // Where they go while the whole petek stands (the logo): off the screen.
 const VMAP_WHOLE = { w: [-760, -60], e: [760, 140] };
+// Where they step while an evening's card is open (hl.file): Avrupa a
+// touch to the left, Anadolu well to the right, so its coast pulls off
+// the top of the guest list and the card has sea to stand in.
+const VMAP_FILE = { w: [-70, 0], e: [280, 0] };
 // ── THE DESKTOP'S drawing is the LANDSCAPE one ──
 // The phone's vectors are traced off the portrait drawing, which is the
 // city cropped to its middle; on a desktop window its two cut ends stood in
@@ -10028,7 +10032,8 @@ function layersRender() {
     const s = vmap.frame ? vmap.frame.s : 0;
     ['w', 'e'].forEach(side => {
       const [x0, y0] = VMAP_APART[side], [x1, y1] = VMAP_WHOLE[side];
-      const x = lerp(x0 * a, x1, hl.whole), y = lerp(y0 * a, y1, hl.whole);
+      const [xf, yf] = VMAP_FILE[side];
+      const x = lerp(x0 * a + xf * hl.file, x1, hl.whole), y = lerp(y0 * a + yf * hl.file, y1, hl.whole);
       vmap.at[side] = [x, y];
       if (s) vmap.shores[side].style.transform = 'translate3d(' + (x * s).toFixed(2) + 'px,' + (y * s).toFixed(2) + 'px,0)';
     });
@@ -10743,7 +10748,7 @@ function layersSwap(show, mid) {
 }
 function layersFileTween(to) {
   const from = hl.file, t0 = performance.now(), id = ++hl.wholeAnim;
-  const dur = 420;
+  const dur = 520;
   const step = (now) => {
     if (id !== hl.wholeAnim) return;
     const k = Math.min(1, (now - t0) / dur);
