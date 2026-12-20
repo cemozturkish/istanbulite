@@ -43,14 +43,22 @@ The database keeps everything the two-edition model wrote (`edition_half` and fr
 desk still writes `'gun'` into it for a cached old reader). `CONTENT_FOLLOWS_SUN` stays `false` in
 `ist-date.js`; the sun decides the **colours** (gündüz / gece) and nothing else.
 
-**The week notice** (`IstEditionNotice.showWeek`, edition-notice.js) is the old edition notice's
-screen said once a WEEK: the first time a member opens the app in a new İstanbul week (Monday
-00:00, `IstScoreboard.weekCutoff()`), it types "Yeni hafta başladı. Geçen haftayı <ilçe> kazandı.
-Haftanın oyuncusu: <ilçe>'den <ad>, <n> puan." and a tap anywhere lets them in. The numbers are the
-board's own (`IstScoreboard.totals` over last Monday–Sunday; a district is the sum of its members,
-as instagram.html adds them). Kept per browser (`istanbulite_week_seen`); a week nobody played is
-marked said and shows nothing, a failed fetch is not marked. Never on an account's first launch,
-and never stacked with the edition notice (`showNotices` in project.html).
+**The week notice** (`IstEditionNotice.showWeek`, edition-notice.js + .css) is the first time a
+member opens the app in a new İstanbul week (Monday 00:00, `IstScoreboard.weekCutoff()`): last week
+laid out as one page of the paper, in the house style (`.ist-wk`). The date range and "Geçen haftayı
+<ilçe> kazandı." over the winning district's card (points, players), the districts' table (top five
+with a bar each against the winner, the reader's own district marked and added under "…" if it is
+further down), the top five players ("Kadıköy'den Ayşe"), each game's best player, and a dashed
+**Sen** box saying where the reader finished ("9 oyuncu arasında 9. oldun", their district's place,
+or that they did not play). Blocks rise in one after another and the numbers count up (none of it
+under reduced motion); the page scrolls inside itself on a short screen, and **Yeni haftaya başla**
+(or Escape/Enter, or a press outside the page) lets them in. The numbers are the board's own
+(`IstScoreboard.totals` over last Monday–Sunday, asked one game at a time so each game's best can be
+named; a district is the sum of its members, as instagram.html adds them; ties share a rank). Kept
+per browser (`istanbulite_week_seen`); a week nobody played is marked said and shows nothing, a
+failed fetch is not marked. Never on an account's first launch, and never stacked with the edition
+notice (`showNotices` in project.html), which reuses the same root and gets its two lines back on
+dismissal.
 
 **A member's record** is on both profile sheets (your own, under "Bu Hafta" on the account face, and
 anybody else's): **Toplam Puan** — every point they have ever scored — and **Hafta Birinciliği** —

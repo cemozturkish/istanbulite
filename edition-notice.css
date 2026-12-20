@@ -54,8 +54,158 @@ body.ist-edn-locked { overflow: hidden !important; }
 }
 .ist-edn-hint.show { opacity: 1; }
 
-/* The week notice says three sentences, one per line. */
-#ist-edn-root.ist-edn-week .ist-edn-msg { white-space: pre-line; min-height: 4.5em; }
+/* ── The week notice: last week as one page of the paper ──
+   Built from ui.css's own pieces (.ui-label, .ui-btn) plus the house
+   numbers: ink on paper, square corners, a 2px ink frame on a 5px foot,
+   red for what is first. The page scrolls inside itself on a short
+   screen (320x480), never the root. */
+#ist-edn-root.ist-edn-week {
+  display: none;
+  align-items: stretch;
+  justify-content: center;
+  padding: 0;
+  cursor: default;
+}
+#ist-edn-root.ist-edn-week.show { display: flex; }
+.ist-wk {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  max-height: 100%;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding: calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  margin: auto 0;
+}
+.ist-wk-h {
+  margin: 6px 0 0;
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+/* The staged entrance: each block rises in on its own beat (--i). */
+.ist-wk-in {
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 420ms ease, transform 520ms cubic-bezier(.2, .8, .2, 1);
+  transition-delay: calc(var(--i, 0) * 110ms);
+}
+.ist-wk-on .ist-wk-in { opacity: 1; transform: none; }
+
+/* The winner: a lit card with the red flag down its leading edge. */
+.ist-wk-win {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 16px 14px 22px;
+  background: var(--lit, var(--paper-card));
+  border: 2px solid var(--ink);
+  border-bottom-width: 5px;
+}
+.ist-wk-win::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 6px;
+  background: var(--lit-red, var(--ink-red));
+}
+.ist-wk-win-k {
+  font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em;
+  color: var(--lit-red, var(--ink-red));
+}
+.ist-wk-win-n {
+  font-size: 2rem; font-weight: 900; line-height: 1.05; letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.ist-wk-win-s { font-size: 0.85rem; color: var(--muted); }
+.ist-wk-win-s b { color: var(--ink); font-weight: 900; font-variant-numeric: tabular-nums; }
+
+.ist-wk-sec { display: flex; flex-direction: column; gap: 8px; }
+.ist-wk-list {
+  list-style: none; margin: 0; padding: 0;
+  border-top: 2px solid var(--ink);
+}
+.ist-wk-row {
+  display: grid;
+  grid-template-columns: 1.6em minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 8px;
+  padding: 9px 2px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  font-size: 0.95rem;
+}
+.ist-wk-r { font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ist-wk-n { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ist-wk-s { font-weight: 900; font-variant-numeric: tabular-nums; }
+.ist-wk-row.first .ist-wk-r,
+.ist-wk-row.first .ist-wk-s { color: var(--ink-red); }
+.ist-wk-row.mine { background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.ist-wk-row.mine .ist-wk-n::after {
+  content: ' •'; color: var(--ink-red);
+}
+.ist-wk-gap { padding: 2px 4px; color: var(--muted); font-weight: 800; }
+
+/* A district's share of the winner's points, grown in with the row. */
+.ist-wk-bar {
+  grid-column: 2 / 4;
+  height: 4px;
+  margin-top: 6px;
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+.ist-wk-bar i {
+  display: block; height: 100%;
+  width: 0;
+  background: var(--ink);
+  transition: width 900ms cubic-bezier(.2, .8, .2, 1);
+  transition-delay: inherit;
+}
+.ist-wk-row.first .ist-wk-bar i { background: var(--ink-red); }
+.ist-wk-on .ist-wk-bar i { width: var(--w); }
+.ist-wk-sec .ist-wk-bar { transition-delay: calc(var(--i, 0) * 110ms + 200ms); }
+
+/* Each game's best: small paper tiles, two across. */
+.ist-wk-games {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ist-wk-game {
+  display: flex; flex-direction: column; gap: 2px;
+  min-width: 0;
+  padding: 10px 10px 8px;
+  border: 2px solid var(--ink);
+  border-bottom-width: 4px;
+  background: var(--lit, var(--paper-card));
+}
+.ist-wk-g { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; color: var(--lit-red, var(--ink-red)); }
+.ist-wk-gn { font-size: 0.85rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.ist-wk-gs { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.ist-wk-you {
+  display: flex; flex-direction: column; gap: 4px;
+  padding: 12px 14px;
+  border: 2px dashed var(--ink);
+}
+.ist-wk-you-t { margin: 0; font-size: 0.92rem; line-height: 1.4; font-weight: 600; }
+
+.ist-wk-foot { display: flex; flex-direction: column; gap: 10px; align-items: center; padding-top: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ist-wk-in, .ist-wk-bar i { transition: none; }
+}
+@media (max-width: 360px) {
+  .ist-wk { padding-left: 14px; padding-right: 14px; gap: 14px; }
+  .ist-wk-h { font-size: 1.3rem; }
+  .ist-wk-win-n { font-size: 1.6rem; }
+  .ist-wk-games { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (max-width: 480px) {
   .ist-edn-msg { font-size: 1.1rem; }
