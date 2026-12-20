@@ -1622,9 +1622,21 @@
       return { ...r, date: `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}` };
     });
   }
-  // How many members played one day, and how many of them won.
-  function tally(rows) {
+  // Members who started one game on one day (the attempts=0 row a game
+  // writes on the first touch). Read after the day is over, a start with no
+  // finished row beside it is a member who gave up, so it counts as played
+  // and not found.
+  async function started(game, iso) {
+    const rows = await pageAll(() => sb.from('game_results')
+      .select('id, user_id').eq('game', game)
+      .in('date', [...new Set([iso, seedOf(iso)])]).eq('attempts', 0));
+    return [...new Set(rows.map(r => r.user_id).filter(Boolean))];
+  }
+  // How many members played one day, and how many of them won. `gaveUp`
+  // (ids from started()) are counted as played and not won.
+  function tally(rows, gaveUp) {
     const by = new Map();
+    (gaveUp || []).forEach(id => by.set(id, false));
     rows.forEach(r => { if (r.user_id) by.set(r.user_id, (by.get(r.user_id) || false) || r.won); });
     const n = by.size; let w = 0; by.forEach(v => { if (v) w++; });
     return { n, w };
@@ -1730,7 +1742,7 @@
         : '<span class="warn">TDK\'ye ulaşılamadı (tdk fonksiyonu kurulmadıysa: supabase/functions/tdk/README.md). Anlam, türü ve kökeni Sözcü\'nün girdiğinden alındı; eksikse elle yaz.</span>');
     }
     if (!S['p1.def']) N.push('<span class="warn">Sözcel: kelimenin anlamı yok.</span>');
-    const { n, w } = tally(await results('sozcel', [D]));
+    const { n, w } = tally(await results('sozcel', [D]), await started('sozcel', D));
     S['p1.stat'] = n ? `${n} kişi oynadı · ${w} kişi buldu` : '';
   }
 
@@ -2000,11 +2012,8 @@
   // never "still playing". ──
   async function fillDist(D, S, N) {
     const rows = await results('sozcel', [D]);
-    const started = await pageAll(() => sb.from('game_results')
-      .select('id, user_id').eq('game', 'sozcel')
-      .in('date', [...new Set([D, seedOf(D)])]).eq('attempts', 0));
     const by = new Map();
-    started.forEach(r => { if (r.user_id) by.set(r.user_id, 'X'); });
+    (await started('sozcel', D)).forEach(id => by.set(id, 'X'));
     rows.forEach(r => {
       if (!r.user_id) return;
       const prev = by.get(r.user_id);
