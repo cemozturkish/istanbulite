@@ -817,6 +817,7 @@
     /* What is at stake: the cards, how many to pick, the points. */
     .gi-stats { margin: 12px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
     .gi-stats[hidden] { display: none; }
+    .gi-about[hidden], .gi-status[hidden] { display: none; }
     .gi-stat {
       padding: 8px 8px 6px;
       border: 2px solid var(--ink);
@@ -876,7 +877,6 @@
       transition: transform 0.1s ease, border-bottom-width 0.1s ease;
     }
     .gi-go:active { transform: translateY(3px); border-bottom-width: 2px; }
-    .gi-foot { margin-top: 10px; font: 700 0.56rem/1 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
     /* While it stands, the board waits. */
     html.gn-intro-on .gn-page { opacity: 0 !important; transition: none !important; }
     @media (prefers-reduced-motion: reduce) {
@@ -896,7 +896,6 @@
       <div class="gi-status" id="gi-status"></div>
       <div class="gi-legend" id="gi-legend"></div>
       <button type="button" class="gi-go" id="gi-go"></button>
-      <div class="gi-foot" id="gi-foot"></div>
     </div>
   </div>
   <a href="project.html" class="game-back-btn" aria-label="Geri" title="Geri"><img class="back-icon" src="assets/back.png" alt=""></a>
@@ -2266,7 +2265,6 @@ function paintGuncelIntro() {
   const ov = $('gn-intro-ov');
   ov.setAttribute('lang', en() ? 'en' : 'tr');
   paintGuncelLegend();
-  $('gi-foot').textContent = L('ya da herhangi bir yere dokun', 'or tap anywhere');
   // Blank until the board lands: its template decides the question
   // (fillGuncelIntro), and a stand-in flashed the wrong one first.
   if (!puzzle) $('gi-q').textContent = '\u00a0';
@@ -2323,6 +2321,7 @@ function fillGuncelIntro() {
     // No board tonight: say what the page says, and let them out.
     $('gi-q').textContent = '';
     $('gi-about').textContent = ($('gn-deck') && $('gn-deck').textContent) || '';
+    $('gi-about').hidden = false;
     $('gi-stats').hidden = true;
     $('gi-legend').hidden = true;
     $('gi-go').textContent = upper(L('Tamam', 'Close'));
@@ -2333,9 +2332,9 @@ function fillGuncelIntro() {
   $('gi-q').textContent = question();
   $('gi-q').lang = en() ? 'en' : 'tr';
   const topic = isTema() ? IstGuncel.temaTopic(puzzle, en()) : '';
-  $('gi-about').textContent = (topic ? topic + ' ' : '') + L(
-    CARD_COUNT + ' kart tek tek gelecek, ' + (TR_OF[n] || n) + ' doğru. ' + n + ' kart seçince biter; ne seçtiğin sonunda açılır.',
-    CARD_COUNT + ' cards come one at a time; ' + n + ' are right. Pick ' + n + ' and it is over; your picks are revealed at the end.');
+  // Only a themed board's subject; the how-to is the legend below.
+  $('gi-about').textContent = topic;
+  $('gi-about').hidden = !topic;
   // What is at stake: the cards, how many to pick, and the most the board
   // is worth (or what it was worth, once it is over).
   const stat = (k, v, label, red) => '<div class="gi-stat' + (red ? ' red' : '') + '" style="--i:' + k + '"><b>' +
@@ -2349,8 +2348,9 @@ function fillGuncelIntro() {
   else if (picks.length || passed.length) {
     st = L(picks.length + '/' + n + ' seçtin. Kalan kartlar seni bekliyor.', 'You have picked ' + picks.length + ' of ' + n + '. The rest are waiting.');
     btn = L('Devam et', 'Carry on');
-  } else { st = L('Bir kartı geçersen sonra yine gelir.', 'A card you pass comes round again.'); btn = L('Oyna', 'Play'); }
+  } else { st = ''; btn = L('Oyna', 'Play'); }
   $('gi-status').textContent = st;
+  $('gi-status').hidden = !st;
   $('gi-go').textContent = upper(btn);
 }
 function closeGuncelIntro() {
