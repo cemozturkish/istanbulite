@@ -278,10 +278,6 @@ under project.html).
 │                         The third post can be the PETEK (the whole hive as it stands,
 │                         admin_hive_cells; this week's joiners in the accent), the
 │                         fallback on a Sunday with no second game
-│                         Each post goes out as a two-slide carousel: a KAPAK first
-│                         (drawCover — the post zoomed ×1.6, headline at the top, no
-│                         kicker / stats line / wordmark), which is what the grid shows,
-│                         then the post itself. "Kapaksız" turns it off
 ├── router.js             # Shared shell: single Supabase client, the two tabs + the zoom stack, virtual navigation, clock
 ├── ui.css                # THE HOUSE COMPONENTS: the type scale and the controls every member
 │                         surface is built from — see "Site-wide defaults"
