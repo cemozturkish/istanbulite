@@ -10,6 +10,9 @@
 //   hafta      Hangileri geçen hafta oldu?    the Monday–Sunday week before
 //   ay         Hangileri Kasım'da oldu?       the calendar month before
 //   yil        Hangileri 2026'da oldu?        the calendar year before
+//   tema       (the admin's own question)     a THEMED board: one subject,
+//              and each card says itself whether it is an answer
+//              (card.real), not by a date (db/guncel_puzzles_v5_tema.sql)
 //
 // Stored as guncel_puzzles.kind (db/guncel_puzzles_v4_kind.sql). A row
 // without one is read the old way: its answer_from (v3) as the start of
@@ -23,13 +26,14 @@
 (function () {
   'use strict';
 
-  const KINDS = ['dun', 'haftasonu', 'hafta', 'ay', 'yil'];
+  const KINDS = ['dun', 'haftasonu', 'hafta', 'ay', 'yil', 'tema'];
   const LABELS = {
     dun: 'Dün ne oldu?',
     haftasonu: 'Hafta sonu ne oldu? (pazartesi)',
     hafta: 'Geçen hafta ne oldu?',
     ay: 'Geçen ay ne oldu? (ay başı)',
     yil: 'Geçen yıl ne oldu? (yıl başı)',
+    tema: 'Temalı: gerçek mi, değil mi?',
   };
 
   const MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -85,10 +89,32 @@
   }
 
   function isAnswer(row, date) {
-    if (!date) return false;
+    if (!date || kindOf(row) === 'tema') return false;
     const [a, b] = rowWindow(row);
     return date >= a && date <= b;
   }
+
+  // ── TEMA ──
+  // A themed board's card is an answer when it says so (card.real); every
+  // other kind reads the card's date. The one test the game, the editor
+  // and the Instagram post all ask.
+  function cardIsAnswer(row, card) {
+    if (!card) return false;
+    if (kindOf(row) === 'tema') return card.real === true;
+    return isAnswer(row, card.date);
+  }
+  // The two stamps of a themed board: the admin's own, or Gerçek/Uydurma.
+  function temaWords(row, en) {
+    const r = row || {};
+    const pick = (tr, eng, dTr, dEn) => ((en ? r[eng] : r[tr]) || '').trim() || (en ? dEn : dTr);
+    return {
+      yes: pick('yes_tr', 'yes_en', 'Gerçek', 'Real'),
+      no: pick('no_tr', 'no_en', 'Uydurma', 'Made up'),
+    };
+  }
+  // The context line (topic) and the question of a themed board.
+  function temaTopic(row, en) { return ((en && row && row.topic_en) || (row && row.topic_tr) || '').trim(); }
+  function temaQuestion(row, en) { return ((en && row && row.question_en) || (row && row.question_tr) || '').trim(); }
 
   // The question a kind asks. Null for 'dun': the game words that one
   // itself (dün / bugün / dün ya da bugün, from the cards).
@@ -164,5 +190,5 @@
     return null;
   }
 
-  window.IstGuncel = { KINDS, LABELS, kindOf, windowFor, rowWindow, isAnswer, question, cardWords, suggest, head };
+  window.IstGuncel = { KINDS, LABELS, kindOf, windowFor, rowWindow, isAnswer, cardIsAnswer, temaWords, temaTopic, temaQuestion, question, cardWords, suggest, head };
 })();
