@@ -278,6 +278,10 @@ under project.html).
 │                         The third post can be the PETEK (the whole hive as it stands,
 │                         admin_hive_cells; this week's joiners in the accent), the
 │                         fallback on a Sunday with no second game
+│                         The grid shows each post through Instagram's own preview zoom
+│                         (centred): the page lays the body out inside that window
+│                         (setSafe: M / TOP / FLOOR; kicker and wordmark stay outside it
+│                         at FM), draws it as a dashed guide and zooms the grid preview
 ├── router.js             # Shared shell: single Supabase client, the two tabs + the zoom stack, virtual navigation, clock
 ├── ui.css                # THE HOUSE COMPONENTS: the type scale and the controls every member
 │                         surface is built from — see "Site-wide defaults"

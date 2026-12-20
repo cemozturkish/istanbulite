@@ -28,7 +28,13 @@
 
   The posts are 3:4 (1080×1440), the shape Instagram's profile grid shows,
   so the grid shows the whole post and crops nothing. Every vertical
-  position below the headline is measured from the foot (H).
+  position below the headline is measured from FLOOR.
+
+  The grid is meant to show each post through Instagram's own preview
+  zoom: the kicker and the wordmark fall outside the zoomed window, so the
+  grid reads as a column of headlines. The page plans for it — the body is
+  laid out inside that window (setSafe), a dashed guide shows it on each
+  preview, and the grid preview is drawn zoomed.
 
   Not shipped in the iOS app (scripts/sync-web.js EXCLUDE) and not indexed.
   What is typed is kept in this browser only (localStorage).
@@ -91,7 +97,18 @@
   .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .gridsec { padding: 6px 0 26px; }
   .igrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; max-width: 520px; background: #fff; }
-  .igrid img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; background: #ddd; }
+  .igrid .cell { aspect-ratio: 3 / 4; overflow: hidden; background: #ddd; }
+  .igrid img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(var(--grid-zoom, 1)); }
+  .zoomctl { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; font-size: 0.85rem; }
+  .zoomctl input[type=range] { width: 180px; }
+  .zoomctl b { font-variant-numeric: tabular-nums; }
+  /* The window the grid will show, drawn over each post's preview (never
+     onto the canvas, which is what gets saved). */
+  .preview .frame { position: relative; }
+  .preview .crop { position: absolute; inset: var(--crop, 0); border: 2px dashed #18a0fb; pointer-events: none;
+    box-shadow: 0 0 0 9999px rgba(0,0,0,0.28); }
+  .preview .frame { overflow: hidden; }
+  body.no-guide .preview .crop { display: none; }
   .igrid .day { grid-column: 1 / -1; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.14em; color: var(--muted); background: var(--paper); padding: 6px 0 2px; }
 </style>
 </head>
@@ -99,7 +116,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 38</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 39</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -116,7 +133,13 @@
   <section class="gridsec">
     <div class="k">Profilde böyle görünecek</div>
     <h2>Renk düzeni</h2>
-    <p class="sub">Her satır bir gün. Üstteki satır bu günün üçlüsü, altındakiler önceki üç günün kendi verileriyle (giriş yapılmamışsa renkleri görmek için aynı içerikle). Gönderiler 3:4 (1080×1440), Instagram ızgarasının kendi biçimi: ızgarada hiçbir yeri kırpılmaz. Paylaşırken <b>3 → 2 → 1</b> sırasıyla yükle.</p>
+    <p class="sub">Her satır bir gün. Üstteki satır bu günün üçlüsü, altındakiler önceki üç günün kendi verileriyle (giriş yapılmamışsa renkleri görmek için aynı içerikle). Gönderiler 3:4 (1080×1440), Instagram ızgarasının kendi biçimi. Izgarada her gönderi Instagram'ın <b>önizleme yakınlaştırmasıyla</b> (paylaşırken “Önizlemeyi düzenle”, ortalanmış) görünür: üstteki ince satır, logo ve istanbulite.net pencerenin dışında kalır, ızgarada yalnız başlık ve içerik görünür. Aşağıdaki ızgara bunu taklit eder; mavi kesikli çerçeve her gönderide ızgarada görünecek pencere. “Sığdır” açıkken başlık ve içerik o pencerenin içine dizilir, kenarlardan hiçbir şey kesilmez. Paylaşırken <b>3 → 2 → 1</b> sırasıyla yükle ve her birinde aynı yakınlaştırmayı ver.</p>
+    <div class="zoomctl">
+      <label>Izgara yakınlaştırması <input type="range" id="grid-zoom" min="1" max="1.6" step="0.05"></label>
+      <b id="grid-zoom-v"></b>
+      <label class="check" style="margin:0"><input type="checkbox" id="fit-zoom"> İçeriği yakınlaştırma penceresine sığdır</label>
+      <label class="check" style="margin:0"><input type="checkbox" id="show-guide"> Gönderilerde pencereyi göster</label>
+    </div>
     <div class="chips" id="schemes">
       <button type="button" data-scheme="gun">Gün başına tek renk</button>
       <button type="button" data-scheme="sutun">Her post kendi rengi</button>
@@ -155,7 +178,7 @@
         <label class="f"><span>Logo</span><select data-k="p1.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><canvas width="1080" height="1440"></canvas><div class="actions"></div></div>
+    <div class="preview"><div class="frame"><canvas width="1080" height="1440"></canvas><div class="crop"></div></div><div class="actions"></div></div>
   </section>
 
   <!-- 2 · SKOR TAHTASI -->
@@ -185,7 +208,7 @@
         <label class="f"><span>Logo</span><select data-k="p2.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><canvas width="1080" height="1440"></canvas><div class="actions"></div></div>
+    <div class="preview"><div class="frame"><canvas width="1080" height="1440"></canvas><div class="crop"></div></div><div class="actions"></div></div>
   </section>
 
   <!-- 3 · İKİNCİ OYUN -->
@@ -225,7 +248,7 @@
         <label class="f"><span>Logo</span><select data-k="p3.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><canvas width="1080" height="1440"></canvas><div class="actions"></div></div>
+    <div class="preview"><div class="frame"><canvas width="1080" height="1440"></canvas><div class="crop"></div></div><div class="actions"></div></div>
   </section>
 
 </main>
@@ -237,7 +260,31 @@
   const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
   // ── Canvas geometry and the house colours ──
-  const W = 1080, H = 1440, M = 84;
+  const W = 1080, H = 1440;
+  // FM is the furniture's margin (kicker, wordmark), always 84. M is the
+  // body's: wider when the grid zoom is planned for (see SAFE below).
+  const FM = 84;
+  let M = FM;
+  // ── THE GRID ZOOM ──
+  // On the profile grid the post is shown through Instagram's own preview
+  // zoom ("Önizlemeyi düzenle"), centred: a 3:4 window 1/Z of the post.
+  // The kicker above it and the wordmark under it fall outside that window,
+  // so the grid shows only the headline and what is under it. Planning for
+  // it (state.fitZoom) lays the body out inside the window — headline from
+  // its top, the content's foot over its bottom, the margins inside its
+  // sides — so nothing that matters is cut. Off, the posts are as they were.
+  // TOP is where a headline starts, FLOOR the lowest the body may reach
+  // (the stats line hangs just under it).
+  let TOP = 196, FLOOR = H - 190;
+  function zoomOf() { return Math.min(1.6, Math.max(1, +state.gridZoom || 1.3)); }
+  function setSafe() {
+    M = FM; TOP = 196; FLOOR = H - 190;
+    if (state.fitZoom === false) return;
+    const z = zoomOf(), cx = (W - W / z) / 2, cy = (H - H / z) / 2;
+    M = Math.max(FM, Math.round(cx + 40));
+    TOP = Math.max(196, Math.round(cy + 36));
+    FLOOR = Math.min(H - 190, Math.round(H - cy - 30));
+  }
   const RED = '#B93631', INK = '#161616';
   const MONTHS = ['OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN', 'TEMMUZ', 'AĞUSTOS', 'EYLÜL', 'EKİM', 'KASIM', 'ARALIK'];
   const MONTHS_LC = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -537,10 +584,10 @@
   function kicker(ctx, t, label, right) {
     const y = 132, sp = 5.2;
     font(ctx, 800, 25); ctx.fillStyle = t.kick;
-    const lw = drawSpaced(ctx, up(label), M, y, sp);
-    let end = W - M;
-    if (right) { const rw = drawSpaced(ctx, up(right), W - M, y, sp, 'right'); end -= rw + 24; }
-    const x0 = M + lw + 24;
+    const lw = drawSpaced(ctx, up(label), FM, y, sp);
+    let end = W - FM;
+    if (right) { const rw = drawSpaced(ctx, up(right), W - FM, y, sp, 'right'); end -= rw + 24; }
+    const x0 = FM + lw + 24;
     if (end > x0 + 20) { ctx.fillStyle = t.rule; ctx.fillRect(x0, y - 10, end - x0, 3); }
   }
   function headline(ctx, t, text, y) {
@@ -594,15 +641,15 @@
   function footer(ctx, t) {
     const [fill, ring] = logoColors(t);
     const h = 62, img = wordmark(fill, ring);
-    const w = h * img.width / img.height, y = H - M - h + 6;
-    ctx.drawImage(img, M - 4, y, w, h);
+    const w = h * img.width / img.height, y = H - FM - h + 6;
+    ctx.drawImage(img, FM - 4, y, w, h);
     font(ctx, 800, 21); ctx.fillStyle = t.foot;
-    drawSpaced(ctx, 'ISTANBULITE.NET', W - M, y + h / 2 + 8, 4.6, 'right');
+    drawSpaced(ctx, 'ISTANBULITE.NET', W - FM, y + h / 2 + 8, 4.6, 'right');
   }
   function statLine(ctx, t, text, color) {
-    ctx.fillStyle = t.hair; ctx.fillRect(M, H - 232, W - 2 * M, 2);
+    ctx.fillStyle = t.hair; ctx.fillRect(M, FLOOR - 42, W - 2 * M, 2);
     font(ctx, 800, 24); ctx.fillStyle = color || t.fg;
-    drawSpaced(ctx, up(text), M, H - 186, 3.6);
+    drawSpaced(ctx, up(text), M, FLOOR + 4, 3.6);
   }
 
   // A pointy-top hexagon, the shape every tile in the app is cut from.
@@ -625,7 +672,7 @@
     const syl = syllables(valOr('p1.word', sampleOf('p1.word')));
     const word = syl.join('');
     const stat = val('p1.stat');
-    const top = 196, bottom = stat ? H - 260 : H - 190, maxW = W - 2 * M;
+    const top = TOP, bottom = stat ? FLOOR - 70 : FLOOR, maxW = W - 2 * M;
 
     // Measure the dictionary entry first — the word, its syllables and kind,
     // where it comes from and its meaning — so the board and the entry
@@ -672,7 +719,7 @@
     if (sozcu && !ownText) facts.push(['SÖZCÜ', up(sozcu)]);
     // They stand at the foot of the post, just over the stats line, and
     // the board and the entry are centred in what is left above them.
-    const FACT_STEP = 44, factsLast = stat ? H - 280 : H - 200;
+    const FACT_STEP = 44, factsLast = stat ? FLOOR - 90 : FLOOR - 10;
     const factsFirst = factsLast - (facts.length - 1) * FACT_STEP;
     const entryBottom = facts.length ? factsFirst - 22 - 60 : bottom;
     let defSize = 44, blocks = [];
@@ -802,7 +849,7 @@
   function drawBoard(ctx, t) {
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
     kicker(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'));
-    let y = headline(ctx, t, valOr('p2.head', sampleOf('p2.head')), 196) + 66;
+    let y = headline(ctx, t, valOr('p2.head', sampleOf('p2.head')), TOP) + 66;
 
     // Every district is kept (the two shores' totals count them all); the
     // list and the map looks print the first few.
@@ -820,7 +867,7 @@
     if (style === 'yaka' && MAP) { drawMapShores(ctx, t, y, districts, players); footer(ctx, t); return; }
     if (val('p2.mode') === 'final') { drawFinal(ctx, t, y, districts, players); footer(ctx, t); return; }
     const units = Math.min(8, districts.length) + (players.length ? players.length * 0.72 + 1.3 : 0);
-    const rowH = Math.min(104, (H - 200 - y) / units);
+    const rowH = Math.min(104, (FLOOR - 10 - y) / units);
     const max = Math.max(1, ...districts.map(d => d.n || 0));
 
     // The districts: rank, name and points over a bar measured off the leader.
@@ -903,7 +950,7 @@
     // Natural heights, then one factor so the whole thing fits above the footer.
     const hD = 56 + 124 + restD.length * 58;
     const hP = players.length ? 40 + 56 + 92 + restP.length * 48 : 0;
-    const k = Math.min(1, (H - 200 - y) / (hD + hP));
+    const k = Math.min(1, (FLOOR - 10 - y) / (hD + hP));
     const max = Math.max(1, ...districts.map(d => d.n || 0));
 
     y += 10 * k;
@@ -1181,14 +1228,14 @@
   function drawDist(ctx, t) {
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
     kicker(ctx, t, valOr('p3.kicker', 'SÖZCEL'), val('p3.date'));
-    let y = headline(ctx, t, valOr('p3.head', 'Kaç tahminde bulundu?'), 196) + 70;
+    let y = headline(ctx, t, valOr('p3.head', 'Kaç tahminde bulundu?'), TOP) + 70;
     const raw = val('p3.items') || (cur.filledFor ? '' : SAMPLE.dagilim);
     const rows = raw.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
       const [k, n] = l.split('|').map(x => (x || '').trim());
       return { k, n: parseInt(n, 10) || 0 };
     });
     const stat = val('p3.stat');
-    const bottom = stat ? H - 280 : H - 210;
+    const bottom = stat ? FLOOR - 90 : FLOOR - 20;
     const rowH = Math.min(118, (bottom - y) / Math.max(1, rows.length));
     const max = Math.max(1, ...rows.map(r => r.n));
     rows.forEach(r => {
@@ -1227,9 +1274,9 @@
   function drawPetek(ctx, t) {
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
     kicker(ctx, t, valOr('p3.kicker', 'PETEK'), val('p3.date'));
-    const top = headline(ctx, t, valOr('p3.head', 'Peteğin son hali.'), 196) + 64;
+    const top = headline(ctx, t, valOr('p3.head', 'Peteğin son hali.'), TOP) + 64;
     const stat = val('p3.stat');
-    const legendY = (stat ? H - 256 : H - 196);
+    const legendY = (stat ? FLOOR - 66 : FLOOR - 6);
     const bottom = legendY - 54;
     const hv = hiveData();
     const SQ3 = Math.sqrt(3);
@@ -1304,7 +1351,7 @@
     if (preset === 'petek') return drawPetek(ctx, t);
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
     kicker(ctx, t, valOr('p3.kicker', 'GÜNCEL'), val('p3.date'));
-    let y = headline(ctx, t, val('p3.head'), 196) + 52;
+    let y = headline(ctx, t, val('p3.head'), TOP) + 52;
     // The new week's line under its headline: who took the week before.
     const subLine = preset === 'hafta' ? valOr('p3.sub', cur.filledFor ? '' : 'Geçen haftayı Beşiktaş kazandı.') : '';
     if (subLine) {
@@ -1365,7 +1412,7 @@
     const BAR = items.some(it => it.pct != null) ? 3 : 0;
     const label = val('p3.label');
     const stat = val('p3.stat');
-    const bottom = stat ? H - 256 : H - 190;
+    const bottom = stat ? FLOOR - 66 : FLOOR;
     // One text size for every card: the largest at which all of them fit
     // between where the cards start (y — under the headline, and under the
     // new week's subtitle when it has one) and the stats line. If even the
@@ -1490,7 +1537,9 @@
     requestAnimationFrame(() => {
       queued = false;
       cur = state;
+      setSafe();
       POSTS.forEach(p => { curPost = p.n; p.ctx.save(); DRAW[p.n](p.ctx, themeOf(p.n)); p.ctx.restore(); });
+      paintZoom();
       POSTS.forEach(p => { p.section.querySelector('.k').textContent = `${p.n} · ${themeOf(p.n).name}`; });
       paintGrid();
     });
@@ -1502,6 +1551,7 @@
   function drawTo(n, themeKey, over) {
     const ctx = spare.getContext('2d');
     cur = Object.assign({}, state, over || {});
+    setSafe();
     curPost = n; ctx.save(); DRAW[n](ctx, THEMES[themeKey]); ctx.restore();
     cur = state;
     return spare;
@@ -1539,7 +1589,7 @@
           const pin = state[`p${n}.color`];
           const key = k === 0 && pin && pin !== 'auto' ? pin : themeFor(state.scheme, iso, n);
           const src = k && session && !over ? BLANK_IMG : drawTo(n, key, over).toDataURL('image/jpeg', 0.6);
-          parts.push(`<img alt="" src="${src}">`);
+          parts.push(`<div class="cell"><img alt="" src="${src}"></div>`);
         }
       }
       box.innerHTML = parts.join('');
@@ -1579,6 +1629,20 @@
       }).catch(e => { if (current()) say(`<span class="warn">Okunamadı: ${(e && e.message) || e}</span>`); });
     }
   });
+  const zoomIn = document.getElementById('grid-zoom'), fitIn = document.getElementById('fit-zoom'), guideIn = document.getElementById('show-guide');
+  // The zoom's own numbers on the page: the grid preview's scale, the
+  // guide's window on every post preview, and the readout.
+  function paintZoom() {
+    const z = zoomOf(), cut = ((1 - 1 / z) / 2 * 100).toFixed(2) + '%';
+    document.documentElement.style.setProperty('--grid-zoom', z);
+    document.querySelectorAll('.preview .crop').forEach(c => c.style.setProperty('--crop', cut));
+    zoomIn.value = z; fitIn.checked = state.fitZoom !== false; guideIn.checked = state.showGuide !== false;
+    document.body.classList.toggle('no-guide', state.showGuide === false);
+    document.getElementById('grid-zoom-v').textContent = `×${z.toFixed(2)}`;
+  }
+  zoomIn.addEventListener('input', () => { state.gridZoom = +zoomIn.value; save(); render(); });
+  fitIn.addEventListener('change', () => { state.fitZoom = fitIn.checked; save(); render(); });
+  guideIn.addEventListener('change', () => { state.showGuide = guideIn.checked; save(); paintZoom(); });
   document.getElementById('schemes').addEventListener('click', (e) => {
     const b = e.target.closest('[data-scheme]'); if (!b) return;
     state.scheme = b.dataset.scheme; save(); fillForm(); render();
