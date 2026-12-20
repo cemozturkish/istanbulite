@@ -1504,13 +1504,20 @@
     IstSheet.open('member-sheet');
     body.innerHTML = '<div class="ist-member-loading">Yükleniyor…</div>';
 
-    const [{ data, error }, weekStatus, memberEvents] = await Promise.all([
+    const [{ data, error }, weekStatus, memberEvents, extras] = await Promise.all([
       sb.from('profiles')
         .select('id, first_name, last_name, neighborhood, avatar_url, avatar_hair, avatar_hat, avatar_accessory, avatar_shirt, cover_badges, joined_at, referred_by')
         .eq('id', userId)
         .maybeSingle(),
       getWeekGameStatus(sb, userId),
       memberKefilEvents(sb, userId),
+      // Tags, prompts and the birth tag are asked for on their own, so a
+      // database without db/profile_prompts.sql still opens the sheet.
+      sb.from('profiles')
+        .select('profile_tags, profile_prompts, show_birthplace, birth_neighborhood')
+        .eq('id', userId)
+        .maybeSingle()
+        .then(r => (r.error ? null : r.data), () => null),
     ]);
     if (error || !data) {
       body.innerHTML = '<div class="ist-member-error">Profil yüklenemedi.</div>';
@@ -1536,14 +1543,21 @@
     // the name -- the two facts a profile leads with (see "Trust and the
     // earned avatar"), in the same place on this sheet and on your own.
     const lang = (I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr';
+    if (extras) Object.assign(data, extras);
+    // Read like a card, not a form: the tags under the name, then the
+    // three answers laid between the sheet's other blocks.
     body.innerHTML = `
       <div class="po" lang="${lang}">
         ${coverHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, metaPlace: nb, metaText: I18N.formatMemberSince(data.joined_at) })}
+        ${profileTagsHTML(data, I18N)}
+        ${profilePromptCardHTML(data, 0, I18N)}
         <section class="po-sec">
           <div class="ui-label">${esc(I18N.t('profile.thisweek'))}</div>
           <div class="ui-box po-week">${weekGridHTML(weekStatus, I18N)}</div>
         </section>
+        ${profilePromptCardHTML(data, 1, I18N)}
         ${recordSectionHTML(I18N, 'member-record')}
+        ${profilePromptCardHTML(data, 2, I18N)}
         ${memberEventsHTML(memberEvents, I18N)}
         ${kefilName ? `
         <section class="po-sec">
@@ -4845,6 +4859,318 @@
       </section>`;
   }
 
+  // ══════════════════════════════════════════════════════════════
+  // TAGS, PROMPTS AND WHERE THEY WERE BORN (db/profile_prompts.sql)
+  //
+  // A profile reads like a card you could walk up to somebody about:
+  // up to eight short tags, an optional "ÜSKÜDAR DOĞUMLU" tag the app
+  // writes itself from birth_neighborhood, and three prompts -- a
+  // question from the list below, answered in the member's own words.
+  // The prompts are interleaved with the sheet's other blocks, one card
+  // at a time, so a profile is read rather than scanned.
+  //
+  // Every question points OUTWARD (a place, an evening, something to
+  // teach or argue about): the answer should be a reason to go and meet
+  // the person, never a reason to stay and scroll.
+  //
+  // Gated on the database: a row without profile_prompts is a database
+  // that has not run the migration, so nothing is drawn and no editor is
+  // offered (profileExtrasOn).
+  // ══════════════════════════════════════════════════════════════
+  const PROFILE_TAG_MAX = 8;
+  const PROFILE_TAG_LEN = 24;
+  const PROFILE_PROMPT_COUNT = 3;
+  const PROFILE_ANSWER_LEN = 160;
+  // A prompt's id is what is stored; never renumber or reuse one, or
+  // every answer written to it is suddenly the answer to another question.
+  const PROFILE_PROMPTS = [
+    { id: 'vapur',     tr: 'Vapurda hep oturduğum yer',                en: 'My seat on the ferry' },
+    { id: 'kose',      tr: 'Semtimin en iyi saklı köşesi',             en: 'The best hidden corner of my neighbourhood' },
+    { id: 'pazar',     tr: 'Mükemmel bir İstanbul pazarı',             en: 'A perfect Istanbul Sunday' },
+    { id: 'kahvalti',  tr: 'Kahvaltı için gideceğim yer',              en: 'Where I go for breakfast' },
+    { id: 'cay',       tr: 'Benimle çay içmek için bir sebep',         en: 'A reason to have tea with me' },
+    { id: 'tartisma',  tr: 'Bu konuda seninle tartışırım',             en: "I'll argue with you about" },
+    { id: 'ogretirim', tr: 'Sana öğretebileceğim bir şey',             en: 'Something I could teach you' },
+    { id: 'kaybol',    tr: 'Kaybolmaya değer bir yer',                 en: 'A place worth getting lost in' },
+    { id: 'ogretti',   tr: 'İstanbul bana en çok şunu öğretti',        en: 'What Istanbul taught me most' },
+    { id: 'buhafta',   tr: 'Bu hafta dışarıda şunu yapacağım',         en: "This week, out there, I'll" },
+    { id: 'yokus',     tr: 'En sevdiğim yokuş',                        en: 'My favourite hill' },
+    { id: 'gece',      tr: 'Gece yarısından sonra beni şurada bulursun', en: "After midnight you'll find me at" },
+    { id: 'misafir',   tr: 'Şehre gelen bir misafiri ilk götürdüğüm yer', en: 'Where I take a visitor first' },
+    { id: 'semtim',    tr: 'Semtimi tek cümleyle anlatırsam',          en: 'My neighbourhood in one sentence' },
+  ];
+  const PROFILE_TAG_SUGGEST = ['vapur', 'çay', 'kahve', 'kitap', 'yürüyüş', 'koşu', 'bisiklet', 'kedi',
+    'köpek', 'futbol', 'basketbol', 'tavla', 'satranç', 'sinema', 'tiyatro', 'konser', 'fotoğraf',
+    'balık', 'yemek', 'müzik', 'sergi', 'dans'];
+
+  function profileExtrasOn(profile) {
+    return !!profile && Object.prototype.hasOwnProperty.call(profile, 'profile_prompts');
+  }
+  function profilePromptById(id) { return PROFILE_PROMPTS.find(p => p.id === id) || null; }
+  function profileTags(profile) {
+    const a = profile && Array.isArray(profile.profile_tags) ? profile.profile_tags : [];
+    return a.filter(t => typeof t === 'string' && t.trim()).slice(0, PROFILE_TAG_MAX);
+  }
+  function profilePrompts(profile) {
+    const a = profile && Array.isArray(profile.profile_prompts) ? profile.profile_prompts : [];
+    return a.filter(x => x && typeof x.a === 'string' && x.a.trim() && profilePromptById(x.q))
+      .slice(0, PROFILE_PROMPT_COUNT);
+  }
+  function profileIsEn(I18N) { return !!(I18N && I18N.isEnglish && I18N.isEnglish()); }
+
+  // "ÜSKÜDAR DOĞUMLU" / "BORN IN ÜSKÜDAR", and "UZAKTA DOĞMA" / "BORN
+  // AWAY" for somebody born outside the city. Null when it is switched
+  // off or there is nothing recorded. Uppercased here, never by CSS: a
+  // district is Turkish whatever language the sheet is in.
+  function birthTagText(profile, en) {
+    if (!profile || !profile.show_birthplace || !profile.birth_neighborhood) return null;
+    const id = profile.birth_neighborhood;
+    if (id === 'istanbul_disi') return en ? 'BORN AWAY' : 'UZAKTA DOĞMA';
+    const nb = String(NB_NAMES[id] || id).toLocaleUpperCase('tr-TR');
+    return en ? `BORN IN ${nb}` : `${nb} DOĞUMLU`;
+  }
+
+  // The tag row under the cover. The birth tag leads and is inked: it
+  // is a fact the app vouches for, the others are what the member says.
+  function profileTagsHTML(profile, I18N) {
+    if (!profileExtrasOn(profile)) return '';
+    const birth = birthTagText(profile, profileIsEn(I18N));
+    const tags = profileTags(profile);
+    if (!birth && !tags.length) return '';
+    return `
+        <section class="po-sec">
+          <ul class="po-tags">
+            ${birth ? `<li class="po-tag po-tag-birth" lang="tr">${esc(birth)}</li>` : ''}
+            ${tags.map(t => `<li class="po-tag">${esc(t)}</li>`).join('')}
+          </ul>
+        </section>`;
+  }
+
+  // One prompt card: the question small, the answer large.
+  function profilePromptCardHTML(profile, i, I18N) {
+    if (!profileExtrasOn(profile)) return '';
+    const p = profilePrompts(profile)[i];
+    if (!p) return '';
+    const q = profilePromptById(p.q);
+    const en = profileIsEn(I18N);
+    return `
+        <section class="po-sec">
+          <div class="ui-box ui-foot ui-rail po-prompt">
+            <div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div>
+            <p class="po-prompt-a">${esc(p.a)}</p>
+          </div>
+        </section>`;
+  }
+  // Whatever prompts did not find a place between the sheet's blocks.
+  function profilePromptRestHTML(profile, from, I18N) {
+    let out = '';
+    for (let i = from; i < PROFILE_PROMPT_COUNT; i++) out += profilePromptCardHTML(profile, i, I18N);
+    return out;
+  }
+
+  // On your own account face, with nothing written yet: a dashed door
+  // into Kişiselleştir rather than an empty profile.
+  function profileFillHintHTML(profile, I18N) {
+    if (!profileExtrasOn(profile)) return '';
+    if (profileTags(profile).length || profilePrompts(profile).length || profile.show_birthplace) return '';
+    const en = profileIsEn(I18N);
+    return `
+        <button type="button" class="ui-empty po-fill" id="po-fill">
+          ${esc(en ? 'Your profile is empty. Add tags and answer three questions, so people have something to come up to you about.'
+                   : 'Profilin boş. Etiket ekle, üç soruyu cevapla; insanların yanına gelip konuşacak bir şeyi olsun.')}
+        </button>`;
+  }
+
+  // ── The editors (the Kişiselleştir face) ──
+  function profileTagsEditorHTML(state) {
+    const { profile, I18N } = state;
+    const en = profileIsEn(I18N);
+    const tags = profileTags(profile);
+    const lower = tags.map(t => t.toLocaleLowerCase('tr-TR'));
+    const sugg = PROFILE_TAG_SUGGEST.filter(s => !lower.includes(s)).slice(0, 10);
+    const full = tags.length >= PROFILE_TAG_MAX;
+    const birthId = profile.birth_neighborhood;
+    const birthPreview = birthId
+      ? (birthId === 'istanbul_disi' ? (en ? 'BORN AWAY' : 'UZAKTA DOĞMA')
+        : (en ? 'BORN IN ' : '') + String(NB_NAMES[birthId] || birthId).toLocaleUpperCase('tr-TR') + (en ? '' : ' DOĞUMLU'))
+      : '';
+    return `
+        <section class="po-sec" id="po-tags-ed">
+          <div class="ui-label">${esc(en ? 'Tags' : 'Etiketler')} · ${tags.length}/${PROFILE_TAG_MAX}</div>
+          <div class="ui-box po-ed">
+            ${birthPreview ? `
+            <label class="po-birth-toggle">
+              <input type="checkbox" id="po-birth-show"${profile.show_birthplace ? ' checked' : ''}>
+              <span class="po-tag po-tag-birth${profile.show_birthplace ? '' : ' po-tag-off'}" lang="tr">${esc(birthPreview)}</span>
+              <span class="ui-note">${esc(en ? 'Show where I was born' : 'Doğduğum yeri göster')}</span>
+            </label>` : ''}
+            ${tags.length ? `<ul class="po-tags">${tags.map((t, i) => `
+              <li class="po-tag po-tag-ed">${esc(t)}<button type="button" class="po-tag-x" data-tag-del="${i}" aria-label="${esc(en ? 'Remove' : 'Kaldır')}">×</button></li>`).join('')}
+            </ul>` : ''}
+            ${full ? `<p class="ui-note">${esc(en ? 'Eight is the most. Remove one to add another.' : 'En fazla sekiz. Yenisini eklemek için birini kaldır.')}</p>` : `
+            <form class="po-tag-add" id="po-tag-form" autocomplete="off">
+              <input class="ui-field" id="po-tag-in" maxlength="${PROFILE_TAG_LEN}" placeholder="${esc(en ? 'Add a tag' : 'Etiket ekle')}" enterkeyhint="done">
+              <button type="submit" class="ui-btn ui-small">${esc(en ? 'Add' : 'Ekle')}</button>
+            </form>
+            ${sugg.length ? `<div class="ui-chips po-tag-sugg">${sugg.map(s => `<button type="button" class="ui-chip" data-tag-add="${esc(s)}" lang="tr">+ ${esc(s)}</button>`).join('')}</div>` : ''}`}
+          </div>
+          <div class="ui-note ui-err po-msg" id="po-tags-msg" role="status"></div>
+        </section>`;
+  }
+
+  function profilePromptsEditorHTML(state) {
+    const en = profileIsEn(state.I18N);
+    const draft = state.promptDraft;
+    const slot = (d, i) => {
+      const taken = draft.filter((x, j) => j !== i && x.q).map(x => x.q);
+      const opts = PROFILE_PROMPTS.map(p => `<option value="${p.id}"${p.id === d.q ? ' selected' : ''}${taken.includes(p.id) ? ' disabled' : ''}>${esc(en ? p.en : p.tr)}</option>`).join('');
+      return `
+            <div class="ui-box ui-foot ui-rail po-prompt po-prompt-ed">
+              <select class="ui-field po-prompt-sel" data-pi="${i}" aria-label="${esc((en ? 'Question ' : 'Soru ') + (i + 1))}">
+                <option value="">${esc(en ? '— Pick a question —' : '— Bir soru seç —')}</option>${opts}
+              </select>
+              <textarea class="ui-field po-prompt-in" data-pi="${i}" rows="3" maxlength="${PROFILE_ANSWER_LEN}" placeholder="${esc(en ? 'Your answer' : 'Cevabın')}">${esc(d.a)}</textarea>
+              <div class="po-prompt-count" data-pc="${i}">${d.a.length}/${PROFILE_ANSWER_LEN}</div>
+            </div>`;
+    };
+    return `
+        <section class="po-sec" id="po-prompts-ed">
+          <div class="ui-label">${esc(en ? 'Three questions' : 'Üç soru')}</div>
+          ${draft.map(slot).join('')}
+          <button type="button" class="ui-btn ui-block" id="po-prompts-save">${esc(en ? 'Save answers' : 'Cevapları kaydet')}</button>
+          <div class="ui-note po-msg" id="po-prompts-msg" role="status"></div>
+        </section>`;
+  }
+
+  function ensurePromptDraft(state) {
+    if (state.promptDraft) return;
+    const have = profilePrompts(state.profile);
+    state.promptDraft = Array.from({ length: PROFILE_PROMPT_COUNT }, (_, i) =>
+      ({ q: have[i] ? have[i].q : '', a: have[i] ? have[i].a : '' }));
+  }
+
+  async function saveProfileFields(state, patch) {
+    const { sb, user } = state;
+    const { data, error } = await sb.from('profiles').update(patch).eq('id', user.id).select('id');
+    if (error) throw error;
+    if (!data || !data.length) throw new Error('no_row');
+  }
+  function profileSaveError(err, en) {
+    if (err && (err.code === '42703' || err.code === 'PGRST204'))
+      return en ? 'The database is missing db/profile_prompts.sql.' : 'Veritabanında db/profile_prompts.sql eksik.';
+    return en ? 'Could not save. Try again.' : 'Kaydedilemedi, tekrar dene.';
+  }
+
+  function wireProfileTagsEditor(state) {
+    const sec = document.getElementById('po-tags-ed');
+    if (!sec) return;
+    const en = profileIsEn(state.I18N);
+    const msg = () => document.getElementById('po-tags-msg');
+    const rerender = (focusInput) => {
+      const cur = document.getElementById('po-tags-ed');
+      if (!cur) return;
+      cur.outerHTML = profileTagsEditorHTML(state);
+      wireProfileTagsEditor(state);
+      if (focusInput) { const i = document.getElementById('po-tag-in'); if (i) i.focus(); }
+    };
+    // Every change is written at once, like the avatar's rows; a write
+    // that fails puts the old list back and says so.
+    const commit = async (patch, focusInput) => {
+      const prev = {};
+      Object.keys(patch).forEach(k => { prev[k] = state.profile[k]; state.profile[k] = patch[k]; });
+      rerender(focusInput);
+      try { await saveProfileFields(state, patch); }
+      catch (err) {
+        console.error('[profil etiket]', err);
+        Object.assign(state.profile, prev);
+        rerender(false);
+        const m = msg(); if (m) m.textContent = profileSaveError(err, en);
+      }
+    };
+    const addTag = (raw, focusInput) => {
+      const t = String(raw || '').replace(/\s+/g, ' ').trim().slice(0, PROFILE_TAG_LEN);
+      const m = msg();
+      if (!t) return;
+      const tags = profileTags(state.profile);
+      if (tags.length >= PROFILE_TAG_MAX) return;
+      const lower = t.toLocaleLowerCase('tr-TR');
+      if (tags.some(x => x.toLocaleLowerCase('tr-TR') === lower)) {
+        if (m) m.textContent = en ? 'You already have that tag.' : 'Bu etiket zaten var.';
+        return;
+      }
+      commit({ profile_tags: tags.concat(t) }, focusInput);
+    };
+    const form = document.getElementById('po-tag-form');
+    if (form) form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      addTag(document.getElementById('po-tag-in').value, true);
+    });
+    sec.addEventListener('click', (e) => {
+      const del = e.target.closest('[data-tag-del]');
+      if (del) {
+        const tags = profileTags(state.profile).slice();
+        tags.splice(Number(del.dataset.tagDel), 1);
+        commit({ profile_tags: tags }, false);
+        return;
+      }
+      const add = e.target.closest('[data-tag-add]');
+      if (add) addTag(add.dataset.tagAdd, false);
+    });
+    const birth = document.getElementById('po-birth-show');
+    if (birth) birth.addEventListener('change', () => commit({ show_birthplace: birth.checked }, false));
+  }
+
+  function wireProfilePromptsEditor(state) {
+    const sec = document.getElementById('po-prompts-ed');
+    if (!sec) return;
+    const en = profileIsEn(state.I18N);
+    const draft = state.promptDraft;
+    const msg = document.getElementById('po-prompts-msg');
+    const say = (text, isErr) => { if (!msg) return; msg.textContent = text; msg.classList.toggle('ui-err', !!isErr); };
+    // A question picked in one slot is greyed out in the other two.
+    const paintTaken = () => sec.querySelectorAll('.po-prompt-sel').forEach(sel => {
+      const i = Number(sel.dataset.pi);
+      const taken = draft.filter((x, j) => j !== i && x.q).map(x => x.q);
+      sel.querySelectorAll('option').forEach(o => { if (o.value) o.disabled = taken.includes(o.value); });
+    });
+    sec.addEventListener('change', (e) => {
+      const sel = e.target.closest('.po-prompt-sel');
+      if (!sel) return;
+      draft[Number(sel.dataset.pi)].q = sel.value;
+      paintTaken();
+      say('');
+    });
+    sec.addEventListener('input', (e) => {
+      const ta = e.target.closest('.po-prompt-in');
+      if (!ta) return;
+      const i = Number(ta.dataset.pi);
+      draft[i].a = ta.value;
+      const c = sec.querySelector(`[data-pc="${i}"]`);
+      if (c) c.textContent = `${ta.value.length}/${PROFILE_ANSWER_LEN}`;
+      say('');
+    });
+    const save = document.getElementById('po-prompts-save');
+    if (save) save.addEventListener('click', async () => {
+      const out = [];
+      for (const d of draft) {
+        const a = d.a.replace(/\s+/g, ' ').trim();
+        if (d.q && !a) return say(en ? 'A question has no answer yet.' : 'Cevapsız bir soru var.', true);
+        if (!d.q && a) return say(en ? 'An answer has no question. Pick one.' : 'Sorusu seçilmemiş bir cevap var.', true);
+        if (d.q && a) out.push({ q: d.q, a: a.slice(0, PROFILE_ANSWER_LEN) });
+      }
+      save.disabled = true;
+      try {
+        await saveProfileFields(state, { profile_prompts: out });
+        state.profile.profile_prompts = out;
+        say(en ? 'Saved.' : 'Kaydedildi.', false);
+      } catch (err) {
+        console.error('[profil soru]', err);
+        say(profileSaveError(err, en), true);
+      }
+      save.disabled = false;
+    });
+  }
+
   // ── THE KEFALET FACE ──
   // The code this member hands to somebody they vouch for, and everybody
   // who has signed up with it. Its own face (Kefalet on the account
@@ -4918,6 +5244,8 @@
     // lang="tr" whatever the reader chose, so the sheet says which it is
     // in ("Sign out" would otherwise print "SİGN OUT").
     const lang = (I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr';
+    const extrasEd = customizing && show.settings && profileExtrasOn(profile);
+    if (extrasEd) ensurePromptDraft(state);
     return `
       <div class="po" lang="${lang}">
 
@@ -4928,6 +5256,8 @@
           ${show.settings ? `<button type="button" class="ui-btn ui-ghost ui-block po-customize" id="po-customize" aria-pressed="${face === 'customize'}">${esc(t('profile.customize'))}</button>` : ''}
           ${show.account ? `<button type="button" class="ui-btn ui-ghost ui-block po-kefalet-btn" id="po-kefalet" aria-pressed="${onKefalet}">${esc(t('profile.kefalet'))}</button>` : ''}
         </div>` : ''}
+
+        ${extrasEd ? profileTagsEditorHTML(state) + profilePromptsEditorHTML(state) : ''}
 
         ${customizing ? avatarStepsHTML(state) : ''}
 
@@ -4944,13 +5274,21 @@
         ${onKefalet ? kefaletFaceHTML(referralCode, sponsoredList, t) : ''}
 
         ${!onAccount ? '' : `
+        ${profileTagsHTML(profile, I18N)}
+        ${show.settings ? profileFillHintHTML(profile, I18N) : ''}
+        ${profilePromptCardHTML(profile, 0, I18N)}
+
         ${show.week ? `
         <section class="po-sec">
           <div class="ui-label">${esc(t('profile.thisweek'))}</div>
           <div class="ui-box po-week" id="po-weekgrid-mount"></div>
         </section>` : ''}
 
+        ${profilePromptCardHTML(profile, 1, I18N)}
+
         ${recordSectionHTML(I18N, 'po-record')}
+
+        ${profilePromptCardHTML(profile, 2, I18N)}
 
         ${show.account ? `
         <section class="po-sec">
@@ -5016,6 +5354,10 @@
     if (kefaletBtn) kefaletBtn.addEventListener('click', () => toggleFace('kefalet'));
     const backBtn = document.getElementById('po-back');
     if (backBtn) backBtn.addEventListener('click', () => setFace('account'));
+    const fillBtn = document.getElementById('po-fill');
+    if (fillBtn) fillBtn.addEventListener('click', () => setFace('customize'));
+    wireProfileTagsEditor(state);
+    wireProfilePromptsEditor(state);
     wirePaletteChips(state);
     // The same three actions the petek's Sen depth carries — see
     // wireCopyCode/doSignOut/doDeleteAccount above for why the behaviour

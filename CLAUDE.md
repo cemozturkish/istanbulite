@@ -5414,6 +5414,29 @@ cards press the way they do.
 
 Nothing on the petek's own page scrolls. (The profile sheet does — see "Your own profile".)
 
+### Tags, prompts and the birth tag — `db/profile_prompts.sql`
+
+A profile reads like a card you could walk up to somebody about. Under the name stands a row of
+**tags** (up to 8, 1–24 characters each, set in the member's own case, never CSS-uppercased), led
+by an optional inked **birth tag** the app writes itself from `birth_neighborhood`: "ÜSKÜDAR
+DOĞUMLU" / "BORN IN ÜSKÜDAR", or "UZAKTA DOĞMA" / "BORN AWAY" for `istanbul_disi`
+(`show_birthplace`, off by default). Then **three prompts**, each a question from
+`PROFILE_PROMPTS` in profile-card.js answered in the member's own words (≤160 characters), laid
+one at a time between the sheet's other blocks (question small and quiet, answer large). Every
+question points outward — a place, an evening, something to teach or argue about.
+
+- Columns: `profile_tags text[]`, `show_birthplace boolean`, `profile_prompts jsonb` (`[{q, a}]`,
+  `q` is the prompt's id — never renumber or reuse one). Check constraints `profile_tags_ok` /
+  `profile_prompts_ok`. Written through the ordinary own-row policy; `protect_profile_columns`
+  does not touch them.
+- Shown on both sheets (`profileTagsHTML`, `profilePromptCardHTML`); edited on the Kişiselleştir
+  face (`profileTagsEditorHTML` / `profilePromptsEditorHTML`): a tag commits the moment it is added
+  or removed, the three answers with one Kaydet. Your own empty account face shows a dashed door
+  into Kişiselleştir (`profileFillHintHTML`).
+- Gated on the database: a row without `profile_prompts` draws nothing and offers no editor; the
+  member sheet asks for the four columns in a separate query so it still opens without them.
+- Reported like the rest of a member, from Şikayet et at the foot of their sheet.
+
 ### Another member's profile — `IstProfileCard.initMemberSheet({ sb, I18N })`
 
 Clicking any `.author-link` / `.kefil-link` anywhere on the site opens that member's read-only
