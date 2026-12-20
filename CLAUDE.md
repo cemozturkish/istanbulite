@@ -1671,7 +1671,8 @@ coordinates that say where each paper hangs.
 - **It is a swipe deck** (guncel.html's "THE DECK", `decide`, `wireDeckDrag`). The top card is a
   **horizontal** 16:10 card (`.gn-dcard`, sized to the deck's own box through `container-type:
   size`), three more stacked behind it. **Right is a pick** ("güncel" — DÜN, or the theme's own
-  yes word), **left is a pass**: a passed card goes to the back of the deck and **comes round
+  yes word), **left is a pass** — **GEÇMİŞ HABER** / OLD NEWS on a dated board, the theme's own
+  no word (Uydurma) on a themed one: a passed card goes to the back of the deck and **comes round
   again**, so nothing is ever thrown away for good (`passed`, "Geçtiğin bir kart yeniden geldi").
   A drag past a third of the card's width, or a flick, throws it; anything less springs back (a
   finger that stopped before letting go is not a flick). The two buttons under the deck and the
@@ -1681,7 +1682,22 @@ coordinates that say where each paper hangs.
   red and stamped DÜN, wrong ones dashed and stamped with when they really happened), then the
   other five (an answer never picked is ringed red with KAÇIRDIN), then the score box pops: the
   ribbon (KUSURSUZ! / HARİKA! / FENA DEĞİL! / ZOR GÜN / BU SEFER OLMADI), 0–3 stars, the points
-  counting up, "4'te 3 doğru". A reopened board stands on that screen, already turned.
+  counting up, "4'te 3 doğru". **A finished board opens straight on that screen** (the intro is
+  skipped, `skipGuncelIntro`; the intro itself waits for the board to load before it comes in, so
+  it never flashes first): leaving the game and pressing Güncel again on the home screen is how the
+  score is looked at later.
+- **Under the reveal stands the reader's PETEK's board** (`#gr-petek`, `loadPetek` /
+  `petekBodyHTML`), said the way the day's Instagram post says it for the whole city: the four
+  answers, most picked first, each with a red bar along its top as long as the share of players who
+  picked it, then the wrong card most of them fell for (gray, stamped GEÇMİŞ HABER and when it
+  happened), and "Oynayan: 2 / 3 · Hepsini bulan: 1". Two tabs: **Peteğim** (ring 1) and
+  **Peteğimin peteği** (rings 1–2), counted on the grid like a plan's reach. **Never İstanbul** —
+  the city's numbers are the Instagram post's. The reader is not counted. A link in the score box
+  ("PETEĞİNDEN 2 KİŞİ OYNADI ↓") scrolls to it. **No migration**: who is where comes from
+  `hive_map()` (blocked members already out), and what each picked from their `game_results.guesses`
+  — the board in its own order, the same for everybody (`boardOrder`), `correct` a right pick,
+  `present` a wrong one — which every member can already read and the petek already draws. Re-read
+  on every opening, so it is the petek "so far".
 - **It looks and plays like a game, not a page** (the owner asked for a modern video-game feel):
   a **HUD** pill under the question (a hexagon per pick, inked as a spark flies into it, then red
   or faded on the reveal; the cards left), the deck **dealt** in when the intro is put away, the
