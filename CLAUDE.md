@@ -1670,6 +1670,26 @@ coordinates that say where each paper hangs.
   middle of the screen (`GAME_CATALOG.guncel.center` → `.fb-game-center`). A press is the answer at once: a right one is
   inked and stamped DÜN, a wrong one says when it really happened ("Bu geçen yıl oldu", with the
   date) and costs one of **four lives**. Find all of yesterday's before the lives run out.
+- **It looks and plays like a game, not a page** (guncel.html's "THE HUD", "THE CARDS", "THE
+  EFFECTS", "THE RESULT"; the owner asked for a modern video-game feel). Under the question a
+  **HUD** pill: hearts (one breaks and falls on a miss, the last one beats), a hexagon per answer
+  (a spark flies from a find into the next one), and the **points the board is worth as it
+  stands**, read off the weekly board's own ladder (`IstScoreboard.pointsFor`, so guncel.html loads
+  `scoreboard.js`; first-solver bonuses aside). Cards are raised rounded tiles that are **dealt**
+  in when the intro is put away, **turn over** on a press (`flipCard`: edge-on, re-classed, round
+  again) with the verdict slammed on as a stamp; a find glows red with a light sweeping across it
+  and a burst of particles (`Fx`, one canvas, palette colours), finds in a row say "SERİ ×n", a
+  miss jolts the page and flashes its edges red. At the end the cards nobody pressed turn over one
+  by one (`endShow`, `revealHold`), then a **result screen** (`#gn-result`: KUSURSUZ! / HARİKA! /
+  OYUN BİTTİ, 0–3 stars by mistakes, the points counting up, Paylaş / Tahtaya bak) — once, when
+  the board ends, never on a reopen. Sound is synthesised (`Sfx`, Web Audio, no files), on by
+  default, off with the speaker in the corner (`ist_game_sfx`); haptics go through the app's
+  Capacitor Haptics plugin if one is installed, else `navigator.vibrate`. All of it is decoration:
+  the verdict, the save and `game_results` are exactly as before, and none of it runs under
+  `prefers-reduced-motion`. The board is built once and then only **re-classed** (`renderGrid`),
+  so a press never rebuilds cards that are still animating; and `fitCard` reads overflow off
+  `offsetTop`/`offsetHeight`, never `scrollHeight` — a stamp scaled 2.6× mid-slam counts as
+  overflow there and sent the board to its scrolling shape on every find.
 - **One row per day in `guncel_puzzles`** (`db/guncel_puzzles.sql`), keyed by `puzzle_date` like
   Tümcel and Çengel. Each card is `{ text, text_en, date }` and **the date is the whole answer**:
   a card dated the day before the board's day (or the day itself) is one to press. Nothing stores
