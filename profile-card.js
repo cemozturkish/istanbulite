@@ -4248,7 +4248,10 @@
   function hiveGuncelGridHTML(r) {
     const g = hiveGuncelGrid(r);
     const found = g.reduce((n, row) => n + row.filter(x => x === 'correct').length, 0);
-    const head = `<span class="ist-hive-gg-score">${r.won ? found + '/' + found : 'X'}</span>`;
+    // How many of the four were found. Güncel is four blind picks now,
+    // and a board with three right is not `won` (that is all four) but is
+    // still three found -- so the count is printed, never an X.
+    const head = `<span class="ist-hive-gg-score">${found}/4</span>`;
     const cls = { correct: 'c', present: 'p' };
     const rows = g.map(row => '<span class="ist-hive-gg-row">' +
       row.map(x => `<i class="${cls[x] || 'a'}"></i>`).join('') + '</span>').join('');

@@ -54,8 +54,8 @@
         'Küçük bir çengel bulmaca. Kareyi seç, tanımı oku, harfleri yaz; bitince Kontrol Et.',
         'A small crossword. Pick a square, read the clue, type the letters, then press Check.');
       case 'guncel': return L(
-        'Dokuz olaydan dördü dün oldu. Hangileri olduğunu bul; her yanlış, o olayın gerçekte ne zaman olduğunu söyler ve bir can götürür.',
-        'Four of nine events happened yesterday. Find which ones; each wrong pick tells you when it really happened and costs a life.');
+        'Dokuz olay tek tek gelir; dördü dün oldu. Dün olduğunu düşündüklerini sağa, olmadıklarını sola kaydır. Dört kart seçince biter ve hepsi açılır.',
+        'Nine events come one at a time; four happened yesterday. Swipe the ones you think did to the right, the rest to the left. Pick four and it is over: all nine are revealed.');
     }
     return '';
   }
@@ -94,14 +94,14 @@
           'When you are ready, press <strong>Check</strong>: the right letters are marked. The puzzle is done when the whole grid is right; the fewer checks, the better. <strong>Clear</strong> wipes everything.'),
       ].map(p).join('');
       case 'guncel': return [
-        L('Tahtada <strong>9 olay</strong> var. <strong>4</strong> tanesi <strong>dün</strong> oldu, gerisi daha önce — geçen hafta, geçen ay, yıllar önce.',
-          'There are <strong>9 events</strong> on the board. <strong>4</strong> of them happened <strong>yesterday</strong>, the rest earlier — last week, last month, years ago.'),
-        L('Dün olduğunu düşündüğün olaya bas. Doğruysa kart koyulaşır ve <strong>DÜN</strong> damgası alır. Yanlışsa kart o olayın gerçekte ne zaman olduğunu söyler ("Bu geçen yıl oldu") ve bir can gider — <strong>4 canın</strong> var.',
-          'Press an event you think happened yesterday. If you are right, the card turns dark and gets a <strong>DÜN</strong> stamp. If not, the card tells you when it really happened ("This happened last year") and you lose a life — you have <strong>4</strong>.'),
-        L('Canın bitmeden dünün hepsini bul. Oyun bitince bütün kartlar ne zaman olduklarını gösterir. Her gün yeni bir tahta gelir.',
-          'Find all of yesterday\'s before your lives run out. When the game ends, every card shows when it happened. A new board arrives every day.'),
-        L('Bazı günler tahta <strong>temalı</strong> olur: bir konu ve onun hakkında bir soru ("Hangileri gerçekten programda?"). O zaman tarih yoktur; dokuz maddeden dördü gerçek, gerisi uydurma. Kurallar aynı.',
-          'Some days the board is <strong>themed</strong>: one subject and a question about it ("Which of these are really in the platform?"). Then there are no dates; four of the nine are real, the rest made up. Same rules.'),
+        L('<strong>9 olay</strong> bir deste halinde, <strong>tek tek</strong> gelir. <strong>4</strong> tanesi <strong>dün</strong> oldu, gerisi daha önce — geçen hafta, geçen ay, yıllar önce.',
+          '<strong>9 events</strong> come as a deck, <strong>one at a time</strong>. <strong>4</strong> of them happened <strong>yesterday</strong>, the rest earlier — last week, last month, years ago.'),
+        L('Dün olduğunu düşündüğün kartı <strong>sağa</strong> kaydır: seçilir. Olmadığını düşündüğünü <strong>sola</strong> kaydır: geçersin, kart destenin sonuna gider ve sonra yine gelir. Kaydırmak yerine alttaki iki düğmeye de basabilirsin.',
+          'Swipe a card you think happened yesterday to the <strong>right</strong>: it is picked. Swipe one you think did not to the <strong>left</strong>: you pass, and it goes to the back of the deck and comes round again. You can also press the two buttons under the card.'),
+        L('<strong>4 kart seçince</strong> oyun biter. Seçerken doğru mu yanlış mı söylenmez; sonunda dokuz kartın hepsi açılır ve hangilerinin dün olduğu, seçtiklerinden kaçının doğru olduğu görünür. Puanın doğru seçimlerine göre: 4 doğru 14, 3 doğru 10, 2 doğru 7, 1 doğru 4.',
+          'The game ends when you have <strong>picked 4</strong>. You are not told whether a pick is right as you make it; at the end all nine are turned over, showing which happened yesterday and how many of your picks were right. Your points follow your right picks: 4 right is 14, 3 is 10, 2 is 7, 1 is 4.'),
+        L('Bazı günler deste <strong>temalı</strong> olur: bir konu ve onun hakkında bir soru ("Hangileri gerçekten programda?"). O zaman tarih yoktur; dokuz maddeden dördü gerçek, gerisi uydurma. Kurallar aynı.',
+          'Some days the deck is <strong>themed</strong>: one subject and a question about it ("Which of these are really in the platform?"). Then there are no dates; four of the nine are real, the rest made up. Same rules.'),
       ].map(p).join('');
     }
     return '';
