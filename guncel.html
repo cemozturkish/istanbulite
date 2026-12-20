@@ -814,19 +814,7 @@
     .gi-title { margin: 0; font: 900 2.5rem/1 var(--font-ui); letter-spacing: -0.04em; color: var(--ink); }
     .gi-q { margin: 10px 0 0; padding-top: 10px; border-top: 2px solid var(--ink); font-size: 1.1rem; line-height: 1.25; font-weight: 900; letter-spacing: -0.015em; }
     .gi-about { margin: 6px 0 0; font-size: 0.86rem; line-height: 1.4; color: var(--muted); font-weight: 600; }
-    /* What is at stake: the cards, how many to pick, the points. */
-    .gi-stats { margin: 12px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
-    .gi-stats[hidden] { display: none; }
     .gi-about[hidden], .gi-status[hidden] { display: none; }
-    .gi-stat {
-      padding: 8px 8px 6px;
-      border: 2px solid var(--ink);
-      border-bottom-width: 4px;
-      background: var(--lit-hi, var(--paper));
-    }
-    .gi-stat b { display: block; font: 900 1.35rem/1 var(--font-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    .gi-stat span { display: block; margin-top: 5px; font: 800 0.52rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
-    .gi-stat.red b { color: var(--ink-red); }
     .gi-status { margin: 10px 0 2px; font-size: 0.9rem; line-height: 1.35; font-weight: 700; min-height: 1.35em; }
     /* The two throws, drawn as two small cards leaning the way they go. */
     .gi-legend {
@@ -892,7 +880,6 @@
       <h1 class="gi-title" id="gi-title">Güncel</h1>
       <div class="gi-q" id="gi-q"></div>
       <div class="gi-about" id="gi-about"></div>
-      <div class="gi-stats" id="gi-stats" hidden></div>
       <div class="gi-status" id="gi-status"></div>
       <div class="gi-legend" id="gi-legend"></div>
       <button type="button" class="gi-go" id="gi-go"></button>
@@ -2322,7 +2309,6 @@ function fillGuncelIntro() {
     $('gi-q').textContent = '';
     $('gi-about').textContent = ($('gn-deck') && $('gn-deck').textContent) || '';
     $('gi-about').hidden = false;
-    $('gi-stats').hidden = true;
     $('gi-legend').hidden = true;
     $('gi-go').textContent = upper(L('Tamam', 'Close'));
     return;
@@ -2335,14 +2321,6 @@ function fillGuncelIntro() {
   // Only a themed board's subject; the how-to is the legend below.
   $('gi-about').textContent = topic;
   $('gi-about').hidden = !topic;
-  // What is at stake: the cards, how many to pick, and the most the board
-  // is worth (or what it was worth, once it is over).
-  const stat = (k, v, label, red) => '<div class="gi-stat' + (red ? ' red' : '') + '" style="--i:' + k + '"><b>' +
-    esc(v) + '</b><span>' + esc(upper(label)) + '</span></div>';
-  $('gi-stats').innerHTML = stat(0, CARD_COUNT, L('Kart', 'Cards')) +
-    stat(1, over ? found() + '/' + n : (picks.length ? picks.length + '/' + n : n), over ? L('Doğru', 'Right') : L('Seç', 'Pick')) +
-    stat(2, over ? boardPoints() : (window.IstScoreboard ? IstScoreboard.pointsFor(GAME, 1, true) : 14), L('Puan', 'Points'), true);
-  $('gi-stats').hidden = false;
   let st, btn;
   if (over) { st = scoreWords().line + '.'; btn = L('Sonuçlar', 'Results'); }
   else if (picks.length || passed.length) {
