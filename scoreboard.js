@@ -43,7 +43,7 @@
   //
   //   Sözcel  guesses 1..6     20 17 14 11  8  5   (a usual solve is 3-4)
   //   Çengel  checks  1..6     20 17 14 11  8  5
-  //   Güncel  mistakes 0..3    14 10  7  4         (4 lives, 9 cards)
+  //   Güncel  wrong picks 0..3 14 10  7  4  1     (4 picks out of 9; 4 wrong is 1)
   //   Tümcel  mistakes 0..3    14 10  7  4         (4 lives, 4 groups)
   //
   // A clean Güncel/Tümcel board is worth what a three-guess Sözcel is: with
@@ -68,9 +68,19 @@
   // Tümcel row through the Sözcel ladder gave a clean board 6 points and
   // a three-mistake board 20.
   function pointsFor(game, attempts, won) {
+    // Güncel stores 1 + its wrong picks on EVERY finished board, and
+    // `won` there means all four right: since it became a deck of four
+    // blind picks (guncel.html), three right out of four is not won but
+    // is worth 10, not the 1 a lost game is. So a Güncel row is scored by
+    // its attempts alone -- 1..4 down the ladder, 5 (none right) is 1 --
+    // which is also exactly what every row the lives game wrote scores:
+    // its wins were 1..4 and its losses 5.
+    if (game === 'guncel') {
+      if (!(attempts >= 1)) return 0;
+      return attempts <= 4 ? LADDER_LIVES[attempts - 1] : 1;
+    }
     if (!won) return attempts >= 1 ? 1 : 0;
-    // Güncel stores mistakes + 1, Tümcel 4 − mistakes.
-    if (game === 'guncel') return LADDER_LIVES[Math.min(Math.max(attempts - 1, 0), 3)];
+    // Tümcel stores 4 − mistakes.
     if (game === 'tumcel') return LADDER_LIVES[Math.min(Math.max(4 - attempts, 0), 3)];
     return gamePoints(attempts, won);
   }

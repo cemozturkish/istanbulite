@@ -25,6 +25,7 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="guncel-kinds.js?v=2"></script>
+  <script src="scoreboard.js?v=9"></script>
   <script src="game-storage.js?v=2"></script>
   <script src="i18n.js?v=46"></script>
   <script src="map-ink.js?v=10"></script>
@@ -32,25 +33,25 @@
   <link rel="stylesheet" href="palette.css?v=19">
   <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
-  <script src="game-help.js?v=4" data-game="guncel" defer></script>
+  <script src="game-help.js?v=6" data-game="guncel" defer></script>
   <script src="game-switch.js?v=1" data-game="guncel" defer></script>
   <link rel="stylesheet" href="frames.css?v=34">
   <style>
     /* ══════════════════════════════════════════════════════════════
-       GÜNCEL — "which of these happened yesterday?"
+       GÜNCEL — "which of these happened yesterday?", one card at a time
 
-       Nine events on a 3×3 board (db/guncel_puzzles_v2_nine.sql), four
-       of which happened yesterday; the rest happened earlier. (A board
-       written before that is sixteen on a 4×4 and is still played as
-       one -- the shape comes off the row, see boardShape.) A press is the
-       answer, at once: a right one is inked and stamped DÜN, a wrong one
-       says when it really happened ("GEÇEN YIL") and costs one of four
-       lives. Find all of yesterday's before the lives run out.
+       Nine events (db/guncel_puzzles_v2_nine.sql; a board written before
+       that is sixteen), four of which happened yesterday -- or, on a
+       themed board, are real. They come as a DECK: one horizontal card at
+       a time, thrown RIGHT to pick it and LEFT to pass it. A passed card
+       goes to the back of the deck and comes round again, so the reader
+       can go through them in any order and change their mind about a
+       pass. Nothing is told until the FOURTH pick: then the board is over
+       and all nine are turned over on one screen, the four picks first.
+       The points are how many of the four were right (scoreboard.js).
 
-       Only ever opened inside project.html's game sheet, so this page
-       carries none of the parts-bin chrome the other three games still
-       hide behind body.embedded-game: the sheet is the window, and what
-       stands in it is the board.
+       Only ever opened inside project.html: on a phone laid over the home
+       screen (?inline=1, "THE INLINE GAME"), elsewhere in its game sheet.
        ══════════════════════════════════════════════════════════════ */
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -105,7 +106,11 @@
     }
     /* The game's name stands on the back arrow's own line, so the
        question under it starts as high as the page allows. */
-    .gn-head .ui-label { line-height: 38px; }
+    .gn-head .gn-brand { font: 900 1.25rem/38px var(--font-ui); letter-spacing: -0.03em; color: var(--ink); }
+    /* Three controls in the corner leave a narrow sheet no room for the
+       name between them: it gives its place up (the line stays, the
+       controls stand on it). */
+    @media (max-width: 380px) { .gn-head > .gn-brand { visibility: hidden; } }
     /* The question is ONE line, centred: fitQuestion steps its size down
        until it fits rather than letting it wrap. */
     .gn-head .ui-h {
@@ -116,179 +121,243 @@
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .gn-meta {
+    .gn-head .ui-sub[hidden] { display: none; }
+
+    /* ══════════════════════════════════════════════════════════════
+       THE HUD — the four picks
+       ──────────────────────────────────────────────────────────────
+       One bar under the question: a hexagon per pick, inked as a card
+       is thrown right (a spark flies from the card into it), and how many
+       cards are left in the deck. Nothing in it says whether a pick was
+       right until the board is over -- then each hexagon turns red (right)
+       or goes hollow (wrong) as the reveal reaches it. */
+    .gn-hud {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      min-height: 22px;
+      gap: 10px;
+      margin: 6px auto 0;
+      padding: 6px 12px 5px 16px;
+      background: var(--lit-hi, #fff);
+      border: 2px solid var(--ink);
+      border-bottom-width: 4px;
     }
-    .gn-lives { display: flex; gap: 4px; }
-    .gn-lives span {
-      font-size: 1.05rem;
-      line-height: 1;
-      color: var(--ink-red);
-      transition: opacity 0.3s ease, transform 0.3s ease;
+    .gn-hud::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ink-red); }
+    .gn-hud[hidden] { display: none; }
+    .gn-hud-k, .gn-hud-n {
+      font: 800 0.58rem/1 var(--font-ui);
+      letter-spacing: 0.14em;
+      white-space: nowrap;
     }
-    .gn-lives span.lost { opacity: 0.18; transform: scale(0.85); }
+    .gn-hud-k { color: var(--ink-red); }
+    .gn-hud-n { color: var(--muted); }
+    .gn-hud-n b { color: var(--ink); font-size: 0.82rem; font-weight: 900; margin-right: 3px; font-variant-numeric: tabular-nums; }
+    .gn-goal { display: flex; gap: 5px; justify-content: center; }
+    .gn-gem {
+      width: 16px;
+      height: 18px;
+      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+      background: color-mix(in srgb, var(--ink) 16%, transparent);
+      transition: background 0.25s ease, opacity 0.25s ease;
+    }
+    .gn-gem.on { background: var(--ink); }
+    .gn-gem.ok { background: var(--ink-red); }
+    .gn-gem.no { background: color-mix(in srgb, var(--ink) 16%, transparent); opacity: 0.6; }
+    @keyframes gn-gem-pop {
+      0%   { transform: scale(0.3); }
+      60%  { transform: scale(1.35); }
+      100% { transform: scale(1); }
+    }
+    .gn-gem.pop { animation: gn-gem-pop 0.4s cubic-bezier(0.3, 1.4, 0.5, 1); }
 
-    /* ── The board ──
-       Four rows that share whatever the sheet leaves, so the board is
-       always the whole of the middle of the page and never scrolls: a
-       card's text is fitted to its card (fitCard), not the other way
-       round. */
-    .gn-grid {
+    /* ══════════════════════════════════════════════════════════════
+       THE DECK — one horizontal card at a time
+       ──────────────────────────────────────────────────────────────
+       Every card stands in the same grid cell; the top one (d0) is the
+       one being read and thrown, the two under it (d1, d2) show their
+       edges below it, a step smaller each, and the next one waits
+       unseen (d3). Throwing the top card promotes the others by class
+       alone, so they slide up on their own transitions.
+
+       A card is wider than it is tall (16:10), as wide as the column
+       allows up to 440px -- and narrower where the deck is short, so a
+       small screen gets a smaller card rather than one cut off (the cqh
+       line; an engine without container units keeps the first width).
+
+       While a finger drags it, the card follows (transform, set inline)
+       and the verdict it is heading for is stamped on it: the answer's
+       word on the left when it goes right, the pass word on the right
+       when it goes left (--sy / --sn, 0..1). */
+    .gn-deck {
       flex: 1 1 auto;
       min-height: 0;
-      display: grid;
-      grid-template-columns: repeat(var(--gn-cols, 3), minmax(0, 1fr));
-      grid-template-rows: repeat(var(--gn-rows, 3), minmax(0, 1fr));
-      gap: 6px;
-    }
-    .gn-card {
       position: relative;
-      min-width: 0;
-      min-height: 0;
-      /* Three rows: the day at the top, the sentence in the middle
-         (centred both ways), the stamp at the foot. Named areas, so a row
-         whose item is hidden stays empty instead of the others shifting. */
+      display: grid;
+      place-items: center;
+      container-type: size;
+    }
+    .gn-dcard {
+      grid-area: 1 / 1;
+      position: relative;
+      width: min(100%, 440px);
+      width: min(100%, 440px, calc((100cqh - 30px) * 1.6));
+      aspect-ratio: 16 / 10;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
-      grid-template-areas: "d" "t" "w";
-      padding: 6px 5px;
+      padding: 12px 16px 10px 24px;
       background: var(--lit-hi, #fff);
       color: var(--ink);
-      border: 2px solid var(--ink);
-      border-bottom-width: 5px;
-      font: inherit;
-      text-align: center;
-      cursor: pointer;
-      overflow: hidden;
+      border: 2px solid color-mix(in srgb, var(--ink-red) calc(var(--sy, 0) * 100%), var(--ink));
+      border-bottom-width: 6px;
+      text-align: left;
       user-select: none;
+      -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
-      transition: border-bottom-width 0.1s ease, transform 0.1s ease,
-                  background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+      touch-action: none;
+      transition: transform 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.12), opacity 0.3s ease;
     }
-    /* The press, driven by pointer events rather than :active (which
-       sticks after a tap on iOS): the face sinks into its own foot. */
-    .gn-card.pressing { border-bottom-width: 2px; transform: translateY(3px); }
-    .gn-card:disabled { cursor: default; }
-    .gn-t {
-      grid-area: t;
-      align-self: center;
-      justify-self: stretch;
-      max-height: 100%;
-      min-height: 0;
-      overflow: hidden;
-      font-size: 13px;
-      font-weight: 700;
-      line-height: 1.22;
-      overflow-wrap: normal;
-      hyphens: manual;
+    /* The flag down the leading edge, as on every card in the app. */
+    .gn-dcard::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 7px;
+      background: var(--ink-red);
     }
-    /* Only when a word will not fit even at the smallest size is it
-       allowed to break (see fitCard): a word split in two is harder to
-       read than one set a size smaller. */
-    .gn-t.gn-break { overflow-wrap: anywhere; }
-    .gn-w {
-      display: none;
-      grid-area: w;
-      justify-self: center;
-      align-self: end;
-      margin-top: 4px;
-      font-size: 0.58rem;
-      font-weight: 800;
-      letter-spacing: 0.05em;
-      line-height: 1.15;
-      padding: 3px 4px 2px;
-      max-width: 100%;
+    .gn-dcard.d0 { z-index: 4; cursor: grab; }
+    .gn-dcard.d1 { z-index: 3; transform: translateY(12px) scale(0.95); }
+    .gn-dcard.d2 { z-index: 2; transform: translateY(24px) scale(0.9); opacity: 0.7; }
+    .gn-dcard.d3 { z-index: 1; transform: translateY(32px) scale(0.86); opacity: 0; }
+    .gn-dcard:not(.d0) { pointer-events: none; }
+    .gn-dcard:not(.d0) > * { visibility: hidden; }
+    .gn-dcard.dragging { transition: none; cursor: grabbing; }
+    .gn-dcard.fly { transition: transform 0.34s cubic-bezier(0.45, 0, 0.85, 0.55), opacity 0.34s ease-in; }
+    .gn-dc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font: 800 0.62rem/1 var(--font-ui);
+      letter-spacing: 0.14em;
+      color: var(--ink-red);
+      min-height: 16px;
     }
-    .gn-card.gn-hit .gn-w,
-    .gn-card.gn-miss .gn-w,
-    .gn-card.gn-told .gn-w,
-    .gn-card.gn-left .gn-w { display: block; }
-    /* The day itself, under the stamp, on every card that turned out not
-       to be yesterday's -- "8 YIL ÖNCE" says how far, this says when. */
-    .gn-d {
-      display: none;
-      grid-area: d;
-      justify-self: center;
-      align-self: start;
-      margin-bottom: 4px;
-      font-size: 0.56rem;
-      font-weight: 600;
-      line-height: 1;
-      letter-spacing: 0.02em;
-      color: var(--muted);
-      font-variant-numeric: tabular-nums;
-    }
-    .gn-card.gn-miss .gn-d,
-    .gn-card.gn-told .gn-d { display: block; }
-    /* A themed board (kind 'tema') has no dates: .gn-d is the card's own
-       note ("Programda yok"), shown on every turned card, and it wraps. */
-    .gn-tema .gn-card.gn-hit .gn-d,
-    .gn-tema .gn-card.gn-left .gn-d { display: block; }
-    .gn-tema .gn-d { line-height: 1.2; text-align: center; font-variant-numeric: normal; max-width: 100%; }
-    .gn-tema .gn-card.gn-hit .gn-d { color: inherit; opacity: 0.8; }
-
-    /* Yesterday's, found: inked, and stamped with the day. */
-    .gn-card.gn-hit {
+    .gn-dc-again {
+      padding: 3px 6px 2px;
       background: var(--ink);
       color: var(--lit-hi, #fff);
+    }
+    .gn-dc-t {
+      align-self: center;
+      min-height: 0;
+      max-height: 100%;
+      overflow: hidden;
+      padding: 2px 0;
+      font-size: 22px;
+      font-weight: 800;
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+      overflow-wrap: normal;
+    }
+    .gn-dc-t.gn-break { overflow-wrap: anywhere; }
+    .gn-dc-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font: 800 0.56rem/1 var(--font-ui);
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      min-height: 14px;
+    }
+    .gn-dc-foot .y { color: var(--ink-red); }
+    .gn-dc-stamp {
+      position: absolute;
+      top: 12px;
+      padding: 6px 10px 5px;
+      border: 3px solid;
+      background: var(--lit-hi, #fff);
+      font: 900 1.05rem/1 var(--font-ui);
+      letter-spacing: 0.1em;
+      white-space: nowrap;
+      pointer-events: none;
+      visibility: visible;
+    }
+    .gn-dc-stamp.yes { left: 18px; color: var(--ink-red); border-color: var(--ink-red); transform: rotate(-10deg); opacity: var(--sy, 0); }
+    .gn-dc-stamp.no { right: 12px; color: var(--ink); border-color: var(--ink); transform: rotate(10deg); opacity: var(--sn, 0); }
+    @media (min-width: 769px) {
+      .gn-dc-t { font-size: 24px; }
+    }
+
+    /* ── Arriving: the deck is DEALT ──
+       The page waits for the board (gnReady) before it comes in. When
+       the intro is put away the top cards are thrown in from below one
+       after another and settle; gn-intro is restarted for it, and comes
+       off once they are in. It animates the individual translate /
+       rotate / scale properties, which compose with the stacking
+       transform each card's class sets rather than replacing it. */
+    @keyframes gn-deal {
+      0%   { opacity: 0; translate: 0 70px; rotate: var(--gr, 0deg); scale: 0.7; }
+      65%  { opacity: 1; translate: 0 -6px; rotate: 0deg; scale: 1.03; }
+      100% { opacity: 1; translate: 0 0; rotate: 0deg; scale: 1; }
+    }
+    html:not(.ist-inline).gn-intro .gn-dcard,
+    html.ist-inline.ist-inline-in.gn-intro .gn-dcard {
+      animation: gn-deal 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+      animation-delay: calc(0.08s + (3 - var(--gk, 0)) * 0.09s);
+    }
+    html.gn-intro .gn-dcard.d2 { --gr: 8deg; }
+    html.gn-intro .gn-dcard.d1 { --gr: -6deg; }
+    html.gn-intro .gn-dcard.d0 { --gr: 4deg; }
+
+    /* ── The two buttons: the same throw for a mouse, a keyboard (← →)
+       and anybody who does not know a card can be swiped. ── */
+    .gn-actions {
+      flex: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      width: min(100%, 440px);
+      margin: 0 auto;
+    }
+    .gn-act {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-width: 0;
+      padding: 14px 10px 12px;
+      border: 2px solid var(--ink);
+      border-bottom-width: 5px;
+      background: var(--lit-hi, var(--paper));
+      color: var(--ink);
+      font: 800 0.78rem/1.2 var(--font-ui);
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease;
+    }
+    /* A long word (GEÇMİŞ HABER on a narrow phone) breaks onto a second
+       line rather than being cut off. */
+    .gn-act span { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+    @media (max-width: 380px) { .gn-act { letter-spacing: 0.06em; padding-left: 8px; padding-right: 8px; gap: 6px; } }
+    .gn-act i { font-style: normal; font-size: 1.15em; line-height: 1; flex: none; }
+    /* The pick is the primary: inked, on a black foot, the red flag down
+       its edge (the home screen's game buttons). */
+    .gn-act.yes {
+      background: var(--ink);
+      color: var(--lit-hi, var(--paper));
       border-color: var(--ink);
+      border-bottom-color: #000;
     }
-    .gn-card.gn-hit .gn-w { background: var(--ink-red); color: #fff; }
-
-    /* A wrong press: the card steps back to the paper and says when the
-       thing really happened, in the red the stamp is printed in. */
-    .gn-card.gn-miss {
-      background: transparent;
-      color: var(--muted);
-      border-style: dashed;
-      border-color: var(--muted);
-      border-bottom-width: 2px;
-    }
-    .gn-card.gn-miss .gn-w { color: var(--ink-red); border: 1.5px solid var(--ink-red); }
-
-    /* Out of lives: what was yesterday's and was never found is shown,
-       ringed in red but not inked -- it is the answer, not a find. */
-    .gn-card.gn-left {
-      border-color: var(--ink-red);
-      border-bottom-width: 2px;
-    }
-    .gn-card.gn-left .gn-w { color: var(--ink-red); border: 1.5px solid var(--ink-red); }
-
-    /* Once the game is over, every card nobody pressed says when it
-       really happened too. Quieter than a wrong press (which was the
-       reader's own answer and keeps the red), so the answers are still
-       what the eye lands on: a plain muted frame and a muted stamp. */
-    .gn-card.gn-told {
-      background: transparent;
-      color: var(--muted);
-      border-color: var(--muted);
-      border-bottom-width: 2px;
-    }
-    .gn-card.gn-told .gn-w { color: var(--muted); border: 1.5px solid var(--muted); }
-
-    @keyframes gn-shake {
-      0%, 100% { translate: 0 0; }
-      20% { translate: -5px 0; }
-      40% { translate: 5px 0; }
-      60% { translate: -4px 0; }
-      80% { translate: 4px 0; }
-    }
-    .gn-card.shake { animation: gn-shake 0.35s ease; }
-    @keyframes gn-pop {
-      0% { scale: 1; }
-      45% { scale: 1.06; }
-      100% { scale: 1; }
-    }
-    .gn-card.pop { animation: gn-pop 0.32s ease; }
+    .gn-act.yes::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--ink-red); }
+    .gn-act:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; }
+    .gn-act:disabled { opacity: 0.45; cursor: default; }
 
     .gn-foot {
       flex: none;
-      min-height: 46px;
+      min-height: 34px;
       text-align: center;
       display: flex;
       flex-direction: column;
@@ -296,14 +365,249 @@
       justify-content: center;
       gap: 3px;
     }
-    .gn-status { font-size: 0.92rem; font-weight: 700; line-height: 1.3; }
-    .gn-status.bad { color: var(--ink-red); }
+    .gn-status { font-size: 0.86rem; font-weight: 800; line-height: 1.3; }
     .gn-status small {
       display: block;
-      font-size: 0.75rem;
-      font-weight: 500;
+      font-size: 0.72rem;
+      font-weight: 600;
       color: var(--muted);
     }
+    @keyframes gn-bump {
+      0%   { opacity: 0; transform: translateY(6px) scale(0.92); }
+      100% { opacity: 1; transform: none; }
+    }
+    .gn-status.bump { animation: gn-bump 0.3s cubic-bezier(0.3, 1.4, 0.5, 1); }
+
+    /* ══════════════════════════════════════════════════════════════
+       THE RESULTS — all nine, turned over (html.gn-done)
+       ──────────────────────────────────────────────────────────────
+       Once the fourth card is picked the deck and its buttons go, and
+       the page is this, in the house's (and the Instagram post's) own
+       look -- square cards in an ink frame on a heavier foot, a red flag
+       down the leading edge, spaced red capitals: how it went (the
+       verdict as a kicker, "4'te 3 doğru" and the points), then the four
+       picks, then the five passed. A card says what it really was on its
+       top line and what the reader made of it at the other end: ✓ DOĞRU
+       on a red chip, ✕ YANLIŞ (the card steps back, its flag gray),
+       KAÇIRDIN for an answer never picked; the rest are quiet.
+       At the moment the board ends they turn over one by one (gr-hide →
+       gr-flip); a board reopened finished stands here already turned. */
+    html.gn-done .gn-deck,
+    html.gn-done .gn-actions,
+    html.gn-done .gn-foot { display: none; }
+    .gn-results {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 14px 2px 10px;
+    }
+    .gn-results[hidden] { display: none; }
+    .gr-score {
+      position: relative;
+      flex: none;
+      margin: 2px 0;
+      padding: 12px 16px 12px 24px;
+      background: var(--lit-hi, #fff);
+      border: 2px solid var(--ink);
+      border-bottom-width: 6px;
+      transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 1, 0.3, 1);
+    }
+    .gr-score::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--ink-red); }
+    .gr-score.gr-wait { opacity: 0; transform: translateY(14px); }
+    /* The verdict is the post's kicker: spaced capitals in red, and a
+       rule run out from it to the far edge. */
+    .gr-ribbon, .gr-k {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font: 800 0.62rem/1 var(--font-ui);
+      letter-spacing: 0.14em;
+      color: var(--ink-red);
+      white-space: nowrap;
+    }
+    .gr-ribbon::after, .gr-k::after { content: ''; flex: 1 1 auto; height: 2px; background: currentColor; opacity: 0.85; }
+    .gr-score.low .gr-ribbon { color: var(--ink); }
+    .gr-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 12px; margin-top: 10px; }
+    .gr-line { font: 900 min(1.7rem, 6.4vw)/1 var(--font-ui); letter-spacing: -0.035em; color: var(--ink); white-space: nowrap; }
+    .gr-pts { display: flex; align-items: baseline; gap: 5px; flex: none; }
+    .gr-pts b { font: 900 min(1.7rem, 6.4vw)/1 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; color: var(--ink-red); }
+    .gr-pts small { font: 800 0.58rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
+    .gr-k { flex: none; margin: 8px 0 0; }
+    .gr-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    @media (min-width: 640px) { .gr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    /* A card as the post draws it: what it was on the top line (when it
+       happened, in red capitals) and what the reader made of it at the
+       other end; the sentence under it. */
+    .gr-item {
+      position: relative;
+      padding: 9px 12px 9px 21px;
+      background: var(--lit-hi, #fff);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-bottom-width: 5px;
+      transition: color 0.2s ease, border-color 0.2s ease;
+    }
+    .gr-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink-red); }
+    .gr-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      min-height: 16px;
+      font: 800 0.58rem/1.2 var(--font-ui);
+      letter-spacing: 0.14em;
+      color: var(--ink-red);
+    }
+    .gr-when { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gr-v { flex: none; white-space: nowrap; }
+    .gr-t { display: block; margin-top: 5px; font-size: 0.9rem; font-weight: 800; line-height: 1.25; letter-spacing: -0.005em; }
+    .gr-d { display: block; margin-top: 3px; font-size: 0.66rem; font-weight: 600; color: var(--muted); }
+    /* Right: the verdict on a red chip. */
+    .gr-item.hit .gr-v { padding: 3px 6px 2px; background: var(--ink-red); color: #fff; }
+    /* Wrong, and the rest: the card steps back, its flag gray. */
+    .gr-item.miss, .gr-item.told {
+      color: var(--muted);
+      border-color: color-mix(in srgb, var(--muted) 75%, transparent);
+      border-bottom-width: 2px;
+    }
+    .gr-item.miss::before, .gr-item.told::before { background: color-mix(in srgb, var(--muted) 70%, transparent); }
+    .gr-item.miss .gr-top, .gr-item.told .gr-top { color: var(--muted); }
+    .gr-item.miss .gr-v { color: var(--ink); }
+    .gr-item.told { border-style: dashed; }
+    /* An answer never picked: red where it says so. */
+    .gr-item.left { border-color: var(--ink-red); }
+    .gr-item.left .gr-d b { color: var(--ink-red); font-weight: 900; letter-spacing: 0.08em; }
+    /* Face down, before the reveal reaches it: the sentence alone. */
+    .gr-item.gr-hide { color: var(--ink); border: 2px solid var(--ink); border-bottom-width: 5px; }
+    .gr-item.gr-hide::before { background: var(--ink-red); }
+    .gr-item.gr-hide .gr-top, .gr-item.gr-hide .gr-d { visibility: hidden; }
+    @keyframes gr-flip {
+      0%   { transform: perspective(600px) rotateX(-90deg); }
+      65%  { transform: perspective(600px) rotateX(8deg); }
+      100% { transform: perspective(600px) rotateX(0deg); }
+    }
+    .gr-item.gr-flip { animation: gr-flip 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
+    @keyframes gr-stamp {
+      0%   { opacity: 0; transform: scale(1.8); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .gr-item.gr-flip .gr-v { animation: gr-stamp 0.3s 0.15s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+    .gr-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; }
+    .gr-foot[hidden] { display: none; }
+    /* The primary button, the house's: inked, on a black foot. */
+    .gr-share {
+      padding: 14px 30px 12px;
+      border: 0;
+      border-bottom: 5px solid #000;
+      background: var(--ink);
+      color: var(--lit-hi, var(--paper));
+      font: 800 0.78rem/1.2 var(--font-ui);
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease;
+    }
+    .gr-share:active { transform: translateY(3px); border-bottom-width: 2px; }
+    .gr-next { font: 800 0.58rem/1.3 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
+
+    /* ── THE PETEK'S BOARD (#gr-petek, under the reveal) ──
+       How the reader's own petek played tonight, said the way the day's
+       Instagram post says it for the whole city (instagram.html, the
+       Güncel preset): the answers, most picked first, each saying how
+       many of the people in the ring picked it ("2/6 BİLDİ", out of
+       everybody standing there, played or not) with a red bar along its
+       top edge as long as that, then the wrong card most of them fell
+       for, set apart in gray, and who played under them. Two tabs: the
+       members touching the reader (Peteğim) and two rings out (Peteğimin
+       peteği). The whole city is not offered: that is the Instagram
+       post's. The reader is not counted -- this is the others. */
+    .gr-to-petek {
+      margin-top: 10px;
+      padding: 0 0 2px;
+      background: none;
+      border: 0;
+      border-bottom: 2px solid currentColor;
+      color: var(--ink-red);
+      font: 800 0.6rem/1.2 var(--font-ui);
+      letter-spacing: 0.14em;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .gr-to-petek[hidden] { display: none; }
+    .gr-petek { flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; scroll-margin-top: 10px; }
+    .gr-petek[hidden] { display: none; }
+    .gr-petek.gr-pk-in { animation: gr-pk-in 0.4s cubic-bezier(0.2, 1, 0.3, 1) both; }
+    @keyframes gr-pk-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .gr-pk-head { display: flex; flex-direction: column; gap: 8px; }
+    .gr-pk-head .gr-k { margin: 0; }
+    /* The two rings, as the house chips: the chosen one inked. */
+    .gr-pk-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .gr-pk-tab {
+      min-width: 0;
+      padding: 9px 8px 8px;
+      background: transparent;
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      font: 800 0.62rem/1.15 var(--font-ui);
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .gr-pk-tab[aria-selected="true"] { background: var(--ink); color: var(--lit-hi, var(--paper)); }
+    .gr-pk-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; }
+    @media (min-width: 640px) { .gr-pk-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    /* The post's card: the flag down its edge, and along its top a red
+       bar as long as the share of the petek that picked it. */
+    .gr-pk-item {
+      position: relative;
+      padding: 12px 12px 9px 21px;
+      background: var(--lit-hi, #fff);
+      color: var(--ink);
+      border: 2px solid var(--ink);
+      border-bottom-width: 5px;
+    }
+    .gr-pk-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink-red); }
+    .gr-pk-bar {
+      position: absolute;
+      left: 0; top: 0;
+      height: 5px;
+      width: var(--p, 0%);
+      background: var(--ink-red);
+      transition: width 0.7s cubic-bezier(0.2, 1, 0.3, 1);
+    }
+    .gr-pk-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font: 800 0.58rem/1.2 var(--font-ui);
+      letter-spacing: 0.14em;
+      color: var(--ink-red);
+    }
+    .gr-pk-when { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gr-pk-n { flex: none; white-space: nowrap; color: var(--ink); }
+    .gr-pk-n b { font: 900 1.05rem/1 var(--font-ui); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; margin-right: 4px; }
+    .gr-pk-t { display: block; margin-top: 5px; font-size: 0.9rem; font-weight: 800; line-height: 1.25; letter-spacing: -0.005em; }
+    .gr-pk-you { display: block; margin-top: 4px; font: 800 0.56rem/1.2 var(--font-ui); letter-spacing: 0.14em; color: var(--ink-red); }
+    .gr-pk-item.trap { color: var(--muted); border-color: color-mix(in srgb, var(--muted) 75%, transparent); }
+    .gr-pk-item.trap::before, .gr-pk-item.trap .gr-pk-bar { background: var(--muted); }
+    .gr-pk-item.trap .gr-pk-top, .gr-pk-item.trap .gr-pk-n { color: var(--muted); }
+    .gr-pk-none { margin: 0; }
+    /* Who played, as the post's stat line: a rule, then spaced capitals. */
+    .gr-pk-stat {
+      margin: 2px 0 0;
+      padding-top: 8px;
+      border-top: 2px solid var(--ink);
+      font: 800 0.62rem/1.3 var(--font-ui);
+      letter-spacing: 0.14em;
+      color: var(--ink);
+    }
+    .gr-pk-note { margin: 0; font: 700 0.62rem/1.35 var(--font-ui); color: var(--muted); }
 
     /* A night with no board, or a game switched off: one dashed frame
        in the middle of the page, the site's own "nothing here". */
@@ -317,36 +621,7 @@
     }
     .gn-empty .ui-empty { max-width: 320px; }
 
-    /* ── A small phone ──
-       Sixteen sentences on a 4×4 board leave a card about 75px wide on a
-       375px phone, and fitting a sentence into that set it at 9px: not a
-       board anybody can read. So the board steps down until the type is
-       readable (fitAll), and never the other way round:
-         4×4, every card at READ_MIN or larger;
-         else two columns of eight (a wide card wastes less on line ends);
-         else two columns at READ_MIN and the board SCROLLS -- a board
-         that scrolls is a smaller fault than one that cannot be read. */
-    .gn-grid.gn-two { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--gn-two-rows, 5), minmax(0, 1fr)); }
-    .gn-grid.gn-scroll {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-rows: none;
-      /* min-content, not auto: with a min-height on the card, an auto
-         row came out at that min-height and the text ran out of it. */
-      grid-auto-rows: min-content;
-      align-content: start;
-      overflow-y: auto;
-      -webkit-overflow-scrolling: touch;
-      overscroll-behavior: contain;
-      padding-bottom: 4px;
-    }
-    /* A 3×3 that had to scroll keeps its three columns (fitAll). */
-    .gn-grid.gn-scroll.gn-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .gn-grid.gn-scroll .gn-card { min-height: 64px; overflow: visible; }
-    .gn-grid.gn-scroll .gn-t { overflow: visible; max-height: none; }
-
-    /* Share, once the board is over (shareText). */
-    .gn-share { margin-top: 4px; }
-    .gn-share[hidden] { display: none; }
+    /* Share's toast. */
     .gn-toast {
       position: fixed;
       left: 50%;
@@ -358,16 +633,15 @@
       font-size: 13px;
       font-weight: 600;
       white-space: nowrap;
-      z-index: 100;
+      z-index: 2100;
       display: none;
     }
     .gn-toast.on { display: block; }
 
-    /* ── The top-right controls: share and help ──
-       The same squares Sözcel's controls are on the home screen (and the
-       level tiles beside them): raised paper in a 2px ink frame, the mark
-       inked in the middle. Share stays shut until the board is over --
-       there is nothing to share before it, as on Sözcel. */
+    /* ── The top-right controls: sound, share and help ──
+       Raised tiles in a 2px ink frame on a 4px foot, the mark inked in
+       the middle. Share stays shut until the board is over -- there is
+       nothing to share before it, as on Sözcel. */
     .gn-controls {
       position: absolute;
       top: 13px;
@@ -384,36 +658,76 @@
       align-items: center;
       justify-content: center;
       border: 2px solid var(--ink);
-      border-radius: 0;
+      border-bottom-width: 4px;
       background: var(--lit-hi, var(--paper));
       color: var(--ink);
       font: 700 16px/1 var(--font-ui);
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
-      transition: transform 0.2s ease, opacity 0.15s;
+      transition: transform 0.12s ease, border-bottom-width 0.12s ease, opacity 0.15s;
     }
-    .gn-ctrl:active:not(:disabled) { transform: translateY(2px); }
+    .gn-ctrl:active:not(:disabled) { transform: translateY(2px); border-bottom-width: 2px; }
     .gn-ctrl:disabled { opacity: 0.4; cursor: not-allowed; }
     .gn-ctrl img { width: 20px; height: 20px; display: block; }
+    .gn-ctrl svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .gn-ctrl svg .s { fill: currentColor; stroke: none; }
 
-    @media (min-width: 769px) {
-      .gn-t { font-size: 14px; }
-      .gn-grid { gap: 8px; }
+    /* ══════════════════════════════════════════════════════════════
+       THE EFFECTS — what a throw and the reveal set off
+       ──────────────────────────────────────────────────────────────
+       A canvas over everything for the particles (Fx), a word that rises
+       off a card, and the spark that flies from a picked card into its
+       hexagon in the HUD. None of them takes a press, and none runs under
+       prefers-reduced-motion (the script does not even start them). */
+    .gn-fx { position: fixed; inset: 0; z-index: 1600; pointer-events: none; }
+    .gn-float {
+      position: fixed;
+      z-index: 1700;
+      pointer-events: none;
+      padding: 5px 10px 4px;
+      background: var(--ink-red);
+      color: #fff;
+      font: 800 0.78rem/1 var(--font-ui);
+      letter-spacing: 0.14em;
+      white-space: nowrap;
+      transform: translate(-50%, -50%);
+      animation: gn-float 1s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
     }
+    .gn-float.bad { background: var(--ink); color: var(--lit-hi, #fff); }
+    @keyframes gn-float {
+      0%   { opacity: 0; transform: translate(-50%, -30%) scale(0.4); }
+      18%  { opacity: 1; transform: translate(-50%, -75%) scale(1.18); }
+      30%  { opacity: 1; transform: translate(-50%, -85%) scale(1); }
+      75%  { opacity: 1; transform: translate(-50%, -160%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -200%) scale(0.9); }
+    }
+    .gn-spark {
+      position: fixed;
+      z-index: 1650;
+      width: 12px;
+      height: 12px;
+      margin: -6px 0 0 -6px;
+      background: var(--ink);
+      pointer-events: none;
+    }
+    .gn-spark.trail { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--ink-red); }
+
     @media (prefers-reduced-motion: reduce) {
-      .gn-card.shake, .gn-card.pop { animation: none; }
+      .gn-dcard, .gr-score, .gr-pk-bar { transition: none !important; }
+      .gr-petek.gr-pk-in { animation: none !important; }
+      .gn-dcard, .gn-gem.pop, .gn-status.bump, .gr-item.gr-flip, .gr-item.gr-flip .gr-v { animation: none !important; }
     }
 
     /* ══════════════════════════════════════════════════════════════
        THE INLINE GAME (html.ist-inline, project.html's home screen)
        The same arrangement as sozcel.html's: no ground of its own (the
        faded city shows through), the back arrow a tile like the controls
-       (the logo, Escape or a tap on empty ground also close it), and the board fades in once the
-       page has laid itself out (ist-inline-in) and out again when the
-       game is left. Doubled class: frames.css paints an embedded game's
-       canvas at (0,1,2), which a single class loses to. */
+       (the logo, Escape or a tap on empty ground also close it), and the
+       page fades in once it has laid itself out (ist-inline-in) and out
+       again when the game is left. Doubled class: frames.css paints an
+       embedded game's canvas at (0,1,2), which a single class loses to. */
     html.ist-inline.ist-inline, html.ist-inline.ist-inline body { background: transparent !important; }
-    html.ist-inline .gn-head > .ui-label { display: none !important; }
+    html.ist-inline .gn-head > .gn-brand { display: none !important; }
     /* The top line ends where the board does: both groups on
        --screen-inset, the back arrow a tile like the controls. */
     html.ist-inline .gn-controls { right: var(--screen-inset, 18px); top: 12px; }
@@ -425,60 +739,38 @@
       box-sizing: border-box;
       background: var(--lit-hi, var(--paper));
       border: 2px solid var(--ink);
+      border-bottom-width: 4px;
       -webkit-tap-highlight-color: transparent;
-      transition: transform 0.2s ease;
+      transition: transform 0.12s ease, border-bottom-width 0.12s ease;
     }
     html.ist-inline .game-back-btn:hover { opacity: 1; }
-    html.ist-inline .game-back-btn:active { transform: translateY(2px); }
+    html.ist-inline .game-back-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
     html.ist-inline .game-back-btn .back-icon { width: 20px; height: 20px; }
     html.ist-inline .gn-page {
       padding: 12px var(--screen-inset, 18px) 14px;
+      gap: 12px;
       opacity: 0;
       transition: opacity 0.25s ease;
     }
     html.ist-inline.ist-inline-in .gn-page { opacity: 1; transition: opacity 0.35s ease; }
-    /* The question stands clear of the controls in the corners -- but
-       only beside them. It used to be padded 84px in from BOTH edges all
-       the way down, which on a 320px screen left a 150px column: a long
-       question ran to four lines, its longest word ran under the share
-       button, and the board under it was squeezed until its sentences
-       were clipped. Two floats, each exactly as tall as the controls'
-       row and as wide as its own corner's controls, keep the first lines
-       clear; every line below them has the whole width. The type steps
-       down with the screen as well. */
     /* The question stands on its own line UNDER the controls' row,
        centred across the whole width -- never squeezed in beside the
        corner buttons (the other game's tile made it lean right). */
     html.ist-inline .gn-head { display: block; padding: 40px 0 0; text-align: center; }
     html.ist-inline .gn-head .ui-h { font-size: min(1.3rem, 5.4vw); }
     html.ist-inline .gn-head .ui-sub { margin-top: 4px; }
-    html.ist-inline .gn-head .gn-meta { margin-top: 4px; }
-    /* ── Arriving: the board is laid in card by card ──
-       The page waits for the board (gnReady) before it comes in, so it
-       never fades in empty and then has the cards drop in all at once.
-       Each card rises into place a beat after the one before it, the way
-       Sözcel's syllables do; gn-intro comes off once they are all in, so
-       a later re-render (every press) does not replay it. */
-    @keyframes gn-card-in {
-      from { opacity: 0; transform: translateY(8px) scale(0.94); }
-      to   { opacity: 1; transform: none; }
-    }
-    html.ist-inline.ist-inline-in.gn-intro .gn-card {
-      animation: gn-card-in 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
-      animation-delay: calc(0.12s + var(--gi, 0) * 0.045s);
-    }
+    html.ist-inline .gn-head .gn-hud { margin-top: 6px; display: inline-flex; }
     @media (prefers-reduced-motion: reduce) {
-      html.ist-inline.ist-inline-in.gn-intro .gn-card { animation: none; }
       html.ist-inline .gn-page { transition: none !important; }
     }
 
     /* ══════════════════════════════════════════════════════════════
        THE INTRO — every time the game is opened (#gn-intro-ov)
        ──────────────────────────────────────────────────────────────
-       Sözcel's front page (sozcel.html "THE INTRO"), said for Güncel:
-       the name as its two syllables in hexagons (GÜN over CEL), what
-       tonight's board asks, the lives, where the reader stands, and
-       what a right and a wrong press look like. While it stands
+       Sözcel's front page (sozcel.html "THE INTRO"), said for Güncel in
+       the house's own look: the name as a black headline, what
+       tonight's board asks, where the reader stands, and
+       which way is a pick and which a pass. While it stands
        (html.gn-intro-on) the board waits under it; a tap, the button,
        Enter or Space lets it in, and the cards are laid in again. */
     #gn-intro-ov {
@@ -501,54 +793,34 @@
     #gn-intro-ov.gi-in { opacity: 1; }
     #gn-intro-ov.gi-out { opacity: 0; transition-duration: 0.35s; pointer-events: none; }
     .gi-card {
+      position: relative;
       box-sizing: border-box;
       width: min(100%, 340px);
       margin: auto;
-      padding: 18px 18px 16px;
-      background: var(--lit, var(--paper-card, #fff));
+      padding: 16px 18px 16px 26px;
+      background: var(--lit-hi, var(--paper-card, #fff));
       border: 2px solid var(--ink);
-      border-bottom-width: 5px;
+      border-bottom-width: 6px;
       color: var(--ink);
       font-family: var(--font-ui);
-      text-align: center;
-      transform: translateY(26px) scale(0.96);
-      transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+      text-align: left;
+      transform: translateY(22px);
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
+    .gi-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--ink-red); }
     #gn-intro-ov.gi-in .gi-card { transform: none; }
-    #gn-intro-ov.gi-out .gi-card { transform: translateY(40px) scale(0.94); transition: transform 0.35s ease-in; }
-    .gi-title { position: relative; margin: 6px auto 10px; }
-    .gi-hex {
-      position: absolute;
-      aspect-ratio: 1000 / 1155;
-      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--ink);
-      color: var(--lit-hi, var(--paper));
-      font: 900 1.3rem/1 var(--font-ui);
-      opacity: 0;
-    }
-    @keyframes gi-drop {
-      0%   { opacity: 0; transform: translateY(-34px) rotate(-14deg) scale(0.5); }
-      60%  { opacity: 1; transform: translateY(4px) rotate(3deg) scale(1.08); }
-      100% { opacity: 1; transform: none; }
-    }
-    #gn-intro-ov.gi-in .gi-hex {
-      animation: gi-drop 0.55s cubic-bezier(0.25, 1, 0.5, 1) both;
-      animation-delay: calc(0.12s + var(--i) * 0.07s);
-    }
-    .gi-q { margin: 4px 0 0; font-size: 1.15rem; line-height: 1.25; font-weight: 900; letter-spacing: -0.01em; }
-    .gi-about { margin: 6px 0 0; font-size: 0.86rem; line-height: 1.35; color: var(--muted); font-weight: 600; }
-    .gi-lives { margin: 10px 0 0; display: flex; justify-content: center; gap: 5px; }
-    .gi-lives span { font-size: 1.2rem; line-height: 1; color: var(--ink-red); }
-    .gi-lives span.lost { opacity: 0.18; }
-    .gi-status { margin: 10px 0 2px; font-size: 0.92rem; line-height: 1.35; font-weight: 600; min-height: 1.35em; }
-    /* What a right and a wrong press look like, drawn with the cards. */
+    #gn-intro-ov.gi-out .gi-card { transform: translateY(30px); transition: transform 0.35s ease-in; }
+    /* The game's name is a black headline, nothing more. */
+    .gi-title { margin: 0; font: 900 2.5rem/1 var(--font-ui); letter-spacing: -0.04em; color: var(--ink); }
+    .gi-q { margin: 10px 0 0; padding-top: 10px; border-top: 2px solid var(--ink); font-size: 1.1rem; line-height: 1.25; font-weight: 900; letter-spacing: -0.015em; }
+    .gi-about { margin: 6px 0 0; font-size: 0.86rem; line-height: 1.4; color: var(--muted); font-weight: 600; }
+    .gi-about[hidden], .gi-status[hidden] { display: none; }
+    .gi-status { margin: 10px 0 2px; font-size: 0.9rem; line-height: 1.35; font-weight: 700; min-height: 1.35em; }
+    /* The two throws, drawn as two small cards leaning the way they go. */
     .gi-legend {
       margin: 12px 0 4px;
-      padding: 10px 4px 2px;
-      border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+      padding: 12px 4px 2px;
+      border-top: 2px solid var(--ink);
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
@@ -556,44 +828,48 @@
     .gi-legend[hidden] { display: none; }
     .gi-lg { display: flex; flex-direction: column; align-items: center; gap: 7px; }
     .gi-mini {
-      width: 64px;
+      position: relative;
+      width: 76px;
       height: 46px;
-      box-sizing: border-box;
+      border: 2px solid var(--ink);
+      border-bottom-width: 4px;
+      background: var(--lit-hi, var(--paper));
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 3px;
-      border: 2px solid var(--ink);
-      font: 800 0.5rem/1.1 var(--font-ui);
-      letter-spacing: 0.04em;
+      font: 900 0.52rem/1.1 var(--font-ui);
+      letter-spacing: 0.08em;
     }
-    .gi-mini.hit { background: var(--ink); }
-    .gi-mini.hit b { background: var(--ink-red); color: #fff; padding: 2px 4px 1px; }
-    .gi-mini.miss { border-style: dashed; border-color: var(--muted); color: var(--muted); }
-    .gi-mini.miss b { color: var(--ink-red); border: 1.5px solid var(--ink-red); padding: 1px 3px 0; }
-    .gi-lg span { font: 800 0.56rem/1.25 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+    .gi-mini::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ink-red); }
+    .gi-mini b { max-width: 62px; padding: 3px 5px 2px; border: 2px solid; text-align: center; }
+    .gi-mini.no b { color: var(--ink); transform: rotate(10deg); }
+    .gi-mini.yes b { color: var(--ink-red); transform: rotate(-10deg); }
+    @keyframes gi-swipe-l { 0%, 30%, 100% { transform: none; } 60% { transform: translateX(-9px) rotate(-9deg); } }
+    @keyframes gi-swipe-r { 0%, 30%, 100% { transform: none; } 60% { transform: translateX(9px) rotate(9deg); } }
+    #gn-intro-ov.gi-in .gi-mini.no { animation: gi-swipe-l 2.2s ease-in-out 0.8s infinite; }
+    #gn-intro-ov.gi-in .gi-mini.yes { animation: gi-swipe-r 2.2s ease-in-out 1.9s infinite; }
+    .gi-lg span { font: 800 0.56rem/1.25 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; }
+    /* The house's primary button. */
     .gi-go {
       margin-top: 14px;
       width: 100%;
       box-sizing: border-box;
-      padding: 12px;
+      padding: 15px 12px 13px;
       background: var(--ink);
       color: var(--lit-hi, var(--paper));
-      border: 2px solid var(--ink);
-      box-shadow: 0 4px 0 var(--ink-red, #B93631);
-      font: 800 0.82rem/1 var(--font-ui);
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
+      border: 0;
+      border-bottom: 5px solid #000;
+      font: 800 0.82rem/1.2 var(--font-ui);
+      letter-spacing: 0.14em;
       cursor: pointer;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease;
     }
-    .gi-go:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink-red, #B93631); }
-    .gi-foot { margin-top: 10px; font: 700 0.56rem/1 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    .gi-go:active { transform: translateY(3px); border-bottom-width: 2px; }
     /* While it stands, the board waits. */
     html.gn-intro-on .gn-page { opacity: 0 !important; transition: none !important; }
     @media (prefers-reduced-motion: reduce) {
       #gn-intro-ov, .gi-card { transition: none !important; }
-      .gi-hex { animation: none !important; opacity: 1 !important; }
+      #gn-intro-ov.gi-in .gi-mini { animation: none !important; }
     }
   </style>
 </head>
@@ -601,36 +877,68 @@
   <!-- The night's intro, said on every opening (see "THE INTRO"). -->
   <div id="gn-intro-ov" hidden role="dialog" aria-modal="true" aria-labelledby="gi-q">
     <div class="gi-card">
-      <div class="gi-title" id="gi-title" aria-label="Güncel"></div>
+      <h1 class="gi-title" id="gi-title">Güncel</h1>
       <div class="gi-q" id="gi-q"></div>
       <div class="gi-about" id="gi-about"></div>
-      <div class="gi-lives" id="gi-lives"></div>
       <div class="gi-status" id="gi-status"></div>
       <div class="gi-legend" id="gi-legend"></div>
       <button type="button" class="gi-go" id="gi-go"></button>
-      <div class="gi-foot" id="gi-foot"></div>
     </div>
   </div>
   <a href="project.html" class="game-back-btn" aria-label="Geri" title="Geri"><img class="back-icon" src="assets/back.png" alt=""></a>
 
   <div class="gn-controls">
+    <button type="button" class="gn-ctrl" id="gn-sound" aria-label="Ses" title="Ses" aria-pressed="true"></button>
     <button type="button" class="gn-ctrl" id="gn-share-top" aria-label="Paylaş" title="Paylaş" disabled>↗</button>
     <button type="button" class="gn-ctrl" id="help-btn" aria-label="Nasıl oynanır" title="Nasıl oynanır"><img src="assets/question-mark.png" alt=""></button>
   </div>
 
   <div class="gn-page" id="gn-page">
     <header class="gn-head">
-      <div class="ui-label">Güncel</div>
+      <div class="gn-brand">Güncel</div>
       <h1 class="ui-h" id="gn-q" lang="tr">&nbsp;</h1>
-      <p class="ui-sub" id="gn-sub"></p>
-      <div class="gn-meta"><div class="gn-lives" id="gn-lives" aria-live="polite"></div></div>
+      <p class="ui-sub" id="gn-sub" hidden></p>
+      <div class="gn-hud" id="gn-hud">
+        <span class="gn-hud-k" id="gn-hud-k"></span>
+        <div class="gn-goal" id="gn-goal"></div>
+        <span class="gn-hud-n" id="gn-left"></span>
+      </div>
     </header>
-    <div class="gn-grid" id="gn-grid" role="group"></div>
+    <!-- The deck (see THE DECK); swiped, or thrown by the two buttons. -->
+    <div class="gn-deck" id="gn-deck" role="group" aria-roledescription="deste"></div>
+    <div class="gn-actions" id="gn-actions">
+      <button type="button" class="gn-act no" id="gn-no"><i aria-hidden="true">‹</i><span></span></button>
+      <button type="button" class="gn-act yes" id="gn-yes"><span></span><i aria-hidden="true">›</i></button>
+    </div>
     <div class="gn-foot">
       <div class="gn-status" id="gn-status" aria-live="polite"></div>
-      <div class="ui-note" id="gn-reset"></div>
-      <button type="button" class="ui-btn ui-small gn-share" id="gn-share" hidden>Paylaş</button>
     </div>
+    <!-- All nine, once the fourth is picked (see THE RESULTS). -->
+    <section class="gn-results" id="gn-results" hidden aria-labelledby="gr-ribbon">
+      <div class="gr-score" id="gr-score">
+        <div class="gr-ribbon" id="gr-ribbon"></div>
+        <div class="gr-row">
+          <div class="gr-line" id="gr-line"></div>
+          <div class="gr-pts"><b id="gr-pts">0</b><small id="gr-pts-label">PUAN</small></div>
+        </div>
+        <button type="button" class="gr-to-petek" id="gr-to-petek" hidden></button>
+      </div>
+      <div class="gr-k" id="gr-k-picks"></div>
+      <ol class="gr-list" id="gr-picks"></ol>
+      <div class="gr-k" id="gr-k-rest"></div>
+      <ol class="gr-list" id="gr-rest"></ol>
+      <section class="gr-petek" id="gr-petek" hidden aria-labelledby="gr-pk-k">
+        <div class="gr-pk-head">
+          <div class="gr-k" id="gr-pk-k"></div>
+          <div class="gr-pk-tabs" id="gr-pk-tabs" role="tablist"></div>
+        </div>
+        <div class="gr-pk-body" id="gr-pk-body"></div>
+      </section>
+      <div class="gr-foot" id="gr-foot">
+        <button type="button" class="gr-share" id="gr-share"></button>
+        <div class="gr-next" id="gr-next"></div>
+      </div>
+    </section>
   </div>
   <div class="gn-toast" id="gn-toast" role="status"></div>
 
@@ -655,21 +963,16 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const gameStorage = IstGameStorage.create(sb);
 
 const GAME = 'guncel';
-const LIVES = 4;
-// How many cards the board has, and so its shape. A board is nine cards
-// on a 3×3 with four answers; one written before that is sixteen on a
-// 4×4 and is played as it was written. Set from the row (boardShape).
+// The lives the game had before it was a deck (a press was answered at
+// once and four wrong ones ended it). Only a save written then is read
+// with them (restoreState).
+const OLD_LIVES = 4;
+// How many cards the board has. A board is nine cards with four answers;
+// one written before that is sixteen and is played as it was written.
+// The shape (3 or 4 across) is what the share and the petek draw.
 const BOARD_SIZES = { 9: 3, 16: 4 };
 let CARD_COUNT = 9;
-function boardShape(n) {
-  CARD_COUNT = n;
-  const cols = BOARD_SIZES[n] || 3;
-  const grid = $('gn-grid');
-  if (!grid) return;
-  grid.style.setProperty('--gn-cols', cols);
-  grid.style.setProperty('--gn-rows', Math.ceil(n / cols));
-  grid.style.setProperty('--gn-two-rows', Math.ceil(n / 2));
-}
+function boardShape(n) { CARD_COUNT = n; }
 
 // The day being played, in both shapes (see ist-date.js): the padded ISO
 // key is what guncel_puzzles.puzzle_date and every relative date below
@@ -682,7 +985,7 @@ const STARTED_KEY = 'guncel_started_' + SEED;
 
 let puzzle = null;      // { puzzle_date, cards: [{ text, text_en, date }] }
 let order = [];         // card indices in the order the board is laid out -- the same for everybody (boardOrder)
-let picks = [];         // card indices pressed, in the order pressed
+let picks = [];         // card indices picked (thrown right), in the order picked -- four of them end the board
 let over = false;
 let recorded = false;   // whether this board's completion row is known to be in game_results
 let userNeighborhood = null;
@@ -695,6 +998,275 @@ const esc = (s) => String(s == null ? '' : s)
 // CSS uppercases by the element's language and the document is lang="tr",
 // so an English stamp is uppercased here rather than by the stylesheet.
 const upper = (s) => (en() ? s.toUpperCase() : s.toLocaleUpperCase('tr-TR'));
+
+// ══════════════════════════════════════════════════════════════
+// THE GAME FEEL — sound, touch, particles (see THE EFFECTS)
+// ──────────────────────────────────────────────────────────────
+// Everything here is decoration on top of the game and never decides
+// anything: a press is answered, scored and saved exactly as before.
+// Under prefers-reduced-motion nothing moves (REDUCED); a phone with
+// no Web Audio stays silent; a page with no Haptics plugin buzzes
+// through navigator.vibrate where there is one (Android) or not at all.
+const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+
+// ── Sound: synthesised, so there are no files to fetch. Off is kept
+// per browser (ist_game_sfx) and is the speaker in the top corner.
+const Sfx = (() => {
+  const KEY = 'ist_game_sfx';
+  let on = true;
+  try { on = localStorage.getItem(KEY) !== '0'; } catch (e) {}
+  let ctx = null, master = null, noiseBuf = null;
+  function ac() {
+    if (!on) return null;
+    if (!ctx) {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      try {
+        ctx = new C();
+        master = ctx.createGain();
+        master.gain.value = 0.55;
+        master.connect(ctx.destination);
+      } catch (e) { ctx = null; return null; }
+    }
+    if (ctx.state === 'suspended') { try { ctx.resume(); } catch (e) {} }
+    return ctx;
+  }
+  function tone(f, at, dur, o) {
+    const c = ac(); if (!c) return;
+    o = o || {};
+    const t = c.currentTime + at;
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type || 'sine';
+    osc.frequency.setValueAtTime(f, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(o.vol || 0.16, t + (o.attack || 0.006));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(master);
+    osc.start(t); osc.stop(t + dur + 0.03);
+  }
+  // A card turning: a short breath of filtered noise.
+  function swish(at, dur, vol) {
+    const c = ac(); if (!c) return;
+    if (!noiseBuf) {
+      noiseBuf = c.createBuffer(1, Math.floor(c.sampleRate * 0.2), c.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const t = c.currentTime + at;
+    const src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain();
+    src.buffer = noiseBuf;
+    bp.type = 'bandpass'; bp.frequency.setValueAtTime(1800, t); bp.frequency.exponentialRampToValueAtTime(4200, t + dur); bp.Q.value = 0.9;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(bp); bp.connect(g); g.connect(master);
+    src.start(t); src.stop(t + dur + 0.02);
+  }
+  const semi = (f, n) => f * Math.pow(2, n / 12);
+  const SOUNDS = {
+    tap:  () => tone(620, 0, 0.06, { type: 'triangle', vol: 0.07 }),
+    flip: () => swish(0, 0.11, 0.1),
+    // A find: a major arpeggio, a step higher with every find in a row.
+    hit:  (k) => { const b = semi(523.25, 2 * Math.min(k || 0, 5));
+      tone(b, 0, 0.13, { type: 'triangle' }); tone(semi(b, 4), 0.07, 0.14, { type: 'triangle' });
+      tone(semi(b, 7), 0.14, 0.26, { type: 'triangle', vol: 0.18 }); },
+    gem:  (k) => { tone(semi(1046.5, 2 * (k || 0)), 0, 0.18, { vol: 0.1 }); tone(semi(1568, 2 * (k || 0)), 0.04, 0.2, { vol: 0.05 }); },
+    miss: () => { tone(220, 0, 0.32, { type: 'sawtooth', vol: 0.07, to: 92 }); tone(110, 0.01, 0.34, { type: 'square', vol: 0.035, to: 55 }); },
+    tick: (k) => tone(semi(660, k || 0), 0, 0.06, { type: 'triangle', vol: 0.05 }),
+    // A card picked: a short rising pair, a step higher with each pick.
+    pick: (k) => { const b = semi(587.3, 2 * (k || 0)); swish(0, 0.1, 0.07);
+      tone(b, 0.01, 0.1, { type: 'triangle', vol: 0.12 }); tone(semi(b, 5), 0.07, 0.16, { type: 'triangle', vol: 0.12 }); },
+    // A card passed: a swish and a soft low note.
+    pass: () => { swish(0, 0.13, 0.09); tone(330, 0.02, 0.12, { type: 'sine', vol: 0.05, to: 262 }); },
+    star: (k) => { tone(semi(784, 4 * (k || 0)), 0, 0.22, { type: 'triangle', vol: 0.15 }); tone(semi(1568, 4 * (k || 0)), 0.03, 0.2, { vol: 0.05 }); },
+    win:  () => [0, 4, 7, 12, 16].forEach((n, k) => tone(semi(523.25, n), k * 0.085, 0.34, { type: 'triangle', vol: 0.13 })),
+    lose: () => [0, -3, -7].forEach((n, k) => tone(semi(392, n), k * 0.17, 0.36, { type: 'triangle', vol: 0.1 })),
+  };
+  return {
+    play(name, k) { if (!on) return; try { if (SOUNDS[name]) SOUNDS[name](k); } catch (e) {} },
+    unlock() { ac(); },
+    get on() { return on; },
+    set(v) {
+      on = !!v;
+      try { localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+      if (!on && ctx) { try { ctx.suspend(); } catch (e) {} }
+    },
+  };
+})();
+
+// ── Touch: the app's Haptics plugin where it is installed (the game is
+// an iframe of the app's own page, so it is the parent's Capacitor),
+// navigator.vibrate otherwise.
+function buzz(kind) {
+  try {
+    const cap = window.Capacitor || (window.parent && window.parent !== window && window.parent.Capacitor);
+    const H = cap && cap.Plugins && cap.Plugins.Haptics;
+    if (H) {
+      if (kind === 'miss') H.notification({ type: 'ERROR' });
+      else if (kind === 'win') H.notification({ type: 'SUCCESS' });
+      else H.impact({ style: kind === 'hit' ? 'MEDIUM' : 'LIGHT' });
+      return;
+    }
+    if (navigator.vibrate) navigator.vibrate(kind === 'miss' ? [35, 45, 35] : kind === 'win' ? [20, 40, 20, 40, 60] : 14);
+  } catch (e) {}
+}
+
+// ── Particles: one canvas over the page, drawn only while something is
+// flying. Colours are the palette's own, read at the moment of the
+// burst (the sun may have turned them since the last one).
+const Fx = (() => {
+  let cv = null, ctx = null, parts = [], raf = 0, dpr = 1, last = 0;
+  function size() {
+    if (!cv) return;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(innerWidth * dpr);
+    cv.height = Math.round(innerHeight * dpr);
+  }
+  function ensure() {
+    if (cv) return !!ctx;
+    cv = document.createElement('canvas');
+    cv.className = 'gn-fx';
+    cv.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(cv);
+    ctx = cv.getContext('2d');
+    size();
+    window.addEventListener('resize', size);
+    return !!ctx;
+  }
+  function colors() {
+    const probe = document.createElement('span');
+    probe.style.display = 'none';
+    document.body.appendChild(probe);
+    const get = (v, fb) => { probe.style.color = 'var(' + v + ', ' + fb + ')'; return getComputedStyle(probe).color; };
+    const out = { red: get('--ink-red', '#B93631'), ink: get('--ink', '#111'), paper: get('--lit-hi', '#fff') };
+    probe.remove();
+    return out;
+  }
+  function hex(x, y, r) {
+    ctx.beginPath();
+    for (let k = 0; k < 6; k++) {
+      const a = Math.PI / 3 * k - Math.PI / 2;
+      ctx[k ? 'lineTo' : 'moveTo'](x + r * Math.cos(a), y + r * Math.sin(a));
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+  function tick(t) {
+    raf = 0;
+    const dt = last ? Math.min(3, (t - last) / 16.67) : 1;
+    last = t;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    parts = parts.filter(p => (p.life += dt) < p.max);
+    for (const p of parts) {
+      const k = p.life / p.max;
+      if (p.ring) {
+        ctx.globalAlpha = 1 - k;
+        ctx.strokeStyle = p.col;
+        ctx.lineWidth = 3 * (1 - k) + 0.5;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r0 + (p.r1 - p.r0) * (1 - Math.pow(1 - k, 3)), 0, Math.PI * 2);
+        ctx.stroke();
+        continue;
+      }
+      p.vx *= p.drag; p.vy = p.vy * p.drag + p.g * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+      ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
+      ctx.fillStyle = p.col;
+      if (p.shape === 'hex') { hex(p.x, p.y, p.s * 0.75); continue; }
+      if (p.shape === 'dot') { ctx.beginPath(); ctx.arc(p.x, p.y, p.s * 0.5, 0, Math.PI * 2); ctx.fill(); continue; }
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.scale(1, p.flutter ? Math.cos(p.life * 0.18 + p.ph) : 1);
+      ctx.fillRect(-p.s / 2, -p.s * 0.3, p.s, p.s * 0.6);
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+    if (parts.length) raf = requestAnimationFrame(tick);
+    else { last = 0; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+  }
+  function go() { if (!raf) raf = requestAnimationFrame(tick); }
+  return {
+    // kind: 'hit' (a find), 'small' (a hexagon filling in the HUD).
+    burst(pt, kind) {
+      if (REDUCED || !pt || !ensure()) return;
+      const c = colors();
+      const small = kind === 'small';
+      const set = small ? [c.red, c.paper] : [c.red, c.red, c.ink, c.paper];
+      const n = small ? 12 : 30;
+      for (let k = 0; k < n; k++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = (small ? 1.2 : 2.6) + Math.random() * (small ? 2 : 5);
+        parts.push({
+          x: pt.x, y: pt.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - (small ? 0.4 : 1.6),
+          g: small ? 0.08 : 0.17, drag: 0.97, life: 0, max: (small ? 26 : 40) + Math.random() * 22,
+          s: (small ? 3 : 4) + Math.random() * (small ? 2.5 : 4.5), col: set[k % set.length],
+          shape: ['hex', 'sq', 'dot'][k % 3], rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.35,
+        });
+      }
+      parts.push({ ring: true, x: pt.x, y: pt.y, life: 0, max: small ? 22 : 28, r0: small ? 4 : 12, r1: small ? 22 : 64, col: c.red });
+      go();
+    },
+    confetti() {
+      if (REDUCED || !ensure()) return;
+      const c = colors();
+      const set = [c.red, c.ink, c.paper, c.red];
+      for (let k = 0; k < 110; k++) {
+        const side = k % 2 ? 1 : -1;
+        parts.push({
+          x: innerWidth / 2 + side * (innerWidth * 0.15 + Math.random() * innerWidth * 0.3),
+          y: innerHeight + 10,
+          vx: -side * (1 + Math.random() * 4), vy: -(9 + Math.random() * 7),
+          g: 0.2, drag: 0.985, life: 0, max: 110 + Math.random() * 70,
+          s: 6 + Math.random() * 6, col: set[k % set.length], shape: k % 5 === 0 ? 'hex' : 'sq',
+          rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, flutter: true, ph: Math.random() * 6,
+        });
+      }
+      go();
+    },
+  };
+})();
+
+function centerOf(el) {
+  if (!el || !el.getBoundingClientRect) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+// A word rising off the card: "+1", "SERİ ×3", "−1 CAN".
+function floatText(pt, text, kind) {
+  if (REDUCED || !pt) return;
+  const d = document.createElement('div');
+  d.className = 'gn-float' + (kind ? ' ' + kind : '');
+  d.textContent = text;
+  d.lang = en() ? 'en' : 'tr';
+  d.style.left = pt.x + 'px';
+  d.style.top = pt.y + 'px';
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 1050);
+}
+// A find flies into its hexagon in the HUD: a spark with two smaller
+// ones trailing it, on an arc. `done` lights the hexagon as it lands.
+function flySpark(from, toEl, done) {
+  const to = centerOf(toEl);
+  if (REDUCED || !from || !to || !Element.prototype.animate) { if (done) done(); return; }
+  const dx = to.x - from.x, dy = to.y - from.y;
+  [0, 1, 2].forEach((n) => {
+    const s = document.createElement('div');
+    s.className = 'gn-spark' + (n ? ' trail' : '');
+    s.style.left = from.x + 'px';
+    s.style.top = from.y + 'px';
+    document.body.appendChild(s);
+    const a = s.animate([
+      { transform: 'translate(0, 0) scale(0.5)', opacity: 0 },
+      { transform: 'translate(' + (dx * 0.3) + 'px, ' + (dy * 0.3 - 46) + 'px) scale(1.3)', opacity: 1, offset: 0.35 },
+      { transform: 'translate(' + dx + 'px, ' + dy + 'px) scale(0.7)', opacity: n ? 0.2 : 1 },
+    ], { duration: 540, delay: n * 55, easing: 'cubic-bezier(0.5, 0, 0.6, 1)', fill: 'both' });
+    a.onfinish = () => { s.remove(); if (!n && done) done(); };
+  });
+}
 
 // ── WHEN IT REALLY HAPPENED ──
 // Everything about a card's answer comes off its own date, measured from
@@ -827,23 +1399,61 @@ function question() {
 }
 
 // ── Painting ──
-function renderLives() {
-  const lost = mistakes();
-  let html = '';
-  for (let i = 0; i < LIVES; i++) html += '<span' + (i < LIVES - lost ? '' : ' class="lost"') + '>♥</span>';
-  $('gn-lives').innerHTML = html;
-  $('gn-lives').setAttribute('aria-label', L((LIVES - lost) + ' can kaldı', (LIVES - lost) + ' lives left'));
+// A board is FOUR picks: as many as it has answers (always four, enforced
+// at the admin form, but read off the board rather than assumed).
+function target() { return answers().length; }
+
+// The two words of a throw: what a right throw says (this board's own
+// window -- DÜN, KASIM, 2025, GEÇEN HAFTA -- or a themed board's yes
+// word) and what a left throw says (DEĞİL, or the themed board's no).
+function swipeWords() {
+  if (isTema()) {
+    const w = IstGuncel.temaWords(puzzle, en());
+    return { yes: w.yes, no: w.no };
+  }
+  return { yes: guncelLegend().hit, no: L('Geçmiş haber', 'Old news') };
+}
+
+// What the board is worth: the weekly board's own ladder (scoreboard.js),
+// asked the way recordResult writes the row -- 1 + the wrong picks, and
+// won only when all four were right -- so the result screen and the week
+// agree. First-solver bonuses are a fact about the day's field.
+function resultAttempts() { return Math.min(mistakes(), 4) + 1; }
+function boardWon() { return found() === answers().length; }
+function boardPoints() {
+  const a = resultAttempts();
+  if (window.IstScoreboard && IstScoreboard.pointsFor) return IstScoreboard.pointsFor(GAME, a, boardWon());
+  return a <= 4 ? [14, 10, 7, 4][a - 1] : 1;
+}
+
+// ── THE HUD (see the stylesheet) ──
+// `reveal` paints each pick's hexagon as right or wrong -- only once the
+// board is over, and only as far as the reveal has got (revealed).
+let revealed = Infinity;
+function renderHud() {
+  const n = target();
+  let g = '';
+  for (let k = 0; k < n; k++) {
+    const i = picks[k];
+    let cls = '';
+    if (i != null) cls = (over && k < revealed) ? (isAnswer(i) ? ' ok' : ' no') : ' on';
+    g += '<span class="gn-gem' + cls + '"></span>';
+  }
+  $('gn-goal').innerHTML = g;
+  $('gn-goal').setAttribute('role', 'img');
+  $('gn-goal').setAttribute('aria-label', L(picks.length + '/' + n + ' seçildi', picks.length + '/' + n + ' picked'));
+  $('gn-hud-k').textContent = upper(L('Seçtiklerin', 'Your picks'));
+  $('gn-left').innerHTML = over ? '' : '<b>' + deck.length + '</b>' + esc(upper(L('kart', deck.length === 1 ? 'card' : 'cards')));
+  $('gn-left').hidden = over;
+  $('gn-hud').hidden = false;
 }
 
 function renderHead() {
-  const n = answers().length;
   $('gn-q').textContent = question();
   $('gn-q').lang = en() ? 'en' : 'tr';
-  // A themed board names its subject over the count.
   const topic = isTema() ? IstGuncel.temaTopic(puzzle, en()) : '';
-  $('gn-sub').textContent = (topic ? topic + ' · ' : '') + L(
-    found() + '/' + n + ' bulundu',
-    found() + '/' + n + ' found');
+  $('gn-sub').textContent = topic;
+  $('gn-sub').hidden = !topic;
   fitQuestion();
 }
 
@@ -859,179 +1469,510 @@ function fitQuestion() {
   }
 }
 
-function cardState(i) {
-  if (picks.includes(i)) return isAnswer(i) ? 'gn-hit' : 'gn-miss';
-  if (over) return isAnswer(i) ? 'gn-left' : 'gn-told';
-  return '';
-}
-
-function renderGrid() {
-  const grid = $('gn-grid');
-  grid.classList.toggle('gn-over', over);
-  grid.classList.toggle('gn-tema', isTema());
-  grid.innerHTML = order.map((i, pos) => {
-    const c = puzzle.cards[i];
-    const st = cardState(i);
-    const w = cardWhen(c);
-    return '<button type="button" class="gn-card ' + st + '" data-i="' + i + '" style="--gi:' + pos + '"' +
-      ((st || over) ? ' disabled' : '') + ' lang="' + (en() && c.text_en ? 'en' : 'tr') + '">' +
-      '<span class="gn-t">' + esc(cardText(c)) + '</span>' +
-      '<span class="gn-w">' + esc(upper(w.stamp)) + '</span>' +
-      (isTema() ? (w.note ? '<span class="gn-d">' + esc(w.note) + '</span>' : '')
-        : '<span class="gn-d">' + esc(shortDate(c.date)) + '</span>') + '</button>';
-  }).join('');
-  requestAnimationFrame(fitAll);
-}
-
-// A card's text is fitted to its card: the largest size, stepping down,
-// at which every line stands inside the box. A word wider than the card
-// counts as not fitting too, so the size steps down before any word is
-// split; only a word too long for the card even at the smallest size is
-// let break (and only where the caller allows it -- a split word is a
-// reason for the board to change shape first). Returns the size it
-// settled on, or 0 if nothing fitted.
-const FIT_MIN = 9;
-// The smallest type the board is allowed to be READ at. Below it the
-// board changes shape instead of shrinking the type (see the CSS note).
-const READ_MIN = 12;
-// A 3×3 card is a third of the board wide rather than a quarter, so its
-// sentence is set a step larger.
-function fitMax() {
-  const wide = window.matchMedia('(min-width: 769px)').matches;
-  return CARD_COUNT <= 9 ? (wide ? 16 : 15) : (wide ? 14 : 13);
-}
-function fitCard(card, min, allowBreak) {
-  const t = card.querySelector('.gn-t');
-  if (!t) return fitMax();
-  const max = fitMax();
-  const over = () => card.scrollHeight > card.clientHeight + 1 ||
-    t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1;
-  const step = () => {
-    let size = max;
-    t.style.fontSize = size + 'px';
-    while (size > min && over()) {
-      size -= 0.5;
-      t.style.fontSize = size + 'px';
-    }
-    return over() ? 0 : size;
-  };
-  t.classList.remove('gn-break');
-  let got = step();
-  if (!got && allowBreak) { t.classList.add('gn-break'); got = step(); }
-  return got;
-}
-// Which shape the board is in. Sticky for the life of a layout: a stamp
-// landing on a card mid-game may need a line more, and the board must
-// not change shape under the reader's thumb for it. A resize (or the
-// font arriving) starts over from the full board.
-let gridMode = 0;          // 0: the full board, 1: two columns, 2: scrolling
-const GRID_MODES = ['', 'gn-two', 'gn-scroll'];
-function setGridMode(m) {
-  gridMode = m;
-  const grid = $('gn-grid');
-  if (!grid) return;
-  grid.classList.remove('gn-two', 'gn-scroll');
-  if (GRID_MODES[m]) grid.classList.add(GRID_MODES[m]);
-}
-function fitAll() {
-  const grid = $('gn-grid');
-  if (!grid || !grid.classList.contains('gn-grid')) return;
-  const cards = Array.from(grid.querySelectorAll('.gn-card'));
-  if (!cards.length || grid.clientHeight === 0) return;
-  // A 3×3 keeps its shape: nine cards always stand three across, and a
-  // long sentence is set smaller (down to FIT_MIN, and only then let a
-  // word break) rather than sending the board to two columns. Only when
-  // even that cannot fit -- a short screen, a phone on Display Zoom or
-  // Safari's page zoom, where a card is ~50px tall -- does the board
-  // scroll, three across at a readable size: a sentence clipped half way
-  // down its card is a card nobody can answer.
-  if (CARD_COUNT <= 9) {
-    if (gridMode !== 2) {
-      setGridMode(0);
-      grid.classList.remove('gn-three');
-      if (cards.map(c => fitCard(c, FIT_MIN, true)).every(Boolean)) return;
-    }
-    setGridMode(2);
-    grid.classList.add('gn-three');
-    cards.forEach(c => {
-      const t = c.querySelector('.gn-t');
-      t.classList.remove('gn-break');
-      // Height is free now (the board scrolls); only a word wider than
-      // the card steps the size down, and only one too wide even then
-      // is let break.
-      let size = READ_MIN;
-      t.style.fontSize = size + 'px';
-      while (size > FIT_MIN && t.scrollWidth > t.clientWidth + 1) {
-        size -= 0.5;
-        t.style.fontSize = size + 'px';
-      }
-      if (t.scrollWidth > t.clientWidth + 1) t.classList.add('gn-break');
-    });
-    return;
-  }
-  setGridMode(gridMode);
-  while (gridMode < 2) {
-    if (cards.every(c => fitCard(c, READ_MIN))) return;
-    setGridMode(gridMode + 1);
-  }
-  // Scrolling: every card at its full size, nothing clipped.
-  cards.forEach(c => {
-    const t = c.querySelector('.gn-t');
-    t.classList.remove('gn-break');
-    t.style.fontSize = fitMax() + 'px';
-    if (t.scrollWidth > t.clientWidth + 1) t.classList.add('gn-break');
-  });
-}
-function refitFromTop() { gridMode = 0; fitQuestion(); fitAll(); }
-let _fitT = null;
-window.addEventListener('resize', () => { clearTimeout(_fitT); _fitT = setTimeout(refitFromTop, 80); });
-// The board is first fitted in whatever face is up at that moment; Inter
-// arriving afterwards is wider, and its lines then ran out of the card and
-// were clipped mid-word. Fit again once the real face is in.
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitFromTop);
-
-function setStatus(html, bad) {
+function setStatus(html) {
   const el = $('gn-status');
   el.innerHTML = html;
-  el.classList.toggle('bad', !!bad);
+  if (html && !REDUCED) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }
 }
 
-function paintOver() {
-  $('gn-share').hidden = !over;
-  $('gn-share').textContent = L('Paylaş', 'Share');
-  $('gn-share-top').disabled = !over;
+// ══════════════════════════════════════════════════════════════
+// THE DECK
+// ──────────────────────────────────────────────────────────────
+// `deck` is the queue still to be decided, the top card first. A right
+// throw takes the top card into `picks`; a left throw sends it to the
+// back (and remembers it was passed, `passed`, so it comes round marked
+// TEKRAR). The board is over at the fourth pick. Cards are DOM nodes
+// keyed by card index and re-classed d0..d3 as the deck moves, so the
+// ones underneath slide up on their own transitions.
+let deck = [];
+let passed = [];
+let busy = false;
+const dcardEl = (i) => $('gn-deck').querySelector('.gn-dcard[data-i="' + i + '"]:not(.gone)');
+function dcardHTML(i) {
+  const c = puzzle.cards[i];
+  const w = swipeWords();
+  return '<div class="gn-dc-top"><span>' + esc(upper(L('Kart', 'Card'))) + ' ' + (order.indexOf(i) + 1) + '/' + CARD_COUNT + '</span>' +
+      '<span class="gn-dc-again"' + (passed.includes(i) ? '' : ' hidden') + '>' + esc(upper(L('Tekrar', 'Again'))) + '</span></div>' +
+    '<div class="gn-dc-t">' + esc(cardText(c)) + '</div>' +
+    '<div class="gn-dc-foot"><span>‹ ' + esc(upper(w.no)) + '</span><span class="y">' + esc(upper(w.yes)) + ' ›</span></div>' +
+    '<span class="gn-dc-stamp yes" aria-hidden="true">' + esc(upper(w.yes)) + '</span>' +
+    '<span class="gn-dc-stamp no" aria-hidden="true">' + esc(upper(w.no)) + '</span>';
+}
+// Lays the top four cards of the queue out as d0..d3. `fresh` rebuilds
+// every card (a new language); otherwise a card already standing keeps
+// its node and only changes place.
+function renderDeck(fresh) {
+  const box = $('gn-deck');
+  if (!box || over) return;
+  if (fresh) box.querySelectorAll('.gn-dcard:not(.gone)').forEach(n => n.remove());
+  const top = deck.slice(0, 4);
+  box.querySelectorAll('.gn-dcard:not(.gone)').forEach(n => { if (!top.includes(Number(n.dataset.i))) n.remove(); });
+  top.forEach((i, k) => {
+    let n = dcardEl(i);
+    if (!n) {
+      n = document.createElement('div');
+      n.className = 'gn-dcard d3';
+      n.dataset.i = i;
+      n.innerHTML = dcardHTML(i);
+      n.lang = (en() && puzzle.cards[i].text_en) ? 'en' : 'tr';
+      box.appendChild(n);
+      fitDeckCard(n);
+      void n.offsetWidth;   // commit d3 so the move to its real place transitions
+    }
+    const again = n.querySelector('.gn-dc-again');
+    if (again) again.hidden = !passed.includes(i);
+    n.className = 'gn-dcard d' + k + (n.classList.contains('dragging') ? ' dragging' : '');
+    n.style.setProperty('--gk', k);
+    if (k === 0) {
+      n.setAttribute('role', 'article');
+      n.setAttribute('aria-label', cardText(puzzle.cards[i]));
+    } else n.removeAttribute('role');
+  });
+  const w = swipeWords();
+  $('gn-yes').querySelector('span').textContent = upper(w.yes);
+  $('gn-no').querySelector('span').textContent = upper(w.no);
+  $('gn-yes').setAttribute('aria-label', upper(w.yes) + ' — ' + L('seç', 'pick'));
+  $('gn-no').setAttribute('aria-label', upper(w.no) + ' — ' + L('geç', 'pass'));
+}
+// A card's sentence is set as large as the card allows: from 22px (24 on a
+// desktop) down to 12, and only a word too long even then may break.
+function fitDeckCard(card) {
+  const t = card.querySelector('.gn-dc-t');
+  if (!t) return;
+  const max = window.matchMedia('(min-width: 769px)').matches ? 24 : 22;
+  const over = () => t.scrollHeight > t.clientHeight + 1 || t.scrollWidth > t.clientWidth + 1;
+  t.classList.remove('gn-break');
+  let size = max;
+  t.style.fontSize = size + 'px';
+  while (size > 12 && over()) { size -= 1; t.style.fontSize = size + 'px'; }
+  if (over()) t.classList.add('gn-break');
+}
+function fitDeck() { $('gn-deck').querySelectorAll('.gn-dcard:not(.gone)').forEach(fitDeckCard); }
+let _fitT = null;
+window.addEventListener('resize', () => { clearTimeout(_fitT); _fitT = setTimeout(() => { fitQuestion(); fitDeck(); }, 80); });
+// The deck is first fitted in whatever face is up at that moment; Inter
+// arriving afterwards is wider, so it is fitted again once it is in.
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitQuestion(); fitDeck(); });
+
+// ── A throw ──
+// yes: the card is picked; no: it is passed and goes to the back. `fromX`
+// / `fromY` is where a finger let it go (0 when a button or key threw it).
+async function decide(yes, fromX, fromY) {
+  if (over || busy || !deck.length) return;
+  busy = true;
+  document.documentElement.classList.remove('gn-intro');
+  Sfx.unlock();
+  const i = deck[0];
+  const card = dcardEl(i);
+  markStarted();
+  // The card flies off the side it was thrown to.
+  if (card) {
+    card.classList.remove('dragging');
+    card.classList.add('fly', 'gone');
+    card.style.setProperty('--sy', yes ? 1 : 0);
+    card.style.setProperty('--sn', yes ? 0 : 1);
+    const dx = (yes ? 1 : -1) * (window.innerWidth + card.offsetWidth);
+    const dy = (fromY || 0) + (REDUCED ? 0 : 40);
+    card.style.transform = 'translate(' + dx + 'px, ' + dy + 'px) rotate(' + (yes ? 28 : -28) + 'deg)';
+    card.style.opacity = '0';
+    setTimeout(() => card.remove(), 380);
+  }
+  const at = centerOf(card);
+  deck.shift();
+  if (yes) {
+    picks.push(i);
+    Sfx.play('pick', picks.length - 1);
+    buzz('pick');
+    const k = picks.length - 1;
+    const gem = $('gn-goal').children[k];
+    flySpark(at, gem, () => {
+      if (!gem) return;
+      gem.classList.add('on');
+      if (!REDUCED) { gem.classList.remove('pop'); void gem.offsetWidth; gem.classList.add('pop'); }
+      Sfx.play('gem', k);
+    });
+    if (picks.length >= target()) over = true;
+  } else {
+    deck.push(i);
+    if (!passed.includes(i)) passed.push(i);
+    Sfx.play('pass');
+  }
+  renderDeck();
+  // The HUD's count and hexagons; a pick's own hexagon is inked by its spark.
+  $('gn-left').innerHTML = over ? '' : '<b>' + deck.length + '</b>' + esc(upper(L('kart', deck.length === 1 ? 'card' : 'cards')));
+  $('gn-goal').setAttribute('aria-label', L(picks.length + '/' + target() + ' seçildi', picks.length + '/' + target() + ' picked'));
+  // What the foot says: how many picks are left, and when a passed card
+  // comes round again that it is one.
+  if (!over) {
+    const left = target() - picks.length;
+    const next = deck[0];
+    setStatus(esc(L(left + ' seçim kaldı.', left + (left === 1 ? ' pick' : ' picks') + ' left.')) +
+      (passed.includes(next) ? '<small>' + esc(L('Geçtiğin bir kart yeniden geldi.', 'A card you passed has come round again.')) + '</small>' : ''));
+    // Stuck: the whole deck has gone by and a passed card is back. The
+    // other game may unstick it (game-switch.js, once a night).
+    if (passed.includes(next) && window.IstGameSwitch) IstGameSwitch.nudge();
+  }
+  // The result goes first, then the board: saved finished but unrecorded,
+  // a sheet closed in between would reopen on a done board while the app
+  // (which reads game_results) still counts the game unplayed. The saved
+  // state carries whether the row landed, so a reopen retries if it did not.
+  const saving = (async () => {
+    if (over) recorded = await recordResult();
+    await saveState();
+  })();
+  if (over) {
+    await wait(REDUCED ? 0 : 700);
+    await showResults(true);
+  } else if (!REDUCED) {
+    await wait(170);
+  }
+  busy = false;
+  await saving;
+}
+
+// ── The finger ──
+// A drag on the top card moves it (a little lift, a tilt with the
+// distance); let go past a third of the card's width, or flicked, it is
+// thrown that way; otherwise it springs back. A drag that is mostly
+// vertical is nothing (the page does not scroll).
+(function wireDeckDrag() {
+  const box = $('gn-deck');
+  let g = null;
+  box.addEventListener('pointerdown', (e) => {
+    const card = e.target.closest('.gn-dcard.d0');
+    if (!card || over || busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    g = { card, id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), x: 0, y: 0, vx: 0, lt: performance.now(), lx: e.clientX };
+    try { card.setPointerCapture(e.pointerId); } catch (_) {}
+    card.classList.add('dragging');
+    Sfx.unlock();
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const now = performance.now();
+    g.x = e.clientX - g.x0;
+    g.y = e.clientY - g.y0;
+    const dt = Math.max(1, now - g.lt);
+    g.vx = (e.clientX - g.lx) / dt;
+    g.lt = now; g.lx = e.clientX;
+    const w = g.card.offsetWidth || 300;
+    g.card.style.transform = 'translate(' + g.x + 'px, ' + (g.y * 0.35) + 'px) rotate(' + (g.x / w * 16) + 'deg)';
+    const p = Math.max(-1, Math.min(1, g.x / (w * 0.35)));
+    g.card.style.setProperty('--sy', Math.max(0, p).toFixed(3));
+    g.card.style.setProperty('--sn', Math.max(0, -p).toFixed(3));
+    // The card under it comes forward as the top one leaves.
+    const next = $('gn-deck').querySelector('.gn-dcard.d1:not(.gone)');
+    if (next) next.style.transform = 'translateY(' + (12 - 12 * Math.abs(p)) + 'px) scale(' + (0.95 + 0.05 * Math.abs(p)) + ')';
+  });
+  function end(e) {
+    if (!g || (e && e.pointerId !== g.id)) return;
+    const { card, x, y } = g;
+    // A finger that stopped before letting go is not a flick: the last
+    // move's speed is only the throw's if it was the last thing it did.
+    const vx = performance.now() - g.lt > 80 ? 0 : g.vx;
+    g = null;
+    const w = card.offsetWidth || 300;
+    const next = $('gn-deck').querySelector('.gn-dcard.d1:not(.gone)');
+    if (next) next.style.transform = '';
+    const far = Math.abs(x) > w * 0.33;
+    const flick = Math.abs(vx) > 0.55 && Math.abs(x) > 24 && Math.sign(vx) === Math.sign(x);
+    if (e && e.type !== 'pointercancel' && (far || flick)) { decide(x > 0, x, y * 0.35); return; }
+    card.classList.remove('dragging');
+    card.style.transform = '';
+    card.style.removeProperty('--sy');
+    card.style.removeProperty('--sn');
+  }
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+  box.addEventListener('lostpointercapture', (e) => { if (g && e.pointerId === g.id) end(e); });
+})();
+$('gn-yes').addEventListener('click', () => decide(true, 0, 0));
+$('gn-no').addEventListener('click', () => decide(false, 0, 0));
+document.addEventListener('keydown', (e) => {
+  if (over || !puzzle || !gnIntroClosed || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (e.key === 'ArrowRight') { e.preventDefault(); decide(true, 0, 0); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); decide(false, 0, 0); }
+});
+
+// ══════════════════════════════════════════════════════════════
+// THE RESULTS (see the stylesheet)
+// ══════════════════════════════════════════════════════════════
+function resultClass(i) {
+  if (picks.includes(i)) return isAnswer(i) ? 'hit' : 'miss';
+  return isAnswer(i) ? 'left' : 'told';
+}
+function resultItemHTML(i, hide) {
+  const c = puzzle.cards[i];
+  const w = cardWhen(c);
+  const cls = resultClass(i);
+  // The top line: when it really happened (or, themed, what it really
+  // was) at the leading end; what the reader made of it at the other.
+  const verdict = cls === 'hit' ? '✓ ' + L('Doğru', 'Right') : cls === 'miss' ? '✕ ' + L('Yanlış', 'Wrong')
+    : cls === 'left' ? L('Kaçırdın', 'Missed') : '';
+  const sub = isTema() ? (w.note || '') : shortDate(c.date);
+  return '<li class="gr-item ' + cls + (hide ? ' gr-hide' : '') + '" data-i="' + i + '" lang="' + (en() && c.text_en ? 'en' : 'tr') + '">' +
+    '<span class="gr-top"><span class="gr-when">' + esc(upper(w.stamp)) + '</span>' +
+      (verdict ? '<span class="gr-v">' + esc(upper(verdict)) + '</span>' : '') + '</span>' +
+    '<span class="gr-t">' + esc(cardText(c)) + '</span>' +
+    (sub ? '<span class="gr-d">' + esc(sub) + '</span>' : '') + '</li>';
+}
+// How it went, in words: the verdict (the score box's kicker) and the
+// line under it.
+function scoreWords() {
+  const f = found(), n = target();
+  const title = f >= n ? L('Kusursuz!', 'Flawless!')
+    : f === n - 1 ? L('Harika!', 'Great!')
+    : f === n - 2 ? L('Fena değil!', 'Not bad!')
+    : f >= 1 ? L('Zor gün', 'Tough day')
+    : L('Bu sefer olmadı', 'Not this time');
+  const line = L(n + "'te " + f + ' doğru', f + ' of ' + n + ' right');
+  return { title, line };
+}
+// Lays the results out; `animate` turns them over one by one (the board
+// has just ended), otherwise they stand turned (a reopened board).
+async function showResults(animate) {
+  const root = document.documentElement;
+  const anim = animate && !REDUCED;
+  revealed = anim ? 0 : Infinity;
+  renderHud();
+  const rest = order.filter(i => !picks.includes(i));
+  // The answers nobody picked first among the rest, then the others.
+  const restOrdered = rest.filter(isAnswer).concat(rest.filter(i => !isAnswer(i)));
+  $('gr-k-picks').textContent = upper(L('Seçtiklerin', 'Your picks'));
+  $('gr-k-rest').textContent = upper(L('Seçmediklerin', 'The rest'));
+  $('gr-picks').innerHTML = picks.map(i => resultItemHTML(i, anim)).join('');
+  $('gr-rest').innerHTML = restOrdered.map(i => resultItemHTML(i, anim)).join('');
+  const sw = scoreWords();
+  const pts = boardPoints();
+  $('gr-score').classList.toggle('low', found() < target() - 1);
+  $('gr-ribbon').textContent = upper(sw.title);
+  $('gr-pts').textContent = '+' + (anim ? 0 : pts);
+  $('gr-pts-label').textContent = L('PUAN', 'POINTS');
+  $('gr-line').textContent = sw.line;
+  $('gr-share').textContent = upper(L('Paylaş', 'Share'));
+  $('gr-next').textContent = upper(IstDate.untilNextNight({ prefixTr: 'Yeni Güncel', prefixEn: 'New Güncel in' }));
+  $('gr-score').classList.toggle('gr-wait', anim);
+  $('gr-foot').hidden = anim;
+  // The petek's board stands under the reveal; while the cards are being
+  // turned it waits, and comes in with the score.
+  $('gr-petek').hidden = true;
+  $('gr-to-petek').hidden = true;
+  const petekLoad = loadPetek();
+  if (!anim) petekLoad.then(() => showPetek(false));
+  $('gn-share-top').disabled = false;
   $('gn-share-top').title = L('Paylaş', 'Share');
   $('gn-share-top').setAttribute('aria-label', L('Paylaş', 'Share'));
-  if (!over) { $('gn-reset').textContent = ''; return; }
-  const won = found() === answers().length;
-  setStatus(won
-    ? esc(L('Tebrikler! Hepsini buldun.', 'Well done! You found them all.')) +
-      '<small>' + esc(L(mistakes() ? mistakes() + ' yanlış' : 'Hiç yanlış yok', mistakes() ? mistakes() + ' wrong' : 'Not one wrong')) + '</small>'
-    : esc(L('Canın bitti.', 'Out of lives.')) +
-      '<small>' + esc((customQuestion() || (boardKind() ? boardKind() !== 'dun' : answerSpan() > 1))
-        ? L('Kırmızı çerçeveliler de cevaptı.', 'The ones ringed in red were answers too.')
-        : L('Kırmızı çerçeveliler de dün oldu.', 'The ones ringed in red happened yesterday too.')) + '</small>',
-    !won);
-  $('gn-reset').textContent = IstDate.untilNextNight({ prefixTr: 'Yeni Güncel', prefixEn: 'New Güncel in' });
+  $('gn-results').hidden = false;
+  root.classList.add('gn-done');
+  $('gn-deck').innerHTML = '';
+  if (!anim) return;
+
+  // Turned over one by one: the four picks (each hexagon in the HUD
+  // turning with its card), then the rest.
+  $('gn-results').scrollTop = 0;
+  await wait(300);
+  const items = Array.from($('gn-results').querySelectorAll('.gr-item'));
+  for (let n = 0; n < items.length; n++) {
+    const el = items[n];
+    const i = Number(el.dataset.i);
+    el.classList.remove('gr-hide');
+    el.classList.add('gr-flip');
+    const cls = resultClass(i);
+    if (n < picks.length) {
+      revealed = n + 1;
+      const gem = $('gn-goal').children[n];
+      if (gem) { gem.className = 'gn-gem ' + (cls === 'hit' ? 'ok' : 'no') + ' pop'; }
+      if (cls === 'hit') { Sfx.play('hit', n); Fx.burst(centerOf(el), 'small'); buzz('hit'); }
+      else { Sfx.play('miss'); buzz('pick'); }
+      await wait(380);
+    } else {
+      Sfx.play('tick', n - picks.length);
+      if (cls === 'left' && el.scrollIntoView && n === picks.length) { /* the first missed answer is already in view */ }
+      await wait(130);
+    }
+  }
+  revealed = Infinity;
+  await wait(200);
+  // How it went: the box rises and the points count up.
+  $('gr-score').classList.remove('gr-wait');
+  $('gn-results').scrollTo ? $('gn-results').scrollTo({ top: 0, behavior: 'smooth' }) : ($('gn-results').scrollTop = 0);
+  const won = boardWon();
+  Sfx.play(found() >= target() - 1 ? 'win' : 'lose');
+  buzz(won ? 'win' : 'pick');
+  if (won) setTimeout(() => Fx.confetti(), 200);
+  const t0 = performance.now() + 360, dur = 600;
+  (function step(t) {
+    const k = Math.max(0, Math.min(1, (t - t0) / dur));
+    $('gr-pts').textContent = '+' + Math.round(pts * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) requestAnimationFrame(step);
+  })(performance.now());
+  setTimeout(() => { $('gr-foot').hidden = false; }, 900);
+  setTimeout(() => petekLoad.then(() => showPetek(true)), 1100);
 }
+
+// ── THE PETEK'S BOARD (see the stylesheet) ──
+// Who is on the reader's petek comes from hive_map() (the reader's own
+// map, positions relative to them, blocked members already left out), and
+// what each of them picked from game_results.guesses: the board as the
+// share draws it, row by row in the board's own order -- 'correct' a
+// right pick, 'present' a wrong one, 'absent' not picked -- and that
+// order is the same for everybody (boardOrder). game_results is readable
+// by every member and the petek already draws each neighbour's grid
+// (profile-card.js), so this tells nothing the petek does not; it only
+// adds it up. Counts, no names. Ring 1 is Peteğim, ring 2 Peteğimin peteği.
+let petekRing = 1;
+let petekData = null;   // { members: [{ id, d }], boards: Map(id -> { d, picked: Set, found }) } or 'none' / 'off'
+let petekPromise = null;
+function hexDist(q, r) { return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2; }
+function loadPetek() {
+  if (petekPromise) return petekPromise;
+  petekPromise = (async () => {
+    try {
+      const { data: { session } } = await gameStorage.session();
+      if (!session) { petekData = 'off'; return; }
+      const { data: cells, error } = await sb.rpc('hive_map');
+      if (error) { petekData = 'off'; return; }
+      const members = (cells || []).map(c => ({ id: c.member_id, d: hexDist(c.q || 0, c.r || 0) }))
+        .filter(c => c.id && c.id !== session.user.id && c.d >= 1 && c.d <= 2);
+      const boards = new Map();
+      if (members.length) {
+        const { data: rows, error: e2 } = await sb.from('game_results')
+          .select('user_id, guesses, created_at')
+          .eq('game', GAME).eq('date', SEED).gte('attempts', 1)
+          .in('user_id', members.map(m => m.id));
+        if (e2) { petekData = 'off'; return; }
+        const ring = new Map(members.map(m => [m.id, m.d]));
+        // The newest finished row per member; one the board cannot be read
+        // off (no guesses, or the old press-order list) is left out.
+        (rows || []).slice().sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
+          .forEach(r => {
+            const flat = Array.isArray(r.guesses) ? r.guesses.flat() : [];
+            if (flat.length !== order.length || flat.some(x => typeof x !== 'string')) return;
+            const picked = new Set();
+            let found = 0;
+            flat.forEach((w, pos) => {
+              if (w === 'correct' || w === 'present') picked.add(order[pos]);
+              if (w === 'correct') found++;
+            });
+            boards.set(r.user_id, { d: ring.get(r.user_id), picked, found });
+          });
+      }
+      petekData = { members, boards };
+    } catch (e) { petekData = 'off'; }
+  })();
+  return petekPromise;
+}
+function petekTabsHTML() {
+  const tab = (ring, tr, eng) => '<button type="button" class="gr-pk-tab" role="tab" data-ring="' + ring + '" aria-selected="' +
+    (petekRing === ring) + '">' + esc(upper(L(tr, eng))) + '</button>';
+  return tab(1, 'Peteğim', 'My petek') + tab(2, 'Peteğimin peteği', "My petek's petek");
+}
+function petekBodyHTML() {
+  const d = petekData;
+  const note = '<p class="gr-pk-note">' + esc(L("İstanbul'un geneli Instagram'da.", "The whole city's is on Instagram.")) + '</p>';
+  if (!d || d === 'off') return '';
+  const members = d.members.filter(m => m.d <= petekRing);
+  if (!members.length) {
+    return '<p class="ui-empty gr-pk-none">' + esc(petekRing === 1
+      ? L('Peteğinde henüz kimse yok. Birini yanına çağır, burada nasıl oynadığını görürsün.', 'Nobody on your petek yet. Invite someone to stand beside you and see how they play here.')
+      : L('Peteğinin peteğinde henüz kimse yok.', "Nobody on your petek's petek yet.")) + '</p>' + note;
+  }
+  const boards = [...d.boards.values()].filter(b => b.d <= petekRing);
+  const n = boards.length, all = boards.filter(b => b.found >= target()).length;
+  // Who played, as the post's stat line, under the cards.
+  const stat = '<p class="gr-pk-stat">' + esc(upper(L('Oynayan ', 'Played ') + n + '/' + members.length +
+    (n ? ' · ' + L('Hepsini bulan ', 'Found all ') + all : ''))) + '</p>';
+  if (!n) {
+    return '<p class="ui-empty gr-pk-none">' + esc(L('Henüz kimse oynamadı. Oynadıkça burada görünecek.', 'Nobody has played yet. It shows here as they do.')) + '</p>' + stat + note;
+  }
+  // How many of the people in the ring picked it -- 2/6 -- out of
+  // everybody the reader is standing with, played or not.
+  const m = members.length;
+  const cnt = (i) => boards.filter(b => b.picked.has(i)).length;
+  const pct = (i) => cnt(i) / m;
+  // The answers, most picked first; then the wrong card most picked, if
+  // anybody fell for one.
+  const ans = order.filter(isAnswer).sort((a, b) => pct(b) - pct(a) || order.indexOf(a) - order.indexOf(b));
+  const trap = order.filter(i => !isAnswer(i) && pct(i) > 0).sort((a, b) => pct(b) - pct(a) || order.indexOf(a) - order.indexOf(b))[0];
+  const item = (i, isTrap) => {
+    const c = puzzle.cards[i];
+    const w = cardWhen(c);
+    // The top line as the post's: when it happened (the trap: the pass
+    // word and when it really did) and, at the other end, n/m.
+    const when = isTrap ? [swipeWords().no, isTema() ? '' : w.stamp].filter(Boolean).map(upper).join(' · ') : upper(w.stamp);
+    const verb = isTrap ? L('Seçti', 'Picked it') : L('Bildi', 'Got it');
+    return '<li class="gr-pk-item' + (isTrap ? ' trap' : '') + '" lang="' + (en() && c.text_en ? 'en' : 'tr') + '">' +
+      '<span class="gr-pk-bar" style="--p:' + Math.round(100 * pct(i)) + '%"></span>' +
+      '<span class="gr-pk-top"><span class="gr-pk-when">' + esc(when) + '</span>' +
+        '<span class="gr-pk-n"><b>' + cnt(i) + '/' + m + '</b>' + esc(upper(verb)) + '</span></span>' +
+      '<span class="gr-pk-t">' + esc(cardText(c)) + '</span>' +
+      (picks.includes(i) ? '<span class="gr-pk-you">' + esc(upper(L('Sen de seçtin', 'You picked it too'))) + '</span>' : '') + '</li>';
+  };
+  return '<ol class="gr-pk-list">' + ans.map(i => item(i, false)).join('') + (trap != null ? item(trap, true) : '') + '</ol>' + stat + note;
+}
+function renderPetek() {
+  $('gr-pk-k').textContent = upper(L('Peteğin bu gece', 'Your petek tonight'));
+  $('gr-pk-tabs').innerHTML = petekTabsHTML();
+  $('gr-pk-body').innerHTML = petekBodyHTML();
+  // The link in the score box says how many have played around the reader.
+  const d = petekData;
+  const near = d && d !== 'off' ? [...d.boards.values()].filter(b => b.d <= 1).length : 0;
+  $('gr-to-petek').textContent = upper(near
+    ? L('Peteğinden ' + near + ' kişi oynadı', near + ' on your petek played')
+    : L('Peteğin nasıl oynadı', 'How your petek played')) + ' ↓';
+}
+// Bars grow from nothing as the board comes in.
+function showPetek(animate) {
+  if (!petekData || petekData === 'off' || !over) return;
+  renderPetek();
+  const sec = $('gr-petek');
+  sec.hidden = false;
+  $('gr-to-petek').hidden = false;
+  if (animate && !REDUCED) {
+    sec.classList.remove('gr-pk-in'); void sec.offsetWidth; sec.classList.add('gr-pk-in');
+    const bars = Array.from(sec.querySelectorAll('.gr-pk-bar'));
+    bars.forEach(b => { b.dataset.p = b.style.getPropertyValue('--p'); b.style.setProperty('--p', '0%'); });
+    requestAnimationFrame(() => requestAnimationFrame(() => bars.forEach(b => b.style.setProperty('--p', b.dataset.p))));
+  }
+}
+$('gr-pk-tabs').addEventListener('click', (e) => {
+  const t = e.target.closest && e.target.closest('.gr-pk-tab');
+  if (!t) return;
+  const ring = Number(t.dataset.ring);
+  if (ring === petekRing) return;
+  petekRing = ring;
+  Sfx.play('tick', ring);
+  renderPetek();
+});
+$('gr-to-petek').addEventListener('click', () => {
+  const sec = $('gr-petek');
+  if (sec.hidden) return;
+  sec.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+});
 
 function renderAll() {
   renderHead();
-  renderLives();
-  renderGrid();
-  paintOver();
+  renderHud();
+  if (over) { showResults(false); return; }
+  document.documentElement.classList.remove('gn-done');
+  $('gn-results').hidden = true;
+  renderDeck(true);
+  $('gn-share-top').disabled = true;
+  const left = target() - picks.length;
+  setStatus(picks.length || passed.length
+    ? esc(L(left + ' seçim kaldı.', left + (left === 1 ? ' pick' : ' picks') + ' left.'))
+    : esc(L('Sağa kaydır: seç · Sola: geç', 'Swipe right to pick · left to pass')));
 }
 
 // ── Sharing ──
 // The board as everybody sees it (`order`, see boardOrder), one emoji
-// per card: a wrong press 🟧, a find 🟫, a card never pressed ⬜️ -- so an
-// answer left unfound on a lost board is white too. Only what the reader
-// DID is told, never which cards were the answers.
+// per card: a wrong pick 🟧, a right one 🟫, a card not picked ⬜️ -- so
+// an answer left unpicked is white too. Only what the reader DID is told,
+// never which cards were the answers.
 const SHARE_HIT = '\u{1F7EB}', SHARE_MISS = '\u{1F7E7}', SHARE_NONE = '\u2B1C\uFE0F';
 // The same picture as words, row by row, for game_results.guesses: the
 // petek's board draws it exactly as the share does (profile-card.js,
-// hiveGuncelGridHTML) -- 'correct' a find, 'present' a wrong press,
-// 'absent' a card never pressed.
+// hiveGuncelGridHTML) -- 'correct' a right pick, 'present' a wrong one,
+// 'absent' a card not picked.
 function shareGrid() {
   const cols = BOARD_SIZES[CARD_COUNT] || 3;
   const cells = order.map(i => !picks.includes(i) ? 'absent' : (isAnswer(i) ? 'correct' : 'present'));
@@ -1042,8 +1983,7 @@ function shareGrid() {
 function shareText() {
   const emoji = { correct: SHARE_HIT, present: SHARE_MISS, absent: SHARE_NONE };
   const rows = shareGrid().map(row => row.map(x => emoji[x]).join(''));
-  const won = found() === answers().length;
-  const head = 'Güncel ' + (won ? found() : 'X') + '/' + answers().length;
+  const head = 'Güncel ' + found() + '/' + answers().length;
   return head + '\n\n' + rows.join('\n') + '\n\nistanbulite.net';
 }
 function showToast(msg) {
@@ -1066,67 +2006,36 @@ async function shareBoard() {
     copyShare(text);
   }
 }
-$('gn-share').addEventListener('click', shareBoard);
+$('gr-share').addEventListener('click', shareBoard);
 $('gn-share-top').addEventListener('click', shareBoard);
 
-// ── A press is the answer ──
-async function press(i) {
-  if (over || picks.includes(i)) return;
-  picks.push(i);
-  markStarted();
-  const c = puzzle.cards[i];
-  const w = cardWhen(c);
-  const right = w.answer;
-  const total = answers().length;
-  if (found() === total || mistakes() >= LIVES) over = true;
-
-  renderAll();
-  const card = document.querySelector('.gn-card[data-i="' + i + '"]');
-  if (card) {
-    card.classList.add(right ? 'pop' : 'shake');
-    setTimeout(() => card.classList.remove('pop', 'shake'), 400);
-  }
-  if (!over && isTema()) {
-    // "Doğru — gerçek." / "Uydurma." with the card's own note under it.
-    setStatus(esc(right ? L('Doğru — ', 'Right — ') + w.stamp.toLocaleLowerCase(en() ? 'en' : 'tr-TR') + '.' : w.stamp + '.') +
-      (w.note ? '<small>' + esc(w.note) + '</small>' : ''), !right);
-  } else if (!over) {
-    setStatus(right
-      ? esc(L('Evet — bu ' + w.phrase + ' oldu.', 'Yes — this happened ' + w.phrase + '.'))
-      : esc(L('Bu ' + w.phrase + ' oldu.', 'This happened ' + w.phrase + '.')) +
-        '<small>' + esc(longDate(c.date)) + '</small>',
-      !right);
-  }
-  // The result goes first, then the board: saved finished but unrecorded,
-  // a sheet closed in between would reopen on a done board while the app
-  // (which reads game_results) still counts the game unplayed. The saved
-  // state carries whether the row landed, so a reopen retries if it did not.
-  if (over) recorded = await recordResult();
-  await saveState();
-  // Two lives gone: suggest the other game (game-switch.js).
-  if (!over && !right && mistakes() >= 2) if (window.IstGameSwitch) IstGameSwitch.nudge();
+// ── The speaker in the corner ──
+const SND_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M3.5 9.2h3.8L12 5v14l-4.7-4.2H3.5z"/><path d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4M18.2 6.2a8.4 8.4 0 0 1 0 11.6"/></svg>';
+const SND_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M3.5 9.2h3.8L12 5v14l-4.7-4.2H3.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
+function paintSound() {
+  const b = $('gn-sound');
+  if (!b) return;
+  b.innerHTML = Sfx.on ? SND_ON : SND_OFF;
+  b.setAttribute('aria-pressed', Sfx.on ? 'true' : 'false');
+  const t = Sfx.on ? L('Ses açık', 'Sound on') : L('Ses kapalı', 'Sound off');
+  b.title = t;
+  b.setAttribute('aria-label', t);
 }
-
-$('gn-grid').addEventListener('click', (e) => {
-  const card = e.target.closest('.gn-card');
-  if (!card || card.disabled) return;
-  press(Number(card.dataset.i));
+$('gn-sound').addEventListener('click', () => {
+  Sfx.set(!Sfx.on);
+  if (Sfx.on) { Sfx.unlock(); Sfx.play('tap'); }
+  paintSound();
 });
-// The press look: the face sinks under the finger and comes back up.
-$('gn-grid').addEventListener('pointerdown', (e) => {
-  const card = e.target.closest('.gn-card');
-  if (card && !card.disabled) card.classList.add('pressing');
-});
-['pointerup', 'pointercancel', 'pointerleave'].forEach(t =>
-  $('gn-grid').addEventListener(t, () => {
-    document.querySelectorAll('.gn-card.pressing').forEach(c => c.classList.remove('pressing'));
-  }, true));
+paintSound();
 
 // ── Results ──
-// One "started" row on the first press (attempts 0), one finished row at
+// One "started" row on the first throw (attempts 0), one finished row at
 // the end -- the same two-row shape every other game writes, so "played
-// means finished" (attempts >= 1) reads this game the same way. A win's
-// attempts is 1 + its mistakes (a clean board is 1); a loss is LIVES + 1.
+// means finished" (attempts >= 1) reads this game the same way.
+// attempts is 1 + the wrong picks (all four right is 1, none right is
+// 5 -- the same numbers the lives game wrote for a clean board and a
+// lost one), and `won` means all four right; scoreboard.js scores a
+// Güncel row by its attempts alone (14 / 10 / 7 / 4 / 1).
 let _starting = false;
 async function markStarted() {
   if (_starting) return;
@@ -1154,10 +2063,9 @@ async function recordResult() {
       .eq('user_id', session.user.id).eq('game', GAME).eq('date', SEED)
       .gte('attempts', 1).limit(1);
     if (!hadErr && had && had.length) return true;
-    const won = found() === answers().length;
     const row = {
       user_id: session.user.id, game: GAME, date: SEED,
-      attempts: won ? mistakes() + 1 : LIVES + 1, won, neighborhood: userNeighborhood,
+      attempts: resultAttempts(), won: boardWon(), neighborhood: userNeighborhood,
       guesses: shareGrid(),
     };
     let { error } = await sb.from('game_results').insert([row]);
@@ -1170,7 +2078,9 @@ async function recordResult() {
 
 // ── Saving the board ──
 async function saveState() {
-  const state = { order, picks, over, recorded };
+  // `mode: 'deck'` tells this game's saves from the lives game's, whose
+  // picks were answered presses and are read differently (restoreState).
+  const state = { mode: 'deck', order, picks, deck, passed, over, recorded };
   await gameStorage.set(SAVE_KEY, JSON.stringify(state));
   try {
     const { data: { session } } = await gameStorage.session();
@@ -1186,7 +2096,8 @@ async function restoreState() {
   // Local and server boards are both read; the one further along wins.
   const raw = await gameStorage.loadBoard({
     key: SAVE_KEY, game: GAME, date: SEED,
-    rank: st => (st.over ? 1000 : 0) + (Array.isArray(st.picks) ? st.picks.length : 0),
+    rank: st => (st.over ? 1000 : 0) + (Array.isArray(st.picks) ? st.picks.length : 0) +
+      (Array.isArray(st.passed) ? st.passed.length / 100 : 0),
   });
   if (!raw) return false;
   try {
@@ -1198,13 +2109,29 @@ async function restoreState() {
     // The layout is the day's, not the save's: a save written while every
     // reader had their own shuffle is put back on the shared board.
     order = boardOrder(puzzle.puzzle_date, CARD_COUNT);
-    picks = s.picks;
+    if (s.mode !== 'deck') {
+      // A board played as the lives game, before the deck. Finished then,
+      // it stands finished (its row was written by those rules); left half
+      // way, its presses were answered on the spot, so it starts again as
+      // a deck rather than carrying picks the reader has seen judged.
+      picks = s.picks;
+      const oldOver = found() === answers().length || mistakes() >= OLD_LIVES;
+      if (!oldOver) return false;
+      deck = [];
+      passed = [];
+      over = true;
+      recorded = !!s.recorded;
+      return true;
+    }
     // Whether the board is over is read off the picks against THIS board,
-    // never off the save: a save written by a copy of the game that misread
-    // the board (an older app that did not know its template, which found
-    // no answers and ended it on the first press) said "over" about a board
-    // that is still being played.
-    over = found() === answers().length || mistakes() >= LIVES;
+    // never off the save.
+    picks = s.picks.filter((i, k, a) => a.indexOf(i) === k).slice(0, target());
+    over = picks.length >= target();
+    // The queue: the save's, kept only where it is exactly the cards not
+    // picked; otherwise the board's own order less the picks.
+    const rest = order.filter(i => !picks.includes(i));
+    deck = (valid(s.deck) && s.deck.length === rest.length && rest.every(i => s.deck.includes(i))) ? s.deck.slice() : rest;
+    passed = valid(s.passed) ? s.passed.filter(i => !picks.includes(i)) : [];
     recorded = over && !!s.recorded;
     return true;
   } catch (e) { return false; }
@@ -1234,9 +2161,10 @@ function boardOrder(day, n) {
 function showEmpty(tr, eng) {
   $('gn-q').textContent = 'Güncel';
   $('gn-sub').textContent = '';
-  $('gn-lives').innerHTML = '';
-  const grid = $('gn-grid');
-  grid.outerHTML = '<div class="gn-empty" id="gn-grid"><div class="ui-empty">' + esc(L(tr, eng)) + '</div></div>';
+  $('gn-sub').hidden = true;
+  $('gn-hud').hidden = true;
+  $('gn-actions').hidden = true;
+  $('gn-deck').outerHTML = '<div class="gn-empty" id="gn-deck"><div class="ui-empty">' + esc(L(tr, eng)) + '</div></div>';
 }
 
 // ── Opening ──
@@ -1245,7 +2173,9 @@ function showEmpty(tr, eng) {
 let gnReadyResolve;
 const gnReady = new Promise(r => { gnReadyResolve = r; });
 async function init() {
-  try { await initBoard(); } finally { gnReadyResolve(); fillGuncelIntro(); }
+  // A board already finished opens straight on its results: pressing
+  // Güncel again after leaving is how the score screen is looked at.
+  try { await initBoard(); } finally { gnReadyResolve(); if (over) skipGuncelIntro(); else fillGuncelIntro(); }
 }
 async function initBoard() {
   let session = null, isAdmin = false;
@@ -1295,6 +2225,8 @@ async function initBoard() {
   if (!(await restoreState())) {
     order = boardOrder(puzzle.puzzle_date, CARD_COUNT);
     picks = [];
+    deck = order.slice();
+    passed = [];
     over = false;
     recorded = false;
   }
@@ -1308,7 +2240,7 @@ async function initBoard() {
 
 // Everything the language decides is re-drawn when it changes: the
 // question, the stamps, the English halves of the cards.
-if (window.I18N && I18N.onChange) I18N.onChange(() => { if (puzzle) { gridMode = 0; renderAll(); if (!over) setStatus(''); } });
+if (window.I18N && I18N.onChange) I18N.onChange(() => { paintSound(); if (puzzle) renderAll(); });
 
 
 // ── THE INTRO: the night's front page, on every opening ──
@@ -1316,37 +2248,14 @@ if (window.I18N && I18N.onChange) I18N.onChange(() => { if (puzzle) { gridMode =
 // board has loaded (init), closed by a tap, the button, Enter or Space.
 let gnIntroClosed = false;
 let gnIntroAt = 0;
-function giStair(box, sylls, w, cell) {
-  // The board's own staircase (sozcel.html, stair): syllable r a level
-  // down, starting 2*len-3 half-columns right of the one above.
-  const starts = [0];
-  for (let i = 1; i < sylls.length; i++) starts.push(starts[i - 1] + 2 * sylls[i - 1].length - 3);
-  const min = Math.min(...starts);
-  const st = starts.map(x => x - min);
-  let cols = 0;
-  sylls.forEach((sy, i) => { cols = Math.max(cols, st[i] + 2 * sy.length); });
-  const gap = Math.max(2, Math.round(w * 0.06));
-  const half = (w + gap) / 2;
-  const v = (w + gap) * Math.sqrt(3) / 2;
-  box.style.width = Math.ceil(cols * half - gap) + 'px';
-  box.style.height = Math.ceil(v * (sylls.length - 1) + w * 1155 / 1000) + 'px';
-  let k = 0, html = '';
-  sylls.forEach((sy, r) => sy.split('').forEach((ch, j) => {
-    html += cell(ch, k++, 'left:' + Math.round((st[r] + 2 * j) * half) + 'px;top:' + Math.round(r * v) + 'px;width:' + w + 'px');
-  }));
-  box.innerHTML = html;
-}
 function paintGuncelIntro() {
   const ov = $('gn-intro-ov');
   ov.setAttribute('lang', en() ? 'en' : 'tr');
-  giStair($('gi-title'), ['GÜN', 'CEL'], 44, (ch, i, pos) =>
-    '<div class="gi-hex" style="--i:' + i + ';' + pos + '" aria-hidden="true">' + ch + '</div>');
   paintGuncelLegend();
-  $('gi-foot').textContent = L('ya da herhangi bir yere dokun', 'or tap anywhere');
   // Blank until the board lands: its template decides the question
   // (fillGuncelIntro), and a stand-in flashed the wrong one first.
   if (!puzzle) $('gi-q').textContent = '\u00a0';
-  $('gi-go').textContent = L('Başla', 'Start');
+  $('gi-go').textContent = upper(L('Oyna', 'Play'));
 }
 // The intro's key says THIS board's rule: "Doğru: Kasım'da oldu" on a
 // month board, not yesterday's. The right example is the window's own
@@ -1381,53 +2290,46 @@ function guncelLegend() {
   const miss = whenOf(missDate).stamp;
   return { hit, rule, miss };
 }
+// The two throws, drawn: a small card leaning left stamped with the pass
+// word, one leaning right with the board's own answer word.
 function paintGuncelLegend() {
-  const lg = puzzle ? guncelLegend()
-    : { hit: L('Dün', 'Yesterday'), rule: L('Doğru: dün oldu', 'Right: yesterday'), miss: L('Geçen yıl', 'Last year') };
+  const w = puzzle ? swipeWords() : { yes: L('Dün', 'Yesterday'), no: L('Geçmiş haber', 'Old news') };
   const el = $('gi-legend');
   el.style.visibility = puzzle ? '' : 'hidden';
   el.innerHTML =
-    '<div class="gi-lg"><div class="gi-mini hit"><b>' + esc(upper(lg.hit)) + '</b></div><span>' +
-      esc(lg.rule) + '</span></div>' +
-    '<div class="gi-lg"><div class="gi-mini miss"><b>' + esc(upper(lg.miss)) + '</b>' +
-      esc(L('bir can gider', 'a life lost')) + '</div><span>' +
-      esc(lg.wrong || L('Yanlış: ne zaman oldu', 'Wrong: when it was')) + '</span></div>';
+    '<div class="gi-lg"><div class="gi-mini no"><b>‹ ' + esc(upper(w.no)) + '</b></div><span>' +
+      esc(L('Sola: geç', 'Left: pass')) + '</span></div>' +
+    '<div class="gi-lg"><div class="gi-mini yes"><b>' + esc(upper(w.yes)) + ' ›</b></div><span>' +
+      esc(L('Sağa: seç', 'Right: pick')) + '</span></div>';
 }
 function fillGuncelIntro() {
   if (gnIntroClosed) return;
   if (!puzzle) {
     // No board tonight: say what the page says, and let them out.
     $('gi-q').textContent = '';
-    $('gi-about').textContent = ($('gn-grid') && $('gn-grid').textContent) || '';
-    $('gi-lives').innerHTML = '';
+    $('gi-about').textContent = ($('gn-deck') && $('gn-deck').textContent) || '';
+    $('gi-about').hidden = false;
     $('gi-legend').hidden = true;
-    $('gi-go').textContent = L('Tamam', 'Close');
+    $('gi-go').textContent = upper(L('Tamam', 'Close'));
     return;
   }
-  const n = answers().length;
+  const n = target();
   paintGuncelLegend();
-  const lost = mistakes();
   $('gi-q').textContent = question();
   $('gi-q').lang = en() ? 'en' : 'tr';
   const topic = isTema() ? IstGuncel.temaTopic(puzzle, en()) : '';
-  $('gi-about').textContent = (topic ? topic + ' ' : '') + (isTema()
-    ? L(CARD_COUNT + ' maddeden ' + (TR_OF[n] || n) + ' doğru. Her yanlış bir can götürür.',
-        n + ' of these ' + CARD_COUNT + ' are right. Every wrong press costs a life.')
-    : L(CARD_COUNT + ' olaydan ' + (TR_OF[n] || n) + ' doğru. Her yanlış bir can götürür.',
-        n + ' of these ' + CARD_COUNT + ' are right. Every wrong press costs a life.'));
-  let hearts = '';
-  for (let i = 0; i < LIVES; i++) hearts += '<span' + (i < LIVES - lost ? '' : ' class="lost"') + '>♥</span>';
-  $('gi-lives').innerHTML = hearts;
-  const f = found();
+  // Only a themed board's subject; the how-to is the legend below.
+  $('gi-about').textContent = topic;
+  $('gi-about').hidden = !topic;
   let st, btn;
-  if (over && f === n) { st = L('Hepsini buldun.', 'You found them all.'); btn = L('Tahtaya bak', 'See the board'); }
-  else if (over) { st = L('Bugün olmadı.', 'Not today.'); btn = L('Tahtaya bak', 'See the board'); }
-  else if (picks.length) {
-    st = L(f + '/' + n + ' bulundu, ' + (LIVES - lost) + ' canın kaldı.', f + '/' + n + ' found, ' + (LIVES - lost) + ' lives left.');
+  if (over) { st = scoreWords().line + '.'; btn = L('Sonuçlar', 'Results'); }
+  else if (picks.length || passed.length) {
+    st = L(picks.length + '/' + n + ' seçtin. Kalan kartlar seni bekliyor.', 'You have picked ' + picks.length + ' of ' + n + '. The rest are waiting.');
     btn = L('Devam et', 'Carry on');
-  } else { st = L(LIVES + ' canın var.', 'You have ' + LIVES + ' lives.'); btn = L('Başla', 'Start'); }
+  } else { st = ''; btn = L('Oyna', 'Play'); }
   $('gi-status').textContent = st;
-  $('gi-go').textContent = btn;
+  $('gi-status').hidden = !st;
+  $('gi-go').textContent = upper(btn);
 }
 function closeGuncelIntro() {
   if (gnIntroClosed) return;
@@ -1439,13 +2341,27 @@ function closeGuncelIntro() {
   ov.classList.remove('gi-in');
   ov.classList.add('gi-out');
   root.classList.remove('gn-intro-on');
-  // The cards laid in again, now that they are actually being seen.
-  if (root.classList.contains('ist-inline')) {
-    root.classList.add('gn-intro');
-    setTimeout(() => root.classList.remove('gn-intro'), 1200);
-  }
-  if (puzzle && typeof fitAll === 'function') requestAnimationFrame(() => fitAll());
+  // The board is dealt again, now that it is actually being seen (in the
+  // sheet too). Restarted, not just added: on the home screen gn-intro
+  // may still be on from the page's own arrival, and a class that is
+  // already there does not replay its animation.
+  root.classList.remove('gn-intro');
+  void root.offsetWidth;
+  root.classList.add('gn-intro');
+  clearTimeout(closeGuncelIntro._t);
+  closeGuncelIntro._t = setTimeout(() => root.classList.remove('gn-intro'), 1300);
+  Sfx.unlock();
+  if (puzzle && !over) requestAnimationFrame(() => fitDeck());
   setTimeout(() => { ov.hidden = true; }, 380);
+}
+// Put away at once, unseen: a finished board has nothing to introduce.
+function skipGuncelIntro() {
+  if (gnIntroClosed) return;
+  gnIntroClosed = true;
+  const ov = $('gn-intro-ov');
+  ov.classList.remove('gi-in');
+  ov.hidden = true;
+  document.documentElement.classList.remove('gn-intro-on');
 }
 (function openGuncelIntro() {
   const ov = $('gn-intro-ov');
@@ -1454,7 +2370,13 @@ function closeGuncelIntro() {
   document.documentElement.classList.add('gn-intro-on');
   ov.hidden = false;
   gnIntroAt = performance.now();
-  requestAnimationFrame(() => requestAnimationFrame(() => ov.classList.add('gi-in')));
+  // It comes in once the board is known (or after a moment, if that is
+  // slow), so a finished board is never shown an intro it then drops.
+  Promise.race([gnReady, wait(900)]).then(() => {
+    if (gnIntroClosed) return;
+    gnIntroAt = performance.now();
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (!gnIntroClosed) ov.classList.add('gi-in'); }));
+  });
   ov.addEventListener('click', (e) => { e.stopPropagation(); closeGuncelIntro(); });
   document.addEventListener('keydown', (e) => {
     if (gnIntroClosed || ov.hidden) return;
@@ -1484,7 +2406,9 @@ if (document.documentElement.classList.contains('ist-inline')) {
   // the resting pose is committed before the fade starts.
   Promise.all([loaded, gnReady]).then(() => requestAnimationFrame(() => requestAnimationFrame(() => {
     root.classList.add('ist-inline-in');
-    setTimeout(() => root.classList.remove('gn-intro'), 1200);
+    // Once the intro is put away it deals the board itself (and takes
+    // gn-intro off when that deal is done); this one must not cut it short.
+    setTimeout(() => { if (!gnIntroClosed) root.classList.remove('gn-intro'); }, 1200);
   })));
   window.addEventListener('message', (e) => {
     if (e.source !== parent) return;
@@ -1493,7 +2417,7 @@ if (document.documentElement.classList.contains('ist-inline')) {
   // A tap on empty ground closes the game, the way a press outside any
   // sheet does. Pointer events, not click (iOS does not deliver a click
   // to a document listener from a non-interactive element).
-  const SOLID = '#gn-intro-ov, .gn-card, .gn-controls, button, a, input, [role="dialog"], .gn-toast, .gh-page';
+  const SOLID = '#gn-intro-ov, .gn-deck, .gn-actions, .gn-results, .gn-hud, .gn-controls, button, a, input, [role="dialog"], .gn-toast, .gh-page';
   let tapStart = null;
   document.addEventListener('pointerdown', (e) => {
     const t = e.target;

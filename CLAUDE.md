@@ -1660,19 +1660,68 @@ coordinates that say where each paper hangs.
   allows (3–12 per side)
 
 ### `guncel.html` — Güncel
-- The fourth game: **nine events on a 3×3 board**, and the question **"Hangileri dün oldu?"**.
-  **Exactly four** happened yesterday; the rest happened earlier (`db/guncel_puzzles_v2_nine.sql`
-  lets `cards` be 9 or 16 — a board written before that is still played as a 4×4, the shape comes
-  off the row, `boardShape`). **On a phone's home screen it opens the way Sözcel does** (`INLINE_GAMES` in
+- The fourth game: **nine events, dealt ONE AT A TIME as a deck**, and the question **"Hangileri
+  dün oldu?"**. **Exactly four** happened yesterday; the rest happened earlier
+  (`db/guncel_puzzles_v2_nine.sql` lets `cards` be 9 or 16 — an old 16-card board is the same deck,
+  just longer). **On a phone's home screen it opens the way Sözcel does** (`INLINE_GAMES` in
   project.html, `?inline=1` / `html.ist-inline` in guncel.html): the petek's people fade, the
-  board is laid over the band between the two bars on a transparent ground, and the logo, Escape
+  deck is laid over the band between the two bars on a transparent ground, and the logo, Escape
   or a tap on empty ground is the way out. Elsewhere (a desktop) it is still a window in the
-  middle of the screen (`GAME_CATALOG.guncel.center` → `.fb-game-center`). A press is the answer at once: a right one is
-  inked and stamped DÜN, a wrong one says when it really happened ("Bu geçen yıl oldu", with the
-  date) and costs one of **four lives**. Find all of yesterday's before the lives run out.
+  middle of the screen (`GAME_CATALOG.guncel.center` → `.fb-game-center`).
+- **It is a swipe deck** (guncel.html's "THE DECK", `decide`, `wireDeckDrag`). The top card is a
+  **horizontal** 16:10 card (`.gn-dcard`, sized to the deck's own box through `container-type:
+  size`), three more stacked behind it. **Right is a pick** ("güncel" — DÜN, or the theme's own
+  yes word), **left is a pass** — **GEÇMİŞ HABER** / OLD NEWS on a dated board, the theme's own
+  no word (Uydurma) on a themed one: a passed card goes to the back of the deck and **comes round
+  again**, so nothing is ever thrown away for good (`passed`, "Geçtiğin bir kart yeniden geldi").
+  A drag past a third of the card's width, or a flick, throws it; anything less springs back (a
+  finger that stopped before letting go is not a flick). The two buttons under the deck and the
+  arrow keys throw too. **Nothing is told while playing**: which four are picked first does not
+  matter, and the game ends at the **fourth pick** — there are no lives. Then the **results
+  screen** (`#gn-results`, `showResults`): the four picks are turned over one by one, then the
+  other five. Each card's top line says when it really happened (DÜN, GEÇEN AY…) and, at the
+  other end, ✓ DOĞRU on a red chip, ✕ YANLIŞ (the card steps back, its flag gray) or KAÇIRDIN for
+  an answer never picked. Then the score box rises: the verdict as its kicker (KUSURSUZ! / HARİKA! /
+  FENA DEĞİL! / ZOR GÜN / BU SEFER OLMADI), "4'te 3 doğru" as its headline, the points counting
+  up. No stars. **A finished board opens straight on that screen** (the intro is
+  skipped, `skipGuncelIntro`; the intro itself waits for the board to load before it comes in, so
+  it never flashes first): leaving the game and pressing Güncel again on the home screen is how the
+  score is looked at later.
+- **Under the reveal stands the reader's PETEK's board** (`#gr-petek`, `loadPetek` /
+  `petekBodyHTML`), said the way the day's Instagram post says it for the whole city: the four
+  answers, most picked first, each saying **how many of the people in the ring picked it, out of
+  everybody standing there** ("2/6 BİLDİ" — counts, never percentages), with a red bar along its
+  top that long, then the wrong card most of them fell for (gray, "GEÇMİŞ HABER · GEÇEN AY",
+  "1/6 SEÇTİ"), and under them the stat line "OYNAYAN 2/6 · HEPSİNİ BULAN 1". Two tabs: **Peteğim** (ring 1) and
+  **Peteğimin peteği** (rings 1–2), counted on the grid like a plan's reach. **Never İstanbul** —
+  the city's numbers are the Instagram post's. The reader is not counted. A link in the score box
+  ("PETEĞİNDEN 2 KİŞİ OYNADI ↓") scrolls to it. **No migration**: who is where comes from
+  `hive_map()` (blocked members already out), and what each picked from their `game_results.guesses`
+  — the board in its own order, the same for everybody (`boardOrder`), `correct` a right pick,
+  `present` a wrong one — which every member can already read and the petek already draws. Re-read
+  on every opening, so it is the petek "so far".
+- **It plays like a game and LOOKS like the house and the Instagram post** (the owner's call:
+  the cards look like the app's buttons). Square corners everywhere — nothing in guncel.html has
+  a `border-radius` — a 2px ink frame on a heavier foot, a red flag down the leading edge of every
+  card (the deck's, the results', the petek's, the intro's, the HUD's), spaced red capitals for
+  every label, a rule run out from a section's kicker, flat fills and no glows or soft shadows.
+  The two buttons are the house's: the pass a ghost, the pick inked on a black foot with the red
+  flag (the home screen's game buttons). **The game's name is a black headline, "Güncel"** — on
+  the intro and on the sheet's top line — never the GÜN/CEL hexagons it had. Motion stays: a
+  **HUD** bar under the question (a hexagon per pick, inked as a spark flies into it, then red or
+  faded on the reveal; the cards left), the deck **dealt** in when the intro is put away, the
+  stamp fading in on the card as it is dragged, particles (`Fx`, one canvas, palette colours) and
+  confetti on a clean board. Sound is synthesised (`Sfx`, Web Audio, no files), on by default,
+  off with the speaker in the corner (`ist_game_sfx`); haptics go through the app's Capacitor
+  Haptics plugin if one is installed, else `navigator.vibrate`. None of the motion runs under
+  `prefers-reduced-motion`.
+- **The save is `{ mode: 'deck', order, picks, deck, passed, over, recorded }`** in `game_state`.
+  `picks` are card indices, so `guncel_pick_rates` (Instagram) reads it as before. A save from the
+  old press-a-tile board restores only if it had already ended (`OLD_LIVES`); a half-played one
+  starts the deck fresh.
 - **One row per day in `guncel_puzzles`** (`db/guncel_puzzles.sql`), keyed by `puzzle_date` like
   Tümcel and Çengel. Each card is `{ text, text_en, date }` and **the date is the whole answer**:
-  a card dated the day before the board's day (or the day itself) is one to press. Nothing stores
+  a card dated the day before the board's day (or the day itself) is one to pick. Nothing stores
   which cards are answers, so the game (`whenOf`) and the admin's editor (`gnWhen`) work it out of
   the same fact and cannot disagree. Exactly 4 answers per board, enforced at the admin form. **A board is one of five TEMPLATES** (`guncel_puzzles.kind`, `db/guncel_puzzles_v4_kind.sql`; one implementation in `guncel-kinds.js` / `IstGuncel`, read by guncel.html, admin.html and instagram.html so the three agree card for card): `dun` (the day before, or the day itself — "Hangileri dün oldu?"), `haftasonu` (the Saturday and Sunday before, stamped CUMARTESİ / PAZAR — the editor suggests it for a Monday), `hafta` (the Monday–Sunday week before, stamped GEÇEN SALI), `ay` (the calendar month before — "Hangileri Kasım'da oldu?"; an answer is stamped KASIM'IN DÖRDÜNCÜ HAFTASI (days 29+ are KASIM SONU), a wrong card EKİM'DE rather than "2 ay önce") and `yil` (the calendar year before — "Hangileri 2026'da oldu?"; answers KASIM'DA, wrong cards 2025'TE). The template decides the window, the question and the stamps; there is no hand-typed start date or question any more. The admin still writes `answer_from` (the window's start) and `question_tr` / `question_en` beside the kind, only for an app holding a cached older guncel.html. A row with no `kind` is read the old way (v3: `answer_from` through the board's day, its own question, or the day before). **A sixth template, `tema`, is a THEMED board** (`db/guncel_puzzles_v5_tema.sql`): one subject (`topic_tr`/`_en`, "LFI, Mélenchon'un 2027 programını açıkladı.") and the admin's own question (`question_tr`/`_en`, required), and the cards carry no date — each says itself whether it is an answer (`card.real`, exactly 4 of 9) and may carry a `note`/`note_en` shown once it is turned over ("Gerçeği: 1.700 €"). The two stamps are `yes_*`/`no_*` (default Gerçek / Uydurma). Always ask `IstGuncel.cardIsAnswer(row, card)`, never `isAnswer(row, card.date)`, which is the dated kinds' test only; in guncel.html `cardWhen(card)` is the one reading of a card. Bulk paste in the admin takes `+ | metin | english | not` / `- | …` for it; on Instagram the trap card is written `!UYDURMA` (a wrong marker with its own word).
 - Built from admin.html's Oyunlar → **Güncel** panel (9 rows: text, optional English, the real
@@ -1681,15 +1730,19 @@ coordinates that say where each paper hangs.
   `GAME_STATUS_GAMES` in admin.html); the migration widens every `game` CHECK and
   `admin_set_game_lineup` to take `'guncel'`.
 - **"Nasıl oynanır" is one page for all four games** (`game-help.js`, loaded on each game page as
-  `<script src="game-help.js?v=2" data-game="…" defer>`). The game being played is described first
+  `<script src="game-help.js?v=5" data-game="…" defer>`). The game being played is described first
   and in full; the other three follow in a sentence or two each, so a member meets every game by
   name even though only two stand in the lineup on any night. All the copy lives in that one file
   (Sözcel's long text is read from `sozcel.help.*` in i18n.js); a page with its own `#help-btn`
   (Sözcel) keeps it, any other gets one made in the top-right corner, on the back arrow's line.
   Sözcel also prints its name on that line now, the way Güncel does.
-- Results are the usual two rows in `game_results`: `attempts: 0` on the first press, then a win's
-  `1 + mistakes` (a clean board is 1) or a loss's `5`. Unlike the other three it carries no
-  parts-bin chrome at all: it only ever stands inside project.html's game sheet.
+- Results are the usual two rows in `game_results`: `attempts: 0` on the first throw, then
+  `1 + wrong picks` (four right is 1, none right is 5); `won` is four out of four. **The weekly
+  board scores Güncel by `attempts` alone** (`IstScoreboard.pointsFor`: 14 / 10 / 7 / 4 down the
+  ladder, 5 → 1), so three right out of four is worth 10 although it is not "won"; an old row
+  scores exactly as it did. `guesses` is one row of correct/present/absent per three cards of the
+  board, as before. Unlike the other three it carries no parts-bin chrome at all: it only ever
+  stands inside project.html's game sheet.
 
 ### `sozcel.html` — Word Game
 - Turkish Wordle variant
@@ -1865,7 +1918,7 @@ nothing is lost.
 - **The nudge** (`IstGameSwitch.nudge()`, once a night per game, `ist_gswitch_nudge_<game>_<night>`):
   a card under the tile, "Tıkandın mı? Biraz Güncel oyna, sonra taze bir kafayla dön." Called by
   each page at its own stuck moment — Sözcel after a 3rd miss, Çengel after a 2nd wrong check,
-  Güncel after a 2nd lost life, Tümcel after a 2nd lost heart.
+  Güncel when a passed card comes round again, Tümcel after a 2nd lost heart.
 - Güncel's inline question keeps its first line clear of the tile (`--gsw-end`).
 
 ## Push notifications — `push.js` + `db/push_notifications.sql` + `supabase/functions/send-push`
