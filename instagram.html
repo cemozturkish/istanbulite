@@ -108,7 +108,11 @@
   .preview .crop { position: absolute; inset: var(--crop, 0); border: 2px dashed #18a0fb; pointer-events: none;
     box-shadow: 0 0 0 9999px rgba(0,0,0,0.28); }
   .preview .frame { overflow: hidden; }
-  body.no-guide .preview .crop { display: none; }
+  body.no-guide .preview .crop, body.face-cover .preview .crop { display: none; }
+  .preview .cap { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  .preview .cap em { font-style: normal; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .preview canvas.cover { margin-bottom: 18px; }
+  body:not(.face-cover) .cover-cap, body:not(.face-cover) canvas.cover, body.face-cover .zoomctl { display: none; }
   .igrid .day { grid-column: 1 / -1; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.14em; color: var(--muted); background: var(--paper); padding: 6px 0 2px; }
 </style>
 </head>
@@ -116,7 +120,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 39</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 40</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -133,7 +137,11 @@
   <section class="gridsec">
     <div class="k">Profilde böyle görünecek</div>
     <h2>Renk düzeni</h2>
-    <p class="sub">Her satır bir gün. Üstteki satır bu günün üçlüsü, altındakiler önceki üç günün kendi verileriyle (giriş yapılmamışsa renkleri görmek için aynı içerikle). Gönderiler 3:4 (1080×1440), Instagram ızgarasının kendi biçimi. Izgarada her gönderi Instagram'ın <b>önizleme yakınlaştırmasıyla</b> (paylaşırken “Önizlemeyi düzenle”, ortalanmış) görünür: üstteki ince satır, logo ve istanbulite.net pencerenin dışında kalır, ızgarada yalnız başlık ve içerik görünür. Aşağıdaki ızgara bunu taklit eder; mavi kesikli çerçeve her gönderide ızgarada görünecek pencere. “Sığdır” açıkken başlık ve içerik o pencerenin içine dizilir, kenarlardan hiçbir şey kesilmez. Paylaşırken <b>3 → 2 → 1</b> sırasıyla yükle ve her birinde aynı yakınlaştırmayı ver.</p>
+    <p class="sub">Her satır bir gün. Üstteki satır bu günün üçlüsü, altındakiler önceki üç günün kendi verileriyle (giriş yapılmamışsa renkleri görmek için aynı içerikle). Gönderiler 3:4 (1080×1440), Instagram ızgarasının kendi biçimi. <b>Altıgen kapak</b>ta her gönderi iki karelik bir albümdür: önce kapak — tek bir sözcük ve altıgenler (dünün sözcüğü ve kendi tahtası; haftanın önde giden ilçesi ve puanları altıgen çubuklar halinde; ikinci oyunun adı ve o oyunun tahtası) — ızgarada o görünür; sonra gönderinin kendisi. Kapaktaki sözcük her gönderide “Kapak sözcüğü” kutusundan değiştirilebilir. <b>Instagram yakınlaştırması</b>nda ise kapak yoktur; her gönderi Instagram'ın <b>önizleme yakınlaştırmasıyla</b> (paylaşırken “Önizlemeyi düzenle”, ortalanmış) görünür: üstteki ince satır, logo ve istanbulite.net pencerenin dışında kalır, ızgarada yalnız başlık ve içerik görünür. Aşağıdaki ızgara bunu taklit eder; mavi kesikli çerçeve her gönderide ızgarada görünecek pencere. “Sığdır” açıkken başlık ve içerik o pencerenin içine dizilir, kenarlardan hiçbir şey kesilmez. Paylaşırken <b>3 → 2 → 1</b> sırasıyla yükle ve her birinde aynı yakınlaştırmayı ver (kapaklıysa önce kapağı seç).</p>
+    <div class="chips" id="faces">
+      <button type="button" data-face="kapak">Altıgen kapak</button>
+      <button type="button" data-face="zoom">Instagram yakınlaştırması</button>
+    </div>
     <div class="zoomctl">
       <label>Izgara yakınlaştırması <input type="range" id="grid-zoom" min="1" max="1.6" step="0.05"></label>
       <b id="grid-zoom-v"></b>
@@ -173,12 +181,18 @@
         <label class="f"><span>Sol üst <em>(günden gelir)</em></span><input data-k="p1.kicker" data-auto="sozcuk"></label>
         <label class="f"><span>Sağ üst</span><input data-k="p1.date"></label>
       </div>
+      <label class="f"><span>Kapak sözcüğü <em>(boş = sözcüğün kendisi)</em></span><input data-k="p1.cover"></label>
       <div class="row2">
         <label class="f"><span>Renk</span><select data-k="p1.color" class="color-pick"></select></label>
         <label class="f"><span>Logo</span><select data-k="p1.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><div class="frame"><canvas width="1080" height="1440"></canvas><div class="crop"></div></div><div class="actions"></div></div>
+    <div class="preview">
+      <div class="cap cover-cap">1. kare · kapak <em>(ızgarada görünen)</em></div>
+      <canvas class="cover" width="1080" height="1440"></canvas>
+      <div class="cap cover-cap">2. kare · gönderi</div>
+      <div class="frame"><canvas class="full" width="1080" height="1440"></canvas><div class="crop"></div></div><div class="actions"></div>
+    </div>
   </section>
 
   <!-- 2 · SKOR TAHTASI -->
@@ -203,12 +217,18 @@
         <label class="f"><span>Sol üst</span><input data-k="p2.kicker"></label>
         <label class="f"><span>Sağ üst <em>(haftadan gelir)</em></span><input data-k="p2.date" data-auto="week"></label>
       </div>
+      <label class="f"><span>Kapak sözcüğü <em>(boş = önde giden ilçe)</em></span><input data-k="p2.cover"></label>
       <div class="row2">
         <label class="f"><span>Renk</span><select data-k="p2.color" class="color-pick"></select></label>
         <label class="f"><span>Logo</span><select data-k="p2.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><div class="frame"><canvas width="1080" height="1440"></canvas><div class="crop"></div></div><div class="actions"></div></div>
+    <div class="preview">
+      <div class="cap cover-cap">1. kare · kapak <em>(ızgarada görünen)</em></div>
+      <canvas class="cover" width="1080" height="1440"></canvas>
+      <div class="cap cover-cap">2. kare · gönderi</div>
+      <div class="frame"><canvas class="full" width="1080" height="1440"></canvas><div class="crop"></div></div><div class="actions"></div>
+    </div>
   </section>
 
   <!-- 3 · İKİNCİ OYUN -->
@@ -243,12 +263,18 @@
         <label class="f"><span>Sol üst</span><input data-k="p3.kicker"></label>
         <label class="f"><span>Sağ üst <em>(günden gelir)</em></span><input data-k="p3.date" data-auto="day"></label>
       </div>
+      <label class="f"><span>Kapak sözcüğü <em>(boş = oyunun adı)</em></span><input data-k="p3.cover"></label>
       <div class="row2">
         <label class="f"><span>Renk</span><select data-k="p3.color" class="color-pick"></select></label>
         <label class="f"><span>Logo</span><select data-k="p3.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><div class="frame"><canvas width="1080" height="1440"></canvas><div class="crop"></div></div><div class="actions"></div></div>
+    <div class="preview">
+      <div class="cap cover-cap">1. kare · kapak <em>(ızgarada görünen)</em></div>
+      <canvas class="cover" width="1080" height="1440"></canvas>
+      <div class="cap cover-cap">2. kare · gönderi</div>
+      <div class="frame"><canvas class="full" width="1080" height="1440"></canvas><div class="crop"></div></div><div class="actions"></div>
+    </div>
   </section>
 
 </main>
@@ -279,7 +305,7 @@
   function zoomOf() { return Math.min(1.6, Math.max(1, +state.gridZoom || 1.3)); }
   function setSafe() {
     M = FM; TOP = 196; FLOOR = H - 190;
-    if (state.fitZoom === false) return;
+    if (withCover() || state.fitZoom === false) return;
     const z = zoomOf(), cx = (W - W / z) / 2, cy = (H - H / z) / 2;
     M = Math.max(FM, Math.round(cx + 40));
     TOP = Math.max(196, Math.round(cy + 36));
@@ -498,6 +524,9 @@
   let state = { ...DEFAULTS };
   try { Object.assign(state, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} };
+  // The grid's face: the hexagon covers (default), or the post itself seen
+  // through Instagram's preview zoom.
+  const withCover = () => state.gridFace !== 'zoom';
   // v2: players are listed by default now; a browser that saved the old
   // default (off) is switched on once.
   if ((state.v || 1) < 2) { state.autoPlayers = true; state.v = 2; }
@@ -664,6 +693,35 @@
     ctx.closePath();
   }
 
+  // The board as Sözcel draws it: a syllable per level, each one stepped
+  // right by (2·len − 3) half-columns, so the rows nest like a honeycomb.
+  function sylBoard(syl) {
+    const starts = []; let s = 0;
+    syl.forEach(x => { starts.push(s); s += 2 * x.length - 3; });
+    const minHc = syl.length ? Math.min(...starts) : 0;
+    const maxHc = syl.length ? Math.max(...syl.map((x, i) => starts[i] + 2 * (x.length - 1))) : 0;
+    const hexH = (w) => w * 2 / Math.sqrt(3);
+    return { starts, minHc, spanHc: maxHc - minHc, hexH,
+      height: (w) => syl.length ? hexH(w) + (syl.length - 1) * hexH(w) * 0.75 : 0 };
+  }
+  function paintSylBoard(ctx, t, syl, B, w, y0, gap) {
+    if (!syl.length) return;
+    const gridW = (B.spanHc / 2) * w + w;
+    const x0 = (W - gridW) / 2 + w / 2 - B.minHc * w / 2;
+    syl.forEach((x, row) => {
+      [...x].forEach((ch, i) => {
+        const cx = x0 + (B.starts[row] + 2 * i) * w / 2;
+        const cy = y0 + B.hexH(w) / 2 + row * B.hexH(w) * 0.75;
+        hexPath(ctx, cx, cy, w - gap);
+        ctx.fillStyle = t.hex; ctx.fill();
+        font(ctx, 900, Math.round(w * 0.46)); noTracking(ctx);
+        ctx.fillStyle = t.hexText; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(up(ch), cx, cy + w * 0.02);
+        ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+      });
+    });
+  }
+
   // ── POST 1 · DÜNÜN SÖZCÜĞÜ ──
   function drawWord(ctx, t) {
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
@@ -754,38 +812,14 @@
     noTracking(ctx);
     const eH = entryH(defSize);
 
-    // The board as Sözcel draws it: a syllable per level, each one stepped
-    // right by (2·len − 3) half-columns, so the rows nest like a honeycomb.
     const GAP = 76;
-    const starts = []; let s = 0;
-    syl.forEach(x => { starts.push(s); s += 2 * x.length - 3; });
-    const minHc = syl.length ? Math.min(...starts) : 0;
-    const maxHc = syl.length ? Math.max(...syl.map((x, i) => starts[i] + 2 * (x.length - 1))) : 0;
-    const spanHc = maxHc - minHc;
-    const hexH = (w) => w * 2 / Math.sqrt(3);
-    const boardH = (w) => syl.length ? hexH(w) + (syl.length - 1) * hexH(w) * 0.75 : 0;
-    let w = Math.min(150, maxW / (spanHc / 2 + 1));
-    while (w > 50 && (boardH(w) > 420 || boardH(w) + GAP + eH > entryBottom - top)) w -= 2;
-    const y0 = top + Math.max(0, (entryBottom - top - (boardH(w) + GAP + eH)) / 2);
+    const B = sylBoard(syl);
+    let w = Math.min(150, maxW / (B.spanHc / 2 + 1));
+    while (w > 50 && (B.height(w) > 420 || B.height(w) + GAP + eH > entryBottom - top)) w -= 2;
+    const y0 = top + Math.max(0, (entryBottom - top - (B.height(w) + GAP + eH)) / 2);
+    paintSylBoard(ctx, t, syl, B, w, y0, 9);
 
-    if (syl.length) {
-      const gridW = (spanHc / 2) * w + w;
-      const x0 = (W - gridW) / 2 + w / 2 - minHc * w / 2;
-      syl.forEach((x, row) => {
-        [...x].forEach((ch, i) => {
-          const cx = x0 + (starts[row] + 2 * i) * w / 2;
-          const cy = y0 + hexH(w) / 2 + row * hexH(w) * 0.75;
-          hexPath(ctx, cx, cy, w - 9);
-          ctx.fillStyle = t.hex; ctx.fill();
-          font(ctx, 900, Math.round(w * 0.46)); noTracking(ctx);
-          ctx.fillStyle = t.hexText; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(up(ch), cx, cy + w * 0.02);
-          ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-        });
-      });
-    }
-
-    let y = y0 + boardH(w) + GAP + big.size * 0.74;
+    let y = y0 + B.height(w) + GAP + big.size * 0.74;
     font(ctx, 900, big.size); tracking(ctx, -0.03, big.size);
     ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'left';
     ctx.fillText(big.lines[0] || '', M, y);
@@ -1271,13 +1305,16 @@
     try { const v = JSON.parse(val('p3.hive') || 'null'); if (v && Array.isArray(v.maps)) return v; } catch (e) {}
     return cur.filledFor ? { maps: [], bonds: 0 } : SAMPLE_HIVE;
   }
-  function drawPetek(ctx, t) {
-    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    kicker(ctx, t, valOr('p3.kicker', 'PETEK'), val('p3.date'));
-    const top = headline(ctx, t, valOr('p3.head', 'Peteğin son hali.'), TOP) + 64;
-    const stat = val('p3.stat');
+  // Given a cover's box ({ top, bottom }) it draws the honeycomb alone.
+  function drawPetek(ctx, t, box) {
+    if (!box) {
+      ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+      kicker(ctx, t, valOr('p3.kicker', 'PETEK'), val('p3.date'));
+    }
+    const top = box ? box.top : headline(ctx, t, valOr('p3.head', 'Peteğin son hali.'), TOP) + 64;
+    const stat = box ? '' : val('p3.stat');
     const legendY = (stat ? FLOOR - 66 : FLOOR - 6);
-    const bottom = legendY - 54;
+    const bottom = box ? box.bottom : legendY - 54;
     const hv = hiveData();
     const SQ3 = Math.sqrt(3);
     // Each map's own box, in units of a hexagon's radius.
@@ -1309,7 +1346,7 @@
         const R = Math.min(areaW / P.w, areaH / P.h);
         if (!best || R > best.R) best = { ...P, R };
       });
-      const R = Math.min(best.R, 90);
+      const R = Math.min(best.R, box ? 150 : 90);
       const ox = M + (areaW - best.w * R) / 2, oy = top + (areaH - best.h * R) / 2;
       const names = val('p3.names');
       maps.forEach((m, i) => {
@@ -1335,6 +1372,7 @@
       });
     }
     // The legend: what the accent hexagon means.
+    if (box) return;
     if (maps.some(m => m.cells.some(c => c[2]))) {
       hexPath(ctx, M + 16, legendY - 9, 30); ctx.fillStyle = t.accent; ctx.fill();
       font(ctx, 800, 22); ctx.fillStyle = t.fg;
@@ -1487,6 +1525,154 @@
     footer(ctx, t);
   }
 
+  // ══════════════════════════════════════════════════════════════
+  // THE COVERS (kapak) — the look the grid is made of
+  // ══════════════════════════════════════════════════════════════
+  // Every post can go out as a two-slide carousel: its cover first, which is
+  // what the profile grid shows, then the post itself. A cover is one word
+  // and hexagons, nothing else: the word large at the top (the day's word,
+  // the week's leading district, the game's name) and under it a honeycomb
+  // that says the post's one fact — the word's own board, the week's points,
+  // which four of nine happened, how many guesses it took. No kicker, no
+  // stats line, no wordmark: scrolled, the grid reads as a row of words.
+  const lc = (s) => String(s || '').toLocaleLowerCase('tr-TR');
+  // The word at the top: one line, as large as it fits. Returns its foot.
+  function coverWord(ctx, t, word) {
+    const big = fit(ctx, word || ' ', 900, 300, 90, W - 2 * FM, 1, -0.03);
+    const base = FM * 0.9 + big.size * 0.74;
+    ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'left';
+    ctx.fillText(big.lines[0] || '', FM, base);
+    noTracking(ctx);
+    return base;
+  }
+  // Rows of hexagons, nested like a honeycomb (every other row half a cell
+  // right), as large as fits between top and bottom, centred.
+  // A cell: { fill, alpha, text, color, size }.
+  function hexRows(ctx, t, rows, top, bottom, cap) {
+    const n = rows.length; if (!n) return;
+    const cols = Math.max(...rows.map((r, i) => r.length + (i % 2 ? 0.5 : 0)));
+    const hexH = (w) => w * 2 / Math.sqrt(3);
+    const height = (w) => hexH(w) + (n - 1) * hexH(w) * 0.75;
+    let w = Math.min(cap || 230, (W - 2 * FM) / cols);
+    while (w > 24 && height(w) > bottom - top) w -= 2;
+    const x0 = (W - cols * w) / 2 + w / 2, y0 = top + (bottom - top - height(w)) / 2;
+    rows.forEach((r, i) => r.forEach((c, j) => {
+      const cx = x0 + (j + (i % 2 ? 0.5 : 0)) * w, cy = y0 + hexH(w) / 2 + i * hexH(w) * 0.75;
+      hexPath(ctx, cx, cy, w * 0.94);
+      ctx.globalAlpha = c.alpha == null ? 1 : c.alpha;
+      ctx.fillStyle = c.fill || t.hex; ctx.fill();
+      ctx.globalAlpha = 1;
+      if (c.text) {
+        let fs = Math.round(w * (c.size || 0.42));
+        font(ctx, 900, fs); noTracking(ctx);
+        const tx = String(c.text);
+        while (fs > 10 && ctx.measureText(tx).width > w * 0.72) font(ctx, 900, fs -= 2);
+        ctx.fillStyle = c.color || t.hexText; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(tx, cx, cy + w * 0.02);
+        ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+      }
+    }));
+  }
+  // A value as a row of hexagons: a bar drawn in cells.
+  const ON = 1, DIM = 0.5, OFF = 0.16;
+  function hexBars(ctx, t, list, top, bottom) {
+    const max = Math.max(1, ...list.map(r => r.n || 0)), K = 6;
+    const rows = list.map((r, i) => {
+      const k = Math.max(1, Math.round((r.n || 0) / max * K));
+      const alpha = r.lead ? ON : r.miss ? OFF + 0.12 : DIM;
+      const row = [{ text: r.label, alpha }];
+      for (let j = 1; j < k; j++) row.push({ alpha });
+      if (r.n != null && r.n !== '') {
+        if (k > 1) row[k - 1] = { alpha, text: String(r.n), size: 0.34 };
+        else row.push({ alpha: 0, text: String(r.n), color: t.fg, size: 0.34 });
+      }
+      return row;
+    });
+    hexRows(ctx, t, rows, top, bottom, 200);
+  }
+  // A stable choice of k of n places for a day, so a cover is the same
+  // every time it is drawn.
+  function pickPlaces(n, k, seed) {
+    const idx = [...Array(n).keys()];
+    let x = Math.abs(seed * 9301 + 49297) % 233280;
+    for (let i = n - 1; i > 0; i--) { x = (x * 9301 + 49297) % 233280; const j = x % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+    return new Set(idx.slice(0, k));
+  }
+  function coverLines() {
+    const preset = val('p3.preset') || 'guncel';
+    const raw = val('p3.items') || (cur.filledFor ? '' : SAMPLE[preset] || '');
+    return raw.split('\n').map(l => l.trim()).filter(Boolean).map(l => l.split('|').map(x => x.trim()));
+  }
+  const GAME_WORD = { guncel: 'güncel', tumcel: 'tümcel', cengel: 'çengel', etkinlik: 'etkinlik',
+    dagilim: 'tahmin', petek: 'petek', hafta: 'yeni hafta', serbest: 'istanbulite' };
+
+  function coverWordPost(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const syl = syllables(valOr('p1.word', sampleOf('p1.word')));
+    const top = coverWord(ctx, t, lc(valOr('p1.cover', syl.join('')))) + 64, bottom = H - FM;
+    const B = sylBoard(syl);
+    let w = Math.min(260, (W - 2 * FM) / (B.spanHc / 2 + 1));
+    while (w > 40 && B.height(w) > bottom - top) w -= 2;
+    paintSylBoard(ctx, t, syl, B, w, top + (bottom - top - B.height(w)) / 2, w * 0.055);
+  }
+
+  function coverBoard(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const ds = parseRows(val('p2.districts'));
+    const districts = (ds.length ? ds : parseRows(sampleOf('p2.districts'))).slice(0, 5);
+    const word = lc(valOr('p2.cover', districts[0] ? districts[0].name : 'skor'));
+    const top = coverWord(ctx, t, word) + 70;
+    hexBars(ctx, t, districts.map((d, i) => ({ label: String(i + 1), n: d.raw || d.n, lead: i === 0 })), top, H - FM);
+  }
+
+  function coverGame(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const preset = val('p3.preset') || 'guncel';
+    const top = coverWord(ctx, t, lc(valOr('p3.cover', GAME_WORD[preset] || 'istanbulite'))) + 70;
+    const bottom = H - FM, lines = coverLines();
+    const seed = dayNo(cur.gameDate || isoOf(istToday()));
+    if (preset === 'petek') return drawPetek(ctx, t, { top, bottom });
+    if (preset === 'dagilim') {
+      const rows = lines.map(([k, n]) => ({ k, n: parseInt(n, 10) || 0 }));
+      const max = Math.max(0, ...rows.filter(r => !/^x$/i.test(r.k)).map(r => r.n));
+      return hexBars(ctx, t, rows.map(r => ({ label: /^x$/i.test(r.k) ? '✕' : r.k, n: r.n,
+        lead: r.n === max && r.n > 0 && !/^x$/i.test(r.k), miss: /^x$/i.test(r.k) })), top, bottom);
+    }
+    if (preset === 'guncel') {
+      // The board: nine places, the four that happened lit, each with how
+      // many found it when that is known.
+      const right = lines.filter(l => !l.some(x => /^(yanl[ıi]ş|ge[çc]m[iİı]ş)$/i.test(x) || /^!\S/.test(x)));
+      const pcts = right.map(l => { const m = l.find(x => /^%\s*\d|\d\s*%$/.test(x)); return m ? '%' + m.replace(/\D/g, '') : ''; });
+      const lit = [...pickPlaces(9, 4, seed)].sort((a, b) => a - b);
+      const cells = [...Array(9)].map((_, i) => {
+        const k = lit.indexOf(i);
+        return k < 0 ? { alpha: OFF } : { alpha: ON, text: pcts[k] || '', size: 0.3 };
+      });
+      return hexRows(ctx, t, [cells.slice(0, 3), cells.slice(3, 6), cells.slice(6, 9)], top, bottom, 250);
+    }
+    if (preset === 'tumcel') {
+      // Sixteen pieces, four sentences: each row one sentence's shade.
+      const shades = [ON, 0.68, 0.42, 0.22];
+      return hexRows(ctx, t, shades.map(a => [...Array(4)].map(() => ({ alpha: a }))), top, bottom, 220);
+    }
+    if (preset === 'cengel') {
+      // The answers, a row of letters each.
+      const words = lines.map(l => l.slice(1).reverse().find(x => x && !/[a-zçğıöşüâîû]/.test(x)) || '')
+        .filter(Boolean).slice(0, 4).map(wd => [...up(wd).replace(/\s+/g, '')].slice(0, 8));
+      return hexRows(ctx, t, words.map(ws => ws.map(ch => ({ text: ch, size: 0.46 }))), top, bottom, 200);
+    }
+    // Evenings and anything else: one hexagon per card — an evening by its
+    // day of the month, anything else by its number.
+    const cells = lines.slice(0, 9).map((l, i) => {
+      const lab = l.slice(1).find(x => /\d/.test(x) && !/[a-zçğıöşüâîû]/.test(x)) || '';
+      const day = (lab.match(/^\d{1,2}/) || [])[0];
+      return { text: day || String(i + 1).padStart(2, '0'), alpha: i === 0 ? ON : DIM };
+    });
+    const rows = []; for (let i = 0; i < cells.length; i += 3) rows.push(cells.slice(i, i + 3));
+    hexRows(ctx, t, rows, top, bottom, 250);
+  }
+  const COVER = { 1: coverWordPost, 2: coverBoard, 3: coverGame };
+
   const DRAW = { 1: drawWord, 2: drawBoard, 3: drawCards };
   // The colour post n wears today: its own pin, or the scheme's.
   function themeOf(n, S) {
@@ -1498,8 +1684,10 @@
   const POSTS = [{ n: 1, slug: 'sozcuk' }, { n: 2, slug: 'skor' }, { n: 3, slug: 'oyun' }];
   POSTS.forEach(p => {
     p.section = document.querySelector(`[data-post="${p.n}"]`);
-    p.canvas = p.section.querySelector('canvas');
+    p.canvas = p.section.querySelector('canvas.full');
     p.ctx = p.canvas.getContext('2d');
+    p.coverCanvas = p.section.querySelector('canvas.cover');
+    p.coverCtx = p.coverCanvas.getContext('2d');
   });
   document.querySelectorAll('.logo-pick').forEach(s => {
     const N = { red: 'Kırmızı', white: 'Beyaz', black: 'Siyah' };
@@ -1522,6 +1710,8 @@
     fields.forEach(f => { f.value = state[f.dataset.k] ?? ''; });
     document.querySelectorAll('#p3-presets button').forEach(b => b.classList.toggle('on', b.dataset.preset === state['p3.preset']));
     document.querySelectorAll('#schemes button').forEach(b => b.classList.toggle('on', b.dataset.scheme === state.scheme));
+    document.querySelectorAll('#faces button').forEach(b => b.classList.toggle('on', (b.dataset.face === 'kapak') === withCover()));
+    document.body.classList.toggle('face-cover', withCover());
     document.querySelector('[data-k="p3.items"]').placeholder = SAMPLE[state['p3.preset'] || 'guncel'] || '';
     document.getElementById('auto-players').checked = !!state.autoPlayers;
     POSTS.forEach(p => {
@@ -1538,7 +1728,10 @@
       queued = false;
       cur = state;
       setSafe();
-      POSTS.forEach(p => { curPost = p.n; p.ctx.save(); DRAW[p.n](p.ctx, themeOf(p.n)); p.ctx.restore(); });
+      POSTS.forEach(p => {
+        curPost = p.n; p.ctx.save(); DRAW[p.n](p.ctx, themeOf(p.n)); p.ctx.restore();
+        if (withCover()) { p.coverCtx.save(); COVER[p.n](p.coverCtx, themeOf(p.n)); p.coverCtx.restore(); }
+      });
       paintZoom();
       POSTS.forEach(p => { p.section.querySelector('.k').textContent = `${p.n} · ${themeOf(p.n).name}`; });
       paintGrid();
@@ -1548,11 +1741,11 @@
   // Draw post n in a given theme with some fields swapped, onto a spare
   // canvas — the grid preview, and anything that wants another day's look.
   const spare = document.createElement('canvas'); spare.width = W; spare.height = H;
-  function drawTo(n, themeKey, over) {
+  function drawTo(n, themeKey, over, cover) {
     const ctx = spare.getContext('2d');
     cur = Object.assign({}, state, over || {});
     setSafe();
-    curPost = n; ctx.save(); DRAW[n](ctx, THEMES[themeKey]); ctx.restore();
+    curPost = n; ctx.save(); (cover ? COVER : DRAW)[n](ctx, THEMES[themeKey]); ctx.restore();
     cur = state;
     return spare;
   }
@@ -1588,7 +1781,7 @@
         for (let n = 1; n <= 3; n++) {
           const pin = state[`p${n}.color`];
           const key = k === 0 && pin && pin !== 'auto' ? pin : themeFor(state.scheme, iso, n);
-          const src = k && session && !over ? BLANK_IMG : drawTo(n, key, over).toDataURL('image/jpeg', 0.6);
+          const src = k && session && !over ? BLANK_IMG : drawTo(n, key, over, withCover()).toDataURL('image/jpeg', 0.6);
           parts.push(`<div class="cell"><img alt="" src="${src}"></div>`);
         }
       }
@@ -1633,7 +1826,7 @@
   // The zoom's own numbers on the page: the grid preview's scale, the
   // guide's window on every post preview, and the readout.
   function paintZoom() {
-    const z = zoomOf(), cut = ((1 - 1 / z) / 2 * 100).toFixed(2) + '%';
+    const z = withCover() ? 1 : zoomOf(), cut = ((1 - 1 / z) / 2 * 100).toFixed(2) + '%';
     document.documentElement.style.setProperty('--grid-zoom', z);
     document.querySelectorAll('.preview .crop').forEach(c => c.style.setProperty('--crop', cut));
     zoomIn.value = z; fitIn.checked = state.fitZoom !== false; guideIn.checked = state.showGuide !== false;
@@ -1643,6 +1836,10 @@
   zoomIn.addEventListener('input', () => { state.gridZoom = +zoomIn.value; save(); render(); });
   fitIn.addEventListener('change', () => { state.fitZoom = fitIn.checked; save(); render(); });
   guideIn.addEventListener('change', () => { state.showGuide = guideIn.checked; save(); paintZoom(); });
+  document.getElementById('faces').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-face]'); if (!b) return;
+    state.gridFace = b.dataset.face; save(); fillForm(); render();
+  });
   document.getElementById('schemes').addEventListener('click', (e) => {
     const b = e.target.closest('[data-scheme]'); if (!b) return;
     state.scheme = b.dataset.scheme; save(); fillForm(); render();
@@ -2197,17 +2394,26 @@
   });
 
   // ── Saving: a file, or the share sheet (Fotoğraflar'a kaydet / Instagram) ──
-  function fileName(p) { return `istanbulite-${state.gameDate || 'gun'}-${p.n}-${p.slug}.png`; }
-  function blobOf(p) { return new Promise(res => p.canvas.toBlob(res, 'image/png')); }
-  async function download(p) {
-    const blob = await blobOf(p);
+  // With covers a post is two files — 1a the cover, 1b the post — named so
+  // they sort in the carousel's own order.
+  function slides(p) { return withCover() ? [{ p, cover: true }, { p, cover: false }] : [{ p, cover: false }]; }
+  function fileName(sl) {
+    const base = `istanbulite-${state.gameDate || 'gun'}-${sl.p.n}`;
+    if (!withCover()) return `${base}-${sl.p.slug}.png`;
+    return sl.cover ? `${base}a-${sl.p.slug}-kapak.png` : `${base}b-${sl.p.slug}.png`;
+  }
+  function blobOf(sl) { return new Promise(res => (sl.cover ? sl.p.coverCanvas : sl.p.canvas).toBlob(res, 'image/png')); }
+  async function downloadOne(sl) {
+    const blob = await blobOf(sl);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = fileName(p);
+    a.href = URL.createObjectURL(blob); a.download = fileName(sl);
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
+  function download(p) { slides(p).forEach((sl, i) => setTimeout(() => downloadOne(sl), i * 400)); }
   async function share(list) {
-    const files = await Promise.all(list.map(async p => new File([await blobOf(p)], fileName(p), { type: 'image/png' })));
+    const all = list.flatMap(slides);
+    const files = await Promise.all(all.map(async sl => new File([await blobOf(sl)], fileName(sl), { type: 'image/png' })));
     try { await navigator.share({ files }); } catch (e) { /* the share sheet was closed */ }
   }
   const canShare = (() => {
@@ -2225,11 +2431,11 @@
   });
   document.getElementById('save-all').onclick = () => {
     if (canShare) share(POSTS);
-    else POSTS.forEach((p, i) => setTimeout(() => download(p), i * 400));
+    else POSTS.flatMap(slides).forEach((sl, i) => setTimeout(() => downloadOne(sl), i * 400));
   };
 
   // For checking the drawings from outside (and the grid simulation).
-  window.__insta = { drawTo: (n, theme, over) => drawTo(n, theme, over).toDataURL('image/png'), themeFor, THEMES };
+  window.__insta = { drawTo: (n, theme, over, cover) => drawTo(n, theme, over, cover).toDataURL('image/png'), themeFor, THEMES };
 
   // ── Start: fonts and the wordmark first, or the first frame is wrong ──
   function loadImg(src) {

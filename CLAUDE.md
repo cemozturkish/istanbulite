@@ -278,10 +278,15 @@ under project.html).
 │                         The third post can be the PETEK (the whole hive as it stands,
 │                         admin_hive_cells; this week's joiners in the accent), the
 │                         fallback on a Sunday with no second game
-│                         The grid shows each post through Instagram's own preview zoom
-│                         (centred): the page lays the body out inside that window
-│                         (setSafe: M / TOP / FLOOR; kicker and wordmark stay outside it
-│                         at FM), draws it as a dashed guide and zooms the grid preview
+│                         THE GRID'S FACE, two ways (state.gridFace): "Altıgen kapak"
+│                         (default) makes each post a two-slide carousel whose first
+│                         slide (COVER[n]) is one word over a honeycomb — the word and
+│                         its board; the leading district and its points as hexagon
+│                         bars; the game's name and its board — and the grid shows that.
+│                         "Instagram yakınlaştırması" has no cover: the post is shown
+│                         through Instagram's own preview zoom, and setSafe (M / TOP /
+│                         FLOOR; kicker and wordmark stay outside at FM) lays the body
+│                         out inside the zoomed window, drawn as a dashed guide
 ├── router.js             # Shared shell: single Supabase client, the two tabs + the zoom stack, virtual navigation, clock
 ├── ui.css                # THE HOUSE COMPONENTS: the type scale and the controls every member
 │                         surface is built from — see "Site-wide defaults"
