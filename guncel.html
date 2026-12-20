@@ -24,7 +24,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
-  <script src="guncel-kinds.js?v=1"></script>
+  <script src="guncel-kinds.js?v=2"></script>
   <script src="game-storage.js?v=2"></script>
   <script src="i18n.js?v=46"></script>
   <script src="map-ink.js?v=10"></script>
@@ -32,7 +32,7 @@
   <link rel="stylesheet" href="palette.css?v=19">
   <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
-  <script src="game-help.js?v=3" data-game="guncel" defer></script>
+  <script src="game-help.js?v=4" data-game="guncel" defer></script>
   <script src="game-switch.js?v=1" data-game="guncel" defer></script>
   <link rel="stylesheet" href="frames.css?v=34">
   <style>
@@ -225,6 +225,12 @@
     }
     .gn-card.gn-miss .gn-d,
     .gn-card.gn-told .gn-d { display: block; }
+    /* A themed board (kind 'tema') has no dates: .gn-d is the card's own
+       note ("Programda yok"), shown on every turned card, and it wraps. */
+    .gn-tema .gn-card.gn-hit .gn-d,
+    .gn-tema .gn-card.gn-left .gn-d { display: block; }
+    .gn-tema .gn-d { line-height: 1.2; text-align: center; font-variant-numeric: normal; max-width: 100%; }
+    .gn-tema .gn-card.gn-hit .gn-d { color: inherit; opacity: 0.8; }
 
     /* Yesterday's, found: inked, and stamped with the day. */
     .gn-card.gn-hit {
@@ -710,9 +716,24 @@ function weekdayName(s) {
     { weekday: 'long', timeZone: 'UTC' });
 }
 
-// The board's template (guncel-kinds.js): dun, haftasonu, hafta, ay, yil.
-// Null on a board written before templates -- read the old way.
+// The board's template (guncel-kinds.js): dun, haftasonu, hafta, ay, yil,
+// tema. Null on a board written before templates -- read the old way.
 function boardKind() { return (puzzle && window.IstGuncel) ? IstGuncel.kindOf(puzzle) : null; }
+function isTema() { return boardKind() === 'tema'; }
+
+// What a CARD says about itself. A themed board's card carries its own
+// verdict (card.real) and the board's two stamps ("GERÇEK" / "UYDURMA"),
+// plus an optional note it shows once turned over; every other kind is
+// read off the card's date (whenOf).
+function cardWhen(c) {
+  if (isTema()) {
+    const w = IstGuncel.temaWords(puzzle, en());
+    const answer = c.real === true;
+    const note = ((en() && c.note_en) || c.note || '').trim();
+    return { answer, stamp: answer ? w.yes : w.no, phrase: '', note };
+  }
+  return whenOf(c.date);
+}
 
 function whenOf(cardDate) {
   const kind = boardKind();
@@ -774,7 +795,9 @@ function shortDate(s) {
     { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' });
 }
 
-function isAnswer(i) { return whenOf(puzzle.cards[i].date).answer; }
+// "9 olaydan 4'ü": the possessive a count takes (the intro's line).
+const TR_OF = { 1: "1'i", 2: "2'si", 3: "3'ü", 4: "4'ü", 5: "5'i", 6: "6'sı", 7: "7'si", 8: "8'i", 9: "9'u", 10: "10'u" };
+function isAnswer(i) { return cardWhen(puzzle.cards[i]).answer; }
 function answers() { return puzzle.cards.map((_, i) => i).filter(isAnswer); }
 function mistakes() { return picks.filter(i => !isAnswer(i)).length; }
 function found() { return picks.filter(isAnswer).length; }
@@ -788,6 +811,7 @@ function customQuestion() {
 
 function question() {
   const kind = boardKind();
+  if (kind === 'tema') return IstGuncel.temaQuestion(puzzle, en()) || L('Hangileri gerçek?', 'Which of these are real?');
   const asked = kind && IstGuncel.question(kind, NIGHT_DAY(), en());
   if (asked) return asked;
   const own = customQuestion();
@@ -815,7 +839,9 @@ function renderHead() {
   const n = answers().length;
   $('gn-q').textContent = question();
   $('gn-q').lang = en() ? 'en' : 'tr';
-  $('gn-sub').textContent = L(
+  // A themed board names its subject over the count.
+  const topic = isTema() ? IstGuncel.temaTopic(puzzle, en()) : '';
+  $('gn-sub').textContent = (topic ? topic + ' · ' : '') + L(
     found() + '/' + n + ' bulundu',
     found() + '/' + n + ' found');
   fitQuestion();
@@ -842,15 +868,17 @@ function cardState(i) {
 function renderGrid() {
   const grid = $('gn-grid');
   grid.classList.toggle('gn-over', over);
+  grid.classList.toggle('gn-tema', isTema());
   grid.innerHTML = order.map((i, pos) => {
     const c = puzzle.cards[i];
     const st = cardState(i);
-    const w = whenOf(c.date);
+    const w = cardWhen(c);
     return '<button type="button" class="gn-card ' + st + '" data-i="' + i + '" style="--gi:' + pos + '"' +
       ((st || over) ? ' disabled' : '') + ' lang="' + (en() && c.text_en ? 'en' : 'tr') + '">' +
       '<span class="gn-t">' + esc(cardText(c)) + '</span>' +
       '<span class="gn-w">' + esc(upper(w.stamp)) + '</span>' +
-      '<span class="gn-d">' + esc(shortDate(c.date)) + '</span></button>';
+      (isTema() ? (w.note ? '<span class="gn-d">' + esc(w.note) + '</span>' : '')
+        : '<span class="gn-d">' + esc(shortDate(c.date)) + '</span>') + '</button>';
   }).join('');
   requestAnimationFrame(fitAll);
 }
@@ -1047,7 +1075,7 @@ async function press(i) {
   picks.push(i);
   markStarted();
   const c = puzzle.cards[i];
-  const w = whenOf(c.date);
+  const w = cardWhen(c);
   const right = w.answer;
   const total = answers().length;
   if (found() === total || mistakes() >= LIVES) over = true;
@@ -1058,7 +1086,11 @@ async function press(i) {
     card.classList.add(right ? 'pop' : 'shake');
     setTimeout(() => card.classList.remove('pop', 'shake'), 400);
   }
-  if (!over) {
+  if (!over && isTema()) {
+    // "Doğru — gerçek." / "Uydurma." with the card's own note under it.
+    setStatus(esc(right ? L('Doğru — ', 'Right — ') + w.stamp.toLocaleLowerCase(en() ? 'en' : 'tr-TR') + '.' : w.stamp + '.') +
+      (w.note ? '<small>' + esc(w.note) + '</small>' : ''), !right);
+  } else if (!over) {
     setStatus(right
       ? esc(L('Evet — bu ' + w.phrase + ' oldu.', 'Yes — this happened ' + w.phrase + '.'))
       : esc(L('Bu ' + w.phrase + ' oldu.', 'This happened ' + w.phrase + '.')) +
@@ -1251,7 +1283,7 @@ async function initBoard() {
   // played. Played, it was "0/0 bulundu" and a win after the first press,
   // landing on the scoreboard as a real result.
   const unreadable = (puzzle.kind && !(window.IstGuncel && IstGuncel.kindOf(puzzle)))
-    || !puzzle.cards.some(c => whenOf(c.date).answer);
+    || !puzzle.cards.some(c => cardWhen(c).answer);
   if (unreadable) {
     puzzle = null;
     showEmpty('Bugünkü Güncel açılamadı. Uygulamayı güncelleyip tekrar dene.',
@@ -1323,6 +1355,10 @@ function paintGuncelIntro() {
 // loaded it stands invisible, holding its room, so nothing flashes.
 function guncelLegend() {
   const kind = boardKind();
+  if (kind === 'tema') {
+    const w = IstGuncel.temaWords(puzzle, en());
+    return { hit: w.yes, rule: L('Doğru: ', 'Right: ') + w.yes, miss: w.no, wrong: L('Yanlış: ', 'Wrong: ') + w.no };
+  }
   const D = NIGHT_DAY();
   const from = (kind && window.IstGuncel) ? IstGuncel.rowWindow(puzzle)[0]
     : new Date((dayNumber(D) - Math.max(1, answerSpan())) * 86400000).toISOString().slice(0, 10);
@@ -1355,7 +1391,7 @@ function paintGuncelLegend() {
       esc(lg.rule) + '</span></div>' +
     '<div class="gi-lg"><div class="gi-mini miss"><b>' + esc(upper(lg.miss)) + '</b>' +
       esc(L('bir can gider', 'a life lost')) + '</div><span>' +
-      esc(L('Yanlış: ne zaman oldu', 'Wrong: when it was')) + '</span></div>';
+      esc(lg.wrong || L('Yanlış: ne zaman oldu', 'Wrong: when it was')) + '</span></div>';
 }
 function fillGuncelIntro() {
   if (gnIntroClosed) return;
@@ -1373,9 +1409,12 @@ function fillGuncelIntro() {
   const lost = mistakes();
   $('gi-q').textContent = question();
   $('gi-q').lang = en() ? 'en' : 'tr';
-  $('gi-about').textContent = L(
-    CARD_COUNT + ' olaydan ' + (TR_OF[n] || n) + ' doğru. Her yanlış bir can götürür.',
-    n + ' of these ' + CARD_COUNT + ' are right. Every wrong press costs a life.');
+  const topic = isTema() ? IstGuncel.temaTopic(puzzle, en()) : '';
+  $('gi-about').textContent = (topic ? topic + ' ' : '') + (isTema()
+    ? L(CARD_COUNT + ' maddeden ' + (TR_OF[n] || n) + ' doğru. Her yanlış bir can götürür.',
+        n + ' of these ' + CARD_COUNT + ' are right. Every wrong press costs a life.')
+    : L(CARD_COUNT + ' olaydan ' + (TR_OF[n] || n) + ' doğru. Her yanlış bir can götürür.',
+        n + ' of these ' + CARD_COUNT + ' are right. Every wrong press costs a life.'));
   let hearts = '';
   for (let i = 0; i < LIVES; i++) hearts += '<span' + (i < LIVES - lost ? '' : ' class="lost"') + '>♥</span>';
   $('gi-lives').innerHTML = hearts;
