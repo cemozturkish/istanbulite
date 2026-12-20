@@ -1993,10 +1993,18 @@
   }
 
   // ── How many guesses the day's Sözcel word took: each member's best
-  // finished result — the guesses it took if they found it, X if not. ──
+  // finished result — the guesses it took if they found it, X if not.
+  // A member who started the word (the attempts=0 row Sözcel writes on the
+  // first touch) and never finished it is counted as X too: this post is
+  // filled once the day is over, so "not finished" can only mean "gave up",
+  // never "still playing". ──
   async function fillDist(D, S, N) {
     const rows = await results('sozcel', [D]);
+    const started = await pageAll(() => sb.from('game_results')
+      .select('id, user_id').eq('game', 'sozcel')
+      .in('date', [...new Set([D, seedOf(D)])]).eq('attempts', 0));
     const by = new Map();
+    started.forEach(r => { if (r.user_id) by.set(r.user_id, 'X'); });
     rows.forEach(r => {
       if (!r.user_id) return;
       const prev = by.get(r.user_id);
