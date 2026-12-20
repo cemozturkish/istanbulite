@@ -106,11 +106,11 @@
     }
     /* The game's name stands on the back arrow's own line, so the
        question under it starts as high as the page allows. */
-    .gn-head .ui-label { line-height: 38px; }
+    .gn-head .gn-brand { font: 900 1.25rem/38px var(--font-ui); letter-spacing: -0.03em; color: var(--ink); }
     /* Three controls in the corner leave a narrow sheet no room for the
        name between them: it gives its place up (the line stays, the
        controls stand on it). */
-    @media (max-width: 380px) { .gn-head > .ui-label { visibility: hidden; } }
+    @media (max-width: 380px) { .gn-head > .gn-brand { visibility: hidden; } }
     /* The question is ONE line, centred: fitQuestion steps its size down
        until it fits rather than letting it wrap. */
     .gn-head .ui-h {
@@ -126,52 +126,50 @@
     /* ══════════════════════════════════════════════════════════════
        THE HUD — the four picks
        ──────────────────────────────────────────────────────────────
-       One pill under the question: a hexagon per pick, inked as a card
+       One bar under the question: a hexagon per pick, inked as a card
        is thrown right (a spark flies from the card into it), and how many
        cards are left in the deck. Nothing in it says whether a pick was
        right until the board is over -- then each hexagon turns red (right)
        or goes hollow (wrong) as the reveal reaches it. */
     .gn-hud {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 10px;
       margin: 6px auto 0;
-      padding: 5px 14px 4px;
-      background: color-mix(in srgb, var(--lit-hi, #fff) 92%, transparent);
+      padding: 6px 12px 5px 16px;
+      background: var(--lit-hi, #fff);
       border: 2px solid var(--ink);
       border-bottom-width: 4px;
-      border-radius: 999px;
-      box-shadow: 0 8px 14px -10px rgba(0, 0, 0, 0.55);
     }
+    .gn-hud::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ink-red); }
     .gn-hud[hidden] { display: none; }
     .gn-hud-k, .gn-hud-n {
-      font: 800 0.56rem/1 var(--font-ui);
-      letter-spacing: 0.12em;
-      color: var(--muted);
+      font: 800 0.58rem/1 var(--font-ui);
+      letter-spacing: 0.14em;
       white-space: nowrap;
     }
+    .gn-hud-k { color: var(--ink-red); }
+    .gn-hud-n { color: var(--muted); }
     .gn-hud-n b { color: var(--ink); font-size: 0.82rem; font-weight: 900; margin-right: 3px; font-variant-numeric: tabular-nums; }
     .gn-goal { display: flex; gap: 5px; justify-content: center; }
     .gn-gem {
       width: 16px;
       height: 18px;
       clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-      background: color-mix(in srgb, var(--ink) 18%, transparent);
+      background: color-mix(in srgb, var(--ink) 16%, transparent);
       transition: background 0.25s ease, opacity 0.25s ease;
     }
     .gn-gem.on { background: var(--ink); }
-    .gn-gem.ok {
-      background:
-        linear-gradient(160deg, color-mix(in srgb, var(--ink-red) 55%, #fff) 0%, var(--ink-red) 55%, color-mix(in srgb, var(--ink-red) 70%, #000) 100%);
-    }
-    .gn-gem.no { background: color-mix(in srgb, var(--ink) 18%, transparent); opacity: 0.55; }
+    .gn-gem.ok { background: var(--ink-red); }
+    .gn-gem.no { background: color-mix(in srgb, var(--ink) 16%, transparent); opacity: 0.6; }
     @keyframes gn-gem-pop {
       0%   { transform: scale(0.3); }
-      55%  { transform: scale(1.55); }
+      60%  { transform: scale(1.35); }
       100% { transform: scale(1); }
     }
-    .gn-gem.pop { animation: gn-gem-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1); }
+    .gn-gem.pop { animation: gn-gem-pop 0.4s cubic-bezier(0.3, 1.4, 0.5, 1); }
 
     /* ══════════════════════════════════════════════════════════════
        THE DECK — one horizontal card at a time
@@ -208,21 +206,25 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       grid-template-rows: auto minmax(0, 1fr) auto;
-      padding: 10px 14px 9px;
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 48%),
-        var(--lit-hi, #fff);
+      padding: 12px 16px 10px 24px;
+      background: var(--lit-hi, #fff);
       color: var(--ink);
       border: 2px solid color-mix(in srgb, var(--ink-red) calc(var(--sy, 0) * 100%), var(--ink));
       border-bottom-width: 6px;
-      border-radius: 16px;
-      box-shadow: 0 16px 24px -16px rgba(0, 0, 0, 0.65);
-      text-align: center;
+      text-align: left;
       user-select: none;
       -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
       touch-action: none;
       transition: transform 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.12), opacity 0.3s ease;
+    }
+    /* The flag down the leading edge, as on every card in the app. */
+    .gn-dcard::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 7px;
+      background: var(--ink-red);
     }
     .gn-dcard.d0 { z-index: 4; cursor: grab; }
     .gn-dcard.d1 { z-index: 3; transform: translateY(12px) scale(0.95); }
@@ -236,27 +238,26 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font: 800 0.58rem/1 var(--font-ui);
-      letter-spacing: 0.12em;
-      color: var(--muted);
-      min-height: 14px;
+      font: 800 0.62rem/1 var(--font-ui);
+      letter-spacing: 0.14em;
+      color: var(--ink-red);
+      min-height: 16px;
     }
     .gn-dc-again {
       padding: 3px 6px 2px;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--ink) 10%, transparent);
-      color: var(--ink);
+      background: var(--ink);
+      color: var(--lit-hi, #fff);
     }
     .gn-dc-t {
       align-self: center;
       min-height: 0;
       max-height: 100%;
       overflow: hidden;
-      padding: 2px 4px;
+      padding: 2px 0;
       font-size: 22px;
       font-weight: 800;
-      line-height: 1.24;
-      letter-spacing: -0.005em;
+      line-height: 1.22;
+      letter-spacing: -0.015em;
       overflow-wrap: normal;
     }
     .gn-dc-t.gn-break { overflow-wrap: anywhere; }
@@ -265,26 +266,25 @@
       justify-content: space-between;
       align-items: center;
       font: 800 0.56rem/1 var(--font-ui);
-      letter-spacing: 0.12em;
-      color: color-mix(in srgb, var(--muted) 85%, transparent);
+      letter-spacing: 0.14em;
+      color: var(--muted);
       min-height: 14px;
     }
     .gn-dc-foot .y { color: var(--ink-red); }
     .gn-dc-stamp {
       position: absolute;
       top: 12px;
-      padding: 6px 11px 5px;
+      padding: 6px 10px 5px;
       border: 3px solid;
-      border-radius: 9px;
-      background: color-mix(in srgb, var(--lit-hi, #fff) 88%, transparent);
+      background: var(--lit-hi, #fff);
       font: 900 1.05rem/1 var(--font-ui);
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       white-space: nowrap;
       pointer-events: none;
       visibility: visible;
     }
-    .gn-dc-stamp.yes { left: 12px; color: var(--ink-red); border-color: var(--ink-red); transform: rotate(-12deg); opacity: var(--sy, 0); }
-    .gn-dc-stamp.no { right: 12px; color: var(--ink); border-color: var(--ink); transform: rotate(12deg); opacity: var(--sn, 0); }
+    .gn-dc-stamp.yes { left: 18px; color: var(--ink-red); border-color: var(--ink-red); transform: rotate(-10deg); opacity: var(--sy, 0); }
+    .gn-dc-stamp.no { right: 12px; color: var(--ink); border-color: var(--ink); transform: rotate(10deg); opacity: var(--sn, 0); }
     @media (min-width: 769px) {
       .gn-dc-t { font-size: 24px; }
     }
@@ -321,19 +321,19 @@
       margin: 0 auto;
     }
     .gn-act {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
       min-width: 0;
-      padding: 13px 10px 11px;
+      padding: 14px 10px 12px;
       border: 2px solid var(--ink);
       border-bottom-width: 5px;
-      border-radius: 14px;
       background: var(--lit-hi, var(--paper));
       color: var(--ink);
-      font: 900 0.78rem/1.1 var(--font-ui);
-      letter-spacing: 0.1em;
+      font: 800 0.78rem/1.2 var(--font-ui);
+      letter-spacing: 0.14em;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition: transform 0.1s ease, border-bottom-width 0.1s ease;
@@ -341,14 +341,17 @@
     /* A long word (GEÇMİŞ HABER on a narrow phone) breaks onto a second
        line rather than being cut off. */
     .gn-act span { min-width: 0; text-align: center; overflow-wrap: anywhere; }
-    @media (max-width: 380px) { .gn-act { letter-spacing: 0.05em; padding-left: 8px; padding-right: 8px; gap: 6px; } }
+    @media (max-width: 380px) { .gn-act { letter-spacing: 0.06em; padding-left: 8px; padding-right: 8px; gap: 6px; } }
     .gn-act i { font-style: normal; font-size: 1.15em; line-height: 1; flex: none; }
+    /* The pick is the primary: inked, on a black foot, the red flag down
+       its edge (the home screen's game buttons). */
     .gn-act.yes {
       background: var(--ink);
       color: var(--lit-hi, var(--paper));
       border-color: var(--ink);
-      box-shadow: 0 0 0 2px var(--ink-red), 0 10px 18px -10px var(--ink-red);
+      border-bottom-color: #000;
     }
+    .gn-act.yes::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--ink-red); }
     .gn-act:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; }
     .gn-act:disabled { opacity: 0.45; cursor: default; }
 
@@ -379,11 +382,14 @@
        THE RESULTS — all nine, turned over (html.gn-done)
        ──────────────────────────────────────────────────────────────
        Once the fourth card is picked the deck and its buttons go, and
-       the page is this: how it went (a ribbon, up to three stars, the
-       points), then the four picks, then the five passed, each a
-       horizontal card saying what it really was. A pick that was right
-       is inked and ringed red (✓); a wrong one is dashed with a red ✗; an
-       answer never picked is ringed red with KAÇIRDIN; the rest are quiet.
+       the page is this, in the house's (and the Instagram post's) own
+       look -- square cards in an ink frame on a heavier foot, a red flag
+       down the leading edge, spaced red capitals: how it went (the
+       verdict as a kicker, "4'te 3 doğru" and the points), then the four
+       picks, then the five passed. A card says what it really was on its
+       top line and what the reader made of it at the other end: ✓ DOĞRU
+       on a red chip, ✕ YANLIŞ (the card steps back, its flag gray),
+       KAÇIRDIN for an answer never picked; the rest are quiet.
        At the moment the board ends they turn over one by one (gr-hide →
        gr-flip); a board reopened finished stands here already turned. */
     html.gn-done .gn-deck,
@@ -404,230 +410,168 @@
     .gr-score {
       position: relative;
       flex: none;
-      margin: 8px 0 2px;
-      padding: 20px 14px 12px;
-      text-align: center;
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 40%),
-        var(--lit, var(--paper-card, #fff));
+      margin: 2px 0;
+      padding: 12px 16px 12px 24px;
+      background: var(--lit-hi, #fff);
       border: 2px solid var(--ink);
       border-bottom-width: 6px;
-      border-radius: 18px;
-      box-shadow: 0 16px 28px -18px rgba(0, 0, 0, 0.7);
-      transition: opacity 0.35s ease, transform 0.5s cubic-bezier(0.2, 1.35, 0.4, 1);
+      transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 1, 0.3, 1);
     }
-    .gr-score.gr-wait { opacity: 0; transform: translateY(16px) scale(0.92); }
-    .gr-ribbon {
-      position: absolute;
-      left: 50%;
-      top: 0;
-      transform: translate(-50%, -55%) rotate(-3deg);
-      padding: 8px 18px 7px;
-      border-radius: 11px;
-      background: var(--ink-red);
-      color: #fff;
-      font: 900 1.02rem/1 var(--font-ui);
-      letter-spacing: 0.08em;
-      white-space: nowrap;
-      box-shadow: 0 4px 0 color-mix(in srgb, var(--ink-red) 55%, #000), 0 12px 20px -10px rgba(0, 0, 0, 0.6);
-    }
-    .gr-score.low .gr-ribbon { background: var(--ink); color: var(--lit-hi, #fff); box-shadow: 0 4px 0 #000, 0 12px 20px -10px rgba(0, 0, 0, 0.6); }
-    .gr-row { display: flex; align-items: center; justify-content: center; gap: 14px; }
-    .gr-stars { display: flex; align-items: flex-end; gap: 3px; }
-    .gr-star { width: 30px; height: 30px; display: block; }
-    .gr-star:nth-child(2) { width: 38px; height: 38px; margin-bottom: 4px; }
-    .gr-star path { fill: color-mix(in srgb, var(--ink) 14%, transparent); stroke: color-mix(in srgb, var(--ink) 35%, transparent); stroke-width: 1.5; stroke-linejoin: round; }
-    .gr-star.on path { fill: var(--ink-red); stroke: var(--ink); stroke-width: 1.8; }
-    @keyframes gr-star-in {
-      0%   { transform: scale(0) rotate(-40deg); }
-      60%  { transform: scale(1.4) rotate(8deg); }
-      100% { transform: scale(1) rotate(0deg); }
-    }
-    .gr-star.on.in { animation: gr-star-in 0.5s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
-    .gr-pts { display: flex; align-items: baseline; gap: 5px; }
-    .gr-pts b { font: 900 2.3rem/1 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-    .gr-pts small { font: 800 0.62rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
-    .gr-line { margin-top: 6px; font-size: 0.84rem; font-weight: 800; color: var(--muted); }
-    .gr-k {
-      flex: none;
-      margin: 6px 2px 0;
-      font: 800 0.6rem/1 var(--font-ui);
+    .gr-score::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--ink-red); }
+    .gr-score.gr-wait { opacity: 0; transform: translateY(14px); }
+    /* The verdict is the post's kicker: spaced capitals in red, and a
+       rule run out from it to the far edge. */
+    .gr-ribbon, .gr-k {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font: 800 0.62rem/1 var(--font-ui);
       letter-spacing: 0.14em;
       color: var(--ink-red);
+      white-space: nowrap;
     }
-    .gr-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+    .gr-ribbon::after, .gr-k::after { content: ''; flex: 1 1 auto; height: 2px; background: currentColor; opacity: 0.85; }
+    .gr-score.low .gr-ribbon { color: var(--ink); }
+    .gr-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 12px; margin-top: 10px; }
+    .gr-line { font: 900 min(1.7rem, 6.4vw)/1 var(--font-ui); letter-spacing: -0.035em; color: var(--ink); white-space: nowrap; }
+    .gr-pts { display: flex; align-items: baseline; gap: 5px; flex: none; }
+    .gr-pts b { font: 900 min(1.7rem, 6.4vw)/1 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; color: var(--ink-red); }
+    .gr-pts small { font: 800 0.58rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
+    .gr-k { flex: none; margin: 8px 0 0; }
+    .gr-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
     @media (min-width: 640px) { .gr-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    /* A card as the post draws it: what it was on the top line (when it
+       happened, in red capitals) and what the reader made of it at the
+       other end; the sentence under it. */
     .gr-item {
-      display: grid;
-      grid-template-columns: 26px minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 9px;
-      min-height: 54px;
-      padding: 7px 10px 6px 8px;
+      position: relative;
+      padding: 9px 12px 9px 21px;
       background: var(--lit-hi, #fff);
       color: var(--ink);
       border: 2px solid var(--ink);
-      border-bottom-width: 4px;
-      border-radius: 12px;
-      transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      border-bottom-width: 5px;
+      transition: color 0.2s ease, border-color 0.2s ease;
     }
-    .gr-mark {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
+    .gr-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink-red); }
+    .gr-top {
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
-      font: 900 0.82rem/1 var(--font-ui);
+      gap: 8px;
+      min-height: 16px;
+      font: 800 0.58rem/1.2 var(--font-ui);
+      letter-spacing: 0.14em;
+      color: var(--ink-red);
     }
-    .gr-txt { min-width: 0; }
-    .gr-t { display: block; font-size: 0.84rem; font-weight: 700; line-height: 1.25; }
-    .gr-d { display: block; margin-top: 2px; font-size: 0.66rem; font-weight: 600; color: var(--muted); }
-    .gr-w {
-      justify-self: end;
-      max-width: 96px;
-      padding: 4px 6px 3px;
-      border: 2px solid currentColor;
-      border-radius: 6px;
-      font: 900 0.56rem/1.15 var(--font-ui);
-      letter-spacing: 0.06em;
-      text-align: center;
-      transform: rotate(-3deg);
-    }
-    .gr-item.hit {
-      background:
-        radial-gradient(130% 120% at 0% 0%, color-mix(in srgb, var(--ink-red) 38%, transparent), transparent 70%),
-        var(--ink);
-      color: var(--lit-hi, #fff);
-      box-shadow: 0 0 0 2px var(--ink-red), 0 0 18px -5px var(--ink-red);
-    }
-    .gr-item.hit .gr-mark { background: var(--ink-red); color: #fff; }
-    .gr-item.hit .gr-w { background: var(--ink-red); border-color: var(--ink-red); color: #fff; }
-    .gr-item.hit .gr-d { color: inherit; opacity: 0.75; }
-    .gr-item.miss {
-      background: color-mix(in srgb, var(--lit-hi, #fff) 62%, transparent);
+    .gr-when { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gr-v { flex: none; white-space: nowrap; }
+    .gr-t { display: block; margin-top: 5px; font-size: 0.9rem; font-weight: 800; line-height: 1.25; letter-spacing: -0.005em; }
+    .gr-d { display: block; margin-top: 3px; font-size: 0.66rem; font-weight: 600; color: var(--muted); }
+    /* Right: the verdict on a red chip. */
+    .gr-item.hit .gr-v { padding: 3px 6px 2px; background: var(--ink-red); color: #fff; }
+    /* Wrong, and the rest: the card steps back, its flag gray. */
+    .gr-item.miss, .gr-item.told {
       color: var(--muted);
-      border-style: dashed;
-      border-color: var(--muted);
+      border-color: color-mix(in srgb, var(--muted) 75%, transparent);
       border-bottom-width: 2px;
     }
-    .gr-item.miss .gr-mark { color: var(--ink-red); border: 2px solid var(--ink-red); }
-    .gr-item.miss .gr-w { color: var(--ink-red); }
-    .gr-item.left { border-color: var(--ink-red); box-shadow: 0 0 0 1px var(--ink-red); }
-    .gr-item.left .gr-mark { color: #fff; background: var(--ink-red); }
+    .gr-item.miss::before, .gr-item.told::before { background: color-mix(in srgb, var(--muted) 70%, transparent); }
+    .gr-item.miss .gr-top, .gr-item.told .gr-top { color: var(--muted); }
+    .gr-item.miss .gr-v { color: var(--ink); }
+    .gr-item.told { border-style: dashed; }
+    /* An answer never picked: red where it says so. */
+    .gr-item.left { border-color: var(--ink-red); }
     .gr-item.left .gr-d b { color: var(--ink-red); font-weight: 900; letter-spacing: 0.08em; }
-    .gr-item.left .gr-w { color: var(--ink-red); }
-    .gr-item.told {
-      background: color-mix(in srgb, var(--lit-hi, #fff) 55%, transparent);
-      color: var(--muted);
-      border-color: color-mix(in srgb, var(--muted) 70%, transparent);
-      border-bottom-width: 2px;
-    }
     /* Face down, before the reveal reaches it: the sentence alone. */
-    .gr-item.gr-hide { background: var(--lit-hi, #fff); color: var(--ink); border: 2px solid var(--ink); border-bottom-width: 4px; box-shadow: none; }
-    .gr-item.gr-hide .gr-mark, .gr-item.gr-hide .gr-w, .gr-item.gr-hide .gr-d { visibility: hidden; }
+    .gr-item.gr-hide { color: var(--ink); border: 2px solid var(--ink); border-bottom-width: 5px; }
+    .gr-item.gr-hide::before { background: var(--ink-red); }
+    .gr-item.gr-hide .gr-top, .gr-item.gr-hide .gr-d { visibility: hidden; }
     @keyframes gr-flip {
-      0%   { transform: perspective(600px) rotateX(-90deg) scale(1.04); }
-      65%  { transform: perspective(600px) rotateX(10deg) scale(1.02); }
-      100% { transform: perspective(600px) rotateX(0deg) scale(1); }
+      0%   { transform: perspective(600px) rotateX(-90deg); }
+      65%  { transform: perspective(600px) rotateX(8deg); }
+      100% { transform: perspective(600px) rotateX(0deg); }
     }
-    .gr-item.gr-flip { animation: gr-flip 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.15) both; }
+    .gr-item.gr-flip { animation: gr-flip 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.1) both; }
     @keyframes gr-stamp {
-      0%   { opacity: 0; transform: scale(2.4) rotate(-16deg); }
-      60%  { opacity: 1; transform: scale(0.9) rotate(-1deg); }
-      100% { opacity: 1; transform: scale(1) rotate(-3deg); }
+      0%   { opacity: 0; transform: scale(1.8); }
+      100% { opacity: 1; transform: scale(1); }
     }
-    .gr-item.gr-flip .gr-w { animation: gr-stamp 0.36s 0.16s cubic-bezier(0.3, 1.5, 0.5, 1) both; }
-    .gr-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 8px; }
+    .gr-item.gr-flip .gr-v { animation: gr-stamp 0.3s 0.15s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+    .gr-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; }
     .gr-foot[hidden] { display: none; }
+    /* The primary button, the house's: inked, on a black foot. */
     .gr-share {
-      padding: 12px 26px 11px;
-      border: 2px solid var(--ink);
-      border-radius: 13px;
+      padding: 14px 30px 12px;
+      border: 0;
+      border-bottom: 5px solid #000;
       background: var(--ink);
       color: var(--lit-hi, var(--paper));
-      box-shadow: 0 4px 0 var(--ink-red);
-      font: 900 0.76rem/1 var(--font-ui);
+      font: 800 0.78rem/1.2 var(--font-ui);
       letter-spacing: 0.14em;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease;
     }
-    .gr-share:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink-red); }
-    .gr-next { font: 800 0.58rem/1.3 var(--font-ui); letter-spacing: 0.12em; color: var(--muted); }
+    .gr-share:active { transform: translateY(3px); border-bottom-width: 2px; }
+    .gr-next { font: 800 0.58rem/1.3 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
 
     /* ── THE PETEK'S BOARD (#gr-petek, under the reveal) ──
        How the reader's own petek played tonight, said the way the day's
        Instagram post says it for the whole city (instagram.html, the
-       Güncel preset): the answers, most picked first, each with a red bar
-       along its top edge as long as the share of players who picked it,
-       then the wrong card most of them fell for, set apart in gray. Two
-       tabs: the members touching the reader (Peteğim) and two rings out
-       (Peteğimin peteği). The whole city is not offered: that is the
-       Instagram post's. The reader is not counted -- this is the others. */
+       Güncel preset): the answers, most picked first, each saying how
+       many of the people in the ring picked it ("2/6 BİLDİ", out of
+       everybody standing there, played or not) with a red bar along its
+       top edge as long as that, then the wrong card most of them fell
+       for, set apart in gray, and who played under them. Two tabs: the
+       members touching the reader (Peteğim) and two rings out (Peteğimin
+       peteği). The whole city is not offered: that is the Instagram
+       post's. The reader is not counted -- this is the others. */
     .gr-to-petek {
-      margin: 8px auto 0;
-      padding: 5px 10px 4px;
+      margin-top: 10px;
+      padding: 0 0 2px;
       background: none;
       border: 0;
       border-bottom: 2px solid currentColor;
       color: var(--ink-red);
-      font: 900 0.6rem/1.2 var(--font-ui);
-      letter-spacing: 0.12em;
+      font: 800 0.6rem/1.2 var(--font-ui);
+      letter-spacing: 0.14em;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
     .gr-to-petek[hidden] { display: none; }
-    .gr-petek { flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; scroll-margin-top: 10px; }
+    .gr-petek { flex: none; display: flex; flex-direction: column; gap: 8px; margin-top: 6px; scroll-margin-top: 10px; }
     .gr-petek[hidden] { display: none; }
-    .gr-petek.gr-pk-in { animation: gr-pk-in 0.45s cubic-bezier(0.2, 1, 0.3, 1) both; }
-    @keyframes gr-pk-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-    .gr-pk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .gr-pk-head .gr-k { margin: 0 2px; }
-    .gr-pk-tabs { display: flex; gap: 6px; }
+    .gr-petek.gr-pk-in { animation: gr-pk-in 0.4s cubic-bezier(0.2, 1, 0.3, 1) both; }
+    @keyframes gr-pk-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+    .gr-pk-head { display: flex; flex-direction: column; gap: 8px; }
+    .gr-pk-head .gr-k { margin: 0; }
+    /* The two rings, as the house chips: the chosen one inked. */
+    .gr-pk-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
     .gr-pk-tab {
-      padding: 6px 9px 5px;
-      background: var(--lit-hi, var(--paper));
+      min-width: 0;
+      padding: 9px 8px 8px;
+      background: transparent;
       color: var(--ink);
       border: 2px solid var(--ink);
-      border-bottom-width: 3px;
-      border-radius: 9px;
-      font: 900 0.56rem/1 var(--font-ui);
-      letter-spacing: 0.1em;
-      white-space: nowrap;
+      font: 800 0.62rem/1.15 var(--font-ui);
+      letter-spacing: 0.08em;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
-    .gr-pk-tab[aria-selected="true"] { background: var(--ink); color: var(--lit-hi, var(--paper)); border-bottom-color: var(--ink-red); }
-    .gr-pk-stat {
-      margin: 0 2px;
-      font: 800 0.72rem/1.3 var(--font-ui);
-      color: var(--ink);
-    }
-    .gr-pk-stat span { color: var(--muted); font-weight: 700; }
-    .gr-pk-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; margin: 0; padding: 0; }
+    .gr-pk-tab[aria-selected="true"] { background: var(--ink); color: var(--lit-hi, var(--paper)); }
+    .gr-pk-list { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; padding: 0; }
     @media (min-width: 640px) { .gr-pk-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    /* The post's card: the flag down its edge, and along its top a red
+       bar as long as the share of the petek that picked it. */
     .gr-pk-item {
       position: relative;
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 11px 8px 16px;
+      padding: 12px 12px 9px 21px;
       background: var(--lit-hi, #fff);
       color: var(--ink);
       border: 2px solid var(--ink);
-      border-bottom-width: 4px;
-      border-radius: 12px;
-      overflow: hidden;
+      border-bottom-width: 5px;
     }
-    /* The flag down the leading edge, and the bar along the top. */
-    .gr-pk-item::before {
-      content: '';
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 5px;
-      background: var(--ink-red);
-    }
+    .gr-pk-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink-red); }
     .gr-pk-bar {
       position: absolute;
       left: 0; top: 0;
@@ -636,17 +580,34 @@
       background: var(--ink-red);
       transition: width 0.7s cubic-bezier(0.2, 1, 0.3, 1);
     }
-    .gr-pk-txt { min-width: 0; }
-    .gr-pk-t { display: block; font-size: 0.84rem; font-weight: 700; line-height: 1.25; }
-    .gr-pk-sub { display: block; margin-top: 3px; font: 800 0.56rem/1.2 var(--font-ui); letter-spacing: 0.1em; color: var(--muted); }
-    .gr-pk-sub b { color: var(--ink-red); font-weight: 900; }
-    .gr-pk-pct { font: 900 1.15rem/1 var(--font-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-    .gr-pk-pct small { font-size: 0.62em; margin-right: 1px; }
-    .gr-pk-item.trap { background: color-mix(in srgb, var(--lit-hi, #fff) 62%, transparent); color: var(--muted); border-color: var(--muted); }
+    .gr-pk-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      font: 800 0.58rem/1.2 var(--font-ui);
+      letter-spacing: 0.14em;
+      color: var(--ink-red);
+    }
+    .gr-pk-when { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gr-pk-n { flex: none; white-space: nowrap; color: var(--ink); }
+    .gr-pk-n b { font: 900 1.05rem/1 var(--font-ui); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; margin-right: 4px; }
+    .gr-pk-t { display: block; margin-top: 5px; font-size: 0.9rem; font-weight: 800; line-height: 1.25; letter-spacing: -0.005em; }
+    .gr-pk-you { display: block; margin-top: 4px; font: 800 0.56rem/1.2 var(--font-ui); letter-spacing: 0.14em; color: var(--ink-red); }
+    .gr-pk-item.trap { color: var(--muted); border-color: color-mix(in srgb, var(--muted) 75%, transparent); }
     .gr-pk-item.trap::before, .gr-pk-item.trap .gr-pk-bar { background: var(--muted); }
-    .gr-pk-item.trap .gr-pk-sub b { color: var(--muted); }
+    .gr-pk-item.trap .gr-pk-top, .gr-pk-item.trap .gr-pk-n { color: var(--muted); }
     .gr-pk-none { margin: 0; }
-    .gr-pk-note { margin: 2px 2px 0; font: 700 0.62rem/1.35 var(--font-ui); color: var(--muted); }
+    /* Who played, as the post's stat line: a rule, then spaced capitals. */
+    .gr-pk-stat {
+      margin: 2px 0 0;
+      padding-top: 8px;
+      border-top: 2px solid var(--ink);
+      font: 800 0.62rem/1.3 var(--font-ui);
+      letter-spacing: 0.14em;
+      color: var(--ink);
+    }
+    .gr-pk-note { margin: 0; font: 700 0.62rem/1.35 var(--font-ui); color: var(--muted); }
 
     /* A night with no board, or a game switched off: one dashed frame
        in the middle of the page, the site's own "nothing here". */
@@ -674,7 +635,6 @@
       white-space: nowrap;
       z-index: 2100;
       display: none;
-      border-radius: 10px;
     }
     .gn-toast.on { display: block; }
 
@@ -699,7 +659,6 @@
       justify-content: center;
       border: 2px solid var(--ink);
       border-bottom-width: 4px;
-      border-radius: 10px;
       background: var(--lit-hi, var(--paper));
       color: var(--ink);
       font: 700 16px/1 var(--font-ui);
@@ -725,18 +684,16 @@
       position: fixed;
       z-index: 1700;
       pointer-events: none;
-      padding: 5px 11px 4px;
-      border-radius: 999px;
+      padding: 5px 10px 4px;
       background: var(--ink-red);
       color: #fff;
-      font: 900 0.95rem/1 var(--font-ui);
-      letter-spacing: 0.05em;
+      font: 800 0.78rem/1 var(--font-ui);
+      letter-spacing: 0.14em;
       white-space: nowrap;
-      box-shadow: 0 3px 0 color-mix(in srgb, var(--ink-red) 55%, #000), 0 10px 18px -8px rgba(0, 0, 0, 0.55);
       transform: translate(-50%, -50%);
       animation: gn-float 1s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
     }
-    .gn-float.bad { background: var(--ink); color: var(--lit-hi, #fff); box-shadow: 0 3px 0 var(--ink-red), 0 10px 18px -8px rgba(0, 0, 0, 0.55); }
+    .gn-float.bad { background: var(--ink); color: var(--lit-hi, #fff); }
     @keyframes gn-float {
       0%   { opacity: 0; transform: translate(-50%, -30%) scale(0.4); }
       18%  { opacity: 1; transform: translate(-50%, -75%) scale(1.18); }
@@ -747,20 +704,18 @@
     .gn-spark {
       position: fixed;
       z-index: 1650;
-      width: 14px;
-      height: 14px;
-      margin: -7px 0 0 -7px;
-      border-radius: 50%;
-      background: #fff;
-      box-shadow: 0 0 0 3px var(--ink), 0 0 14px 5px color-mix(in srgb, var(--ink) 50%, transparent);
+      width: 12px;
+      height: 12px;
+      margin: -6px 0 0 -6px;
+      background: var(--ink);
       pointer-events: none;
     }
-    .gn-spark.trail { width: 8px; height: 8px; margin: -4px 0 0 -4px; background: var(--ink); box-shadow: 0 0 8px 2px color-mix(in srgb, var(--ink) 40%, transparent); }
+    .gn-spark.trail { width: 6px; height: 6px; margin: -3px 0 0 -3px; background: var(--ink-red); }
 
     @media (prefers-reduced-motion: reduce) {
       .gn-dcard, .gr-score, .gr-pk-bar { transition: none !important; }
       .gr-petek.gr-pk-in { animation: none !important; }
-      .gn-dcard, .gn-gem.pop, .gn-status.bump, .gr-item.gr-flip, .gr-item.gr-flip .gr-w, .gr-star.on.in { animation: none !important; }
+      .gn-dcard, .gn-gem.pop, .gn-status.bump, .gr-item.gr-flip, .gr-item.gr-flip .gr-v { animation: none !important; }
     }
 
     /* ══════════════════════════════════════════════════════════════
@@ -772,7 +727,7 @@
        again when the game is left. Doubled class: frames.css paints an
        embedded game's canvas at (0,1,2), which a single class loses to. */
     html.ist-inline.ist-inline, html.ist-inline.ist-inline body { background: transparent !important; }
-    html.ist-inline .gn-head > .ui-label { display: none !important; }
+    html.ist-inline .gn-head > .gn-brand { display: none !important; }
     /* The top line ends where the board does: both groups on
        --screen-inset, the back arrow a tile like the controls. */
     html.ist-inline .gn-controls { right: var(--screen-inset, 18px); top: 12px; }
@@ -785,7 +740,6 @@
       background: var(--lit-hi, var(--paper));
       border: 2px solid var(--ink);
       border-bottom-width: 4px;
-      border-radius: 10px;
       -webkit-tap-highlight-color: transparent;
       transition: transform 0.12s ease, border-bottom-width 0.12s ease;
     }
@@ -813,8 +767,8 @@
     /* ══════════════════════════════════════════════════════════════
        THE INTRO — every time the game is opened (#gn-intro-ov)
        ──────────────────────────────────────────────────────────────
-       Sözcel's front page (sozcel.html "THE INTRO"), said for Güncel:
-       the name as its two syllables in hexagons (GÜN over CEL), what
+       Sözcel's front page (sozcel.html "THE INTRO"), said for Güncel in
+       the house's own look: the name as a black headline, what
        tonight's board asks, where the reader stands, and
        which way is a pick and which a pass. While it stands
        (html.gn-intro-on) the board waits under it; a tap, the button,
@@ -839,76 +793,45 @@
     #gn-intro-ov.gi-in { opacity: 1; }
     #gn-intro-ov.gi-out { opacity: 0; transition-duration: 0.35s; pointer-events: none; }
     .gi-card {
+      position: relative;
       box-sizing: border-box;
       width: min(100%, 340px);
       margin: auto;
-      padding: 18px 18px 16px;
-      background:
-        linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0) 40%),
-        var(--lit, var(--paper-card, #fff));
+      padding: 16px 18px 16px 26px;
+      background: var(--lit-hi, var(--paper-card, #fff));
       border: 2px solid var(--ink);
       border-bottom-width: 6px;
-      border-radius: 20px;
-      box-shadow: 0 22px 40px -20px rgba(0, 0, 0, 0.7);
       color: var(--ink);
       font-family: var(--font-ui);
-      text-align: center;
-      transform: translateY(26px) scale(0.96);
-      transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+      text-align: left;
+      transform: translateY(22px);
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
+    .gi-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--ink-red); }
     #gn-intro-ov.gi-in .gi-card { transform: none; }
-    #gn-intro-ov.gi-out .gi-card { transform: translateY(40px) scale(0.94); transition: transform 0.35s ease-in; }
-    .gi-title { position: relative; margin: 6px auto 10px; }
-    .gi-hex {
-      position: absolute;
-      aspect-ratio: 1000 / 1155;
-      clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--ink);
-      color: var(--lit-hi, var(--paper));
-      font: 900 1.3rem/1 var(--font-ui);
-      opacity: 0;
-    }
-    /* CEL in the red: the two syllables read as a logo, not a word. */
-    .gi-hex:nth-child(n+4) { background: var(--ink-red); color: #fff; }
-    @keyframes gi-drop {
-      0%   { opacity: 0; transform: translateY(-34px) rotate(-14deg) scale(0.5); }
-      60%  { opacity: 1; transform: translateY(4px) rotate(3deg) scale(1.08); }
-      100% { opacity: 1; transform: none; }
-    }
-    #gn-intro-ov.gi-in .gi-hex {
-      animation: gi-drop 0.55s cubic-bezier(0.25, 1, 0.5, 1) both;
-      animation-delay: calc(0.12s + var(--i) * 0.07s);
-    }
-    .gi-q { margin: 4px 0 0; font-size: 1.15rem; line-height: 1.25; font-weight: 900; letter-spacing: -0.01em; }
-    .gi-about { margin: 6px 0 0; font-size: 0.86rem; line-height: 1.35; color: var(--muted); font-weight: 600; }
-    /* What is at stake, as a game's level card says it: the cards, how
-       many to find, and what the board is worth as it stands. */
+    #gn-intro-ov.gi-out .gi-card { transform: translateY(30px); transition: transform 0.35s ease-in; }
+    /* The game's name is a black headline, nothing more. */
+    .gi-title { margin: 0; font: 900 2.5rem/1 var(--font-ui); letter-spacing: -0.04em; color: var(--ink); }
+    .gi-q { margin: 10px 0 0; padding-top: 10px; border-top: 2px solid var(--ink); font-size: 1.1rem; line-height: 1.25; font-weight: 900; letter-spacing: -0.015em; }
+    .gi-about { margin: 6px 0 0; font-size: 0.86rem; line-height: 1.4; color: var(--muted); font-weight: 600; }
+    /* What is at stake: the cards, how many to pick, the points. */
     .gi-stats { margin: 12px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
     .gi-stats[hidden] { display: none; }
     .gi-stat {
-      padding: 8px 4px 6px;
+      padding: 8px 8px 6px;
       border: 2px solid var(--ink);
       border-bottom-width: 4px;
-      border-radius: 12px;
       background: var(--lit-hi, var(--paper));
     }
-    .gi-stat b { display: block; font: 900 1.35rem/1 var(--font-ui); font-variant-numeric: tabular-nums; }
-    .gi-stat span { display: block; margin-top: 4px; font: 800 0.52rem/1 var(--font-ui); letter-spacing: 0.12em; color: var(--muted); }
+    .gi-stat b { display: block; font: 900 1.35rem/1 var(--font-ui); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .gi-stat span { display: block; margin-top: 5px; font: 800 0.52rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
     .gi-stat.red b { color: var(--ink-red); }
-    @keyframes gi-stat-in {
-      0%   { opacity: 0; transform: translateY(10px) scale(0.8); }
-      100% { opacity: 1; transform: none; }
-    }
-    #gn-intro-ov.gi-in .gi-stat { animation: gi-stat-in 0.4s cubic-bezier(0.3, 1.4, 0.5, 1) both; animation-delay: calc(0.35s + var(--i, 0) * 0.07s); }
-    .gi-status { margin: 10px 0 2px; font-size: 0.92rem; line-height: 1.35; font-weight: 600; min-height: 1.35em; }
+    .gi-status { margin: 10px 0 2px; font-size: 0.9rem; line-height: 1.35; font-weight: 700; min-height: 1.35em; }
     /* The two throws, drawn as two small cards leaning the way they go. */
     .gi-legend {
       margin: 12px 0 4px;
-      padding: 10px 4px 2px;
-      border-top: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+      padding: 12px 4px 2px;
+      border-top: 2px solid var(--ink);
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
@@ -916,56 +839,49 @@
     .gi-legend[hidden] { display: none; }
     .gi-lg { display: flex; flex-direction: column; align-items: center; gap: 7px; }
     .gi-mini {
+      position: relative;
       width: 76px;
       height: 46px;
       border: 2px solid var(--ink);
       border-bottom-width: 4px;
-      border-radius: 9px;
       background: var(--lit-hi, var(--paper));
       display: flex;
       align-items: center;
       justify-content: center;
-      font: 900 0.56rem/1.1 var(--font-ui);
-      letter-spacing: 0.06em;
+      font: 900 0.52rem/1.1 var(--font-ui);
+      letter-spacing: 0.08em;
     }
-    .gi-mini b { max-width: 66px; padding: 3px 5px 2px; border: 2px solid; border-radius: 4px; text-align: center; }
+    .gi-mini::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ink-red); }
+    .gi-mini b { max-width: 62px; padding: 3px 5px 2px; border: 2px solid; text-align: center; }
     .gi-mini.no b { color: var(--ink); transform: rotate(10deg); }
-    .gi-mini.yes { box-shadow: 0 0 0 2px var(--ink-red), 0 0 14px -3px var(--ink-red); }
     .gi-mini.yes b { color: var(--ink-red); transform: rotate(-10deg); }
     @keyframes gi-swipe-l { 0%, 30%, 100% { transform: none; } 60% { transform: translateX(-9px) rotate(-9deg); } }
     @keyframes gi-swipe-r { 0%, 30%, 100% { transform: none; } 60% { transform: translateX(9px) rotate(9deg); } }
     #gn-intro-ov.gi-in .gi-mini.no { animation: gi-swipe-l 2.2s ease-in-out 0.8s infinite; }
     #gn-intro-ov.gi-in .gi-mini.yes { animation: gi-swipe-r 2.2s ease-in-out 1.9s infinite; }
-    .gi-lg span { font: 800 0.56rem/1.25 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+    .gi-lg span { font: 800 0.56rem/1.25 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; }
+    /* The house's primary button. */
     .gi-go {
       margin-top: 14px;
       width: 100%;
       box-sizing: border-box;
-      padding: 15px 12px 14px;
+      padding: 15px 12px 13px;
       background: var(--ink);
       color: var(--lit-hi, var(--paper));
-      border: 2px solid var(--ink);
-      border-radius: 14px;
-      box-shadow: 0 5px 0 var(--ink-red, #B93631), 0 12px 22px -12px var(--ink-red, #B93631);
-      font: 900 0.92rem/1 var(--font-ui);
-      letter-spacing: 0.18em;
+      border: 0;
+      border-bottom: 5px solid #000;
+      font: 800 0.82rem/1.2 var(--font-ui);
+      letter-spacing: 0.14em;
       cursor: pointer;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease;
     }
-    .gi-go::before { content: '\25B6\00a0\00a0'; font-size: 0.8em; }
-    /* The button breathes, the way a game's PLAY does. */
-    @keyframes gi-pulse {
-      0%, 100% { scale: 1; }
-      50% { scale: 1.04; }
-    }
-    #gn-intro-ov.gi-in .gi-go { animation: gi-pulse 1.6s ease-in-out 1s infinite; }
-    .gi-go:active { transform: translateY(5px); box-shadow: 0 0 0 var(--ink-red, #B93631); }
+    .gi-go:active { transform: translateY(3px); border-bottom-width: 2px; }
     .gi-foot { margin-top: 10px; font: 700 0.56rem/1 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
     /* While it stands, the board waits. */
     html.gn-intro-on .gn-page { opacity: 0 !important; transition: none !important; }
     @media (prefers-reduced-motion: reduce) {
       #gn-intro-ov, .gi-card { transition: none !important; }
-      .gi-hex { animation: none !important; opacity: 1 !important; }
-      #gn-intro-ov.gi-in .gi-stat, #gn-intro-ov.gi-in .gi-go, #gn-intro-ov.gi-in .gi-mini { animation: none !important; }
+      #gn-intro-ov.gi-in .gi-mini { animation: none !important; }
     }
   </style>
 </head>
@@ -973,7 +889,7 @@
   <!-- The night's intro, said on every opening (see "THE INTRO"). -->
   <div id="gn-intro-ov" hidden role="dialog" aria-modal="true" aria-labelledby="gi-q">
     <div class="gi-card">
-      <div class="gi-title" id="gi-title" aria-label="Güncel"></div>
+      <h1 class="gi-title" id="gi-title">Güncel</h1>
       <div class="gi-q" id="gi-q"></div>
       <div class="gi-about" id="gi-about"></div>
       <div class="gi-stats" id="gi-stats" hidden></div>
@@ -993,7 +909,7 @@
 
   <div class="gn-page" id="gn-page">
     <header class="gn-head">
-      <div class="ui-label">Güncel</div>
+      <div class="gn-brand">Güncel</div>
       <h1 class="ui-h" id="gn-q" lang="tr">&nbsp;</h1>
       <p class="ui-sub" id="gn-sub" hidden></p>
       <div class="gn-hud" id="gn-hud">
@@ -1016,10 +932,9 @@
       <div class="gr-score" id="gr-score">
         <div class="gr-ribbon" id="gr-ribbon"></div>
         <div class="gr-row">
-          <div class="gr-stars" id="gr-stars"></div>
+          <div class="gr-line" id="gr-line"></div>
           <div class="gr-pts"><b id="gr-pts">0</b><small id="gr-pts-label">PUAN</small></div>
         </div>
-        <div class="gr-line" id="gr-line"></div>
         <button type="button" class="gr-to-petek" id="gr-to-petek" hidden></button>
       </div>
       <div class="gr-k" id="gr-k-picks"></div>
@@ -1795,7 +1710,6 @@ document.addEventListener('keydown', (e) => {
 // ══════════════════════════════════════════════════════════════
 // THE RESULTS (see the stylesheet)
 // ══════════════════════════════════════════════════════════════
-const STAR_D = 'M12 2.2l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z';
 function resultClass(i) {
   if (picks.includes(i)) return isAnswer(i) ? 'hit' : 'miss';
   return isAnswer(i) ? 'left' : 'told';
@@ -1804,18 +1718,19 @@ function resultItemHTML(i, hide) {
   const c = puzzle.cards[i];
   const w = cardWhen(c);
   const cls = resultClass(i);
-  const mark = cls === 'hit' ? '✓' : cls === 'miss' ? '✕' : cls === 'left' ? '!' : '';
+  // The top line: when it really happened (or, themed, what it really
+  // was) at the leading end; what the reader made of it at the other.
+  const verdict = cls === 'hit' ? '✓ ' + L('Doğru', 'Right') : cls === 'miss' ? '✕ ' + L('Yanlış', 'Wrong')
+    : cls === 'left' ? L('Kaçırdın', 'Missed') : '';
   const sub = isTema() ? (w.note || '') : shortDate(c.date);
-  // An answer never picked says so in words under the sentence.
-  const missed = cls === 'left' ? '<b>' + esc(upper(L('Kaçırdın', 'Missed'))) + '</b>' + (sub ? ' · ' : '') : '';
   return '<li class="gr-item ' + cls + (hide ? ' gr-hide' : '') + '" data-i="' + i + '" lang="' + (en() && c.text_en ? 'en' : 'tr') + '">' +
-    '<span class="gr-mark" aria-hidden="true">' + esc(mark) + '</span>' +
-    '<span class="gr-txt"><span class="gr-t">' + esc(cardText(c)) + '</span>' +
-      (sub || missed ? '<span class="gr-d">' + missed + esc(sub) + '</span>' : '') + '</span>' +
-    '<span class="gr-w">' + esc(upper(w.stamp)) + '</span></li>';
+    '<span class="gr-top"><span class="gr-when">' + esc(upper(w.stamp)) + '</span>' +
+      (verdict ? '<span class="gr-v">' + esc(upper(verdict)) + '</span>' : '') + '</span>' +
+    '<span class="gr-t">' + esc(cardText(c)) + '</span>' +
+    (sub ? '<span class="gr-d">' + esc(sub) + '</span>' : '') + '</li>';
 }
-// How it went, in words, stars and points: 4 right is three stars, 3 two,
-// 2 one; 1 and none are said plainly.
+// How it went, in words: the verdict (the score box's kicker) and the
+// line under it.
 function scoreWords() {
   const f = found(), n = target();
   const title = f >= n ? L('Kusursuz!', 'Flawless!')
@@ -1823,9 +1738,8 @@ function scoreWords() {
     : f === n - 2 ? L('Fena değil!', 'Not bad!')
     : f >= 1 ? L('Zor gün', 'Tough day')
     : L('Bu sefer olmadı', 'Not this time');
-  const stars = Math.max(0, Math.min(3, f - (n - 3)));
   const line = L(n + "'te " + f + ' doğru', f + ' of ' + n + ' right');
-  return { title, stars, line };
+  return { title, line };
 }
 // Lays the results out; `animate` turns them over one by one (the board
 // has just ended), otherwise they stand turned (a reopened board).
@@ -1845,10 +1759,6 @@ async function showResults(animate) {
   const pts = boardPoints();
   $('gr-score').classList.toggle('low', found() < target() - 1);
   $('gr-ribbon').textContent = upper(sw.title);
-  $('gr-stars').innerHTML = [0, 1, 2].map(k =>
-    '<svg class="gr-star' + (!anim && k < sw.stars ? ' on' : '') + '" viewBox="0 0 24 24" aria-hidden="true"><path d="' + STAR_D + '"/></svg>').join('');
-  $('gr-stars').setAttribute('role', 'img');
-  $('gr-stars').setAttribute('aria-label', L(sw.stars + ' yıldız', sw.stars + (sw.stars === 1 ? ' star' : ' stars')));
   $('gr-pts').textContent = '+' + (anim ? 0 : pts);
   $('gr-pts-label').textContent = L('PUAN', 'POINTS');
   $('gr-line').textContent = sw.line;
@@ -1896,30 +1806,21 @@ async function showResults(animate) {
   }
   revealed = Infinity;
   await wait(200);
-  // How it went: the box rises, the stars land, the points count up.
+  // How it went: the box rises and the points count up.
   $('gr-score').classList.remove('gr-wait');
   $('gn-results').scrollTo ? $('gn-results').scrollTo({ top: 0, behavior: 'smooth' }) : ($('gn-results').scrollTop = 0);
   const won = boardWon();
-  Sfx.play(sw.stars >= 2 ? 'win' : 'lose');
+  Sfx.play(found() >= target() - 1 ? 'win' : 'lose');
   buzz(won ? 'win' : 'pick');
   if (won) setTimeout(() => Fx.confetti(), 200);
-  const starEls = Array.from($('gr-stars').children);
-  starEls.forEach((s, k) => {
-    if (k >= sw.stars) return;
-    setTimeout(() => {
-      s.classList.add('on', 'in');
-      Sfx.play('star', k);
-      Fx.burst(centerOf(s), 'small');
-    }, 360 + k * 240);
-  });
-  const t0 = performance.now() + 360 + sw.stars * 240, dur = 600;
+  const t0 = performance.now() + 360, dur = 600;
   (function step(t) {
     const k = Math.max(0, Math.min(1, (t - t0) / dur));
     $('gr-pts').textContent = '+' + Math.round(pts * (1 - Math.pow(1 - k, 3)));
     if (k < 1) requestAnimationFrame(step);
   })(performance.now());
-  setTimeout(() => { $('gr-foot').hidden = false; }, 700 + sw.stars * 240);
-  setTimeout(() => petekLoad.then(() => showPetek(true)), 900 + sw.stars * 240);
+  setTimeout(() => { $('gr-foot').hidden = false; }, 900);
+  setTimeout(() => petekLoad.then(() => showPetek(true)), 1100);
 }
 
 // ── THE PETEK'S BOARD (see the stylesheet) ──
@@ -1991,31 +1892,36 @@ function petekBodyHTML() {
   }
   const boards = [...d.boards.values()].filter(b => b.d <= petekRing);
   const n = boards.length, all = boards.filter(b => b.found >= target()).length;
-  const stat = '<p class="gr-pk-stat">' + esc(L('Oynayan: ', 'Played: ')) + n + '<span> / ' + members.length + '</span>' +
-    (n ? ' · ' + esc(L('Hepsini bulan: ', 'Found all: ')) + all : '') + '</p>';
+  // Who played, as the post's stat line, under the cards.
+  const stat = '<p class="gr-pk-stat">' + esc(upper(L('Oynayan ', 'Played ') + n + '/' + members.length +
+    (n ? ' · ' + L('Hepsini bulan ', 'Found all ') + all : ''))) + '</p>';
   if (!n) {
-    return stat + '<p class="ui-empty gr-pk-none">' + esc(L('Henüz kimse oynamadı. Oynadıkça burada görünecek.', 'Nobody has played yet. It shows here as they do.')) + '</p>' + note;
+    return '<p class="ui-empty gr-pk-none">' + esc(L('Henüz kimse oynamadı. Oynadıkça burada görünecek.', 'Nobody has played yet. It shows here as they do.')) + '</p>' + stat + note;
   }
-  const pct = (i) => Math.round(100 * boards.filter(b => b.picked.has(i)).length / n);
+  // How many of the people in the ring picked it -- 2/6 -- out of
+  // everybody the reader is standing with, played or not.
+  const m = members.length;
+  const cnt = (i) => boards.filter(b => b.picked.has(i)).length;
+  const pct = (i) => cnt(i) / m;
   // The answers, most picked first; then the wrong card most picked, if
   // anybody fell for one.
   const ans = order.filter(isAnswer).sort((a, b) => pct(b) - pct(a) || order.indexOf(a) - order.indexOf(b));
   const trap = order.filter(i => !isAnswer(i) && pct(i) > 0).sort((a, b) => pct(b) - pct(a) || order.indexOf(a) - order.indexOf(b))[0];
-  const you = (i) => picks.includes(i) ? '<b>' + esc(upper(L('Sen seçtin', 'Your pick'))) + '</b>' : '';
   const item = (i, isTrap) => {
     const c = puzzle.cards[i];
     const w = cardWhen(c);
-    const sub = isTrap
-      ? [upper(swipeWords().no), isTema() ? '' : upper(w.stamp)].filter(Boolean).map(esc).join(' · ') + (picks.includes(i) ? ' · ' + you(i) : '')
-      : you(i);
-    const p = pct(i);
+    // The top line as the post's: when it happened (the trap: the pass
+    // word and when it really did) and, at the other end, n/m.
+    const when = isTrap ? [swipeWords().no, isTema() ? '' : w.stamp].filter(Boolean).map(upper).join(' · ') : upper(w.stamp);
+    const verb = isTrap ? L('Seçti', 'Picked it') : L('Bildi', 'Got it');
     return '<li class="gr-pk-item' + (isTrap ? ' trap' : '') + '" lang="' + (en() && c.text_en ? 'en' : 'tr') + '">' +
-      '<span class="gr-pk-bar" style="--p:' + p + '%"></span>' +
-      '<span class="gr-pk-txt"><span class="gr-pk-t">' + esc(cardText(c)) + '</span>' +
-        (sub ? '<span class="gr-pk-sub">' + sub + '</span>' : '') + '</span>' +
-      '<span class="gr-pk-pct"><small>%</small>' + p + '</span></li>';
+      '<span class="gr-pk-bar" style="--p:' + Math.round(100 * pct(i)) + '%"></span>' +
+      '<span class="gr-pk-top"><span class="gr-pk-when">' + esc(when) + '</span>' +
+        '<span class="gr-pk-n"><b>' + cnt(i) + '/' + m + '</b>' + esc(upper(verb)) + '</span></span>' +
+      '<span class="gr-pk-t">' + esc(cardText(c)) + '</span>' +
+      (picks.includes(i) ? '<span class="gr-pk-you">' + esc(upper(L('Sen de seçtin', 'You picked it too'))) + '</span>' : '') + '</li>';
   };
-  return stat + '<ol class="gr-pk-list">' + ans.map(i => item(i, false)).join('') + (trap != null ? item(trap, true) : '') + '</ol>' + note;
+  return '<ol class="gr-pk-list">' + ans.map(i => item(i, false)).join('') + (trap != null ? item(trap, true) : '') + '</ol>' + stat + note;
 }
 function renderPetek() {
   $('gr-pk-k').textContent = upper(L('Peteğin bu gece', 'Your petek tonight'));
@@ -2356,31 +2262,9 @@ if (window.I18N && I18N.onChange) I18N.onChange(() => { paintSound(); if (puzzle
 // board has loaded (init), closed by a tap, the button, Enter or Space.
 let gnIntroClosed = false;
 let gnIntroAt = 0;
-function giStair(box, sylls, w, cell) {
-  // The board's own staircase (sozcel.html, stair): syllable r a level
-  // down, starting 2*len-3 half-columns right of the one above.
-  const starts = [0];
-  for (let i = 1; i < sylls.length; i++) starts.push(starts[i - 1] + 2 * sylls[i - 1].length - 3);
-  const min = Math.min(...starts);
-  const st = starts.map(x => x - min);
-  let cols = 0;
-  sylls.forEach((sy, i) => { cols = Math.max(cols, st[i] + 2 * sy.length); });
-  const gap = Math.max(2, Math.round(w * 0.06));
-  const half = (w + gap) / 2;
-  const v = (w + gap) * Math.sqrt(3) / 2;
-  box.style.width = Math.ceil(cols * half - gap) + 'px';
-  box.style.height = Math.ceil(v * (sylls.length - 1) + w * 1155 / 1000) + 'px';
-  let k = 0, html = '';
-  sylls.forEach((sy, r) => sy.split('').forEach((ch, j) => {
-    html += cell(ch, k++, 'left:' + Math.round((st[r] + 2 * j) * half) + 'px;top:' + Math.round(r * v) + 'px;width:' + w + 'px');
-  }));
-  box.innerHTML = html;
-}
 function paintGuncelIntro() {
   const ov = $('gn-intro-ov');
   ov.setAttribute('lang', en() ? 'en' : 'tr');
-  giStair($('gi-title'), ['GÜN', 'CEL'], 44, (ch, i, pos) =>
-    '<div class="gi-hex" style="--i:' + i + ';' + pos + '" aria-hidden="true">' + ch + '</div>');
   paintGuncelLegend();
   $('gi-foot').textContent = L('ya da herhangi bir yere dokun', 'or tap anywhere');
   // Blank until the board lands: its template decides the question

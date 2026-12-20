@@ -1678,19 +1678,21 @@ coordinates that say where each paper hangs.
   finger that stopped before letting go is not a flick). The two buttons under the deck and the
   arrow keys throw too. **Nothing is told while playing**: which four are picked first does not
   matter, and the game ends at the **fourth pick** — there are no lives. Then the **results
-  screen** (`#gn-results`, `showResults`): the four picks are turned over one by one (right ones
-  red and stamped DÜN, wrong ones dashed and stamped with when they really happened), then the
-  other five (an answer never picked is ringed red with KAÇIRDIN), then the score box pops: the
-  ribbon (KUSURSUZ! / HARİKA! / FENA DEĞİL! / ZOR GÜN / BU SEFER OLMADI), 0–3 stars, the points
-  counting up, "4'te 3 doğru". **A finished board opens straight on that screen** (the intro is
+  screen** (`#gn-results`, `showResults`): the four picks are turned over one by one, then the
+  other five. Each card's top line says when it really happened (DÜN, GEÇEN AY…) and, at the
+  other end, ✓ DOĞRU on a red chip, ✕ YANLIŞ (the card steps back, its flag gray) or KAÇIRDIN for
+  an answer never picked. Then the score box rises: the verdict as its kicker (KUSURSUZ! / HARİKA! /
+  FENA DEĞİL! / ZOR GÜN / BU SEFER OLMADI), "4'te 3 doğru" as its headline, the points counting
+  up. No stars. **A finished board opens straight on that screen** (the intro is
   skipped, `skipGuncelIntro`; the intro itself waits for the board to load before it comes in, so
   it never flashes first): leaving the game and pressing Güncel again on the home screen is how the
   score is looked at later.
 - **Under the reveal stands the reader's PETEK's board** (`#gr-petek`, `loadPetek` /
   `petekBodyHTML`), said the way the day's Instagram post says it for the whole city: the four
-  answers, most picked first, each with a red bar along its top as long as the share of players who
-  picked it, then the wrong card most of them fell for (gray, stamped GEÇMİŞ HABER and when it
-  happened), and "Oynayan: 2 / 3 · Hepsini bulan: 1". Two tabs: **Peteğim** (ring 1) and
+  answers, most picked first, each saying **how many of the people in the ring picked it, out of
+  everybody standing there** ("2/6 BİLDİ" — counts, never percentages), with a red bar along its
+  top that long, then the wrong card most of them fell for (gray, "GEÇMİŞ HABER · GEÇEN AY",
+  "1/6 SEÇTİ"), and under them the stat line "OYNAYAN 2/6 · HEPSİNİ BULAN 1". Two tabs: **Peteğim** (ring 1) and
   **Peteğimin peteği** (rings 1–2), counted on the grid like a plan's reach. **Never İstanbul** —
   the city's numbers are the Instagram post's. The reader is not counted. A link in the score box
   ("PETEĞİNDEN 2 KİŞİ OYNADI ↓") scrolls to it. **No migration**: who is where comes from
@@ -1698,9 +1700,16 @@ coordinates that say where each paper hangs.
   — the board in its own order, the same for everybody (`boardOrder`), `correct` a right pick,
   `present` a wrong one — which every member can already read and the petek already draws. Re-read
   on every opening, so it is the petek "so far".
-- **It looks and plays like a game, not a page** (the owner asked for a modern video-game feel):
-  a **HUD** pill under the question (a hexagon per pick, inked as a spark flies into it, then red
-  or faded on the reveal; the cards left), the deck **dealt** in when the intro is put away, the
+- **It plays like a game and LOOKS like the house and the Instagram post** (the owner's call:
+  the cards look like the app's buttons). Square corners everywhere — nothing in guncel.html has
+  a `border-radius` — a 2px ink frame on a heavier foot, a red flag down the leading edge of every
+  card (the deck's, the results', the petek's, the intro's, the HUD's), spaced red capitals for
+  every label, a rule run out from a section's kicker, flat fills and no glows or soft shadows.
+  The two buttons are the house's: the pass a ghost, the pick inked on a black foot with the red
+  flag (the home screen's game buttons). **The game's name is a black headline, "Güncel"** — on
+  the intro and on the sheet's top line — never the GÜN/CEL hexagons it had. Motion stays: a
+  **HUD** bar under the question (a hexagon per pick, inked as a spark flies into it, then red or
+  faded on the reveal; the cards left), the deck **dealt** in when the intro is put away, the
   stamp fading in on the card as it is dragged, particles (`Fx`, one canvas, palette colours) and
   confetti on a clean board. Sound is synthesised (`Sfx`, Web Audio, no files), on by default,
   off with the speaker in the corner (`ist_game_sfx`); haptics go through the app's Capacitor
