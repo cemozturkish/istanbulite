@@ -30,6 +30,11 @@
   so the grid shows the whole post and crops nothing. Every vertical
   position below the headline is measured from the foot (H).
 
+  With covers on (the default), each post is a two-slide carousel: first
+  its COVER — the post zoomed (drawCover), headline at the top, the kicker,
+  stats line and wordmark left out — which is what the grid shows, so the
+  profile scrolls like a column of headlines; then the post itself.
+
   Not shipped in the iOS app (scripts/sync-web.js EXCLUDE) and not indexed.
   What is typed is kept in this browser only (localStorage).
 -->
@@ -88,6 +93,10 @@
   }
   .chips button.on, .btn.primary { background: var(--ink); color: #fff; }
   .preview canvas { width: 100%; height: auto; display: block; box-shadow: 0 1px 0 var(--ink), 0 10px 30px rgba(0,0,0,0.12); background: #ddd; }
+  .preview .cap { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+  .preview .cap em { font-style: normal; font-weight: 600; letter-spacing: 0; text-transform: none; }
+  .preview canvas.cover { margin-bottom: 18px; }
+  body.no-cover .cover-cap, body.no-cover canvas.cover { display: none; }
   .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .gridsec { padding: 6px 0 26px; }
   .igrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; max-width: 520px; background: #fff; }
@@ -99,7 +108,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 38</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 39</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
@@ -116,7 +125,11 @@
   <section class="gridsec">
     <div class="k">Profilde böyle görünecek</div>
     <h2>Renk düzeni</h2>
-    <p class="sub">Her satır bir gün. Üstteki satır bu günün üçlüsü, altındakiler önceki üç günün kendi verileriyle (giriş yapılmamışsa renkleri görmek için aynı içerikle). Gönderiler 3:4 (1080×1440), Instagram ızgarasının kendi biçimi: ızgarada hiçbir yeri kırpılmaz. Paylaşırken <b>3 → 2 → 1</b> sırasıyla yükle.</p>
+    <p class="sub">Her satır bir gün. Üstteki satır bu günün üçlüsü, altındakiler önceki üç günün kendi verileriyle (giriş yapılmamışsa renkleri görmek için aynı içerikle). Gönderiler 3:4 (1080×1440), Instagram ızgarasının kendi biçimi: ızgarada hiçbir yeri kırpılmaz. <b>Kapaklı</b>da her gönderi iki karelik bir albüm olur: önce <b>kapak</b> (gönderinin büyütülmüş hali — üst satır, alt satır, logo ve istanbulite.net yok, yalnız başlık ve içerik), sonra gönderinin kendisi. Izgarada kapak görünür, kaydırınca haber başlıkları gibi okunur. Paylaşırken <b>3 → 2 → 1</b> sırasıyla yükle; her birinde önce kapağı seç.</p>
+    <div class="chips" id="covers">
+      <button type="button" data-cover="on">Kapaklı · ızgarada büyük başlık</button>
+      <button type="button" data-cover="off">Kapaksız</button>
+    </div>
     <div class="chips" id="schemes">
       <button type="button" data-scheme="gun">Gün başına tek renk</button>
       <button type="button" data-scheme="sutun">Her post kendi rengi</button>
@@ -155,7 +168,12 @@
         <label class="f"><span>Logo</span><select data-k="p1.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><canvas width="1080" height="1440"></canvas><div class="actions"></div></div>
+    <div class="preview">
+      <div class="cap cover-cap">1. kare · kapak <em>(ızgarada görünen)</em></div>
+      <canvas class="cover" width="1080" height="1440"></canvas>
+      <div class="cap cover-cap">2. kare · gönderi</div>
+      <canvas class="full" width="1080" height="1440"></canvas><div class="actions"></div>
+    </div>
   </section>
 
   <!-- 2 · SKOR TAHTASI -->
@@ -185,7 +203,12 @@
         <label class="f"><span>Logo</span><select data-k="p2.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><canvas width="1080" height="1440"></canvas><div class="actions"></div></div>
+    <div class="preview">
+      <div class="cap cover-cap">1. kare · kapak <em>(ızgarada görünen)</em></div>
+      <canvas class="cover" width="1080" height="1440"></canvas>
+      <div class="cap cover-cap">2. kare · gönderi</div>
+      <canvas class="full" width="1080" height="1440"></canvas><div class="actions"></div>
+    </div>
   </section>
 
   <!-- 3 · İKİNCİ OYUN -->
@@ -225,7 +248,12 @@
         <label class="f"><span>Logo</span><select data-k="p3.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><canvas width="1080" height="1440"></canvas><div class="actions"></div></div>
+    <div class="preview">
+      <div class="cap cover-cap">1. kare · kapak <em>(ızgarada görünen)</em></div>
+      <canvas class="cover" width="1080" height="1440"></canvas>
+      <div class="cap cover-cap">2. kare · gönderi</div>
+      <canvas class="full" width="1080" height="1440"></canvas><div class="actions"></div>
+    </div>
   </section>
 
 </main>
@@ -237,7 +265,9 @@
   const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
   // ── Canvas geometry and the house colours ──
-  const W = 1080, H = 1440, M = 84;
+  // let, not const: a COVER (the grid's zoomed first slide, drawCover) runs
+  // the same drawings on a smaller virtual canvas scaled up to this one.
+  let W = 1080, H = 1440, M = 84;
   const RED = '#B93631', INK = '#161616';
   const MONTHS = ['OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN', 'TEMMUZ', 'AĞUSTOS', 'EYLÜL', 'EKİM', 'KASIM', 'ARALIK'];
   const MONTHS_LC = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -451,6 +481,8 @@
   let state = { ...DEFAULTS };
   try { Object.assign(state, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) {}
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify(state)); } catch (e) {} };
+  // Covers are on unless switched off (a browser that never chose is on).
+  const withCover = () => state.cover !== false;
   // v2: players are listed by default now; a browser that saved the old
   // default (off) is switched on once.
   if ((state.v || 1) < 2) { state.autoPlayers = true; state.v = 2; }
@@ -484,6 +516,28 @@
   let cur = state;
   const val = (k) => String(cur[k] == null ? '' : cur[k]).trim();
   const valOr = (k, fallback) => val(k) || fallback;
+  // ── THE COVER (kapak) ──
+  // Every post goes out as a two-slide carousel: the cover first, which is
+  // what the profile grid shows, then the post itself. The cover is the post
+  // ZOOMED: the same drawing run on a canvas ZOOM times smaller and scaled
+  // back up, so every size inside it comes out ZOOM times larger, with the
+  // thin furniture (kicker, stats line, wordmark, istanbulite.net) left out
+  // and the headline standing at the top. Scrolled, the grid reads as a
+  // column of headlines.
+  const ZOOM = 1.6;
+  let COVER = false;
+  const statOf = (p) => COVER ? '' : val(`${p}.stat`);
+  // The lowest a drawing may reach: its own room over the stats and footer
+  // on a post, nearly the foot on a cover.
+  const floorAt = (normal) => COVER ? H - M * 0.9 : normal;
+  function drawCover(ctx, n, t) {
+    const keep = [W, H, M];
+    W = keep[0] / ZOOM; H = keep[1] / ZOOM; M = keep[2] / ZOOM;
+    COVER = true;
+    ctx.save();
+    try { ctx.scale(ZOOM, ZOOM); DRAW[n](ctx, t); }
+    finally { ctx.restore(); [W, H, M] = keep; COVER = false; }
+  }
   const placeholderOf = (k) => document.querySelector(`[data-k="${k}"]`)?.placeholder || '';
   // The placeholders double as sample content, but only on a form that has
   // never been filled from the data: once it has, an empty field is a fact
@@ -535,6 +589,7 @@
   // ── The furniture every post shares ──
   // Kicker: spaced capitals, a rule running to the date on the right.
   function kicker(ctx, t, label, right) {
+    if (COVER) return;
     const y = 132, sp = 5.2;
     font(ctx, 800, 25); ctx.fillStyle = t.kick;
     const lw = drawSpaced(ctx, up(label), M, y, sp);
@@ -544,7 +599,11 @@
     if (end > x0 + 20) { ctx.fillStyle = t.rule; ctx.fillRect(x0, y - 10, end - x0, 3); }
   }
   function headline(ctx, t, text, y) {
-    const head = fit(ctx, text || ' ', 900, 100, 60, W - 2 * M, 2, -0.035);
+    // On a cover the headline is the post: it stands where the kicker was,
+    // larger (before the zoom), on up to three lines.
+    if (COVER) y = M * 0.9;
+    const head = COVER ? fit(ctx, text || ' ', 900, 104, 66, W - 2 * M, 3, -0.035)
+                       : fit(ctx, text || ' ', 900, 100, 60, W - 2 * M, 2, -0.035);
     // A headline may wear its own colour (t.head); otherwise the text's.
     ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'left';
     head.lines.forEach((l, i) => ctx.fillText(l, M, y + head.size * 0.86 + i * head.size * 0.98));
@@ -592,6 +651,7 @@
     return [LOGO_FILL[f], ring && LOGO_FILL[ring] ? LOGO_FILL[ring] : LOGO_RING[t.key][f]];
   }
   function footer(ctx, t) {
+    if (COVER) return;
     const [fill, ring] = logoColors(t);
     const h = 62, img = wordmark(fill, ring);
     const w = h * img.width / img.height, y = H - M - h + 6;
@@ -600,6 +660,7 @@
     drawSpaced(ctx, 'ISTANBULITE.NET', W - M, y + h / 2 + 8, 4.6, 'right');
   }
   function statLine(ctx, t, text, color) {
+    if (COVER) return;
     ctx.fillStyle = t.hair; ctx.fillRect(M, H - 232, W - 2 * M, 2);
     font(ctx, 800, 24); ctx.fillStyle = color || t.fg;
     drawSpaced(ctx, up(text), M, H - 186, 3.6);
@@ -617,14 +678,60 @@
     ctx.closePath();
   }
 
+  // The board as Sözcel draws it: a syllable per level, each one stepped
+  // right by (2·len − 3) half-columns, so the rows nest like a honeycomb.
+  function sylBoard(syl) {
+    const starts = []; let s = 0;
+    syl.forEach(x => { starts.push(s); s += 2 * x.length - 3; });
+    const minHc = syl.length ? Math.min(...starts) : 0;
+    const maxHc = syl.length ? Math.max(...syl.map((x, i) => starts[i] + 2 * (x.length - 1))) : 0;
+    const hexH = (w) => w * 2 / Math.sqrt(3);
+    return { starts, minHc, spanHc: maxHc - minHc, hexH,
+      height: (w) => syl.length ? hexH(w) + (syl.length - 1) * hexH(w) * 0.75 : 0 };
+  }
+  function paintSylBoard(ctx, t, syl, B, w, y0) {
+    if (!syl.length) return;
+    const gridW = (B.spanHc / 2) * w + w;
+    const x0 = (W - gridW) / 2 + w / 2 - B.minHc * w / 2;
+    syl.forEach((x, row) => {
+      [...x].forEach((ch, i) => {
+        const cx = x0 + (B.starts[row] + 2 * i) * w / 2;
+        const cy = y0 + B.hexH(w) / 2 + row * B.hexH(w) * 0.75;
+        hexPath(ctx, cx, cy, w - 9);
+        ctx.fillStyle = t.hex; ctx.fill();
+        font(ctx, 900, Math.round(w * 0.46)); noTracking(ctx);
+        ctx.fillStyle = t.hexText; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(up(ch), cx, cy + w * 0.02);
+        ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+      });
+    });
+  }
+
+  // POST 1's cover: the word as the headline, its board filling the rest.
+  function drawWordCover(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const syl = syllables(valOr('p1.word', sampleOf('p1.word')));
+    const big = fit(ctx, syl.join('') || ' ', 900, 190, 80, W - 2 * M, 1, -0.03);
+    const base = M * 0.9 + big.size * 0.74;
+    ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'left';
+    ctx.fillText(big.lines[0] || '', M, base);
+    noTracking(ctx);
+    const top = base + 64, bottom = H - M;
+    const B = sylBoard(syl);
+    let w = Math.min(170, (W - 2 * M) / (B.spanHc / 2 + 1));
+    while (w > 40 && B.height(w) > bottom - top) w -= 2;
+    paintSylBoard(ctx, t, syl, B, w, top + (bottom - top - B.height(w)) / 2);
+  }
+
   // ── POST 1 · DÜNÜN SÖZCÜĞÜ ──
   function drawWord(ctx, t) {
+    if (COVER) return drawWordCover(ctx, t);
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
     kicker(ctx, t, valOr('p1.kicker', 'DÜNÜN SÖZCÜĞÜ'), valOr('p1.date', 'SÖZCEL'));
 
     const syl = syllables(valOr('p1.word', sampleOf('p1.word')));
     const word = syl.join('');
-    const stat = val('p1.stat');
+    const stat = statOf('p1');
     const top = 196, bottom = stat ? H - 260 : H - 190, maxW = W - 2 * M;
 
     // Measure the dictionary entry first — the word, its syllables and kind,
@@ -707,38 +814,14 @@
     noTracking(ctx);
     const eH = entryH(defSize);
 
-    // The board as Sözcel draws it: a syllable per level, each one stepped
-    // right by (2·len − 3) half-columns, so the rows nest like a honeycomb.
     const GAP = 76;
-    const starts = []; let s = 0;
-    syl.forEach(x => { starts.push(s); s += 2 * x.length - 3; });
-    const minHc = syl.length ? Math.min(...starts) : 0;
-    const maxHc = syl.length ? Math.max(...syl.map((x, i) => starts[i] + 2 * (x.length - 1))) : 0;
-    const spanHc = maxHc - minHc;
-    const hexH = (w) => w * 2 / Math.sqrt(3);
-    const boardH = (w) => syl.length ? hexH(w) + (syl.length - 1) * hexH(w) * 0.75 : 0;
-    let w = Math.min(150, maxW / (spanHc / 2 + 1));
-    while (w > 50 && (boardH(w) > 420 || boardH(w) + GAP + eH > entryBottom - top)) w -= 2;
-    const y0 = top + Math.max(0, (entryBottom - top - (boardH(w) + GAP + eH)) / 2);
+    const B = sylBoard(syl);
+    let w = Math.min(150, maxW / (B.spanHc / 2 + 1));
+    while (w > 50 && (B.height(w) > 420 || B.height(w) + GAP + eH > entryBottom - top)) w -= 2;
+    const y0 = top + Math.max(0, (entryBottom - top - (B.height(w) + GAP + eH)) / 2);
+    paintSylBoard(ctx, t, syl, B, w, y0);
 
-    if (syl.length) {
-      const gridW = (spanHc / 2) * w + w;
-      const x0 = (W - gridW) / 2 + w / 2 - minHc * w / 2;
-      syl.forEach((x, row) => {
-        [...x].forEach((ch, i) => {
-          const cx = x0 + (starts[row] + 2 * i) * w / 2;
-          const cy = y0 + hexH(w) / 2 + row * hexH(w) * 0.75;
-          hexPath(ctx, cx, cy, w - 9);
-          ctx.fillStyle = t.hex; ctx.fill();
-          font(ctx, 900, Math.round(w * 0.46)); noTracking(ctx);
-          ctx.fillStyle = t.hexText; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(up(ch), cx, cy + w * 0.02);
-          ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-        });
-      });
-    }
-
-    let y = y0 + boardH(w) + GAP + big.size * 0.74;
+    let y = y0 + B.height(w) + GAP + big.size * 0.74;
     font(ctx, 900, big.size); tracking(ctx, -0.03, big.size);
     ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'left';
     ctx.fillText(big.lines[0] || '', M, y);
@@ -816,15 +899,18 @@
       const name = m ? `${trFrom(m[2])} ${m[1]}` : p.name;
       return { ...p, name: name.replace(/['’]/g, '') };
     });
-    const style = val('p2.style');
+    // A cover is the headline and the top of the list, whatever the look.
+    if (COVER) players.length = 0;
+    const style = COVER ? '' : val('p2.style');
     if (style === 'yaka' && MAP) { drawMapShores(ctx, t, y, districts, players); footer(ctx, t); return; }
-    if (val('p2.mode') === 'final') { drawFinal(ctx, t, y, districts, players); footer(ctx, t); return; }
-    const units = Math.min(8, districts.length) + (players.length ? players.length * 0.72 + 1.3 : 0);
-    const rowH = Math.min(104, (H - 200 - y) / units);
+    if (!COVER && val('p2.mode') === 'final') { drawFinal(ctx, t, y, districts, players); footer(ctx, t); return; }
+    const SHOW = COVER ? 5 : 8;
+    const units = Math.min(SHOW, districts.length) + (players.length ? players.length * 0.72 + 1.3 : 0);
+    const rowH = Math.min(104, (floorAt(H - 200) - y) / units);
     const max = Math.max(1, ...districts.map(d => d.n || 0));
 
     // The districts: rank, name and points over a bar measured off the leader.
-    districts.slice(0, 8).forEach((d, i) => {
+    districts.slice(0, SHOW).forEach((d, i) => {
       const base = y + rowH * 0.62;
       const fs = Math.round(Math.min(40, rowH * 0.5));
       font(ctx, 900, fs); noTracking(ctx);
@@ -1187,8 +1273,8 @@
       const [k, n] = l.split('|').map(x => (x || '').trim());
       return { k, n: parseInt(n, 10) || 0 };
     });
-    const stat = val('p3.stat');
-    const bottom = stat ? H - 280 : H - 210;
+    const stat = statOf('p3');
+    const bottom = floorAt(stat ? H - 280 : H - 210);
     const rowH = Math.min(118, (bottom - y) / Math.max(1, rows.length));
     const max = Math.max(1, ...rows.map(r => r.n));
     rows.forEach(r => {
@@ -1228,9 +1314,9 @@
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
     kicker(ctx, t, valOr('p3.kicker', 'PETEK'), val('p3.date'));
     const top = headline(ctx, t, valOr('p3.head', 'Peteğin son hali.'), 196) + 64;
-    const stat = val('p3.stat');
+    const stat = statOf('p3');
     const legendY = (stat ? H - 256 : H - 196);
-    const bottom = legendY - 54;
+    const bottom = COVER ? floorAt(0) : legendY - 54;
     const hv = hiveData();
     const SQ3 = Math.sqrt(3);
     // Each map's own box, in units of a hexagon's radius.
@@ -1288,7 +1374,7 @@
       });
     }
     // The legend: what the accent hexagon means.
-    if (maps.some(m => m.cells.some(c => c[2]))) {
+    if (!COVER && maps.some(m => m.cells.some(c => c[2]))) {
       hexPath(ctx, M + 16, legendY - 9, 30); ctx.fillStyle = t.accent; ctx.fill();
       font(ctx, 800, 22); ctx.fillStyle = t.fg;
       drawSpaced(ctx, 'BU HAFTA KATILANLAR', M + 44, legendY, 3.6);
@@ -1364,7 +1450,7 @@
     // scoreboard's bars (6px), so it can be painted like one.
     const BAR = items.some(it => it.pct != null) ? 3 : 0;
     const label = val('p3.label');
-    const stat = val('p3.stat');
+    const stat = statOf('p3');
     const bottom = stat ? H - 256 : H - 190;
     // One text size for every card: the largest at which all of them fit
     // between where the cards start (y — under the headline, and under the
@@ -1373,7 +1459,18 @@
     // rather than drawn over the stats and the footer.
     let gap, pad, innerW, size, layout;
     const fits = () => y + layout.reduce((a, b) => a + b.h, 0) + gap * (items.length - 1) <= bottom;
+    // A cover keeps the largest size and lets the cards run off its foot:
+    // the rest of them are on the next slide.
     for (;;) {
+      if (COVER) {
+        gap = 22; pad = 30; size = 40; innerW = W - 2 * M - 2 * pad - 14;
+        font(ctx, 700, size); tracking(ctx, -0.01, size);
+        layout = items.map(it => {
+          const lines = wrap(ctx, it.t, innerW);
+          return { lines, h: BAR + pad + 42 + lines.length * size * 1.22 + (it.src || it.district ? size * 0.9 + 6 : 0) + pad - 6 };
+        });
+        break;
+      }
       gap = items.length > 4 ? 16 : 22; pad = items.length > 4 ? 24 : 30;
       innerW = W - 2 * M - 2 * pad - 14;
       for (size = 40; size >= 22; size -= 2) {
@@ -1451,8 +1548,10 @@
   const POSTS = [{ n: 1, slug: 'sozcuk' }, { n: 2, slug: 'skor' }, { n: 3, slug: 'oyun' }];
   POSTS.forEach(p => {
     p.section = document.querySelector(`[data-post="${p.n}"]`);
-    p.canvas = p.section.querySelector('canvas');
+    p.canvas = p.section.querySelector('canvas.full');
     p.ctx = p.canvas.getContext('2d');
+    p.coverCanvas = p.section.querySelector('canvas.cover');
+    p.coverCtx = p.coverCanvas.getContext('2d');
   });
   document.querySelectorAll('.logo-pick').forEach(s => {
     const N = { red: 'Kırmızı', white: 'Beyaz', black: 'Siyah' };
@@ -1475,6 +1574,8 @@
     fields.forEach(f => { f.value = state[f.dataset.k] ?? ''; });
     document.querySelectorAll('#p3-presets button').forEach(b => b.classList.toggle('on', b.dataset.preset === state['p3.preset']));
     document.querySelectorAll('#schemes button').forEach(b => b.classList.toggle('on', b.dataset.scheme === state.scheme));
+    document.querySelectorAll('#covers button').forEach(b => b.classList.toggle('on', (b.dataset.cover === 'on') === withCover()));
+    document.body.classList.toggle('no-cover', !withCover());
     document.querySelector('[data-k="p3.items"]').placeholder = SAMPLE[state['p3.preset'] || 'guncel'] || '';
     document.getElementById('auto-players').checked = !!state.autoPlayers;
     POSTS.forEach(p => {
@@ -1490,7 +1591,10 @@
     requestAnimationFrame(() => {
       queued = false;
       cur = state;
-      POSTS.forEach(p => { curPost = p.n; p.ctx.save(); DRAW[p.n](p.ctx, themeOf(p.n)); p.ctx.restore(); });
+      POSTS.forEach(p => {
+        curPost = p.n; p.ctx.save(); DRAW[p.n](p.ctx, themeOf(p.n)); p.ctx.restore();
+        if (withCover()) drawCover(p.coverCtx, p.n, themeOf(p.n));
+      });
       POSTS.forEach(p => { p.section.querySelector('.k').textContent = `${p.n} · ${themeOf(p.n).name}`; });
       paintGrid();
     });
@@ -1499,10 +1603,12 @@
   // Draw post n in a given theme with some fields swapped, onto a spare
   // canvas — the grid preview, and anything that wants another day's look.
   const spare = document.createElement('canvas'); spare.width = W; spare.height = H;
-  function drawTo(n, themeKey, over) {
+  function drawTo(n, themeKey, over, cover) {
     const ctx = spare.getContext('2d');
     cur = Object.assign({}, state, over || {});
-    curPost = n; ctx.save(); DRAW[n](ctx, THEMES[themeKey]); ctx.restore();
+    curPost = n; ctx.save();
+    if (cover) drawCover(ctx, n, THEMES[themeKey]); else DRAW[n](ctx, THEMES[themeKey]);
+    ctx.restore();
     cur = state;
     return spare;
   }
@@ -1538,7 +1644,7 @@
         for (let n = 1; n <= 3; n++) {
           const pin = state[`p${n}.color`];
           const key = k === 0 && pin && pin !== 'auto' ? pin : themeFor(state.scheme, iso, n);
-          const src = k && session && !over ? BLANK_IMG : drawTo(n, key, over).toDataURL('image/jpeg', 0.6);
+          const src = k && session && !over ? BLANK_IMG : drawTo(n, key, over, withCover()).toDataURL('image/jpeg', 0.6);
           parts.push(`<img alt="" src="${src}">`);
         }
       }
@@ -1578,6 +1684,10 @@
         Object.assign(state, T); save(); fillForm(); render();
       }).catch(e => { if (current()) say(`<span class="warn">Okunamadı: ${(e && e.message) || e}</span>`); });
     }
+  });
+  document.getElementById('covers').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cover]'); if (!b) return;
+    state.cover = b.dataset.cover === 'on'; save(); fillForm(); render();
   });
   document.getElementById('schemes').addEventListener('click', (e) => {
     const b = e.target.closest('[data-scheme]'); if (!b) return;
@@ -2133,17 +2243,26 @@
   });
 
   // ── Saving: a file, or the share sheet (Fotoğraflar'a kaydet / Instagram) ──
-  function fileName(p) { return `istanbulite-${state.gameDate || 'gun'}-${p.n}-${p.slug}.png`; }
-  function blobOf(p) { return new Promise(res => p.canvas.toBlob(res, 'image/png')); }
-  async function download(p) {
-    const blob = await blobOf(p);
+  // With covers, a post is two files — 1a the cover, 1b the post — named so
+  // they sort in the carousel's own order.
+  function slides(p) { return withCover() ? [{ p, cover: true }, { p, cover: false }] : [{ p, cover: false }]; }
+  function fileName(s) {
+    const base = `istanbulite-${state.gameDate || 'gun'}-${s.p.n}`;
+    if (!withCover()) return `${base}-${s.p.slug}.png`;
+    return s.cover ? `${base}a-${s.p.slug}-kapak.png` : `${base}b-${s.p.slug}.png`;
+  }
+  function blobOf(s) { return new Promise(res => (s.cover ? s.p.coverCanvas : s.p.canvas).toBlob(res, 'image/png')); }
+  async function downloadOne(s) {
+    const blob = await blobOf(s);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = fileName(p);
+    a.href = URL.createObjectURL(blob); a.download = fileName(s);
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
+  function download(p) { slides(p).forEach((s, i) => setTimeout(() => downloadOne(s), i * 400)); }
   async function share(list) {
-    const files = await Promise.all(list.map(async p => new File([await blobOf(p)], fileName(p), { type: 'image/png' })));
+    const all = list.flatMap(slides);
+    const files = await Promise.all(all.map(async s => new File([await blobOf(s)], fileName(s), { type: 'image/png' })));
     try { await navigator.share({ files }); } catch (e) { /* the share sheet was closed */ }
   }
   const canShare = (() => {
@@ -2161,11 +2280,11 @@
   });
   document.getElementById('save-all').onclick = () => {
     if (canShare) share(POSTS);
-    else POSTS.forEach((p, i) => setTimeout(() => download(p), i * 400));
+    else POSTS.flatMap(slides).forEach((s, i) => setTimeout(() => downloadOne(s), i * 400));
   };
 
   // For checking the drawings from outside (and the grid simulation).
-  window.__insta = { drawTo: (n, theme, over) => drawTo(n, theme, over).toDataURL('image/png'), themeFor, THEMES };
+  window.__insta = { drawTo: (n, theme, over, cover) => drawTo(n, theme, over, cover).toDataURL('image/png'), themeFor, THEMES };
 
   // ── Start: fonts and the wordmark first, or the first frame is wrong ──
   function loadImg(src) {
