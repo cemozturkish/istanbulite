@@ -1156,10 +1156,8 @@
     // avatarStepsHTML). There is nothing to save: each row and the
     // palette chips commit the moment they are pressed.
     //
-    // Every page, Sen included, opens on the account: the avatar's rows
-    // and the colours are one press of Kişiselleştir away, and its
-    // "‹ Geri" brings the account back. Two short faces instead of one
-    // long one, so neither has to scroll.
+    // Every page, Sen included, opens on the account; the other faces
+    // are one press away and the same press folds them back.
     _ov.face = 'account';
     _ov.customizing = false;
     renderOverlayBody();
@@ -5015,85 +5013,101 @@
     return out;
   }
 
-  // On your own account face, with nothing written yet: a dashed door
-  // into Kişiselleştir rather than an empty profile.
-  function profileFillHintHTML(profile, I18N) {
-    if (!profileExtrasOn(profile)) return '';
-    if (profileTags(profile).length || profilePrompts(profile).length || profile.show_birthplace) return '';
-    const en = profileIsEn(I18N);
-    return `
-        <button type="button" class="ui-empty po-fill" id="po-fill">
-          ${esc(en ? 'Your profile is empty. Add tags and answer three questions, so people have something to come up to you about.'
-                   : 'Profilin boş. Etiket ekle, üç soruyu cevapla; insanların yanına gelip konuşacak bir şeyi olsun.')}
-        </button>`;
-  }
-
   // ── The editors (the Kişiselleştir face) ──
+  // At rest neither looks like a form: the tags are the row of tags a
+  // profile shows, and each prompt is one line. A press opens the one
+  // thing that was pressed (state.tagsOpen / state.promptOpen) and
+  // nothing else. Dashed with a "+" always means "press to add".
   function profileTagsEditorHTML(state) {
     const { profile, I18N } = state;
     const en = profileIsEn(I18N);
+    const open = !!state.tagsOpen;
     const tags = profileTags(profile);
     const lower = tags.map(t => t.toLocaleLowerCase('tr-TR'));
     const sugg = PROFILE_TAG_SUGGEST.filter(s => !lower.includes(s)).slice(0, 10);
     const full = tags.length >= PROFILE_TAG_MAX;
-    const birthId = profile.birth_neighborhood;
-    const birthPreview = birthId
-      ? (birthId === 'istanbul_disi' ? (en ? 'BORN AWAY' : 'UZAKTA DOĞMA')
-        : (en ? 'BORN IN ' : '') + String(NB_NAMES[birthId] || birthId).toLocaleUpperCase('tr-TR') + (en ? '' : ' DOĞUMLU'))
-      : '';
+    // The birth tag as it would read if it were on.
+    const birth = birthTagText(Object.assign({}, profile, { show_birthplace: true }), en);
+    const birthOn = !!profile.show_birthplace;
+    // A tag in the row: pressing it at rest opens the editor, where each
+    // one carries its own × to take it off.
+    const tag = (text, cls, attr, lang) => open
+      ? `<li class="po-tag ${cls}"${lang}>${esc(text)}<button type="button" class="po-tag-x" ${attr} aria-label="${esc((en ? 'Remove: ' : 'Kaldır: ') + text)}">×</button></li>`
+      : `<li><button type="button" class="po-tag ${cls}" data-tags-open${lang}>${esc(text)}</button></li>`;
     return `
         <section class="po-sec" id="po-tags-ed">
-          <div class="ui-label">${esc(en ? 'Tags' : 'Etiketler')} · ${tags.length}/${PROFILE_TAG_MAX}</div>
-          <div class="ui-box po-ed">
-            ${birthPreview ? `
-            <label class="po-birth-toggle">
-              <input type="checkbox" id="po-birth-show"${profile.show_birthplace ? ' checked' : ''}>
-              <span class="po-tag po-tag-birth${profile.show_birthplace ? '' : ' po-tag-off'}" lang="tr">${esc(birthPreview)}</span>
-              <span class="ui-note">${esc(en ? 'Show where I was born' : 'Doğduğum yeri göster')}</span>
-            </label>` : ''}
-            ${tags.length ? `<ul class="po-tags">${tags.map((t, i) => `
-              <li class="po-tag po-tag-ed">${esc(t)}<button type="button" class="po-tag-x" data-tag-del="${i}" aria-label="${esc(en ? 'Remove' : 'Kaldır')}">×</button></li>`).join('')}
-            </ul>` : ''}
-            ${full ? `<p class="ui-note">${esc(en ? 'Eight is the most. Remove one to add another.' : 'En fazla sekiz. Yenisini eklemek için birini kaldır.')}</p>` : `
-            <form class="po-tag-add" id="po-tag-form" autocomplete="off">
-              <input class="ui-field" id="po-tag-in" maxlength="${PROFILE_TAG_LEN}" placeholder="${esc(en ? 'Add a tag' : 'Etiket ekle')}" enterkeyhint="done">
-              <button type="submit" class="ui-btn ui-small">${esc(en ? 'Add' : 'Ekle')}</button>
-            </form>
-            ${sugg.length ? `<div class="ui-chips po-tag-sugg">${sugg.map(s => `<button type="button" class="ui-chip" data-tag-add="${esc(s)}" lang="tr">+ ${esc(s)}</button>`).join('')}</div>` : ''}`}
+          <div class="po-ed-head">
+            <div class="ui-label">${esc(en ? 'Tags' : 'Etiketler')}${open ? ` · ${tags.length}/${PROFILE_TAG_MAX}` : ''}</div>
+            ${open ? `<button type="button" class="ui-link" data-tags-close>${esc(en ? 'Done' : 'Bitti')}</button>` : ''}
           </div>
+          <ul class="po-tags po-tags-ed">
+            ${birth && birthOn ? tag(birth, 'po-tag-birth', 'data-birth="off"', ' lang="tr"') : ''}
+            ${tags.map((t, i) => tag(t, '', `data-tag-del="${i}"`, '')).join('')}
+            ${birth && !birthOn ? `<li><button type="button" class="po-tag po-tag-birth po-tag-off" data-birth="on" lang="tr">+ ${esc(birth)}</button></li>` : ''}
+            ${!open && !full ? `<li><button type="button" class="po-tag po-tag-off" data-tags-open="add">+ ${esc(en ? 'Add a tag' : 'Etiket ekle')}</button></li>` : ''}
+          </ul>
+          ${!open ? '' : full ? `<p class="ui-note">${esc(en ? 'Eight is the most. Remove one to add another.' : 'En fazla sekiz. Yenisini eklemek için birini kaldır.')}</p>` : `
+          <form class="po-tag-add" id="po-tag-form" autocomplete="off">
+            <input class="ui-field" id="po-tag-in" maxlength="${PROFILE_TAG_LEN}" placeholder="${esc(en ? 'Add a tag' : 'Etiket ekle')}" enterkeyhint="done">
+            <button type="submit" class="ui-btn ui-small">${esc(en ? 'Add' : 'Ekle')}</button>
+          </form>
+          ${sugg.length ? `<div class="ui-chips po-tag-sugg">${sugg.map(s => `<button type="button" class="ui-chip" data-tag-add="${esc(s)}" lang="tr">+ ${esc(s)}</button>`).join('')}</div>` : ''}`}
           <div class="ui-note ui-err po-msg" id="po-tags-msg" role="status"></div>
         </section>`;
   }
 
   function profilePromptsEditorHTML(state) {
     const en = profileIsEn(state.I18N);
-    const draft = state.promptDraft;
-    const slot = (d, i) => {
-      const taken = draft.filter((x, j) => j !== i && x.q).map(x => x.q);
-      const opts = PROFILE_PROMPTS.map(p => `<option value="${p.id}"${p.id === d.q ? ' selected' : ''}${taken.includes(p.id) ? ' disabled' : ''}>${esc(en ? p.en : p.tr)}</option>`).join('');
+    const slots = state.promptSlots;
+    const text = (id) => { const q = profilePromptById(id); return q ? (en ? q.en : q.tr) : ''; };
+    const line = (s, i) => {
+      const unsaved = state.promptDrafts[i]
+        ? `<span class="po-pl-draft">${esc(en ? 'Not saved' : 'Kaydedilmedi')}</span>` : '';
+      return s
+        ? `<button type="button" class="ui-box po-pl" data-po-open="${i}" aria-expanded="false">
+              <span class="po-pl-q">${esc(text(s.q))}${unsaved}</span>
+              <span class="po-pl-a">${esc(s.a)}</span>
+            </button>`
+        : `<button type="button" class="po-pl po-pl-empty" data-po-open="${i}" aria-expanded="false">+ ${esc(en ? 'Pick a question' : 'Bir soru seç')}${unsaved}</button>`;
+    };
+    const form = (s, i) => {
+      const d = state.promptDrafts[i] || s || { q: '', a: '' };
+      // A question standing in one slot is greyed out in the other two.
+      const taken = slots.filter((x, j) => j !== i && x).map(x => x.q);
+      const opts = PROFILE_PROMPTS.map(p => `<option value="${p.id}"${p.id === d.q ? ' selected' : ''}${taken.includes(p.id) ? ' disabled' : ''}>${esc(text(p.id))}</option>`).join('');
       return `
-            <div class="ui-box ui-foot ui-rail po-prompt po-prompt-ed">
-              <select class="ui-field po-prompt-sel" data-pi="${i}" aria-label="${esc((en ? 'Question ' : 'Soru ') + (i + 1))}">
-                <option value="">${esc(en ? '— Pick a question —' : '— Bir soru seç —')}</option>${opts}
+            <div class="ui-box po-prompt-ed">
+              <select class="ui-field" id="po-prompt-sel" aria-label="${esc(en ? 'Question' : 'Soru')}">
+                <option value="">${esc(en ? 'Pick a question' : 'Bir soru seç')}</option>${opts}
               </select>
-              <textarea class="ui-field po-prompt-in" data-pi="${i}" rows="3" maxlength="${PROFILE_ANSWER_LEN}" placeholder="${esc(en ? 'Your answer' : 'Cevabın')}">${esc(d.a)}</textarea>
-              <div class="po-prompt-count" data-pc="${i}">${d.a.length}/${PROFILE_ANSWER_LEN}</div>
+              <textarea class="ui-field" id="po-prompt-in" rows="2" maxlength="${PROFILE_ANSWER_LEN}" aria-label="${esc(en ? 'Your answer' : 'Cevabın')}" placeholder="${esc(en ? 'Your answer' : 'Cevabın')}">${esc(d.a)}</textarea>
+              <div class="po-prompt-foot">
+                <button type="button" class="ui-btn ui-small" data-po-save>${esc(en ? 'Save' : 'Kaydet')}</button>
+                <button type="button" class="ui-link" data-po-cancel>${esc(en ? 'Cancel' : 'Vazgeç')}</button>
+                ${s ? `<button type="button" class="ui-link po-delete" data-po-del>${esc(en ? 'Remove' : 'Kaldır')}</button>` : ''}
+                <span class="po-prompt-count" id="po-prompt-count">${d.a.length}/${PROFILE_ANSWER_LEN}</span>
+              </div>
+              <div class="ui-note ui-err po-msg" id="po-prompts-msg" role="status"></div>
             </div>`;
     };
     return `
         <section class="po-sec" id="po-prompts-ed">
           <div class="ui-label">${esc(en ? 'Three questions' : 'Üç soru')}</div>
-          ${draft.map(slot).join('')}
-          <button type="button" class="ui-btn ui-block" id="po-prompts-save">${esc(en ? 'Save answers' : 'Cevapları kaydet')}</button>
-          <div class="ui-note po-msg" id="po-prompts-msg" role="status"></div>
+          ${slots.map((s, i) => state.promptOpen === i ? form(s, i) : line(s, i)).join('')}
         </section>`;
   }
 
-  function ensurePromptDraft(state) {
-    if (state.promptDraft) return;
+  // Three places that keep their position while the sheet is open (the
+  // stored array is compact, so taking the first one off would otherwise
+  // slide the other two up under the reader's finger). What is typed and
+  // not saved is kept per place in promptDrafts.
+  function ensurePromptSlots(state) {
+    if (state.promptSlots) return;
     const have = profilePrompts(state.profile);
-    state.promptDraft = Array.from({ length: PROFILE_PROMPT_COUNT }, (_, i) =>
-      ({ q: have[i] ? have[i].q : '', a: have[i] ? have[i].a : '' }));
+    state.promptSlots = Array.from({ length: PROFILE_PROMPT_COUNT }, (_, i) =>
+      (have[i] ? { q: have[i].q, a: have[i].a } : null));
+    state.promptDrafts = {};
+    state.promptOpen = null;
   }
 
   async function saveProfileFields(state, patch) {
@@ -5153,6 +5167,17 @@
       addTag(document.getElementById('po-tag-in').value, true);
     });
     sec.addEventListener('click', (e) => {
+      const opener = e.target.closest('[data-tags-open]');
+      if (opener) {
+        state.tagsOpen = true;
+        // "+ Etiket ekle" is ready to type into; a press on a tag only
+        // brings the ×s out, with no keyboard over them.
+        rerender(opener.dataset.tagsOpen === 'add');
+        return;
+      }
+      if (e.target.closest('[data-tags-close]')) { state.tagsOpen = false; rerender(false); return; }
+      const birth = e.target.closest('[data-birth]');
+      if (birth) { commit({ show_birthplace: birth.dataset.birth === 'on' }, false); return; }
       const del = e.target.closest('[data-tag-del]');
       if (del) {
         const tags = profileTags(state.profile).slice();
@@ -5163,58 +5188,63 @@
       const add = e.target.closest('[data-tag-add]');
       if (add) addTag(add.dataset.tagAdd, false);
     });
-    const birth = document.getElementById('po-birth-show');
-    if (birth) birth.addEventListener('change', () => commit({ show_birthplace: birth.checked }, false));
   }
 
   function wireProfilePromptsEditor(state) {
     const sec = document.getElementById('po-prompts-ed');
     if (!sec) return;
     const en = profileIsEn(state.I18N);
-    const draft = state.promptDraft;
-    const msg = document.getElementById('po-prompts-msg');
-    const say = (text, isErr) => { if (!msg) return; msg.textContent = text; msg.classList.toggle('ui-err', !!isErr); };
-    // A question picked in one slot is greyed out in the other two.
-    const paintTaken = () => sec.querySelectorAll('.po-prompt-sel').forEach(sel => {
-      const i = Number(sel.dataset.pi);
-      const taken = draft.filter((x, j) => j !== i && x.q).map(x => x.q);
-      sel.querySelectorAll('option').forEach(o => { if (o.value) o.disabled = taken.includes(o.value); });
-    });
-    sec.addEventListener('change', (e) => {
-      const sel = e.target.closest('.po-prompt-sel');
-      if (!sel) return;
-      draft[Number(sel.dataset.pi)].q = sel.value;
-      paintTaken();
+    const sel = document.getElementById('po-prompt-sel');
+    const ta = document.getElementById('po-prompt-in');
+    const say = (text) => { const m = document.getElementById('po-prompts-msg'); if (m) m.textContent = text; };
+    const show = (i) => {
+      state.promptOpen = i;
+      const cur = document.getElementById('po-prompts-ed');
+      if (!cur) return;
+      cur.outerHTML = profilePromptsEditorHTML(state);
+      wireProfilePromptsEditor(state);
+    };
+    const keep = () => {
+      const i = state.promptOpen, s = state.promptSlots[i];
+      if (sel.value === (s ? s.q : '') && ta.value === (s ? s.a : '')) delete state.promptDrafts[i];
+      else state.promptDrafts[i] = { q: sel.value, a: ta.value };
       say('');
-    });
-    sec.addEventListener('input', (e) => {
-      const ta = e.target.closest('.po-prompt-in');
-      if (!ta) return;
-      const i = Number(ta.dataset.pi);
-      draft[i].a = ta.value;
-      const c = sec.querySelector(`[data-pc="${i}"]`);
-      if (c) c.textContent = `${ta.value.length}/${PROFILE_ANSWER_LEN}`;
-      say('');
-    });
-    const save = document.getElementById('po-prompts-save');
-    if (save) save.addEventListener('click', async () => {
-      const out = [];
-      for (const d of draft) {
-        const a = d.a.replace(/\s+/g, ' ').trim();
-        if (d.q && !a) return say(en ? 'A question has no answer yet.' : 'Cevapsız bir soru var.', true);
-        if (!d.q && a) return say(en ? 'An answer has no question. Pick one.' : 'Sorusu seçilmemiş bir cevap var.', true);
-        if (d.q && a) out.push({ q: d.q, a: a.slice(0, PROFILE_ANSWER_LEN) });
-      }
-      save.disabled = true;
+    };
+    // Written the moment it is saved or removed, one answer at a time.
+    const commit = async (value) => {
+      const i = state.promptOpen;
+      const slots = state.promptSlots.slice();
+      slots[i] = value;
+      const out = slots.filter(Boolean);
+      sec.querySelectorAll('button, select, textarea').forEach(x => { x.disabled = true; });
       try {
         await saveProfileFields(state, { profile_prompts: out });
+        state.promptSlots = slots;
         state.profile.profile_prompts = out;
-        say(en ? 'Saved.' : 'Kaydedildi.', false);
+        delete state.promptDrafts[i];
+        show(null);
       } catch (err) {
         console.error('[profil soru]', err);
-        say(profileSaveError(err, en), true);
+        sec.querySelectorAll('button, select, textarea').forEach(x => { x.disabled = false; });
+        say(profileSaveError(err, en));
       }
-      save.disabled = false;
+    };
+    if (sel) sel.addEventListener('change', () => { keep(); if (sel.value && !ta.value) ta.focus(); });
+    if (ta) ta.addEventListener('input', () => {
+      keep();
+      document.getElementById('po-prompt-count').textContent = `${ta.value.length}/${PROFILE_ANSWER_LEN}`;
+    });
+    sec.addEventListener('click', (e) => {
+      const opener = e.target.closest('[data-po-open]');
+      if (opener) { show(Number(opener.dataset.poOpen)); return; }
+      if (e.target.closest('[data-po-cancel]')) { delete state.promptDrafts[state.promptOpen]; show(null); return; }
+      if (e.target.closest('[data-po-del]')) { commit(null); return; }
+      if (e.target.closest('[data-po-save]')) {
+        const a = ta.value.replace(/\s+/g, ' ').trim();
+        if (!sel.value) { say(en ? 'Pick a question first.' : 'Önce bir soru seç.'); return; }
+        if (!a) { say(en ? 'Write an answer first.' : 'Önce bir cevap yaz.'); return; }
+        commit({ q: sel.value, a: a.slice(0, PROFILE_ANSWER_LEN) });
+      }
     });
   }
 
@@ -5257,9 +5287,11 @@
   // is PROFILE_SECTIONS'.
   function settingsPageHTML(state) {
     const { I18N, user, profile, sozcuCount, sponsoredList, kefilOfUser, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, customizing } = state;
-    // Three faces, one at a time, so none of them has to scroll: the
-    // account (default), the avatar + colours (Kişiselleştir), and the
-    // kefil code + the people this member vouched for (Kefalet).
+    // Four faces, one at a time, so each stays short: the account
+    // (default: the score and the account's facts, never the prompts --
+    // those are for whoever opens this member's sheet), what others see
+    // (Kişiselleştir: avatar, tags, prompts), the kefil code + the people
+    // this member vouched for (Kefalet), and the app's colours (Ayarlar).
     const face = state.face || (customizing ? 'customize' : 'account');
     const onAccount = face === 'account';
     const onKefalet = face === 'kefalet';
@@ -5292,7 +5324,7 @@
     // in ("Sign out" would otherwise print "SİGN OUT").
     const lang = (I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr';
     const extrasEd = customizing && show.settings && profileExtrasOn(profile);
-    if (extrasEd) ensurePromptDraft(state);
+    if (extrasEd) ensurePromptSlots(state);
     return `
       <div class="po" lang="${lang}">
 
@@ -5302,13 +5334,14 @@
         <div class="po-actions${onAccount ? '' : ' po-actions-open'}">
           ${show.settings ? `<button type="button" class="ui-btn ui-ghost ui-block po-customize" id="po-customize" aria-pressed="${face === 'customize'}">${esc(t('profile.customize'))}</button>` : ''}
           ${show.account ? `<button type="button" class="ui-btn ui-ghost ui-block po-kefalet-btn" id="po-kefalet" aria-pressed="${onKefalet}">${esc(t('profile.kefalet'))}</button>` : ''}
+          ${show.settings ? `<button type="button" class="ui-btn ui-ghost ui-block" id="po-settings" aria-pressed="${face === 'settings'}">${esc(t('profile.tab.ayarlar'))}</button>` : ''}
         </div>` : ''}
-
-        ${extrasEd ? profileTagsEditorHTML(state) + profilePromptsEditorHTML(state) : ''}
 
         ${customizing ? avatarStepsHTML(state) : ''}
 
-        ${customizing && show.settings ? `
+        ${extrasEd ? profileTagsEditorHTML(state) + profilePromptsEditorHTML(state) : ''}
+
+        ${face === 'settings' && show.settings ? `
         <section class="po-sec">
           <div class="ui-label" id="po-palette-lab">${esc(t('profile.colortheme'))}</div>
           <div class="ui-chips ui-fill" id="po-palette" role="radiogroup" aria-labelledby="po-palette-lab">
@@ -5322,8 +5355,6 @@
 
         ${!onAccount ? '' : `
         ${profileTagsHTML(profile, I18N)}
-        ${show.settings ? profileFillHintHTML(profile, I18N) : ''}
-        ${profilePromptCardHTML(profile, 0, I18N)}
 
         ${show.week ? `
         <section class="po-sec">
@@ -5331,11 +5362,7 @@
           <div class="ui-box po-week" id="po-weekgrid-mount"></div>
         </section>` : ''}
 
-        ${profilePromptCardHTML(profile, 1, I18N)}
-
         ${recordSectionHTML(I18N, 'po-record')}
-
-        ${profilePromptCardHTML(profile, 2, I18N)}
 
         ${show.account ? `
         <section class="po-sec">
@@ -5384,16 +5411,18 @@
     const recBox = document.getElementById('po-record');
     if (recBox) { recBox.setAttribute('data-uid', user.id); fillRecord(sb, user.id, I18N, 'po-record'); }
     const customizeBtn = document.getElementById('po-customize');
-    // Kişiselleştir and ‹ Geri swap the sheet between its two faces:
-    // the account, and the avatar + colours.
+    // One press from the account to any of the other three faces. A face
+    // always opens at rest, with nothing on it unfolded.
     const setFace = (face) => {
       state.face = face;
+      state.tagsOpen = false;
+      state.promptOpen = null;
       state.customizing = face === 'customize';
       renderOverlayBody();
       const b = document.getElementById('profile-overlay-body');
       if (b) b.scrollTop = 0;
     };
-    // The two buttons stay where they are on every face: the open one
+    // The buttons stay where they are on every face: the open one
     // stands pressed down, and pressing it again folds back to the account.
     const toggleFace = (face) => setFace(state.face === face ? 'account' : face);
     if (customizeBtn) customizeBtn.addEventListener('click', () => toggleFace('customize'));
@@ -5401,8 +5430,8 @@
     if (kefaletBtn) kefaletBtn.addEventListener('click', () => toggleFace('kefalet'));
     const backBtn = document.getElementById('po-back');
     if (backBtn) backBtn.addEventListener('click', () => setFace('account'));
-    const fillBtn = document.getElementById('po-fill');
-    if (fillBtn) fillBtn.addEventListener('click', () => setFace('customize'));
+    const settingsBtn = document.getElementById('po-settings');
+    if (settingsBtn) settingsBtn.addEventListener('click', () => toggleFace('settings'));
     wireProfileTagsEditor(state);
     wireProfilePromptsEditor(state);
     wirePaletteChips(state);

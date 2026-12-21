@@ -5087,13 +5087,16 @@ top bar is where a member's avatar, colours, kefil code and account live. The pa
 their own subsets (cover only on Anahane and Mahalle, the week's games on Kahvehane, the account
 behind a Kişiselleştir button on Kütüphane).
 
-**It has three faces, and none of them scrolls** (`state.face`, re-rendered by
-`renderOverlayBody`). It always opens on the **account** face: the cover, then **Kişiselleştir**
-(left) and **Kefalet** (right) side by side (`.po-actions`), then Hesap. Kişiselleştir opens the
-**customize** face (the cover, the avatar's rows and Renk); Kefalet opens the **kefalet** face
-(`kefaletFaceHTML`: the kefil code with Kopyala, and the list of everybody this member vouched
-for). Both carry a **‹ Geri** link (`#po-back`, `profile.back`), a child of the sheet itself on the close button’s row (inside the scrolling body it was painted under the head strip), back to
-the account. The avatar arrows and the code never stand on the account face.
+**It has four faces** (`state.face`, re-rendered by `renderOverlayBody`), behind three buttons in
+one line under the cover (`.po-actions`): **Kişiselleştir · Kefalet · Ayarlar**. The open one stands
+pressed down and pressing it again folds back to the account; there is no "‹ Geri" link.
+
+- **account** (nothing pressed): the cover, the tags, the score and Hesap. **Never the prompts** —
+  those are for whoever opens this member's sheet.
+- **customize** (Kişiselleştir): Avatar, then Etiketler, then Üç soru, in that order. **Everything on
+  it is minimal until it is pressed** (see "Tags, prompts and the birth tag").
+- **kefalet** (`kefaletFaceHTML`): the kefil code with Kopyala, and everybody this member vouched for.
+- **settings** (Ayarlar): **Renk**, the two palette chips.
 
 It is one column (`.po`, `settingsPageHTML`), every block the house's own — a red label over a box
 (see "One typeface and one set of components"):
@@ -5109,7 +5112,7 @@ It is one column (`.po`, `settingsPageHTML`), every block the house's own — a 
    "none") gets **no row**; a locked option shows a lock beside its name. They used to be two
    columns of unlabelled arrows hanging either side of the frame. The ids (`#po-hair-prev` …)
    are the ones the four `wire*Carousel` functions and the onboarding tour look for.
-3. **Renk**: two chips, and the one pressed IS the app's colours from that instant
+3. **Renk** (on the Ayarlar face): two chips, and the one pressed IS the app's colours from that instant
    (`wirePaletteChips` → `Palette.setPalette`, the same repaint a sunset makes), written to the
    profile behind it and put back if the write fails. It was a two-stop slider, a Kaydet button
    and a page reload.
@@ -5491,10 +5494,15 @@ question points outward — a place, an evening, something to teach or argue abo
   `q` is the prompt's id — never renumber or reuse one). Check constraints `profile_tags_ok` /
   `profile_prompts_ok`. Written through the ordinary own-row policy; `protect_profile_columns`
   does not touch them.
-- Shown on both sheets (`profileTagsHTML`, `profilePromptCardHTML`); edited on the Kişiselleştir
-  face (`profileTagsEditorHTML` / `profilePromptsEditorHTML`): a tag commits the moment it is added
-  or removed, the three answers with one Kaydet. Your own empty account face shows a dashed door
-  into Kişiselleştir (`profileFillHintHTML`).
+- The tags are shown on both sheets (`profileTagsHTML`), the prompts only on the member sheet other
+  people open (`profilePromptCardHTML`); your own account face does not print them.
+- Edited on the Kişiselleştir face, which **at rest is not a form**. The tags stand as the row they
+  are, with a dashed "+ Etiket ekle"; pressing it or any tag opens the editor (`state.tagsOpen`: a ×
+  on each tag, the field, the suggestions, Bitti). The birth tag is one of them — dashed
+  "+ ÜSKÜDAR DOĞUMLU" while it is off, one press adds it. Each prompt is one line
+  (`state.promptOpen`), and pressing one opens that one alone: question, answer, Kaydet / Vazgeç /
+  Kaldır. Tags commit as they are pressed, a prompt when it is saved; an answer typed and not saved
+  is kept while the sheet is open and its line says "Kaydedilmedi" (`promptDrafts`).
 - Gated on the database: a row without `profile_prompts` draws nothing and offers no editor; the
   member sheet asks for the four columns in a separate query so it still opens without them.
 - Reported like the rest of a member, from Şikayet et at the foot of their sheet.

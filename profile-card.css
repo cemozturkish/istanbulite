@@ -343,7 +343,7 @@
 /* The avatar's rows: the stepper takes a fixed share of the row so the
    arrows stand in one column down the box, whatever each part is called. */
 .po-steps .ui-row { padding-right: 8px; }
-.po-step { flex: 0 0 min(13rem, 64%); }
+.po-step { flex: 0 1 min(13rem, 64%); }
 .po-step-lock { display: inline-block; margin-left: 6px; vertical-align: -1px; color: var(--muted); }
 .po-step-lock svg { width: 11px; height: 11px; display: block; }
 .po-code {
@@ -354,13 +354,22 @@
   padding: 10px 10px 10px 14px;
 }
 .po-week { padding: 12px 12px 10px; }
-/* Kişiselleştir on the left, Kefalet on the right. */
-.po-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-/* On a narrow screen the two words still have to fit side by side
-   ("KİŞİSELLEŞTİR" is the long one): the tracking and the padding give
-   way before the word does. */
+/* Kişiselleştir, Kefalet, Ayarlar, in one line. Flex rather than equal
+   columns: "KİŞİSELLEŞTİR" is nearly twice the other two, so each button
+   is as wide as its word plus an even share of what is left. */
+.po-actions { display: flex; gap: 8px; }
+.po-actions .ui-btn {
+  flex: 1 1 auto;
+  width: auto;
+  padding-left: 8px;
+  padding-right: 8px;
+  letter-spacing: 0.06em;
+  font-size: min(0.78rem, 3.1vw);
+  white-space: nowrap;
+}
 @media (max-width: 380px) {
-  .po-actions .ui-btn { padding-left: 6px; padding-right: 6px; letter-spacing: 0.06em; font-size: min(0.78rem, 3.6vw); }
+  .po-actions { gap: 6px; }
+  .po-actions .ui-btn { padding-left: 4px; padding-right: 4px; letter-spacing: 0.03em; }
 }
 /* They stay on every face. The open one stands pressed down (the same
    pose .ui-btn:active passes through) -- pressing it again folds the
@@ -434,12 +443,6 @@
   font-weight: 800;
   letter-spacing: 0.12em;
 }
-.po-tag-birth.po-tag-off {
-  background: transparent;
-  color: var(--muted);
-  border-color: var(--muted);
-  border-style: dashed;
-}
 /* The prompt card: the question small and quiet, the answer large --
    the answer is what somebody walks up to you about. */
 .po-prompt { padding: 14px 16px 16px 20px; display: grid; gap: 8px; }
@@ -462,22 +465,23 @@
 @media (max-width: 380px) {
   .po-prompt-a { font-size: 1.15rem; }
 }
-/* Your own empty profile: a dashed door into Kişiselleştir. */
-.po-fill {
-  width: 100%;
-  font-family: inherit;
-  text-align: center;
-  color: var(--muted);
+/* The editors, on the Kişiselleştir face. At rest they are the tags
+   themselves and three lines; a press unfolds the one pressed. */
+.po-ed-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.po-ed-head .ui-link { padding: 0; }
+.po-tags-ed { justify-content: flex-start; }
+.po-tags-ed > li { display: flex; max-width: 100%; }
+button.po-tag { margin: 0; border-radius: 0; font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+/* Dashed: not on the profile yet, press to add. */
+.po-tag-off {
   background: transparent;
-  cursor: pointer;
-  line-height: 1.45;
+  color: var(--muted);
+  border-color: var(--muted);
+  border-style: dashed;
 }
-/* The editors, on the Kişiselleştir face. */
-.po-ed { display: grid; gap: 12px; padding: 12px; }
-.po-ed .po-tags { justify-content: flex-start; }
 .po-tag-x {
-  margin: -4px -6px -4px 0;
-  padding: 0 4px;
+  margin: -7px -11px -6px -4px;
+  padding: 7px 11px 6px 8px;
   border: 0;
   background: none;
   color: inherit;
@@ -488,18 +492,38 @@
 }
 .po-tag-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
 .po-tag-sugg .ui-chip { min-width: 0; text-transform: none; letter-spacing: 0.02em; font-size: 0.75rem; }
-.po-birth-toggle {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
+/* One prompt at rest: the question small, the answer cut to one line. */
+.po-pl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  width: 100%;
+  min-height: 42px;
+  align-content: center;
+  margin: 0;
+  padding: 7px 12px;
+  border-radius: 0;
+  font-family: inherit;
+  text-align: left;
+  color: var(--ink);
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
-.po-birth-toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink); }
-.po-prompt-ed { gap: 8px; }
-.po-prompt-ed textarea { resize: vertical; min-height: 4.5em; font-weight: 700; line-height: 1.35; }
-.po-prompt-count { justify-self: end; font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-#po-prompts-msg:not(.ui-err) { color: var(--ink); font-weight: 700; }
+.po-pl-q { font-size: 0.75rem; font-weight: 700; line-height: 1.25; color: var(--muted); }
+.po-pl-a { font-size: 0.92rem; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po-pl-empty {
+  display: block;
+  border: 2px dashed var(--muted);
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.po-pl-draft { margin-left: 8px; font-size: 0.7rem; font-weight: 700; color: var(--ink-red, #B93631); }
+.po-prompt-ed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; }
+.po-prompt-ed textarea { resize: none; line-height: 1.35; }
+.po-prompt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.po-prompt-count { margin-left: auto; font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 /* ── The petek (the PETEK page, opened from Anahane's map) ──
    One shared grid, drawn from where the reader is standing in it: their
