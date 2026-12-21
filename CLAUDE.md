@@ -897,8 +897,9 @@ sb.from('articles').delete().eq('id', id)
     optional third** (`db/game_night_slots_v2_three.sql`, `GAME_SLOT_COUNT = 3` in admin.html
     and project.html); any game may stand in any slot, one game per slot. A night with its
     third slot empty is written as two (`writeGameLineup`), so a database without v2 still
-    saves it. With three games the home screen's row is four places (game, Sözcü, game, game —
-    `.fb-g4`) and tonight's board cuts every hexagon into thirds (`paintHiveGamesStates`, each
+    saves it. The home screen's row is one place per slot, in slot order (`--fb-games-n`, two or
+    three; the Sözcü place that stood between them is gone — being a Sözcü is Sözcel's results
+    screen now) and with three games tonight's board cuts every hexagon into thirds (`paintHiveGamesStates`, each
     part an inline clip-path). The lineup is its own table
     (`game_night_slots`, `(game_date, slot)` PK, both rows always written, `game` nullable);
     a night with no rows falls back to Sözcel / Tümcel (`GAME_DEFAULT_LINEUP`, in admin.html
@@ -1755,8 +1756,11 @@ coordinates that say where each paper hangs.
 ### `sozcel.html` — Word Game
 - Turkish Wordle variant
 - **The Sözcü's word screen (`?sozcu=1`, a member) asks for the WORD and nothing else**
-  (`openSozcuWordScreen`, `html.ist-sozcu-word`). Pressing SÖZCÜ on a phone's home screen opens
-  it inline exactly like Sözcel and Güncel (`openInlineGame('sozcel', 'sozcel.html?sozcu=1')`):
+  (`openSozcuWordScreen`, `html.ist-sozcu-word`). It is reached from INSIDE Sözcel — the results
+  screen's SÖZCÜ box and, before the board is finished, a red line on the intro
+  (`#szi-sozcu-task`) — by navigating the game's own frame to `?sozcu=1` (`srGoSozcuScreen`,
+  keeping `inline=1`); the home screen has no Sözcü button any more. It stands inline exactly
+  like Sözcel and Güncel:
   transparent ground, the game's own keyboard rising from the bar (borrowed through
   `SOZCU_KEY_HOOK`, checked first in `handleKey` and the keydown listener), the word drawn in
   the game's flat hexagons and syllable staircase, one card saying what is asked and the
@@ -1765,6 +1769,20 @@ coordinates that say where each paper hangs.
   **admin's**, entered through the pencil's full form (`renderTakeoverForm`), which is unchanged.
   A desktop keeps the game sheet, with the same screen inside it.
 - 6 attempts, color-coded feedback
+- **The end screen is THE RESULTS** (`#sz-results`, `openSozcelResults`, "THE RESULTS" in
+  sozcel.html), built like Güncel's and replacing the old result popup: the verdict, the word on
+  ink squares, the line and the points counting up, the reader's own rows as colours; the word's
+  dictionary entry; **the petek's board** (Peteğim / Peteğimin peteği — `hive_map()` rings 1 and
+  1–2 plus each member's `game_results` row for tonight: a 1–6/X distribution with the reader's
+  own row in red, then everybody who played, best first, name as `.author-link` and their rows as
+  colours, never letters; "OYNAYAN n/m · BULAN k"; never İstanbul); the week's board (top five
+  and the reader's own row); and **SÖZCÜ** — an assigned day opens the word screen, today's own
+  word says so, otherwise a member offers a word to the pool (`sozcel_word_suggestions`, 3–12
+  letters, 2–3 syllables, one standing offer, Vazgeç) and is told how many nights they have been
+  the Sözcü. It opens when a board ends, from the share button, and when the intro of a finished
+  board (or the Sözcü's own night, where the petek's board is how people did on their word) is
+  put away ("Sonuçlara bak"); "Tahtaya dön" lets the board back (`html.sz-res-on` hides it while
+  the results stand). A board finished on another device reads the reader's own row.
 - **Every opening starts with the night's intro** (`#sz-intro`, "THE INTRO" in sozcel.html; not
   onboarding, which is said once): SÖZCEL dropped in letter by letter, tonight's word as its shape
   (a hexagon per letter, a step per syllable, the letters shown once it is solved), the Sözcü, where
