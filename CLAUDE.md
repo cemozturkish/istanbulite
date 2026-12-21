@@ -1772,12 +1772,16 @@ coordinates that say where each paper hangs.
   A desktop keeps the game sheet, with the same screen inside it.
 - 6 attempts, color-coded feedback
 - **The end screen is THE RESULTS** (`#sz-results`, `openSozcelResults`, "THE RESULTS" in
-  sozcel.html), built like Güncel's and replacing the old result popup. **Its score card IS the Instagram
-  word post** (`.sr-score`, the account's own colours, not the palette's): red when found, dark
-  when missed — the verdict as a spaced kicker with a rule out to the night's date, the word as
-  the hexagon syllable staircase (`renderSrBoard`), a white headline, the reader's rows and the
-  points counting up over a hairline, the wordmark and ISTANBULITE.NET at its foot; then the word's
-  dictionary entry; **the petek's board** (Peteğim / Peteğimin peteği — `hive_map()` rings 1 and
+  sozcel.html), built like Güncel's and replacing the old result popup. **Its score card is laid out
+  like the Instagram word post, in the PALETTE's colours** (`.sr-score`, a house box with the red
+  flag): the verdict as a spaced kicker with a rule out to the night's date, the word as the
+  hexagon syllable staircase split the way the post splits it (`srSyllables`: the night's stored
+  `syllables`, else one vowel per syllable with two vowels side by side parted, GU-ATR — not
+  `syllabifyTr`), the dictionary entry inside the card (`renderSrDict` → `#sr-entry`: the word and
+  its kind, "GU · ATR", the meaning, the Sözcü's own meaning signed, KÖKENİ / SÖZCÜ), then over a
+  hairline the reader's line, their rows as colours and the points. No wordmark or
+  ISTANBULITE.NET. Then, under a line saying everything below is only the people the reader is
+  connected to (the whole city is the Instagram post's, `#sr-pk-only`), **the petek's board** (Peteğim / Peteğimin peteği — `hive_map()` rings 1 and
   1–2 plus each member's `game_results` row for tonight: a 1–6/X distribution with the reader's
   own row in red, then everybody who played, best first, name as `.author-link` and their rows as
   colours, never letters; "OYNAYAN n/m · BULAN k"; never İstanbul); and **SÖZCÜ** (no weekly
