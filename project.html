@@ -3193,6 +3193,8 @@
        page it has to stand above the page's own layer (500) and the bar
        lifted over it (510), or pressing the kefil opens it behind. */
     body.fb-page-on #member-sheet { z-index: 520; }
+    /* Over a game's sheet too (a name pressed in Sözcel's results). */
+    body:has(#fb-game-overlay.open) #member-sheet { z-index: 520; }
     .fb-page-meta { color: var(--muted); font-size: 0.78rem; line-height: 1.45; margin-bottom: 9px; }
     .fb-page-body p { margin: 0 0 9px; font-size: 0.85rem; line-height: 1.5; }
     .fb-page-body p:last-child { margin-bottom: 0; }
@@ -14994,7 +14996,7 @@ function openPetek() { petekFlag = true; goHome(); setHiveWhole(true); petekFill
 let inlineGame = null;          // the game key while one is standing
 let inlineGameTimer = 0;
 const INLINE_GAMES = new Set(['sozcel', 'guncel']);
-const INLINE_GAME_V = 9;
+const INLINE_GAME_V = 10;
 function inlineGameFits(key) {
   return HOME_SCREEN && INLINE_GAMES.has(key) && !!document.getElementById('fb-inline-frame');
 }
@@ -15059,6 +15061,13 @@ function closeInlineGame(immediate) {
   if (immediate) { done(); return; }
   inlineGameTimer = setTimeout(done, 430);
 }
+// A member named inside a game page (an .author-link there) is opened by
+// the app itself: the game's frame is too small for a sheet, and a press
+// on the sheet's backdrop inside it read as a tap on empty ground, which
+// is the inline game's way out.
+function openMemberFromGame(id) {
+  if (window.IstProfileCard && IstProfileCard.openMemberSheet) IstProfileCard.openMemberSheet(id);
+}
 function wireInlineGame() {
   if (document.body.dataset.fbInlineWired) return;
   document.body.dataset.fbInlineWired = '1';
@@ -15066,13 +15075,16 @@ function wireInlineGame() {
     const frame = document.getElementById('fb-inline-frame');
     if (!frame || e.source !== frame.contentWindow || !inlineGame) return;
     if (e.data === 'ist-close-game-overlay') { closeInlineGame(); return; }
+    // A name pressed inside the game (Sözcel's results): the member's sheet
+    // opens HERE, over the whole app, not squeezed into the game's frame.
+    if (e.data && e.data.type === 'ist-open-member' && e.data.id) { openMemberFromGame(e.data.id); return; }
     // The day's Sözcü, named on the app's own top bar while the game stands.
     if (e.data && e.data.type === 'ist-inline-sozcu' && e.data.member && window.IstProfileCard && IstProfileCard.setBarMember) {
       IstProfileCard.setBarMember(e.data.member, { role: 'Sözcü', quiet: true });
     }
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && inlineGame) closeInlineGame();
+    if (e.key === 'Escape' && inlineGame && !IstSheet.isOpen('member-sheet')) closeInlineGame();
   });
 }
 
@@ -15670,13 +15682,16 @@ function wireGameOverlay() {
     if (frame && e.source === frame.contentWindow && e.data === 'ist-close-game-overlay') {
       closeGameOverlay();
     }
+    if (frame && e.source === frame.contentWindow && e.data && e.data.type === 'ist-open-member' && e.data.id) {
+      openMemberFromGame(e.data.id);
+    }
   });
   // The two ways out every other sheet on the site already has, beside
   // the game's own back arrow above.
   const backdrop = document.getElementById('fb-game-backdrop');
   if (backdrop) backdrop.addEventListener('click', () => closeGameOverlay());
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && IstSheet.isOpen('fb-game-overlay')) closeGameOverlay();
+    if (e.key === 'Escape' && IstSheet.isOpen('fb-game-overlay') && !IstSheet.isOpen('member-sheet')) closeGameOverlay();
   });
 }
 
