@@ -4884,7 +4884,7 @@
   // A prompt's id is what is stored; never renumber or reuse one, or
   // every answer written to it is suddenly the answer to another question.
   const PROFILE_PROMPTS = [
-    { id: 'vapur',     tr: 'Vapurda hep oturduğum yer',                en: 'My seat on the ferry' },
+    { id: 'kahve',     tr: 'Kahve siparişim',                          en: 'My coffee order' },
     { id: 'kose',      tr: 'Semtimin en iyi saklı köşesi',             en: 'The best hidden corner of my neighbourhood' },
     { id: 'pazar',     tr: 'Mükemmel bir İstanbul pazarı',             en: 'A perfect Istanbul Sunday' },
     { id: 'kahvalti',  tr: 'Kahvaltı için gideceğim yer',              en: 'Where I go for breakfast' },
@@ -4893,7 +4893,7 @@
     { id: 'ogretirim', tr: 'Sana öğretebileceğim bir şey',             en: 'Something I could teach you' },
     { id: 'kaybol',    tr: 'Kaybolmaya değer bir yer',                 en: 'A place worth getting lost in' },
     { id: 'ogretti',   tr: 'İstanbul bana en çok şunu öğretti',        en: 'What Istanbul taught me most' },
-    { id: 'buhafta',   tr: 'Bu hafta dışarıda şunu yapacağım',         en: "This week, out there, I'll" },
+    { id: 'dahacok',   tr: 'Dışarıda daha çok yapmak istediğim şey',   en: "What I'd like to do more of, out there" },
     { id: 'yokus',     tr: 'En sevdiğim yokuş',                        en: 'My favourite hill' },
     { id: 'gece',      tr: 'Gece yarısından sonra beni şurada bulursun', en: "After midnight you'll find me at" },
     { id: 'misafir',   tr: 'Şehre gelen bir misafiri ilk götürdüğüm yer', en: 'Where I take a visitor first' },
