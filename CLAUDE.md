@@ -897,10 +897,12 @@ sb.from('articles').delete().eq('id', id)
     optional third** (`db/game_night_slots_v2_three.sql`, `GAME_SLOT_COUNT = 3` in admin.html
     and project.html); any game may stand in any slot, one game per slot. A night with its
     third slot empty is written as two (`writeGameLineup`), so a database without v2 still
-    saves it. The home screen's row is one place per slot, in slot order (`--fb-games-n`, two or
-    three; the Sözcü place that stood between them is gone — being a Sözcü is Sözcel's results
-    screen now) and with three games tonight's board cuts every hexagon into thirds (`paintHiveGamesStates`, each
-    part an inline clip-path). The lineup is its own table
+    saves it. The home screen's row is always three equal places: slot 1 at the left, slot 2 at the
+    right, and slot 3 BETWEEN them, where the Sözcü place stood (being a Sözcü is Sözcel's
+    results screen now); a night with no third game shows that middle place dashed
+    (`screenOrder`). With three games tonight's board cuts every hexagon into thirds in that
+    same left-to-right order (`boardGames` → `paintHiveGamesStates`, each part an inline
+    clip-path). The lineup is its own table
     (`game_night_slots`, `(game_date, slot)` PK, both rows always written, `game` nullable);
     a night with no rows falls back to Sözcel / Tümcel (`GAME_DEFAULT_LINEUP`, in admin.html
     and project.html alike). `writeGameLineup` then brings `game_day_toggles` in line —
