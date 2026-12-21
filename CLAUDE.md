@@ -1772,13 +1772,16 @@ coordinates that say where each paper hangs.
   A desktop keeps the game sheet, with the same screen inside it.
 - 6 attempts, color-coded feedback
 - **The end screen is THE RESULTS** (`#sz-results`, `openSozcelResults`, "THE RESULTS" in
-  sozcel.html), built like Güncel's and replacing the old result popup: the verdict, the word on
-  ink squares, the line and the points counting up, the reader's own rows as colours; the word's
+  sozcel.html), built like Güncel's and replacing the old result popup. **Its score card IS the Instagram
+  word post** (`.sr-score`, the account's own colours, not the palette's): red when found, dark
+  when missed — the verdict as a spaced kicker with a rule out to the night's date, the word as
+  the hexagon syllable staircase (`renderSrBoard`), a white headline, the reader's rows and the
+  points counting up over a hairline, the wordmark and ISTANBULITE.NET at its foot; then the word's
   dictionary entry; **the petek's board** (Peteğim / Peteğimin peteği — `hive_map()` rings 1 and
   1–2 plus each member's `game_results` row for tonight: a 1–6/X distribution with the reader's
   own row in red, then everybody who played, best first, name as `.author-link` and their rows as
-  colours, never letters; "OYNAYAN n/m · BULAN k"; never İstanbul); the week's board (top five
-  and the reader's own row); and **SÖZCÜ** — an assigned day opens the word screen, today's own
+  colours, never letters; "OYNAYAN n/m · BULAN k"; never İstanbul); and **SÖZCÜ** (no weekly
+  board here: the week's board is the Instagram post's) — an assigned day opens the word screen, today's own
   word says so, otherwise a member offers a word to the pool (`sozcel_word_suggestions`, 3–12
   letters, 2–3 syllables, one standing offer, Vazgeç) and is told how many nights they have been
   the Sözcü. It opens when a board ends, from the share button, and when the intro of a finished
