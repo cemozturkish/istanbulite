@@ -816,8 +816,8 @@ button.ist-hive-cell:focus-visible .ist-hive-plus { color: var(--ink); }
 .ist-hive-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
 
 button.ist-hive-cell:focus-visible { outline: none; }
-/* An open hexagon — a seat showing its code, or you showing the field
-   that takes one — stays inked while it is open, and lifts slightly
+/* An open hexagon — the seat being offered in the call sheet — stays
+   inked while that sheet is up, and lifts slightly
    (transform only: nothing about its box changes, so no neighbour ever
    moves). */
 button.ist-hive-cell-open .ist-hive-slot { --hexframe-stroke: var(--ink); }
@@ -1116,83 +1116,50 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
 .ist-hive-filled:not(.ist-hive-bonded) .ist-hive-stats {
   color: color-mix(in srgb, var(--muted) 62%, var(--paper));
 }
-/* ── What a press puts inside a hexagon ──
-   There was a bar along the foot of the page carrying whatever was
-   tapped. Both halves of the exchange belong to a hexagon rather than to
-   a panel — the code for a seat IS that seat, and the field that takes a
-   code is you — so they are printed inside the frames themselves and the
-   bar is gone. The page is the drawing again.
-
-   Nothing here changes a cell's box: the frame is the same size open or
-   shut, so no neighbour ever moves for a press. */
-.ist-hive-cell-code {
-  font-family: var(--font-mono);
-  font-size: calc(var(--ist-hive-cell-w) * 0.135);
-  font-weight: 700;
-  letter-spacing: 1px;
-  color: var(--ink);
-  line-height: 1;
-}
-.ist-hive-cell-waiting { color: var(--muted); }
-/* The minutes the seat has left, under its code. */
-.ist-hive-cell-left {
-  margin-top: 3px;
-  font-family: var(--font-ui);
-  font-size: calc(var(--ist-hive-cell-w) * 0.095);
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  color: var(--muted);
-  line-height: 1;
-}
-/* Whatever went wrong, said in the frame it went wrong in. */
-.ist-hive-cell-msg {
-  padding: 0 6%;
-  font-family: var(--font-ui);
-  font-size: calc(var(--ist-hive-cell-w) * 0.085);
-  line-height: 1.2;
-  text-align: center;
-  color: var(--accent);
-  overflow-wrap: anywhere;
-}
-.ist-hive-cell-msg:empty { display: none; }
-
-/* The field that takes a code somebody gave you, inside your own
-   hexagon. It sits over the middle of the frame — the widest part of the
-   drawn shape, so six characters fit between its two slanted sides — on
-   its own ground, since typing over your own portrait is not reading.
-   16px is not a taste: anything smaller and iOS zooms the whole page in
-   on focus, which would throw the reader off the middle of their own
-   petek. */
-.ist-hive-claim-in {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 12;
+/* ── THE CALL ── the sheet a "+" and your own hexagon both open
+   (openHiveCall in profile-card.js). The column, the labels, the boxes and
+   the buttons are the house's; only the pair of hexagons at its head and
+   the code row are its own. */
+.hc-pair {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
+  justify-content: center;
+  gap: 6px;
 }
-.ist-hive-claim-input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 5px 2px;
-  border: 1px solid var(--ink);
-  background: var(--paper);
-  font-family: var(--font-mono);
-  font-size: 16px;
-  font-weight: 700;
-  letter-spacing: 1px;
+.hc-hex {
+  position: relative;
+  flex: 0 0 auto;
+  width: 84px;
+  display: grid;
+  place-items: center;
+}
+.hc-hex svg { display: block; width: 100%; height: auto; }
+.hc-hex path { fill: var(--lit-hi, #fff); stroke: var(--ink); stroke-width: 28; stroke-linejoin: round; }
+.hc-hex > span {
+  position: absolute;
+  max-width: 92%;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.1;
   text-align: center;
-  text-transform: uppercase;
   color: var(--ink);
 }
-.ist-hive-claim-input:focus { outline: none; border-color: var(--accent); }
-/* An open frame's message needs a ground of its own here: it is printed
-   over the drawing rather than on paper. */
-.ist-hive-claim-in .ist-hive-cell-msg { background: var(--paper); }
+.hc-me path { fill: var(--ink); }
+.hc-me > span { color: var(--lit-hi, #fff); }
+.hc-free path { fill: none; stroke-dasharray: 70 50; }
+.hc-free > span { font-size: 1.6rem; font-weight: 400; }
+.hc-them path { fill: var(--ink-red, #B93631); stroke: var(--ink-red, #B93631); }
+.hc-them > span { color: #fff; }
+.hc-top { display: grid; gap: 6px; text-align: center; }
+.hc-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+.hc-code {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
+}
+.hc-code .ui-code { flex: 0 0 auto; }
 
 /* ══════════════════════════════════════════════════════════════
    THE PETEK'S THREE DEPTHS
@@ -2044,7 +2011,7 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
 button.ist-hive-cell-pressing .ist-hive-name-in { transform: translate(-50%, -50%) scale(0.955); }
 button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) scale(1.05); }
 
-/* A free side: the "+", or the seat's code and its clock. */
+/* A free side: the "+". */
 .ist-hive-page .ist-hive-slot {
   position: absolute;
   inset: 0;
@@ -2060,9 +2027,6 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
   line-height: 1;
 }
 .ist-hive-page button.ist-hive-empty:focus-visible .ist-hive-plus { opacity: 0.9; }
-.ist-hive-page .ist-hive-slot :is(.ist-hive-cell-code, .ist-hive-cell-left) { color: var(--hive-on); }
-.ist-hive-page .ist-hive-slot .ist-hive-cell-left { opacity: 0.7; }
-.ist-hive-page .ist-hive-slot .ist-hive-cell-waiting { opacity: 0.6; }
 
 /* ── Red: named on the bar, or going ── */
 .ist-hive-page .ist-hive-cell.ist-hive-picked,
@@ -2087,16 +2051,6 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
 .ist-hive-page .ist-hive-gg-row i { background: color-mix(in srgb, var(--hive-on) 25%, transparent); }
 .ist-hive-page .ist-hive-gg-row i.c { background: var(--hive-on); }
 .ist-hive-page .ist-hive-gg-row i.p { background: var(--hive-red); }
-
-/* The claim field over your own hexagon: a strip of the ground laid
-   across the brightest hexagon, the code typed in the hexagon's own ink. */
-.ist-hive-page .ist-hive-me .ist-hive-claim-in { left: 10%; right: 10%; }
-.ist-hive-page .ist-hive-me .ist-hive-claim-input {
-  background: var(--hive-bg);
-  color: var(--hive-hi);
-  border-color: var(--hive-bg);
-}
-.ist-hive-page .ist-hive-me .ist-hive-claim-in .ist-hive-cell-msg { background: var(--hive-bg); }
 
 /* ══════════════════════════════════════════════════════════════
    THE OUTLINED PETEK (the "house card" study)

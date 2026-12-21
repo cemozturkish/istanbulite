@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../palette.css?v=19">
   <link rel="stylesheet" href="../ui.css?v=3">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../i18n.js?v=45"></script>
+  <script src="../i18n.js?v=47"></script>
   <script src="../invite.js?v=2"></script>
   <style>
     /* THE INVITE PAGE: where a petek link lands when the app is not there
@@ -43,6 +43,8 @@
     .inv { width: 320px; max-width: 100%; display: flex; flex-direction: column; gap: 12px; }
     .inv-who { margin: 0; }
     .inv .ui-note { color: var(--muted); }
+    .inv .ui-note .ui-code { display: block; margin-top: 4px; }
+    .inv-step { display: grid; gap: 6px; margin-top: 6px; }
     .inv a.ui-btn { text-decoration: none; box-sizing: border-box; }
     [hidden] { display: none !important; }
   </style>
@@ -52,10 +54,21 @@
   <main class="inv">
     <h1 class="ui-h inv-who" id="inv-who">İstanbulite</h1>
     <p class="ui-body" id="inv-what">İstanbul'da yaşayanların uygulaması.</p>
-    <a class="ui-btn ui-block" id="inv-store" href="https://apps.apple.com/tr/app/istanbulite/id6794325557?l=tr">Uygulamayı indir</a>
-    <a class="ui-btn ui-ghost ui-block" id="inv-open" href="#">Uygulamam var, aç</a>
+    <!-- Two steps, in the order they happen. The App Store does not carry
+         the link into the app it installs, so somebody who downloads it
+         has to come back here once: said as a step, or they sign up and
+         land on an empty petek with nobody beside them. -->
+    <div class="inv-step" id="inv-step1">
+      <p class="ui-note" id="inv-step1-t">1. Uygulama telefonunda yoksa indir.</p>
+      <a class="ui-btn ui-ghost ui-block" id="inv-store" href="https://apps.apple.com/tr/app/istanbulite/id6794325557?l=tr">Uygulamayı indir</a>
+    </div>
+    <div class="inv-step" id="inv-step2">
+      <p class="ui-note" id="inv-step2-t">2. İndirince bu sayfaya dön ve buna bas.</p>
+      <a class="ui-btn ui-block" id="inv-open" href="#">Yanına yerleş</a>
+    </div>
     <a class="ui-link" id="inv-web" href="../index.html">Tarayıcıda devam et</a>
     <p class="ui-note" id="inv-note"></p>
+    <p class="ui-note" id="inv-code" hidden></p>
   </main>
   <script>
   (function () {
@@ -63,7 +76,10 @@
     const T = en ? {
       who: (n, d) => (d ? n + ' from ' + d : n) + ' is calling you to their petek!',
       what: 'İstanbulite is the app for people who live in İstanbul.',
-      store: 'Download the app', open: 'I have the app, open it', web: 'Continue in the browser',
+      store: 'Download the app', open: 'Land beside them', web: 'Continue in the browser',
+      step1: '1. Download the app if it is not on your phone.',
+      step2: '2. Then come back to this page and press this.',
+      code: 'If that does not work, press a + in the app and type this code:',
       note: '',
       expired: (n) => 'This link has run out. Ask ' + n + ' for a new one.',
       spent: (n) => 'Somebody has already taken this place. Ask ' + n + ' for a new one.',
@@ -71,7 +87,10 @@
     } : {
       who: (n, d) => (d ? IstInvite.from(d) + ' ' + n : n) + ' seni peteğine çağırıyor!',
       what: 'İstanbulite, İstanbul\'da yaşayanların uygulaması.',
-      store: 'Uygulamayı indir', open: 'Uygulamam var, aç', web: 'Tarayıcıda devam et',
+      store: 'Uygulamayı indir', open: 'Yanına yerleş', web: 'Tarayıcıda devam et',
+      step1: '1. Uygulama telefonunda yoksa indir.',
+      step2: '2. İndirince bu sayfaya dön ve buna bas.',
+      code: 'Olmazsa uygulamada + işaretine bas ve bu kodu yaz:',
       note: '',
       expired: (n) => 'Bu linkin süresi doldu. ' + IstInvite.from(n) + ' yenisini iste.',
       spent: (n) => 'Bu yere başkası yerleşti. ' + IstInvite.from(n) + ' yenisini iste.',
@@ -84,6 +103,8 @@
     $('inv-open').textContent = T.open;
     $('inv-web').textContent = T.web;
     $('inv-note').textContent = T.note;
+    $('inv-step1-t').textContent = T.step1;
+    $('inv-step2-t').textContent = T.step2;
 
     // invite.js has already kept the code from this page's own address,
     // for "continue in the browser" (index.html picks it up there).
@@ -94,18 +115,26 @@
     // Only an iPhone or an iPad can have the app.
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (!ios) { $('inv-store').hidden = true; $('inv-open').hidden = true; }
+    if (!ios) { $('inv-step1').hidden = true; $('inv-step2').hidden = true; }
 
-    if (!code) { $('inv-note').textContent = T.invalid; return; }
+    if (!code) { $('inv-step2').hidden = true; $('inv-note').textContent = T.invalid; return; }
     const sb = supabase.createClient('https://fgxispjoiynnoqitwpks.supabase.co',
       'sb_publishable_iCNHaPaYLC-WRfmsfNPxYg_x2XJtI9Z');
     IstInvite.info(sb, code).then((who) => {
       if (!who) return;
       if (who.status === 'invalid' || !who.first_name) { $('inv-note').textContent = T.invalid; return; }
       $('inv-who').textContent = T.who(who.first_name, who.neighborhood);
+      if (who.status === 'ok') {
+        const c = document.createElement('span');
+        c.className = 'ui-code';
+        c.textContent = code;
+        $('inv-code').append(T.code, c);
+        $('inv-code').hidden = false;
+      }
       if (who.status === 'expired' || who.status === 'spent') {
         $('inv-note').textContent = T[who.status](who.first_name);
-        $('inv-open').hidden = true;
+        $('inv-step1').hidden = true;
+        $('inv-step2').hidden = true;
         $('inv-web').hidden = true;
         IstInvite.clear();
       }

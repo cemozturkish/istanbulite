@@ -306,16 +306,28 @@
     // "1/3 OYUN" — so they stay in the singular in both languages.
     'profile.hive.stat.news':  { default: 'haber',         more_english: 'news' },
     'profile.hive.stat.games': { default: 'oyun',          more_english: 'games' },
-    // The code belongs to the empty seat, not to the member, and it dies
-    // in minutes (see db/hive_slot_codes_v5.sql). Both halves of the
-    // exchange are printed inside the hexagon they belong to now — the
-    // seat's code in the seat, the field that takes one in you — so the
-    // only string left is what that field is called for a screen reader.
-    'profile.hive.claimprompt':{ default: 'SANA VERİLEN KOD',    more_english: 'A CODE YOU WERE GIVEN' },
+    // The code belongs to the empty seat, not to the member, and it
+    // stands until somebody takes the seat. Both halves of attaching are on
+    // one sheet, opened by a "+" or by your own hexagon (openHiveCall in
+    // profile-card.js).
+    'profile.hive.call.title':     { default: 'Yan yana gelin', more_english: 'Stand side by side' },
+    'profile.hive.call.lead':      { default: 'Birinizin çağırması yeter: ikiniz de birbirinizin peteğinde olursunuz.', more_english: 'Only one of you has to call the other: you end up on each other’s petek.' },
+    'profile.hive.call.give':      { default: 'Sen çağır', more_english: 'You call them' },
+    'profile.hive.call.give.how':  { default: 'Ona linki gönder. Linke basınca yanındaki boş yere gelir.', more_english: 'Send them the link. When they press it, they land in the empty place beside you.' },
+    'profile.hive.call.give.do':   { default: 'Linki gönder', more_english: 'Send the link' },
+    'profile.hive.call.give.code': { default: 'Link açılmazsa bu kodu söyle. Kendi telefonunda + işaretine basıp yazsın.', more_english: 'If the link does not open, read them this code. They press a + on their own phone and type it in.' },
+    'profile.hive.call.full':      { default: 'Etrafında boş yer kalmadı.', more_english: 'There is no empty place left around you.' },
+    'profile.hive.call.take':      { default: 'O seni çağırdıysa', more_english: 'If they called you' },
+    'profile.hive.call.take.how':  { default: 'Sana gönderdiği linki ya da kodu buraya yaz, yanına yerleş.', more_english: 'Enter the link or the code they sent you to land beside them.' },
+    'profile.hive.call.take.field':{ default: 'Kod ya da link', more_english: 'Code or link' },
+    'profile.hive.call.take.do':   { default: 'Yanına yerleş', more_english: 'Land beside them' },
+    'profile.hive.call.joined':    { default: 'Artık yan yanasınız.', more_english: 'You now stand side by side.' },
+    'profile.hive.call.done':      { default: 'İkinizin de peteğinde görünüyor. Başka bir şey yapmanıza gerek yok.', more_english: 'It shows on both of your peteks. There is nothing else to do.' },
+    'profile.hive.call.ok':        { default: 'Tamam', more_english: 'Done' },
     // OYUNA DÜRT (db/hive_pokes.sql): the word under a poker's name.
     'profile.poke.in':         { default: 'SENİ DÜRTTÜ',                  more_english: 'POKED YOU' },
     'profile.poke.out':        { default: 'DÜRTTÜN',                      more_english: 'YOU POKED' },
-    'profile.hive.err.short':          { default: 'Kod 6 karakter.',            more_english: 'The code is 6 characters.' },
+    'profile.hive.err.short':          { default: 'Kod 6 karakter olmalı.',     more_english: 'The code should be 6 characters.' },
     'profile.hive.err.invalid_code':   { default: 'Böyle bir kod yok.',         more_english: 'No such code.' },
     'profile.hive.err.expired':        { default: 'Bu kodun süresi doldu.',      more_english: 'That code has run out.' },
     'profile.hive.err.spent':          { default: 'Bu yeri başkası aldı.',       more_english: 'Somebody already took that seat.' },
@@ -325,11 +337,10 @@
     'profile.hive.err.too_far':        { default: 'Aynı petektesiniz ama yan yana değilsiniz.', more_english: "You're on the same petek, but not side by side." },
     'profile.hive.err.no_room':        { default: 'İki petek buraya sığmıyor.',  more_english: "The two peteks don't fit together there." },
     'profile.hive.err.failed':         { default: 'Olmadı, tekrar dene.',        more_english: "That didn't work, try again." },
-    // The petek invite link (invite.js): under a seat's code, what became
-    // of its link; and what the app says when it was opened by one.
-    'profile.hive.link.sent':   { default: 'GÖNDERİLDİ',      more_english: 'SENT' },
-    'profile.hive.link.copied': { default: 'LİNK KOPYALANDI', more_english: 'LINK COPIED' },
-    'profile.hive.link.again':  { default: 'GÖNDERMEK İÇİN BAS', more_english: 'PRESS TO SEND' },
+    // The petek invite link (invite.js): in the call sheet, what became of
+    // the link; and what the app says when it was opened by one.
+    'profile.hive.link.sent':   { default: 'Gönderdiysen tamam. Linki açınca adı burada çıkacak.', more_english: 'If you sent it, you are done. Their name appears here when they open it.' },
+    'profile.hive.link.copied': { default: 'Link kopyalandı. Mesaja yapıştırıp ona gönder.', more_english: 'Link copied. Paste it into a message to them.' },
     'invite.joined':   { default: '{name} ile artık yan yanasınız.', more_english: 'You and {name} now stand side by side.' },
     'invite.expired':  { default: 'Bu linkin süresi doldu. {from} yenisini iste.', more_english: 'This link has run out. Ask {name} for a new one.' },
     'invite.spent':    { default: 'Bu yere başkası yerleşti. {from} yenisini iste.', more_english: 'Somebody has already taken this place. Ask {name} for a new one.' },

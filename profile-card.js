@@ -1393,6 +1393,7 @@
   }
 
   function unmountHivePage() {
+    closeHiveCall();
     if (_hive && _hive.hiveBoxObserver) { _hive.hiveBoxObserver.disconnect(); _hive.hiveBoxObserver = null; }
     _hive = null;
     paintHiveDepthClasses(false);
@@ -2565,41 +2566,17 @@
     `;
   }
 
-  // A free side of your own hexagon: the one thing on the grid you can
-  // hand out. Pressing it mints a code for that seat, and the code is
-  // printed **in the seat itself** — the code IS that empty place (see
-  // db/hive_slot_codes_v5.sql), so it belongs inside its own hexagon and
-  // not in a panel somewhere else on the page. There is no copy button
-  // and nothing to dismiss: it is six characters you read out to whoever
-  // is standing in front of you, and it dies on its own.
+  // A free side of your own hexagon. Pressing it opens THE CALL (see
+  // openHiveCall): the one sheet both halves of attaching are on. The seat
+  // itself only inks, so the reader can see which place they are giving.
   function hiveEmptyCellHTML(dir, meta, open, t) {
     const label = t('profile.hive.empty');
-    const isOpen = !!open;
-    let inner = `<span class="ist-hive-plus" aria-hidden="true">+</span>`;
-    if (isOpen) {
-      if (open.error) {
-        inner = `<span class="ist-hive-cell-msg">${esc(open.error)}</span>`;
-      } else if (open.offer) {
-        // Under the code and its clock: what became of the link
-        // (shareHiveOffer). "Again" where it was not sent -- pressing the
-        // seat opens the share sheet again.
-        const sentKey = { shared: 'profile.hive.link.sent', copied: 'profile.hive.link.copied' }[open.sent]
-          || (open.sent ? 'profile.hive.link.again' : '');
-        inner = `
-          <span class="ist-hive-cell-code">${esc(open.offer.code)}</span>
-          <span class="ist-hive-cell-left" id="po-hive-left">${esc(hiveOfferLeft(open.offer))}</span>
-          ${sentKey ? `<span class="ist-hive-cell-left ist-hive-cell-sent">${esc(t(sentKey))}</span>` : ''}
-        `;
-      } else {
-        inner = `<span class="ist-hive-cell-code ist-hive-cell-waiting">••••••</span>`;
-      }
-    }
     return `
-      <button type="button" class="ist-hive-cell ist-hive-empty${isOpen ? ' ist-hive-cell-open' : ''}" ${meta}
-              data-dir="${dir}" aria-expanded="${isOpen ? 'true' : 'false'}"
+      <button type="button" class="ist-hive-cell ist-hive-empty${open ? ' ist-hive-cell-open' : ''}" ${meta}
+              data-dir="${dir}" aria-haspopup="dialog"
               title="${esc(label)}" aria-label="${esc(label)}">
         ${hiveHexSVG('ist-hive-frame')}
-        <div class="ist-hive-slot">${inner}</div>
+        <div class="ist-hive-slot"><span class="ist-hive-plus" aria-hidden="true">+</span></div>
       </button>
     `;
   }
@@ -2656,33 +2633,19 @@
       + hiveHexSVG() + `</div>`;
   }
 
-  // You, in the middle. Pressing yourself is how you TAKE a seat somebody
-  // just offered you: the field opens inside your own hexagon, because
-  // you are the one who moves. It is the mirror of the seat's own code
-  // above — what you give is printed in the place you give, what you take
-  // is typed into you — and it is why neither of them needs a bar at the
-  // foot of the page any more.
-  function hiveMeCellHTML(opts, meta, open, t) {
+  // You, in the middle. Pressing yourself opens the same sheet a "+" does
+  // (openHiveCall). It used to be the ONLY door to the field that takes a
+  // code, and nobody found it: what you give was on the "+", what you take
+  // was on you, and nothing said the two were one exchange.
+  function hiveMeCellHTML(opts, meta, t) {
     const { displayName } = opts;
     const hexName = (opts.profile && opts.profile.first_name)
       ? capitalizeName(String(opts.profile.first_name).trim()) : displayName;
-    const isOpen = !!(open && open.claim);
-    const claim = isOpen ? `
-      <div class="ist-hive-claim-in">
-        <input class="ist-hive-claim-input" id="po-hive-code" type="text"
-               inputmode="latin" autocomplete="off" autocapitalize="characters" spellcheck="false"
-               enterkeyhint="go" maxlength="${HIVE_CODE_LENGTH}"
-               placeholder="${'•'.repeat(HIVE_CODE_LENGTH)}"
-               aria-label="${esc(t('profile.hive.claimprompt'))}"
-               value="${esc(open.value || '')}">
-        <span class="ist-hive-cell-msg" id="po-hive-msg">${esc(open.error || '')}</span>
-      </div>` : '';
     return `
-      <button type="button" class="ist-hive-cell ist-hive-me${isOpen ? ' ist-hive-cell-open' : ''}" ${meta}
-              data-me="1" aria-expanded="${isOpen ? 'true' : 'false'}" title="${esc(displayName)}">
+      <button type="button" class="ist-hive-cell ist-hive-me" ${meta}
+              data-me="1" aria-haspopup="dialog" title="${esc(displayName)}">
         ${hiveHexSVG('ist-hive-frame')}
-        ${isOpen ? '' : `<span class="ist-hive-name ist-hive-name-in"><span class="ist-hive-name-label">${hiveNameLinesHTML(hexName)}</span><span class="ist-hive-name-ev"></span></span>`}
-        ${claim}
+        <span class="ist-hive-name ist-hive-name-in"><span class="ist-hive-name-label">${hiveNameLinesHTML(hexName)}</span><span class="ist-hive-name-ev"></span></span>
       </button>
     `;
   }
@@ -2823,7 +2786,7 @@
         back += `<svg class="ist-hive-back" ${meta} viewBox="${HIVE_FLAT_VB}" aria-hidden="true">`
           + `<use href="#ist-hive-flat"/></svg>`;
       }
-      if (item.kind === 'me') return hiveMeCellHTML(opts, meta, open, t);
+      if (item.kind === 'me') return hiveMeCellHTML(opts, meta, t);
       if (item.kind === 'member') {
         // Named only if they are touching the reader — see nameCells above.
         // Every member is named ON their hexagon, at any distance: the whole
@@ -2868,24 +2831,6 @@
         <div class="ist-hive-plane" id="po-hive-plane" style="width: ${w}; height: ${h};">${defs}<div class="ist-hive-backing">${edge}${back}</div>${html}</div>
       </div>
     `;
-  }
-
-  // What is left of an offer, as m:ss, printed under the code inside the
-  // seat itself. A seat that has run out says so rather than sitting
-  // there looking live — the whole point of the code is that it dies.
-  // A seat's code stands until somebody takes the seat
-  // (db/hive_invite_links_v2_standing.sql), so there is nothing to count
-  // down: a standing offer says nothing here, and only an old ten-minute
-  // one still shows its clock.
-  function hiveOfferStanding(offer) {
-    return new Date(offer.expires_at).getTime() - Date.now() > 24 * 3600 * 1000;
-  }
-  function hiveOfferLeft(offer) {
-    if (hiveOfferStanding(offer)) return '';
-    const ms = new Date(offer.expires_at).getTime() - Date.now();
-    if (!(ms > 0)) return '0:00';
-    const total = Math.floor(ms / 1000);
-    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
   }
 
   // ── What the current depth says on <html> ──
@@ -3531,10 +3476,6 @@
     const mount = document.getElementById('po-hive-mount');
     if (!mount) return;
     const t = (k) => (state.I18N && state.I18N.t) ? state.I18N.t(k) : k;
-    // Replacing the mount's markup destroys the code field, so if the
-    // caret was in it (loadHive landing mid-typing, say) it is put back
-    // afterwards rather than dropping the user out of the field.
-    if (document.activeElement && document.activeElement.id === 'po-hive-code') state.hiveFocusInput = true;
     mount.innerHTML = hiveHTML({
       profile: state.profile,
       avatarUrl: state.avatarUrl, avatarHair: state.avatarHair, avatarHat: state.avatarHat,
@@ -4438,7 +4379,7 @@
   }
 
   // ── One cell, repainted where it stands ──
-  // Opening a seat or the claim field changes what is drawn INSIDE one
+  // Opening a seat changes what is drawn INSIDE one
   // hexagon and nothing else: CLAUDE.md's rule for this page is that a
   // cell's box never changes for a press, precisely so no neighbour ever
   // moves. So the press does not have to go through renderHive, which
@@ -4464,14 +4405,7 @@
     const meta = hiveCellMeta(el);
     const open = state.hiveOpen;
     let html = null;
-    if (el.dataset.me) {
-      html = hiveMeCellHTML({
-        profile: state.profile,
-        avatarUrl: state.avatarUrl, avatarHair: state.avatarHair, avatarHat: state.avatarHat,
-        avatarAccessory: state.avatarAccessory, avatarShirt: state.avatarShirt,
-        displayName: state.hiveDisplayName || '',
-      }, meta, open, t);
-    } else if (el.dataset.dir != null) {
+    if (el.dataset.dir != null) {
       const dir = parseInt(el.dataset.dir, 10);
       html = hiveEmptyCellHTML(dir, meta, (open && open.dir === dir) ? open : null, t);
     }
@@ -4497,10 +4431,7 @@
     const prev = mount ? mount.querySelector('.ist-hive-cell-open') : null;
     state.hiveOpen = next;
     if (prev && prev !== target) repaintHiveCell(state, prev);
-    const painted = target ? repaintHiveCell(state, target) : null;
-    // The seat's clock belongs to whatever is open now (or to nothing).
-    wireHiveOfferClock(state);
-    return painted;
+    return target ? repaintHiveCell(state, target) : null;
   }
 
   // Which member is named on the bar is a class and an aria state, and
@@ -4521,21 +4452,7 @@
   // its own without touching the other ~300.
   function wireHiveCell(state, cell) {
     if (cell.dataset.dir != null) {
-      cell.addEventListener('click', () => {
-        const dir = parseInt(cell.dataset.dir, 10);
-        // Pressing the open seat again sends its link again while the code
-        // is still live (a share sheet closed by mistake, or a web browser
-        // that wanted a fresh press, see shareHiveOffer); otherwise it
-        // folds back up, so the frame is its own close button.
-        if (state.hiveOpen && state.hiveOpen.dir === dir) {
-          const o = state.hiveOpen.offer;
-          if (o && new Date(o.expires_at).getTime() > Date.now()) { shareHiveOffer(state, dir); return; }
-          setHiveOpen(state, null, cell);
-          return;
-        }
-        setHiveOpen(state, { dir, offer: null, error: '' }, cell);
-        offerHiveSlot(state, dir);
-      });
+      cell.addEventListener('click', () => openHiveCall(state, parseInt(cell.dataset.dir, 10)));
       return;
     }
     if (cell.dataset.memberId != null) {
@@ -4549,16 +4466,12 @@
       return;
     }
     if (cell.dataset.me) {
-      // Pressing yourself opens the field that takes a code somebody gave
-      // you, inside your own hexagon. Pressing yourself again folds it
-      // back to your avatar — every hexagon on this page is its own close
-      // button, which is why nothing here carries one.
+      // Not where the petek is standing as something else: a game's board,
+      // or a stop of the home screen that draws no free seats.
       cell.addEventListener('click', () => {
-        if (state.hiveOpen && state.hiveOpen.claim) { setHiveOpen(state, null, cell); return; }
-        state.hiveFocusInput = true;
-        setHiveOpen(state, { claim: true, value: '', error: '' }, cell);
+        if (cell.closest('.ist-hive-game-on, .fbl-seats-off')) return;
+        openHiveCall(state, null);
       });
-      wireHiveClaimInput(state);
     }
   }
 
@@ -4583,161 +4496,295 @@
     wireHatCarousel(state);
     wireAccessoryCarousel(state);
     wireShirtCarousel(state);
-
-    wireHiveOfferClock(state);
   }
 
-  function wireHiveClaimInput(state) {
-    const input = document.getElementById('po-hive-code');
-    if (input) {
-      // A press inside the field must not reach the hexagon behind it, or
-      // opening the field would immediately fold it away again.
-      ['click', 'pointerdown'].forEach(ev => input.addEventListener(ev, (e) => e.stopPropagation()));
-      input.addEventListener('input', () => {
-        // The codes are read off somebody else's screen, so type them in
-        // whatever case and drop anything outside the alphabet (see
-        // db/hive_slot_codes_v5.sql).
-        const cleaned = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, HIVE_CODE_LENGTH);
-        if (cleaned !== input.value) input.value = cleaned;
-        if (state.hiveOpen) state.hiveOpen.value = cleaned;
-        // Six characters is the whole code, so there is nothing left to
-        // confirm: it goes the moment it is complete. That is what lets
-        // the field be a field and not a field plus a button in a
-        // hexagon this size.
-        if (cleaned.length === HIVE_CODE_LENGTH) claimHiveSlot(state, cleaned);
-      });
-      input.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') claimHiveSlot(state, input.value);
-        if (e.key === 'Escape') {
-          const me = document.querySelector('#po-hive-mount .ist-hive-cell[data-me]');
-          setHiveOpen(state, null, me);
-        }
-      });
-      // Focus only when the field has just been opened, not on every
-      // re-render: a fetch landing while a code is half-typed would
-      // otherwise yank the caret back to the start of it.
-      if (state.hiveFocusInput) {
-        state.hiveFocusInput = false;
-        input.focus();
-      }
-    }
+  // ══════════════════════════════════════════════════════════════
+  // THE CALL — how two members come to stand side by side
+  //
+  // One sheet with BOTH halves of it: "you call them" (this place's link,
+  // and its code for when the link will not open) and "they called you"
+  // (a field that takes either). A "+" opens it, and so does your own
+  // hexagon. The two used to be in two places -- the code printed in the
+  // seat, the field hidden inside your own hexagon -- and a member who had
+  // just sent somebody a code could not tell where that code was typed,
+  // or that either of the two could do the calling.
+  //
+  // The sheet also says when it worked: while it is open (and on the way
+  // back into the app after a link was sent) it asks whether the seat has
+  // been taken, and prints the name of whoever landed there. Without that
+  // the sender's own screen never changed.
+  // ══════════════════════════════════════════════════════════════
+  const HIVE_CALL_ID = 'hive-call-overlay';
+  const HIVE_CALL_POLL_MS = 4000;
+  let _call = null;       // the sheet that is open: { sb, dir, offer, error, sent, claiming }
+  let _callSent = null;   // { sb, code } of a link sent and not yet answered
+  let _callTimer = 0;
+  let _callChecking = false;
+
+  function callT(k) { return (global.I18N && I18N.t) ? I18N.t(k) : k; }
+
+  function ensureHiveCall() {
+    let el = document.getElementById(HIVE_CALL_ID);
+    if (el) return el;
+    el = document.createElement('div');
+    el.className = 'ist-sheet-overlay ist-sheet-under-bars';
+    el.id = HIVE_CALL_ID;
+    el.hidden = true;
+    el.innerHTML = `
+      <div class="ist-sheet-backdrop"></div>
+      <div class="ist-sheet ist-sheet-head" role="dialog" aria-modal="true" aria-labelledby="hive-call-title">
+        <button type="button" class="ist-sheet-close" aria-label="Kapat" title="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
+        <div class="ist-sheet-body profile-overlay-body" id="hive-call-body"></div>
+      </div>
+    `;
+    document.body.appendChild(el);
+    el.querySelector('.ist-sheet-backdrop').addEventListener('click', closeHiveCall);
+    el.querySelector('.ist-sheet-close').addEventListener('click', closeHiveCall);
+    if (IstSheet.swipeDown) IstSheet.swipeDown(el, { onDismiss: closeHiveCall });
+    // Capture, and stopped: the page under it has Escapes of its own (the
+    // whole petek, an evening's card) that this press is not for.
+    global.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !_call) return;
+      e.stopPropagation();
+      closeHiveCall();
+    }, true);
+    // Back from the share sheet, or from the chat the link was sent in.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkHiveCall(); });
+    return el;
   }
 
-  // The seat's own clock. It ticks in place — the seat is not re-rendered
-  // for it, because a hexagon that rebuilds every second is one nobody
-  // can read a code out of.
-  function wireHiveOfferClock(state) {
-    clearInterval(state.hiveOfferTimer);
-    const offer = state.hiveOpen && state.hiveOpen.offer;
-    if (!offer || hiveOfferStanding(offer)) return;
-    state.hiveOfferTimer = setInterval(() => {
-      const el = document.getElementById('po-hive-left');
-      if (!el || !(state.hiveOpen && state.hiveOpen.offer === offer)) {
-        clearInterval(state.hiveOfferTimer);
-        return;
-      }
-      el.textContent = hiveOfferLeft(offer);
-      // Run out: the seat is not on offer any more, so the panel folds
-      // back to the way in rather than leaving a dead code on screen.
-      if (new Date(offer.expires_at).getTime() <= Date.now()) {
-        clearInterval(state.hiveOfferTimer);
-        const mount = document.getElementById('po-hive-mount');
-        setHiveOpen(state, null, mount && mount.querySelector('.ist-hive-cell-open'));
-      }
-    }, 1000);
+  // The two hexagons at the head of the sheet: you, and the place beside
+  // you -- empty while it is being offered, named once somebody is in it.
+  function hiveCallPairHTML(name) {
+    const p = (_hive && _hive.profile) || {};
+    const me = capitalizeName(String(p.first_name || '').trim()) || callT('profile.hive.level.self');
+    const hex = (cls, label) => `
+      <span class="hc-hex ${cls}">
+        <svg viewBox="-40 -40 1080 1235" aria-hidden="true" focusable="false"><path d="${HIVE_FLAT_PATH}"/></svg>
+        <span${label.length > 7 ? ` style="font-size: ${(0.95 * 7 / label.length).toFixed(2)}rem"` : ''}>${esc(label)}</span>
+      </span>`;
+    return `<div class="hc-pair" aria-hidden="true">${hex('hc-me', me)}${
+      name ? hex('hc-them', name) : hex('hc-free', '+')}</div>`;
   }
 
-  // Offering a seat. Pressing a free side of your own hexagon mints a
-  // code for that exact place, good for a few minutes and for one
-  // person (db/hive_slot_codes_v5.sql). Nobody carries a code around any
-  // more: there is nothing to hand on afterwards and nothing to look up,
-  // which is the hand-to-hand rule made literal.
-  async function offerHiveSlot(state, dir) {
-    const t = (k) => (state.I18N && state.I18N.t) ? state.I18N.t(k) : k;
-    const { data, error } = await state.sb.rpc('hive_offer_slot', { p_dir: dir });
-    // The reader may have folded the panel, tapped another side, or
-    // swiped off the page entirely while the mint was out; the answer
-    // belongs to the side that asked for it, on the page that asked.
-    if (state !== _hive || !state.hiveOpen || state.hiveOpen.dir !== dir) return;
-    const row = Array.isArray(data) ? data[0] : data;
-    if (error || !row || !row.code) {
-      state.hiveOpen.error = t('profile.hive.err.failed');
-    } else {
-      state.hiveOpen.offer = row;
-      state.hiveOpen.error = '';
-    }
-    // Still the one seat that asked: the guard above already established
-    // that the answer belongs to the side still open.
+  function openHiveCall(state, dir) {
+    if (state !== _hive || !global.IstSheet) return;
+    const el = ensureHiveCall();
+    // Your own hexagon names no place: the first free one beside you is
+    // the one on offer. With none left there is still a code to take.
     const mount = document.getElementById('po-hive-mount');
-    const cell = mount && mount.querySelector(`.ist-hive-cell[data-dir="${dir}"]`);
-    if (cell) { repaintHiveCell(state, cell); wireHiveOfferClock(state); }
-    else renderHive(state);
-    if (state.hiveOpen.offer) shareHiveOffer(state, dir);
+    if (dir == null) {
+      const free = mount && mount.querySelector('.ist-hive-cell[data-dir]');
+      dir = free ? parseInt(free.dataset.dir, 10) : null;
+    }
+    const cell = dir == null ? null : mount && mount.querySelector(`.ist-hive-cell[data-dir="${dir}"]`);
+    setHiveOpen(state, dir == null ? null : { dir }, cell);
+    _call = { sb: state.sb, dir, offer: null, error: '', sent: '', claiming: false };
+
+    const body = document.getElementById('hive-call-body');
+    body.scrollTop = 0;
+    body.innerHTML = `
+      <div class="po hc" lang="${(global.I18N && I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr'}">
+        ${hiveCallPairHTML('')}
+        <div class="hc-top">
+          <h2 class="ui-h" id="hive-call-title">${esc(callT('profile.hive.call.title'))}</h2>
+          <p class="ui-body">${esc(callT('profile.hive.call.lead'))}</p>
+        </div>
+        <section class="po-sec">
+          <div class="ui-label">${esc(callT('profile.hive.call.give'))}</div>
+          <div class="ui-box hc-box" id="hc-give"></div>
+        </section>
+        <section class="po-sec">
+          <div class="ui-label">${esc(callT('profile.hive.call.take'))}</div>
+          <form class="ui-box hc-box" id="hc-take" novalidate>
+            <p class="ui-body">${esc(callT('profile.hive.call.take.how'))}</p>
+            <input class="ui-field" id="hc-code" type="text" autocomplete="off" autocapitalize="characters"
+                   autocorrect="off" spellcheck="false" enterkeyhint="go"
+                   placeholder="${esc(callT('profile.hive.call.take.field'))}"
+                   aria-label="${esc(callT('profile.hive.call.take.field'))}">
+            <p class="ui-note ui-err" id="hc-take-err" role="alert" hidden></p>
+            <button type="submit" class="ui-btn ui-ghost ui-block" id="hc-take-btn">${esc(callT('profile.hive.call.take.do'))}</button>
+          </form>
+        </section>
+      </div>`;
+    document.getElementById('hc-take').addEventListener('submit', (e) => { e.preventDefault(); claimHiveCall(); });
+    paintHiveCallGive();
+    IstSheet.open(el);
+    clearInterval(_callTimer);
+    _callTimer = setInterval(checkHiveCall, HIVE_CALL_POLL_MS);
+    if (dir != null) mintHiveCall();
   }
 
-  // ── The seat is sent as a LINK ──
-  // The code is still the seat (single use, ten minutes, this place), but
-  // it goes out as https://istanbulite.net/p/?CODE through the phone's own
-  // share sheet (invite.js, db/hive_invite_links.sql): whoever opens it
-  // lands right here. The seat keeps printing the code and its clock, and
-  // under them what happened to the link -- sent, copied, or "press again"
-  // where a web browser refused a share that was no longer inside the
-  // press that asked for it.
-  async function shareHiveOffer(state, dir) {
-    const open = state.hiveOpen;
-    if (!open || open.dir !== dir || !open.offer || !global.IstInvite) return;
-    const p = state.profile || {};
-    const res = await IstInvite.share(open.offer.code, p.first_name || '');
-    if (state !== _hive || state.hiveOpen !== open) return;
-    open.sent = res;
-    const mount = document.getElementById('po-hive-mount');
-    const cell = mount && mount.querySelector(`.ist-hive-cell[data-dir="${dir}"]`);
-    if (cell) { repaintHiveCell(state, cell); wireHiveOfferClock(state); }
+  function closeHiveCall() {
+    if (!_call) return;
+    _call = null;
+    clearInterval(_callTimer);
+    const el = document.getElementById(HIVE_CALL_ID);
+    const active = document.activeElement;
+    if (el && active && el.contains(active)) active.blur();
+    if (el) IstSheet.close(el);
+    if (_hive && _hive.hiveOpen) setHiveOpen(_hive, null, null);
   }
 
-  // Taking a seat somebody just offered you. The direction is the
-  // offer's, not yours — whoever opened the seat decided where it is,
-  // which is the whole point of the code being the seat rather than the
-  // person. Every outcome is a status the server hands back (see
+  // The "you call them" box: its button waits for the place's code, and
+  // the line under it says what became of the link.
+  function paintHiveCallGive() {
+    const box = document.getElementById('hc-give');
+    if (!box || !_call) return;
+    if (_call.dir == null) {
+      box.innerHTML = `<p class="ui-body">${esc(callT('profile.hive.call.full'))}</p>`;
+      return;
+    }
+    const said = {
+      shared: callT('profile.hive.link.sent'),
+      copied: callT('profile.hive.link.copied'),
+    }[_call.sent] || '';
+    // Only a page that loads invite.js can send a link; the code is
+    // enough everywhere else.
+    box.innerHTML = `
+      ${global.IstInvite ? `
+        <p class="ui-body">${esc(callT('profile.hive.call.give.how'))}</p>
+        <button type="button" class="ui-btn ui-block" id="hc-send" ${_call.offer || _call.error ? '' : 'disabled'}>${esc(callT('profile.hive.call.give.do'))}</button>` : ''}
+      ${_call.error ? `<p class="ui-note ui-err" role="alert">${esc(_call.error)}</p>` : ''}
+      ${said ? `<p class="ui-note" role="status"><b>${esc(said)}</b></p>` : ''}
+      <div class="hc-code">
+        <p class="ui-note">${esc(callT('profile.hive.call.give.code'))}</p>
+        <span class="ui-code">${_call.offer ? esc(_call.offer.code) : '••••••'}</span>
+      </div>`;
+    const send = document.getElementById('hc-send');
+    if (send) send.addEventListener('click', sendHiveCall);
+  }
+
+  // The place's own code. It stands until somebody takes the place
+  // (db/hive_invite_links_v2_standing.sql), so asking twice answers the
+  // same one.
+  async function mintHiveCall() {
+    const call = _call;
+    if (!call) return;
+    let row = null;
+    try {
+      const { data, error } = await call.sb.rpc('hive_offer_slot', { p_dir: call.dir });
+      if (!error) row = Array.isArray(data) ? data[0] : data;
+    } catch (e) { row = null; }
+    if (_call !== call) return;
+    call.offer = row && row.code ? row : null;
+    call.error = call.offer ? '' : callT('profile.hive.err.failed');
+    paintHiveCallGive();
+  }
+
+  // The link, through the phone's own share sheet (invite.js). The code is
+  // already here, so the share is asked for inside the press itself --
+  // which is what Safari insists on.
+  async function sendHiveCall() {
+    const call = _call;
+    if (!call) return;
+    if (!call.offer || new Date(call.offer.expires_at).getTime() <= Date.now()) {
+      call.offer = null; call.error = '';
+      paintHiveCallGive();
+      mintHiveCall();
+      return;
+    }
+    const code = call.offer.code;
+    const p = (_hive && _hive.profile) || {};
+    const res = await IstInvite.share(code, p.first_name || '');
+    if (res === 'shared' || res === 'copied') _callSent = { sb: call.sb, code };
+    if (_call !== call) return;
+    call.sent = res;
+    call.error = (res === 'failed' || res === 'gesture') ? callT('profile.hive.err.failed') : '';
+    paintHiveCallGive();
+  }
+
+  // What was typed or pasted: a bare code, the link, or the whole message
+  // the link came in. Null when there is no code in it.
+  function readHiveCode(raw) {
+    const text = String(raw || '').trim();
+    const link = /(?:^|[/.\s])p\/?[?/]([a-z0-9]{6})(?![a-z0-9])/i.exec(text);
+    const code = (link ? link[1] : text).toUpperCase().replace(/[^A-Z0-9]/g, '');
+    return code.length === HIVE_CODE_LENGTH ? code : null;
+  }
+
+  // Taking a place somebody offered you. The direction is the offer's, not
+  // yours, and every outcome is a status the server hands back (see
   // hive_claim_slot), so nothing here guesses before asking.
-  async function claimHiveSlot(state, rawCode) {
-    const t = (k) => (state.I18N && state.I18N.t) ? state.I18N.t(k) : k;
-    const code = String(rawCode || '').trim().toUpperCase();
-    const msgEl = document.getElementById('po-hive-msg');
-    const open = state.hiveOpen;
-    if (!open || !open.claim || state.hiveClaiming) return;
-    const fail = (key) => {
-      state.hiveClaiming = false;
-      open.value = code;
-      open.error = t(key);
-      if (msgEl) msgEl.textContent = open.error;
-    };
-    if (code.length !== HIVE_CODE_LENGTH) { fail('profile.hive.err.short'); return; }
-
-    // The field fires itself at six characters, so a second keystroke
-    // mid-flight would send the same code twice.
-    state.hiveClaiming = true;
-    if (msgEl) msgEl.textContent = '';
-    const { data, error } = await state.sb.rpc('hive_claim_slot', { p_code: code });
-    const row = Array.isArray(data) ? data[0] : data;
-    const status = error ? 'failed' : ((row && row.status) || 'failed');
-    if (status !== 'ok') { fail(`profile.hive.err.${status}`); return; }
-
+  async function claimHiveCall() {
+    const call = _call;
+    const input = document.getElementById('hc-code');
+    const err = document.getElementById('hc-take-err');
+    const btn = document.getElementById('hc-take-btn');
+    if (!call || !input || call.claiming) return;
+    const say = (key) => { err.textContent = key ? callT(key) : ''; err.hidden = !key; };
+    const code = readHiveCode(input.value);
+    if (!code) { say('profile.hive.err.short'); return; }
+    call.claiming = true;
+    btn.disabled = true;
+    say('');
+    let status = 'failed', memberId = null;
+    try {
+      const { data, error } = await call.sb.rpc('hive_claim_slot', { p_code: code });
+      const row = Array.isArray(data) ? data[0] : data;
+      if (!error && row && row.status) { status = row.status; memberId = row.member_id; }
+    } catch (e) { /* said below */ }
+    call.claiming = false;
+    if (status !== 'ok') {
+      if (_call === call) { btn.disabled = false; say('profile.hive.err.' + status); }
+      return;
+    }
     // In: the whole map is re-fetched rather than one cell patched in,
     // because taking this seat may have carried an entire petek over to
-    // meet another — everybody's coordinates can have changed, including
-    // the reader's own.
-    state.hiveClaiming = false;
-    await reloadHiveMap(state);
-    // The claim can outlive the page it was typed on (a swipe away while
-    // it was in flight): the bond is made either way, and the next mount
-    // fetches the map that now holds it — but this page is gone, and
-    // drawing a state nothing else references any more into whatever
-    // stands there now is how a petek ends up captionless.
-    if (state !== _hive) return;
-    state.hiveOpen = null;
-    state.hivePan = { x: 0, y: 0 };
-    renderHive(state);
+    // meet another -- everybody's coordinates can have changed.
+    const st = _hive;
+    if (st) { st.hivePan = { x: 0, y: 0 }; await reloadHiveMap(st); }
+    const them = hiveCellsNow().find(c => String(c.member_id) === String(memberId));
+    hiveCallDone(them ? hiveMemberFirstName(them) : '', call);
+  }
+
+  function hiveCellsNow() { return (_hive && _hive.hive && _hive.hive.cells) || []; }
+
+  // Has somebody taken the place yet? Asked about the open sheet's code,
+  // or about the last link sent once the reader is back in the app.
+  async function checkHiveCall() {
+    const call = _call;
+    const ask = call && call.offer ? { sb: call.sb, code: call.offer.code } : (!call && _callSent);
+    if (!ask || _callChecking || document.hidden || !global.IstInvite || !_hive) return;
+    _callChecking = true;
+    try {
+      const who = await IstInvite.info(ask.sb, ask.code);
+      if (!who || who.status !== 'spent' || !_hive || _call !== call) return;
+      if (_callSent && _callSent.code === ask.code) _callSent = null;
+      // Whoever is on the map now and was not before is the one who came.
+      const before = new Set(hiveCellsNow().map(c => String(c.member_id)));
+      await reloadHiveMap(_hive);
+      const near = hiveCellsNow().filter(c => !before.has(String(c.member_id)) && hiveRing(c.q, c.r) === 1);
+      hiveCallDone(near.length === 1 ? hiveMemberFirstName(near[0]) : '', call);
+    } finally {
+      _callChecking = false;
+    }
+  }
+
+  // Side by side. Said in the sheet where one is open, and by the page
+  // (ist-hive-joined) where the reader has already put it away.
+  function hiveCallDone(name, call) {
+    if (!call) {
+      try { document.dispatchEvent(new CustomEvent('ist-hive-joined', { detail: { name } })); } catch (e) {}
+      return;
+    }
+    if (_call !== call) return;
+    clearInterval(_callTimer);
+    call.offer = null;
+    if (_hive && _hive.hiveOpen) setHiveOpen(_hive, null, null);
+    const active = document.activeElement;
+    if (active && active.id === 'hc-code') active.blur();
+    const body = document.getElementById('hive-call-body');
+    body.scrollTop = 0;
+    body.querySelector('.hc').innerHTML = `
+      ${hiveCallPairHTML(name || '✓')}
+      <div class="hc-top" role="status">
+        <h2 class="ui-h" id="hive-call-title">${esc(name
+          ? callT('invite.joined').replace('{name}', name) : callT('profile.hive.call.joined'))}</h2>
+        <p class="ui-body">${esc(callT('profile.hive.call.done'))}</p>
+      </div>
+      <button type="button" class="ui-btn ui-block" id="hc-ok">${esc(callT('profile.hive.call.ok'))}</button>`;
+    document.getElementById('hc-ok').addEventListener('click', closeHiveCall);
   }
 
   // Çıkar — detaching from a member — is parked, not deleted: the panel

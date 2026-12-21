@@ -2000,22 +2000,33 @@ don't retain" names as an anti-goal.
 
 ## The petek invite link — `invite.js` + `p/index.html` + `db/hive_invite_links.sql`
 
-**A free "+" is sent as a LINK, not read out.** Pressing a free side of your own hexagon gives
-that seat's code, and then opens the phone's share sheet with "Cem seni peteğine çağırıyor!
-https://istanbulite.net/p/?K7M2QX" (`shareHiveOffer` in profile-card.js → `IstInvite.share`:
-`@capacitor/share` in the app, `navigator.share` on the web, the clipboard last). The seat keeps
-printing the code, plus what became of the link; pressing it again re-sends it. The code is still
-the seat, so typing it into your own hexagon still works — it is simply no longer the way the app
-teaches.
+**Attaching has ONE sheet with both halves on it** (`openHiveCall` in profile-card.js, "THE CALL",
+`#hive-call-overlay`, `.hc-*` in profile-card.css). A free "+" opens it, and so does your own
+hexagon. **Sen çağır**: LİNKİ GÖNDER opens the phone's share sheet with "Cem seni peteğine
+çağırıyor! https://istanbulite.net/p/?K7M2QX" (`sendHiveCall` → `IstInvite.share`:
+`@capacitor/share` in the app, `navigator.share` on the web, the clipboard last), and under it the
+seat's code for when the link will not open. **O seni çağırdıysa**: one field that takes a code,
+the link, or the whole pasted message (`readHiveCode`). It used to be two places — the code printed
+inside the "+", the field hidden inside the reader's own hexagon — and members who had just sent a
+code did not know where it was typed, or that either of the two can do the calling. Never split
+the two halves again.
 
+- **The sheet says when it worked.** While it is open it asks every few seconds whether the seat
+  was taken (`checkHiveCall`, `hive_offer_info` → `spent`), then re-reads the petek and shows the
+  two hexagons side by side with "Fatma ile artık yan yanasınız." If it was closed after a link was
+  sent, the same question is asked on the way back into the app and the page says it in one line
+  (`ist-hive-joined` → `sayInvite`). Taking a seat by code ends on the same screen.
+- Your own hexagon does not open it on a game's board or at a stop with no free seats drawn
+  (`.ist-hive-game-on`, `.fbl-seats-off`). With no free place left, the sheet says so and still
+  takes a code.
 - **The seat's link has NO time limit** (`db/hive_invite_links_v2_standing.sql`). A free place has
   one standing code: `hive_offer_slot(dir)` hands back the same code every time it is pressed
   (it used to mint a new one and replace the old), and `hive_offer_ttl()` is a thousand years. The
   member can send that one link to as many people as they like, anywhere; whoever opens it first
   lands in the seat, and only then does the link stop working ("Bu yere başkası yerleşti"). If the
   first person never joins, the same link is still good for the next. The message says nothing
-  about time or "one person". Offers minted under the old ten-minute rule still run out, and only
-  those show a clock in the seat (`hiveOfferStanding`).
+  about time or "one person". Offers minted under the old ten-minute rule still run out:
+  pressing LİNKİ GÖNDER on one asks for a new code.
 
 - **Why a link:** a stranger who downloads the app knows nobody on it, and the old "+ → read the
   code out → they press their own hexagon and type it" was the thing new members did not
@@ -2027,7 +2038,10 @@ teaches.
   (`ist_petek_invite`). Without the app, `p/index.html` says who is calling ("Kadıköy'den Cem seni
   peteğine çağırıyor"), offers the App Store, the app through its own scheme
   (`istanbulite://p?CODE`, `CFBundleURLTypes` in Info.plist — a universal link pressed on its own
-  domain stays in Safari) and the browser.
+  domain stays in Safari) and the browser. It is written as two steps, because **the App Store does
+  not carry the link into the app it installs**: 1. download, 2. come back to this page and press
+  "Yanına yerleş". The code is printed under them. index.html listens for `ist-invite`, so a link
+  that arrives while the login form is standing still opens the sign-up form with the caller's name.
 - **Spending it:** project.html (`claimPendingInvite`) calls `hive_claim_slot` once somebody is
   signed in — before the intros start, so a new member's first card is `invited` ("Seni Cem
   çağırdı, artık yan yanasınız") instead of `petek`. A spent or refused code is never retried
@@ -4861,9 +4875,8 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 
 | Key | Reached when | Said |
 |---|---|---|
-| `petek` | the app opens (and the petek stop is arrived at) — carries "Hoş geldin. {kefil} sana kefil oldu." on a new account's first card | the hexagons, attaching face to face by code, the logo opens the whole petek |
+| `petek` | the app opens (and the petek stop is arrived at) — carries "Hoş geldin. {kefil} sana kefil oldu." on a new account's first card | which hexagon is you; press a + to send a link or type a code (attaching has no card of its own: the sheet a + opens explains itself) |
 | `whole` | the logo is first pressed (`setHiveWhole(true)`) | everybody joined to everybody; press again to come back; **hold** the logo for the language |
-| `seat` / `self` | a free side / the reader's own hexagon is first pressed | the seat's code / where a code is typed |
 | `member` | a member is first named on the bar (`ist-hive-pick`) | press the name for their profile; nobody messages anybody |
 | `profile` | the reader's own profile sheet first opens | the avatar is earned outside, never bought; the kefil code and its responsibility |
 | `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the agenda drawer / the games, results on the petek, scores on Instagram |
@@ -4873,8 +4886,8 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 - **project.html only says what was reached**: `introFirst(key, still)` → `IstOnboarding.first`.
   `still` is asked again when the card would show, so a card queued behind another is **dropped
   and not marked seen** if the reader has meanwhile left what it is about — it comes back the next
-  time. The petek's own presses and the bar's name are noticed inside onboarding.js (a capture-phase
-  click on `.ist-hive-cell`, `#ist-pc-me`, and the `ist-hive-pick` event), so profile-card.js has no
+  time. The bar's name is noticed inside onboarding.js (a capture-phase
+  click on `#ist-pc-me`, and the `ist-hive-pick` event), so profile-card.js has no
   hooks for it.
 - **A card is marked seen the moment it is shown**, in `localStorage` (`ist_intro_<uid>`) and in
   `profiles.intro_seen` (`db/onboarding_v2_intros.sql`; best-effort, a database without the column
@@ -5384,15 +5397,10 @@ it back in their deck and back into their count), and the deck itself is still d
 later stamp winning. RLS lets a member read only their own rows: the petek says somebody has three
 stories left, never which three.
 
-**Both halves of the exchange are printed inside the hexagon they belong to.** There used to be a
-dock along the foot of the page carrying whatever was tapped; there is no bar on this page at all
-now. Pressing a free side of your own hexagon mints that seat's code and prints it **in the seat**,
-with the minutes it has left ticking under it — the code *is* that empty place
-(`db/hive_slot_codes_v5.sql`), so it belongs in it. Pressing **yourself** opens the field that takes
-a code somebody gave you, inside your own frame, because you are the one who moves; six characters
-is the whole code, so it goes the moment it is complete and there is no button to press. Every
-hexagon is its own close button — pressing the open one again folds it back — which is why nothing
-here carries one.
+**Both halves of the exchange are on one sheet** (`openHiveCall`; see "The petek invite link"). They
+used to be printed inside the hexagons — the seat's code in the seat, the field that takes one
+inside your own — and members could not find the second half. The seat being offered stays inked
+while the sheet is up.
 
 Nothing about a cell's box changes for a press: the frame is the same size open or shut, so no
 neighbour ever moves — what changes happens *inside* the drawing (`.ist-hive-cell-open` inks the
