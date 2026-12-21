@@ -1684,9 +1684,10 @@ coordinates that say where each paper hangs.
   size`), three more stacked behind it. **Right is a pick** ("güncel" — DÜN, or the theme's own
   yes word), **left is a pass** — **GEÇMİŞ HABER** / OLD NEWS on a dated board, the theme's own
   no word (Uydurma) on a themed one. **Down is a pass with no verdict** (GEÇ / PASS): the card slides
-  down, drops under the deck and comes up at its back (`tuckUnder`). A card thrown left or passed
-  goes to the back of the deck and **comes round again**, so nothing is ever thrown away for good
-  (`passed`, "Bu kart yeniden geldi"); which of the two it was is not kept.
+  down, drops under the deck and comes up at its back (`tuckUnder`), and **comes round again**
+  (`passed`, "Bu kart yeniden geldi"). A card thrown LEFT leaves the deck (`out`); only if the deck
+  runs out before the fourth pick are those dealt again (`refillDeck`, "Deste bitti, sola attıkların
+  geri geldi"), so a board can always be finished.
   A drag past a third of the card's width, or a flick, throws it; anything less springs back (a
   finger that stopped before letting go is not a flick). The three buttons under the deck
   (left, GEÇ in the middle, right) and the arrow keys (← ↓ →) throw too. **Nothing is told while playing**: which four are picked first does not
@@ -1738,7 +1739,7 @@ coordinates that say where each paper hangs.
   off with the speaker in the corner (`ist_game_sfx`); haptics go through the app's Capacitor
   Haptics plugin if one is installed, else `navigator.vibrate`. None of the motion runs under
   `prefers-reduced-motion`.
-- **The save is `{ mode: 'deck', order, picks, deck, passed, over, recorded }`** in `game_state`.
+- **The save is `{ mode: 'deck', order, picks, deck, passed, out, moves, over, recorded }`** in `game_state`.
   `picks` are card indices, so `guncel_pick_rates` (Instagram) reads it as before. A save from the
   old press-a-tile board restores only if it had already ended (`OLD_LIVES`); a half-played one
   starts the deck fresh.

@@ -44,9 +44,10 @@
        that is sixteen), four of which happened yesterday -- or, on a
        themed board, are real. They come as a DECK: one horizontal card at
        a time, thrown RIGHT to pick it, LEFT to say it is old news and
-       DOWN to pass it without saying anything. A card thrown left or
-       passed goes to the back of the deck and comes round again, so the
-       reader can go through them in any order and change their mind. Nothing is told until the FOURTH pick: then the board is over
+       DOWN to pass it without saying anything. A card thrown left leaves
+       the deck; a passed one goes to its back and comes round again. If
+       the deck runs out before the fourth pick, the cards thrown left
+       are dealt again, so a board can always be finished. Nothing is told until the FOURTH pick: then the board is over
        and all nine are turned over on one screen, the four picks first.
        The points are how many of the four were right (scoreboard.js).
 
@@ -1576,13 +1577,17 @@ function setStatus(html) {
 // THE DECK
 // ──────────────────────────────────────────────────────────────
 // `deck` is the queue still to be decided, the top card first. A right
-// throw takes the top card into `picks`; a left throw and a pass (down)
-// both send it to the back (remembered in `passed`, so it comes round
-// marked TEKRAR) -- left says "old news", down says nothing. The board is over at the fourth pick. Cards are DOM nodes
+// throw takes the top card into `picks`; a left throw ("old news")
+// takes it out of the deck into `out`; a pass (down) sends it to the
+// back. A deck that runs out before the fourth pick is refilled with
+// `out`. `passed` is every card the reader has met and will meet again,
+// so it comes round marked TEKRAR; `moves` counts the throws. The board is over at the fourth pick. Cards are DOM nodes
 // keyed by card index and re-classed d0..d3 as the deck moves, so the
 // ones underneath slide up on their own transitions.
 let deck = [];
 let passed = [];
+let out = [];
+let moves = 0;
 let busy = false;
 const dcardEl = (i) => $('gn-deck').querySelector('.gn-dcard[data-i="' + i + '"]:not(.gone)');
 function dcardHTML(i) {
@@ -1630,7 +1635,7 @@ function renderDeck(fresh) {
   $('gn-yes').querySelector('span').textContent = upper(w.yes);
   $('gn-no').querySelector('span').textContent = upper(w.no);
   $('gn-yes').setAttribute('aria-label', upper(w.yes) + ' — ' + L('seç', 'pick'));
-  $('gn-no').setAttribute('aria-label', upper(w.no) + ' — ' + L('seçme', 'not this one'));
+  $('gn-no').setAttribute('aria-label', upper(w.no) + ' — ' + L('desteden çıkar', 'take it out of the deck'));
   $('gn-pass').querySelector('span').textContent = upper(passWord());
   $('gn-pass').setAttribute('aria-label', upper(passWord()) + ' — ' + L('destenin arkasına koy', 'put it at the back of the deck'));
 }
@@ -1655,8 +1660,8 @@ window.addEventListener('resize', () => { clearTimeout(_fitT); _fitT = setTimeou
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitQuestion(); fitDeck(); });
 
 // ── A throw ──
-// 'yes': the card is picked; 'no' (old news) and 'pass' (no verdict): it
-// goes to the back. `fromY` is where a finger let it go (0 when a button
+// 'yes': the card is picked; 'no' (old news): it leaves the deck; 'pass'
+// (no verdict): it goes to the back. `fromY` is where a finger let it go (0 when a button
 // or key threw it).
 async function decide(way, fromY) {
   if (over || busy || !deck.length) return;
@@ -1669,7 +1674,8 @@ async function decide(way, fromY) {
   markStarted();
   // Passed, the card goes round under the deck; otherwise it flies off
   // the side it was thrown to.
-  if (card && way === 'pass') tuckUnder(card, fromY || 0);
+  let landed = null;
+  if (card && way === 'pass') landed = tuckUnder(card, fromY || 0, i);
   else if (card) {
     card.classList.remove('dragging');
     card.classList.add('fly', 'gone');
@@ -1683,6 +1689,8 @@ async function decide(way, fromY) {
   }
   const at = centerOf(card);
   deck.shift();
+  moves++;
+  let refilled = false;
   if (yes) {
     picks.push(i);
     Sfx.play('pick', picks.length - 1);
@@ -1697,11 +1705,23 @@ async function decide(way, fromY) {
     });
     if (picks.length >= target()) over = true;
   } else {
-    deck.push(i);
-    if (!passed.includes(i)) passed.push(i);
+    if (way === 'pass') {
+      deck.push(i);
+      if (!passed.includes(i)) passed.push(i);
+    } else out.push(i);
     Sfx.play('pass');
   }
+  // Nothing left to throw and picks still to make: the cards thrown left
+  // are dealt again, in the order they went.
+  if (!over && !deck.length) { refillDeck(); refilled = true; }
   renderDeck();
+  // A deck of four or fewer draws the passed card's own place at once;
+  // it stays unseen until the card itself has come round to it.
+  const seat = landed && dcardEl(i);
+  if (seat) {
+    seat.style.visibility = 'hidden';
+    landed.then(() => { seat.style.visibility = ''; });
+  }
   // The HUD's count and hexagons; a pick's own hexagon is inked by its spark.
   $('gn-left').innerHTML = over ? '' : '<b>' + deck.length + '</b>' + esc(upper(L('kart', deck.length === 1 ? 'card' : 'cards')));
   $('gn-goal').setAttribute('aria-label', L(picks.length + '/' + target() + ' seçildi', picks.length + '/' + target() + ' picked'));
@@ -1711,7 +1731,8 @@ async function decide(way, fromY) {
     const left = target() - picks.length;
     const next = deck[0];
     setStatus(esc(L(left + ' seçim kaldı.', left + (left === 1 ? ' pick' : ' picks') + ' left.')) +
-      (passed.includes(next) ? '<small>' + esc(L('Bu kart yeniden geldi.', 'This card has come round again.')) + '</small>' : ''));
+      (refilled ? '<small>' + esc(L('Deste bitti, sola attıkların geri geldi.', 'The deck ran out, so the cards you threw left are back.')) + '</small>'
+        : passed.includes(next) ? '<small>' + esc(L('Bu kart yeniden geldi.', 'This card has come round again.')) + '</small>' : ''));
     // Stuck: the whole deck has gone by and a passed card is back. The
     // other game may unstick it (game-switch.js, once a night).
     if (passed.includes(next) && window.IstGameSwitch) IstGameSwitch.nudge();
@@ -1727,6 +1748,9 @@ async function decide(way, fromY) {
   if (over) {
     await wait(REDUCED ? 0 : 700);
     await showResults(true);
+  } else if (seat) {
+    // The next throw could be this very card: not before it is in place.
+    await landed;
   } else if (!REDUCED) {
     await wait(170);
   }
@@ -1734,33 +1758,45 @@ async function decide(way, fromY) {
   await saving;
 }
 
+function refillDeck() {
+  deck = out;
+  out = [];
+  deck.forEach(i => { if (!passed.includes(i)) passed.push(i); });
+}
+
 // A passed card, seen going to the back: it slides down over the deck
 // until it is clear of it, drops beneath the others, and comes up again
-// behind them into the last place (d3's pose), fading as it gets there.
-// It is a ghost by then -- the deck always holds six cards or more while
-// the game is on, so the real one is not drawn until it nears the top.
-function tuckUnder(card, fromY) {
+// behind them into the last place. In a deep deck that place is not
+// drawn (d3's pose, faded); in one of four or fewer it is where card `i`
+// now stands, and `decide` shows that one when this resolves.
+const DECK_POSES = [['translate(0px, 0px)', 1], ['translate(0px, 12px) scale(0.95)', 1],
+  ['translate(0px, 24px) scale(0.9)', 0.7], ['translate(0px, 32px) scale(0.86)', 0]];
+function tuckUnder(card, fromY, i) {
   card.classList.remove('dragging');
   card.classList.add('gone');
   card.style.pointerEvents = 'none';
-  if (REDUCED || !card.animate) { card.remove(); return; }
+  if (REDUCED || !card.animate) { card.remove(); return Promise.resolve(); }
+  let done;
+  const landed = new Promise(res => { done = () => { card.remove(); res(); }; });
   const from = card.style.transform || 'translate(0px, 0px)';
   const down = 'translate(0px, ' + Math.max(fromY, Math.round(card.offsetHeight * 0.95)) + 'px) scale(0.86)';
   card.style.zIndex = 5;
   card.style.setProperty('--sd', 1);
-  const out = card.animate([{ transform: from }, { transform: down }],
+  const drop = card.animate([{ transform: from }, { transform: down }],
     { duration: 230, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'forwards' });
-  out.onfinish = () => {
+  drop.onfinish = () => {
     card.style.zIndex = 0;
+    const [pose, seen] = DECK_POSES[Math.min(3, Math.max(0, deck.indexOf(i)))];
     const back = card.animate([
       { transform: down, opacity: 1 },
       { opacity: 1, offset: 0.65 },
-      { transform: 'translate(0px, 32px) scale(0.86)', opacity: 0 },
+      { transform: pose, opacity: seen },
     ], { duration: 320, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'forwards' });
-    back.onfinish = () => card.remove();
+    back.onfinish = done;
   };
   // Whatever happens to the animation (a hidden page), the ghost goes.
-  setTimeout(() => card.remove(), 1200);
+  setTimeout(done, 1200);
+  return landed;
 }
 
 // ── The finger ──
@@ -2307,7 +2343,7 @@ function renderAll() {
   renderDeck(true);
   $('gn-share-top').disabled = true;
   const left = target() - picks.length;
-  setStatus(picks.length || passed.length
+  setStatus(moves || picks.length || passed.length
     ? esc(L(left + ' seçim kaldı.', left + (left === 1 ? ' pick' : ' picks') + ' left.'))
     : esc(L('Emin değilsen aşağı kaydır, kart arkaya geçer.', 'Not sure? Swipe down and the card goes to the back.')));
 }
@@ -2429,7 +2465,7 @@ async function recordResult() {
 async function saveState() {
   // `mode: 'deck'` tells this game's saves from the lives game's, whose
   // picks were answered presses and are read differently (restoreState).
-  const state = { mode: 'deck', order, picks, deck, passed, over, recorded };
+  const state = { mode: 'deck', order, picks, deck, passed, out, moves, over, recorded };
   await gameStorage.set(SAVE_KEY, JSON.stringify(state));
   try {
     const { data: { session } } = await gameStorage.session();
@@ -2446,7 +2482,7 @@ async function restoreState() {
   const raw = await gameStorage.loadBoard({
     key: SAVE_KEY, game: GAME, date: SEED,
     rank: st => (st.over ? 1000 : 0) + (Array.isArray(st.picks) ? st.picks.length : 0) +
-      (Array.isArray(st.passed) ? st.passed.length / 100 : 0),
+      Math.min(999, Number(st.moves) || (Array.isArray(st.passed) ? st.passed.length : 0)) / 1000,
   });
   if (!raw) return false;
   try {
@@ -2468,6 +2504,7 @@ async function restoreState() {
       if (!oldOver) return false;
       deck = [];
       passed = [];
+      out = [];
       over = true;
       recorded = !!s.recorded;
       return true;
@@ -2476,11 +2513,19 @@ async function restoreState() {
     // never off the save.
     picks = s.picks.filter((i, k, a) => a.indexOf(i) === k).slice(0, target());
     over = picks.length >= target();
-    // The queue: the save's, kept only where it is exactly the cards not
-    // picked; otherwise the board's own order less the picks.
+    // The queue and the cards thrown left: the save's, kept only where
+    // together they are exactly the cards not picked (a save from before
+    // a left throw took a card out has no `out`); otherwise the board's
+    // own order less the picks.
     const rest = order.filter(i => !picks.includes(i));
-    deck = (valid(s.deck) && s.deck.length === rest.length && rest.every(i => s.deck.includes(i))) ? s.deck.slice() : rest;
+    const gone = valid(s.out) ? s.out : [];
+    const all = valid(s.deck) ? s.deck.concat(gone) : [];
+    const whole = all.length === rest.length && rest.every(i => all.includes(i));
+    deck = whole ? s.deck.slice() : rest;
+    out = whole ? gone.slice() : [];
+    moves = Number(s.moves) || 0;
     passed = valid(s.passed) ? s.passed.filter(i => !picks.includes(i)) : [];
+    if (!over && !deck.length) refillDeck();
     recorded = over && !!s.recorded;
     return true;
   } catch (e) { return false; }
@@ -2576,6 +2621,8 @@ async function initBoard() {
     picks = [];
     deck = order.slice();
     passed = [];
+    out = [];
+    moves = 0;
     over = false;
     recorded = false;
   }
@@ -2672,7 +2719,7 @@ function fillGuncelIntro() {
   $('gi-about').hidden = !topic;
   let st, btn;
   if (over) { st = scoreWords().line + '.'; btn = L('Sonuçlar', 'Results'); }
-  else if (picks.length || passed.length) {
+  else if (moves || picks.length || passed.length) {
     st = L(picks.length + '/' + n + ' seçtin. Kalan kartlar seni bekliyor.', 'You have picked ' + picks.length + ' of ' + n + '. The rest are waiting.');
     btn = L('Devam et', 'Carry on');
   } else { st = ''; btn = L('Oyna', 'Play'); }
