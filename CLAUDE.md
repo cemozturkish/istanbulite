@@ -3471,6 +3471,12 @@ history entry, no `onOpen`, scroll position kept.
 > the wash puts it back. The bars are not washed: pressing a hexagon still names that member on
 > the top bar.
 >
+> - **A countdown to the petek's reset stands just under the top bar** while the whole petek is
+>   up (`.fb-reset`, `paintPetekReset` / `petekResetClock`, ticking once a second only then): the
+>   petek is cleared by hand at the start of every İstanbul month (the first on 1 January 2027)
+>   and members attach again, and `nextPetekReset()` is that next month start. Change the cadence
+>   there. The reset itself is not done by the app.
+>
 > - **The field covers the whole screen at every width** (`measureHiveFieldReach` in
 >   profile-card.js): on the home screen a desktop measures the window, not the resting middle
 >   column, and the full height either way up from the reader (who stands low in the window, not

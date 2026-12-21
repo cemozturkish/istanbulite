@@ -1620,6 +1620,43 @@
       .fb-whole-scrim { transition: none; }
     }
 
+    /* ── THE PETEK'S RESET COUNTDOWN ──
+       Over the whole petek (the logo), just under the top bar: how long
+       until the petek is cleared and everybody attaches again
+       (nextPetekReset). It comes and goes with the wash, takes no press,
+       and is drawn in the petek's own two tones so it reads on its
+       ground by day and by night. */
+    .fb-reset {
+      position: absolute;
+      top: calc(env(safe-area-inset-top) + var(--navbar-h-top, 40px) + 10px);
+      left: 50%;
+      z-index: 7;            /* over the petek (6) */
+      transform: translate(-50%, -6px);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 6px 14px 7px;
+      background: var(--hive-bg, var(--paper));
+      color: var(--hive-hi, var(--ink));
+      border: 2px solid var(--hive-hi, var(--ink));
+      border-bottom-width: 4px;
+      font-family: var(--font-ui);
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .fb.fb-whole-wash .fb-reset { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.35s; }
+    .fb-reset .rk {
+      font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em;
+      color: var(--hive-red, var(--ink-red));
+    }
+    .fb-reset .rv {
+      font-size: 1rem; font-weight: 900; letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .fb-reset, .fb.fb-whole-wash .fb-reset { transition: none; transform: translate(-50%, 0); }
+    }
+
     /* ── THE TWO SHORES (phones) ──
        On a phone the map does not wash out under the whole petek: it
        PARTS. The drawing is laid twice, each copy masked to one shore
@@ -4557,6 +4594,8 @@
         </div>
         <!-- ── THE WHOLE PETEK'S WASH ── (see setHiveWhole) -->
         <div class="fb-whole-scrim" id="fb-whole-scrim" aria-hidden="true"></div>
+        <!-- ── THE PETEK'S RESET COUNTDOWN ── (see paintPetekReset) -->
+        <div class="fb-reset" id="fb-reset" aria-live="off"></div>
         <!-- ── SÖZCEL, PLAYED ON THE HOME SCREEN ── (see openInlineGame) -->
         <div class="fb-game-dim" aria-hidden="true"></div>
         <div class="fb-inline-game" id="fb-inline-game" hidden>
@@ -14845,6 +14884,42 @@ const HIVE_WASH_OUT_MS = 870;
 // chain). Closing is the same film backwards: the wash and the field go
 // first, outer rings before inner, and only once they have gone does the
 // window shrink back -- onto a drawing that, again, does not move.
+// ── THE PETEK'S RESET COUNTDOWN ──
+// The whole petek is cleared at the start of every İstanbul month (the
+// first on 1 January), and everybody attaches again. The reset itself is
+// done by hand on the database; this only says how long is left, over the
+// whole petek, just under the top bar (.fb-reset). Ticks once a second
+// while the whole petek stands and not otherwise.
+let petekResetTimer = 0;
+function nextPetekReset() {
+  const [y, m] = IstDate.iso().split('-').map(Number);
+  const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
+  return new Date(ny + '-' + String(nm).padStart(2, '0') + '-01T00:00:00+03:00');
+}
+function paintPetekReset() {
+  const el = document.getElementById('fb-reset');
+  if (!el) return;
+  const en = planEnglish();
+  let ms = Math.max(0, nextPetekReset() - new Date());
+  const d = Math.floor(ms / 86400000); ms -= d * 86400000;
+  const h = Math.floor(ms / 3600000); ms -= h * 3600000;
+  const mi = Math.floor(ms / 60000); ms -= mi * 60000;
+  const se = Math.floor(ms / 1000);
+  const p2 = (n) => String(n).padStart(2, '0');
+  const clock = p2(h) + ':' + p2(mi) + ':' + p2(se);
+  const val = d > 0 ? (d + (en ? (d === 1 ? ' DAY ' : ' DAYS ') : ' GÜN ')) + clock : clock;
+  el.setAttribute('lang', en ? 'en' : 'tr');
+  el.innerHTML = '<span class="rk">' + esc(en ? 'PETEK RESETS IN' : 'PETEĞİN SIFIRLANMASINA') + '</span>' +
+    '<span class="rv">' + esc(val) + '</span>';
+}
+function petekResetClock(on) {
+  clearInterval(petekResetTimer);
+  petekResetTimer = 0;
+  if (!on) return;
+  paintPetekReset();
+  petekResetTimer = setInterval(paintPetekReset, 1000);
+}
+
 function setHiveWhole(on) {
   on = !!on;
   const card = window.IstProfileCard;
@@ -14873,6 +14948,7 @@ function setHiveWhole(on) {
       box.classList.add('fb-whole-wash');
     }
     hiveWhole = true;
+    petekResetClock(true);
     introFirst('whole', () => hiveWhole);
     hiveWholeRaf = requestAnimationFrame(() => { hiveWholeRaf = requestAnimationFrame(() => {
       hiveWholeRaf = 0;
@@ -14891,6 +14967,7 @@ function setHiveWhole(on) {
     return;
   }
   if (!hiveWhole) return;
+  petekResetClock(false);
   // Pressed again before the field had even started: nothing to unwind
   // but the wash.
   if (box && !box.classList.contains('fb-whole-on')) {
@@ -15499,6 +15576,7 @@ function unmount() {
   cancelAnimationFrame(hiveWholeRaf);
   hiveWholeRaf = 0;
   hiveWhole = false;
+  petekResetClock(false);
   paintBarLit(false);
   if (box) { box.classList.remove('fb-whole-wash', 'fb-whole-on'); closeShores(true); }
   if (window.IstProfileCard && IstProfileCard.setHiveWhole) IstProfileCard.setHiveWhole(false);
