@@ -746,6 +746,11 @@
     html.ist-inline .game-back-btn:hover { opacity: 1; }
     html.ist-inline .game-back-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
     html.ist-inline .game-back-btn .back-icon { width: 20px; height: 20px; }
+    /* Everything on the page lines up with the buttons on --screen-inset:
+       the embedded body's own 10px side padding (frames.css) would stand
+       the cards ~12px inside the back arrow and the controls. */
+    html.ist-inline body.embedded-game { padding-left: 0; padding-right: 0; }
+    html.ist-inline .gn-results { padding-left: 0; padding-right: 0; }
     html.ist-inline .gn-page {
       padding: 12px var(--screen-inset, 18px) 14px;
       gap: 12px;
