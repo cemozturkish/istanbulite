@@ -1698,6 +1698,16 @@ coordinates that say where each paper hangs.
   skipped, `skipGuncelIntro`; the intro itself waits for the board to load before it comes in, so
   it never flashes first): leaving the game and pressing Güncel again on the home screen is how the
   score is looked at later.
+- **A card on the end screen OPENS into a page of its own** (guncel.html "THE CARD PAGE",
+  `openCardPage` / `closeCardPage`, `#gm-page`): grown out of the card by a clip-path over the
+  results' own box, "‹ Geri", Escape or the arrow puts it back. It prints when it happened and
+  the reader's verdict, the card's text, then the card's optional extras, all entered per card in
+  admin.html's Güncel editor ("Devamı · kaynaklar · anket", `gnExtraOut` / `gnExtraIn`) and stored
+  inside the card: `more` / `more_en` (a paragraph per line), `sources` (`[{ label, url }]`, http(s)
+  only, opened in a new tab) and `poll` (`{ q, q_en, a, a_en, b, b_en }`). A card with any of them
+  carries a red › after its text; one with none says nothing more was written. The poll is
+  answered once (`guncel_card_poll_votes`, insert-only, readable by the voter and the admin,
+  `db/guncel_card_polls.sql`) and then shows the split (`guncel_card_poll_results`, counts only).
 - **Under the reveal stands the reader's PETEK's board** (`#gr-petek`, `loadPetek` /
   `petekBodyHTML`), said the way the day's Instagram post says it for the whole city: the four
   answers, most picked first, each saying **how many of the people in the ring picked it, out of
@@ -1772,12 +1782,16 @@ coordinates that say where each paper hangs.
   A desktop keeps the game sheet, with the same screen inside it.
 - 6 attempts, color-coded feedback
 - **The end screen is THE RESULTS** (`#sz-results`, `openSozcelResults`, "THE RESULTS" in
-  sozcel.html), built like Güncel's and replacing the old result popup. **Its score card IS the Instagram
-  word post** (`.sr-score`, the account's own colours, not the palette's): red when found, dark
-  when missed — the verdict as a spaced kicker with a rule out to the night's date, the word as
-  the hexagon syllable staircase (`renderSrBoard`), a white headline, the reader's rows and the
-  points counting up over a hairline, the wordmark and ISTANBULITE.NET at its foot; then the word's
-  dictionary entry; **the petek's board** (Peteğim / Peteğimin peteği — `hive_map()` rings 1 and
+  sozcel.html), built like Güncel's and replacing the old result popup. **Its score card is laid out
+  like the Instagram word post, in the PALETTE's colours** (`.sr-score`, a house box with the red
+  flag): the verdict as a spaced kicker with a rule out to the night's date, the word as the
+  hexagon syllable staircase split the way the post splits it (`srSyllables`: the night's stored
+  `syllables`, else one vowel per syllable with two vowels side by side parted, GU-ATR — not
+  `syllabifyTr`), the dictionary entry inside the card (`renderSrDict` → `#sr-entry`: the word and
+  its kind, "GU · ATR", the meaning, the Sözcü's own meaning signed, KÖKENİ / SÖZCÜ), then over a
+  hairline the reader's line, their rows as colours and the points. No wordmark or
+  ISTANBULITE.NET. Then, under a line saying everything below is only the people the reader is
+  connected to (the whole city is the Instagram post's, `#sr-pk-only`), **the petek's board** (Peteğim / Peteğimin peteği — `hive_map()` rings 1 and
   1–2 plus each member's `game_results` row for tonight: a 1–6/X distribution with the reader's
   own row in red, then everybody who played, best first, name as `.author-link` and their rows as
   colours, never letters; "OYNAYAN n/m · BULAN k"; never İstanbul); and **SÖZCÜ** (no weekly

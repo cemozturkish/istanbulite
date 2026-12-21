@@ -1045,6 +1045,13 @@
     /* A themed board's row: the verdict (a GERÇEK / UYDURMA toggle) and
        an optional note in place of the date. */
     .gn-row.tema { grid-template-columns: 24px minmax(0, 1.4fr) minmax(0, 1fr) 112px; }
+    /* A card's page on the end screen: more, sources, a poll. */
+    .gn-row .gn-extra { grid-column: 2 / -1; font-size: 0.75rem; }
+    .gn-row .gn-extra summary { cursor: pointer; color: var(--muted); font-weight: 700; }
+    .gn-row .gn-extra summary b { color: var(--ink-red); }
+    .gn-extra-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+    .gn-extra-grid textarea, .gn-extra-grid input { margin: 0; }
+    .gn-extra-grid .gn-x-wide { grid-column: 1 / -1; }
     .gn-row.tema .gn-note, .gn-row.tema .gn-note-en { grid-row: 2; }
     .gn-row.tema .gn-note { grid-column: 2; }
     .gn-row.tema .gn-note-en { grid-column: 3 / -1; }
@@ -10891,7 +10898,56 @@ bzRenderClues();
 // An older sixteen-card board opened here is cut to its first nine.
 const GN_CARDS = 9;
 const GN_ANSWERS = 4;
-const gnBlank = () => ({ text: '', text_en: '', date: '', real: false, note: '', note_en: '' });
+const gnBlank = () => ({ text: '', text_en: '', date: '', real: false, note: '', note_en: '', ...gnExtraBlank() });
+// What a card opens into on the game's end screen (guncel.html, "THE CARD
+// PAGE"): the rest of the story, its sources and an optional two-option
+// question. All optional; stored inside the card (db/guncel_card_polls.sql
+// only adds the answers' table).
+const GN_EXTRA = ['more', 'more_en', 'sources', 'poll_q', 'poll_q_en', 'poll_a', 'poll_a_en', 'poll_b', 'poll_b_en'];
+function gnExtraBlank() { const o = {}; GN_EXTRA.forEach(k => { o[k] = ''; }); return o; }
+function gnExtraHas(c) { return GN_EXTRA.some(k => String(c[k] || '').trim()); }
+// Form → stored card fields, only what was filled.
+function gnExtraOut(c) {
+  const t = (k) => String(c[k] || '').trim();
+  const out = {};
+  if (t('more')) out.more = t('more');
+  if (t('more_en')) out.more_en = t('more_en');
+  const src = t('sources').split('\n').map(l => l.trim()).filter(Boolean).map(l => {
+    const cut = l.lastIndexOf('|');
+    const url = (cut >= 0 ? l.slice(cut + 1) : l).trim();
+    const label = cut >= 0 ? l.slice(0, cut).trim() : '';
+    return /^https?:\/\//i.test(url) ? { label: label || null, url } : null;
+  }).filter(Boolean);
+  if (src.length) out.sources = src;
+  if (t('poll_q')) out.poll = { q: t('poll_q'), q_en: t('poll_q_en') || null, a: t('poll_a') || 'Evet', a_en: t('poll_a_en') || null,
+    b: t('poll_b') || 'Hayır', b_en: t('poll_b_en') || null };
+  return out;
+}
+// Stored card → form fields.
+function gnExtraIn(c) {
+  const p = c.poll || {};
+  return { more: c.more || '', more_en: c.more_en || '',
+    sources: (Array.isArray(c.sources) ? c.sources : []).map(x => (x.label ? x.label + ' | ' : '') + (x.url || '')).join('\n'),
+    poll_q: p.q || '', poll_q_en: p.q_en || '', poll_a: p.a || '', poll_a_en: p.a_en || '', poll_b: p.b || '', poll_b_en: p.b_en || '' };
+}
+const gnExtraOpen = new Set();
+function gnExtraHTML(c, i) {
+  const v = (k) => escapeHtml(c[k] || '');
+  return `<details class="gn-extra" data-i="${i}"${gnExtraOpen.has(i) ? ' open' : ''}>
+        <summary>Devamı · kaynaklar · anket${gnExtraHas(c) ? ' <b>●</b>' : ''}</summary>
+        <div class="gn-extra-grid">
+          <textarea data-x="more" rows="3" placeholder="Haberin devamı (her satır bir paragraf)">${v('more')}</textarea>
+          <textarea data-x="more_en" rows="3" placeholder="More (English, optional)">${v('more_en')}</textarea>
+          <textarea data-x="sources" rows="2" class="gn-x-wide" placeholder="Kaynaklar, her satıra bir tane: Başlık | https://...">${v('sources')}</textarea>
+          <input type="text" data-x="poll_q" maxlength="140" placeholder="Anket sorusu (boşsa anket yok)" value="${v('poll_q')}">
+          <input type="text" data-x="poll_q_en" maxlength="140" placeholder="Poll question (English)" value="${v('poll_q_en')}">
+          <input type="text" data-x="poll_a" maxlength="40" placeholder="1. seçenek (Evet)" value="${v('poll_a')}">
+          <input type="text" data-x="poll_a_en" maxlength="40" placeholder="Option 1 (English)" value="${v('poll_a_en')}">
+          <input type="text" data-x="poll_b" maxlength="40" placeholder="2. seçenek (Hayır)" value="${v('poll_b')}">
+          <input type="text" data-x="poll_b_en" maxlength="40" placeholder="Option 2 (English)" value="${v('poll_b_en')}">
+        </div>
+      </details>`;
+}
 let gnCards = Array.from({ length: GN_CARDS }, gnBlank);
 // The template picker: whether the admin has chosen one by hand (a date
 // picked afterwards then leaves it alone), and the options themselves.
@@ -10965,6 +11021,7 @@ function gnRenderRows() {
       <button type="button" class="gn-real${c.real ? ' on' : ''}" aria-pressed="${c.real ? 'true' : 'false'}">${escapeHtml(c.real ? w.yes : w.no)}</button>
       <input type="text" class="gn-note" maxlength="70" placeholder="Not (isteğe bağlı)" value="${escapeHtml(c.note || '')}">
       <input type="text" class="gn-note-en" maxlength="70" placeholder="Note (English, optional)" value="${escapeHtml(c.note_en || '')}">
+      ${gnExtraHTML(c, i)}
     </div>`).join('');
     gnPaintTags();
     return;
@@ -10976,6 +11033,7 @@ function gnRenderRows() {
       <input type="text" class="gn-en" maxlength="90" placeholder="Event (English, optional)" value="${escapeHtml(c.text_en || '')}">
       <input type="date" class="gn-d" value="${escapeHtml(c.date)}">
       <span class="gn-tag"></span>
+      ${gnExtraHTML(c, i)}
     </div>`).join('');
   gnPaintTags();
 }
@@ -11021,6 +11079,7 @@ document.getElementById('gn-rows').addEventListener('input', (e) => {
   const row = e.target.closest('.gn-row');
   if (!row) return;
   const c = gnCards[Number(row.dataset.i)];
+  if (e.target.dataset.x) { c[e.target.dataset.x] = e.target.value; return; }
   if (e.target.classList.contains('gn-tr')) c.text = e.target.value;
   else if (e.target.classList.contains('gn-en')) c.text_en = e.target.value;
   else if (e.target.classList.contains('gn-note')) c.note = e.target.value;
@@ -11034,6 +11093,12 @@ document.getElementById('gn-date').addEventListener('input', () => {
 });
 document.getElementById('gn-kind').addEventListener('change', () => { gnKindTouched = true; gnRenderRows(); });
 // A themed row's verdict is a toggle; the stamps' words follow the fields.
+document.getElementById('gn-rows').addEventListener('toggle', (e) => {
+  const d = e.target.closest && e.target.closest('.gn-extra');
+  if (!d) return;
+  const i = Number(d.dataset.i);
+  if (d.open) gnExtraOpen.add(i); else gnExtraOpen.delete(i);
+}, true);
 document.getElementById('gn-rows').addEventListener('click', (e) => {
   const b = e.target.closest('.gn-real');
   if (!b) return;
@@ -11061,13 +11126,15 @@ document.getElementById('gn-bulk-btn').addEventListener('click', () => {
     } else if (/^\d{4}-\d{2}-\d{2}$/.test(parts[0])) { date = parts[0]; text = parts[1] || ''; en = parts[2] || ''; }
     else { text = parts[0]; en = parts[1] || ''; }
     if (!text) continue;
-    gnCards[i++] = { ...gnBlank(), text, text_en: en, date, real, note };
+    gnCards[i] = { ...gnBlank(), ...gnExtraIn({}), ...(gnCards[i] ? Object.fromEntries(GN_EXTRA.map(k => [k, gnCards[i][k] || ''])) : {}), text, text_en: en, date, real, note };
+    i++;
   }
   gnRenderRows();
 });
 
 function resetGuncelForm() {
   gnCards = Array.from({ length: GN_CARDS }, gnBlank);
+  gnExtraOpen.clear();
   GN_TEMA_FIELDS.forEach(id => { document.getElementById(id).value = ''; });
   document.getElementById('gn-date').value = '';
   gnKindTouched = false;
@@ -11094,7 +11161,7 @@ function fillGuncelForm(p) {
   gnCards = Array.from({ length: GN_CARDS }, (_, i) => {
     const c = (p.cards || [])[i] || {};
     return { text: c.text || '', text_en: c.text_en || '', date: c.date || '',
-      real: c.real === true, note: c.note || '', note_en: c.note_en || '' };
+      real: c.real === true, note: c.note || '', note_en: c.note_en || '', ...gnExtraIn(c) };
   });
   GN_TEMA_FIELDS.forEach((id, i) => { document.getElementById(id).value = kind === 'tema' ? (p[GN_TEMA_COLS[i]] || '') : ''; });
   gnRenderRows();
@@ -11124,6 +11191,7 @@ document.getElementById('gn-submit-btn').addEventListener('click', async () => {
       real: !!c.real,
       note: (c.note || '').trim() || null,
       note_en: (c.note_en || '').trim() || null,
+      ...gnExtraOut(c),
     }));
     const empty = tcards.findIndex(c => !c.text);
     if (empty >= 0) return fail(`${empty + 1}. maddenin metni eksik — ${GN_CARDS}'u da dolu olmalı.`);
@@ -11135,6 +11203,7 @@ document.getElementById('gn-submit-btn').addEventListener('click', async () => {
     text: c.text.trim(),
     text_en: (c.text_en || '').trim() || null,
     date: c.date,
+    ...gnExtraOut(c),
   }));
   const missing = cards.findIndex(c => !c.text || !c.date);
   if (missing >= 0) return fail(`${missing + 1}. olayın metni ya da tarihi eksik — ${GN_CARDS}'u da dolu olmalı.`);

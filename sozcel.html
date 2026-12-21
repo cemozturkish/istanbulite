@@ -1715,38 +1715,29 @@
     .sr-mini b { width: var(--sq, 7px); height: var(--sq, 7px); background: color-mix(in srgb, var(--muted) 30%, transparent); }
     .sr-mini b.c { background: var(--tile-correct, var(--ink)); }
     .sr-mini b.p { background: var(--tile-present, var(--ink-red)); }
-    /* ── THE SCORE CARD IS THE INSTAGRAM WORD POST ──
-       Drawn the way instagram.html draws a post, in the account's own
-       colours (not the palette's): the red post when the word was found
-       (or it is the Sözcü's own), the dark one when it was not. A spaced
-       kicker with a rule run out to the date, the word as the game's
-       hexagon staircase, a white headline, a hairline over the stat line,
-       and the wordmark with ISTANBULITE.NET at the foot. */
+    /* ── THE SCORE CARD IS THE INSTAGRAM WORD POST'S LAYOUT ──
+       Laid out the way instagram.html draws the word post, in the house's
+       own colours (the palette's, not the account's): a spaced kicker with
+       a rule run out to the date, the word as its syllable staircase, the
+       dictionary entry (the word and its kind, its syllables, its meaning,
+       where it comes from), then the reader's own night: the line, their
+       rows as colours and the points. No wordmark: this is the app. */
     .sr-score {
-      --ig-bg: #B93631; --ig-head: #ffffff; --ig-fg: #f3f2ee;
-      --ig-sub: rgba(243,242,238,0.72); --ig-kick: rgba(243,242,238,0.92);
-      --ig-rule: rgba(243,242,238,0.55); --ig-hair: rgba(243,242,238,0.35);
-      --ig-hex: #161616; --ig-hex-t: #f3f2ee;
-      --ig-c: #161616; --ig-p: #f3f2ee; --ig-a: rgba(0,0,0,0.16);
-      --ig-logo-f: #B93631; --ig-logo-r: #ffffff; --ig-foot: rgba(243,242,238,0.85);
       position: relative;
-      background: var(--ig-bg); color: var(--ig-fg);
-      padding: 18px 20px 16px;
+      background: var(--lit-hi, #fff); color: var(--ink);
+      border: 2px solid var(--ink); border-bottom-width: 5px;
+      padding: 16px 18px 14px 22px;
       transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 1, 0.3, 1);
     }
-    .sr-score.low {
-      --ig-bg: #2e2e2e; --ig-sub: rgba(243,242,238,0.62); --ig-kick: #B93631;
-      --ig-rule: rgba(243,242,238,0.22); --ig-hair: rgba(243,242,238,0.22);
-      --ig-hex: #B93631; --ig-c: #f3f2ee; --ig-p: #B93631; --ig-a: rgba(243,242,238,0.12);
-      --ig-logo-r: #0d0d0d; --ig-foot: rgba(243,242,238,0.7);
-    }
+    .sr-score::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink-red); }
     .sr-score.sr-wait { opacity: 0; transform: translateY(14px); }
     .sr-ig-k {
       display: flex; align-items: center; gap: 10px;
       font: 800 0.62rem/1 var(--font-ui); letter-spacing: 0.2em;
-      color: var(--ig-kick); white-space: nowrap;
+      color: var(--ink-red); white-space: nowrap;
     }
-    .sr-ig-k i { flex: 1 1 auto; height: 2px; background: var(--ig-rule); }
+    .sr-ig-k i { flex: 1 1 auto; height: 2px; background: currentColor; opacity: 0.85; }
+    .sr-ig-k #sr-date { color: var(--muted); }
     /* The word as Sözcel draws it: a syllable per level, each stepped right
        by (2·len − 3) half-columns (renderSrBoard). */
     .sr-board { position: relative; margin: 18px auto 4px; }
@@ -1755,45 +1746,52 @@
       position: absolute;
       width: calc(var(--hw) * 0.94); height: calc(var(--hw) * 0.94 * 1.1547);
       clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-      background: var(--ig-hex); color: var(--ig-hex-t);
+      background: var(--ink); color: var(--lit-hi, #fff);
       display: flex; align-items: center; justify-content: center;
       font: 900 calc(var(--hw) * 0.44)/1 var(--font-ui);
     }
+    .sr-score.low .sr-board > b { background: var(--ink-red); }
+    /* The dictionary entry, as the post prints it. */
+    .sr-entry { margin-top: 16px; }
+    .sr-entry:empty { display: none; }
+    .sr-e-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .sr-e-word { font: 900 min(2rem, 8vw)/1 var(--font-ui); letter-spacing: -0.03em; }
+    .sr-e-kind { font: 600 0.9rem/1 var(--font-ui); color: var(--muted); }
+    .sr-e-syl { margin-top: 8px; font: 800 0.66rem/1 var(--font-ui); letter-spacing: 0.2em; color: var(--muted); }
+    .sr-e-block { margin-top: 12px; }
+    .sr-e-lab { font: 800 0.58rem/1 var(--font-ui); letter-spacing: 0.2em; color: var(--ink-red); margin-bottom: 6px; }
+    .sr-e-def { margin: 0; font: 600 0.98rem/1.3 var(--font-ui); letter-spacing: -0.01em; }
+    .sr-e-def + .sr-e-def { margin-top: 5px; }
+    .sr-e-attr { font: 800 0.58rem/1 var(--font-ui); letter-spacing: 0.18em; color: var(--muted); white-space: nowrap; }
+    .sr-e-fact { margin-top: 10px; font: 800 0.6rem/1.3 var(--font-ui); letter-spacing: 0.18em; color: var(--muted); }
+    .sr-e-fact b { color: var(--ink); font-weight: 800; margin-left: 8px; }
     .sr-line {
-      margin-top: 14px;
-      font: 900 min(1.9rem, 7.6vw)/1 var(--font-ui); letter-spacing: -0.035em;
-      color: var(--ig-head); min-width: 0;
+      font: 900 min(1.35rem, 6vw)/1.1 var(--font-ui); letter-spacing: -0.02em;
+      color: var(--ink); min-width: 0;
     }
     .sr-ig-stat {
       display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
-      margin-top: 14px; padding-top: 12px; border-top: 2px solid var(--ig-hair);
+      margin-top: 16px; padding-top: 12px; border-top: 2px solid color-mix(in srgb, var(--ink) 18%, transparent);
     }
+    .sr-ig-stat .sr-line { flex-basis: 100%; }
+    .sr-ig-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin-top: 10px; }
     .sr-pts { display: flex; align-items: baseline; gap: 6px; flex: none; margin-left: auto; }
     .sr-pts[hidden] { display: none; }
-    .sr-pts b { font: 900 min(1.9rem, 7.6vw)/1 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; color: var(--ig-head); }
-    .sr-pts small { font: 800 0.6rem/1 var(--font-ui); letter-spacing: 0.2em; color: var(--ig-sub); }
+    .sr-pts b { font: 900 min(1.9rem, 7.6vw)/1 var(--font-ui); font-variant-numeric: tabular-nums; letter-spacing: -0.03em; color: var(--ink-red); }
+    .sr-pts small { font: 800 0.6rem/1 var(--font-ui); letter-spacing: 0.2em; color: var(--muted); }
     .sr-grid { --sq: 10px; }
     .sr-grid:empty { display: none; }
-    .sr-score .sr-mini b { background: var(--ig-a); }
-    .sr-score .sr-mini b.c { background: var(--ig-c); }
-    .sr-score .sr-mini b.p { background: var(--ig-p); }
     .sr-to-petek {
       display: block;
       margin-top: 14px; padding: 0 0 2px; background: none; border: 0;
-      border-bottom: 2px solid currentColor; color: var(--ig-fg);
+      border-bottom: 2px solid currentColor; color: var(--ink-red);
       font: 800 0.6rem/1.2 var(--font-ui); letter-spacing: 0.16em; cursor: pointer;
       -webkit-tap-highlight-color: transparent;
     }
     .sr-to-petek[hidden] { display: none; }
-    .sr-ig-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; }
-    .sr-ig-mark { position: relative; width: 84px; height: 22px; flex: none; }
-    .sr-ig-mark i { position: absolute; inset: 0;
-      -webkit-mask: var(--m) left center / contain no-repeat; mask: var(--m) left center / contain no-repeat; }
-    .sr-ig-mark .r { --m: url("assets/social/wordmark-ring.png"); background: var(--ig-logo-r); }
-    .sr-ig-mark .f { --m: url("assets/social/wordmark-fill.png"); background: var(--ig-logo-f); }
-    .sr-ig-site { font: 800 0.55rem/1 var(--font-ui); letter-spacing: 0.2em; color: var(--ig-foot); }
-    .sr-dict { margin: 0; background: var(--lit-hi, #fff); border: 2px solid var(--ink); }
-    .sr-dict[hidden] { display: none; }
+    /* Everything under the card is the reader's petek, never the city:
+       the city's numbers are the Instagram post's. */
+    .sr-pk-only { margin: 0; font: 600 0.78rem/1.35 var(--font-ui); color: var(--muted); }
     /* The petek's board. */
     .sr-petek { display: flex; flex-direction: column; gap: 8px; }
     .sr-petek[hidden] { display: none; }
@@ -3125,21 +3123,19 @@
       <div class="sr-score" id="sr-score">
         <div class="sr-ig-k"><span id="sr-ribbon"></span><i aria-hidden="true"></i><span id="sr-date"></span></div>
         <div class="sr-board" id="sr-word" aria-hidden="true"></div>
-        <div class="sr-line" id="sr-line"></div>
+        <div class="sr-entry" id="sr-entry"></div>
         <div class="sr-ig-stat">
+          <div class="sr-line" id="sr-line"></div>
+        </div>
+        <div class="sr-ig-row">
           <div class="sr-grid" id="sr-grid" aria-hidden="true"></div>
           <div class="sr-pts" id="sr-pts-box"><b id="sr-pts">0</b><small id="sr-pts-label">PUAN</small></div>
         </div>
         <button type="button" class="sr-to-petek" id="sr-to-petek" hidden></button>
-        <div class="sr-ig-foot" aria-hidden="true">
-          <span class="sr-ig-mark"><i class="r"></i><i class="f"></i></span>
-          <span class="sr-ig-site">ISTANBULITE.NET</span>
-        </div>
       </div>
-      <div class="sr-k" id="sr-k-dict"></div>
-      <div class="result-dict-entry sr-dict" id="sr-dict"></div>
       <section class="sr-petek" id="sr-petek" hidden aria-labelledby="sr-pk-k">
         <div class="sr-k" id="sr-pk-k"></div>
+        <p class="sr-pk-only" id="sr-pk-only"></p>
         <div class="sr-pk-tabs" id="sr-pk-tabs" role="tablist"></div>
         <div class="sr-pk-body" id="sr-pk-body"></div>
       </section>
@@ -8213,7 +8209,7 @@ function srTabsHTML() {
 }
 function srPetekBodyHTML() {
   const d = srData;
-  const note = '<p class="sr-pk-note">' + escapeHtml(srL("İstanbul'un geneli Instagram'da.", "The whole city's is on Instagram.")) + '</p>';
+  const note = '';
   if (!d || d === 'off') return '';
   const members = d.members.filter(m => m.d <= srRing);
   if (!members.length) {
@@ -8262,6 +8258,9 @@ function renderSrPetek() {
   document.getElementById('sr-pk-k').textContent = srUp(SR_OWN_WORD
     ? srL('Peteğin senin kelimende', 'Your petek on your word')
     : srL('Peteğin bu gece', 'Your petek tonight'));
+  document.getElementById('sr-pk-only').textContent = srL(
+    'Burada yalnızca bağlı olduğun insanlar var: peteğin ve peteğinin peteği. Bütün İstanbul Instagram\'da.',
+    'Only people you are connected to are here: your petek and its petek. The whole city is on Instagram.');
   document.getElementById('sr-pk-tabs').innerHTML = srTabsHTML();
   document.getElementById('sr-pk-body').innerHTML = srPetekBodyHTML();
   const near = srData.members.filter(m => m.d <= 1 && srData.boards.has(m.id)).length;
@@ -8285,8 +8284,27 @@ function srNightLabel() {
 // The word as the Instagram post (and the game) draws it: a syllable per
 // level, each one stepped right by (2·len − 3) half-columns, so the rows
 // nest like a honeycomb. Sized to the card's width.
+function srSyllables(word) {
+  // The night's own split first (the Sözcü's, which the post prints too),
+  // then the post's rule: one vowel per syllable, the last consonant
+  // between two vowels starts the next one, and two vowels side by side
+  // part (GU-ATR) — which syllabifyTr, built for the board, does not do.
+  if (Array.isArray(TODAY_SYLLABLES) && TODAY_SYLLABLES.length &&
+      TODAY_SYLLABLES.join('').toLocaleUpperCase('tr-TR') === word)
+    return TODAY_SYLLABLES.map(x => String(x).toLocaleUpperCase('tr-TR'));
+  const V = 'AEIİOÖUÜÂÎÛ', v = [];
+  for (let i = 0; i < word.length; i++) if (V.includes(word[i])) v.push(i);
+  if (v.length < 2) return [word];
+  const out = []; let from = 0;
+  for (let i = 0; i + 1 < v.length; i++) {
+    const cut = v[i + 1] - v[i] - 1 >= 1 ? v[i + 1] - 1 : v[i + 1];
+    out.push(word.slice(from, cut)); from = cut;
+  }
+  out.push(word.slice(from));
+  return out;
+}
 function renderSrBoard(el, word) {
-  const syl = syllabifyTr(word);
+  const syl = srSyllables(word);
   const starts = []; let s = 0;
   syl.forEach(x => { starts.push(s); s += 2 * x.length - 3; });
   const minHc = Math.min(...starts);
@@ -8295,7 +8313,7 @@ function renderSrBoard(el, word) {
   // From the window, not the card: the panel is still hidden when this runs.
   // The card is min(100%, 520px) less the inset on both sides and its own
   // padding (20px each side).
-  const avail = Math.max(120, Math.min(window.innerWidth, 520) - 32 - 40);
+  const avail = Math.max(120, Math.min(window.innerWidth, 520) - 32 - 44);
   const w = Math.max(24, Math.min(54, avail / cols));
   const h = w * 1.1547;
   el.style.setProperty('--hw', w + 'px');
@@ -8341,12 +8359,39 @@ function renderSrScore(anim) {
 }
 
 function renderSrDict() {
-  const html = renderDictEntry(TODAY_DEFINITION, TARGET_WORD);
-  const el = document.getElementById('sr-dict');
-  el.innerHTML = html || '';
-  el.hidden = !html;
-  const k = document.getElementById('sr-k-dict');
-  k.textContent = html ? srUp(srL('Kelimenin anlamı', 'What it means')) : '';
+  // The entry as the post prints it: the word and its kind, its syllables,
+  // the meaning (numbered when there is more than one), the Sözcü's own
+  // meaning signed with their name, and where the word comes from.
+  const el = document.getElementById('sr-entry');
+  let dict = null;
+  const raw = TODAY_DEFINITION;
+  if (raw && typeof raw === 'string') { try { dict = JSON.parse(raw); } catch (_) { dict = { defs: [{ text: raw }] }; } }
+  else if (raw && typeof raw === 'object') dict = raw;
+  const word = TARGET_WORD.toLocaleUpperCase('tr-TR');
+  const defs = ((dict && dict.defs) || []).filter(d => d && d.text);
+  const kind = defs.length && defs[0].cls ? String(defs[0].cls).toLocaleLowerCase('tr-TR') : '';
+  let h = '<div class="sr-e-head"><span class="sr-e-word">' + escapeHtml(word) + '</span>' +
+    (kind ? '<span class="sr-e-kind">' + escapeHtml(kind) + '</span>' : '') + '</div>' +
+    '<div class="sr-e-syl">' + escapeHtml(srSyllables(word).join(' · ')) + '</div>';
+  const own = dict && dict.own ? String(dict.own).trim() : '';
+  if (defs.length) {
+    h += '<div class="sr-e-block">' + (own ? '<div class="sr-e-lab">' + srUp(srL('Sözlük anlamı', 'Dictionary')) + '</div>' : '') +
+      defs.map((d, i) => '<p class="sr-e-def">' + (defs.length > 1 ? (i + 1) + '. ' : '') + escapeHtml(d.text) + '</p>').join('') + '</div>';
+  }
+  if (own) {
+    h += '<div class="sr-e-block"><div class="sr-e-lab">' + srUp(srL('Sözcünün anlamı', "The Sözcü's meaning")) + '</div>' +
+      '<p class="sr-e-def">“' + escapeHtml(own) + '”' +
+      (TODAY_SOZCU_LABEL ? ' <span class="sr-e-attr">— ' + escapeHtml(srUp(TODAY_SOZCU_LABEL)) + '</span>' : '') + '</p></div>';
+  }
+  if (dict && dict.root) {
+    const r = String(dict.root), c = r.indexOf(':');
+    h += '<div class="sr-e-fact">' + escapeHtml(srUp(c > 0 ? r.slice(0, c).trim() : srL('Kökeni', 'Origin'))) +
+      '<b>' + escapeHtml(srUp((c > 0 ? r.slice(c + 1) : r).trim())) + '</b></div>';
+  }
+  if (!own && TODAY_SOZCU_LABEL) {
+    h += '<div class="sr-e-fact">' + srUp(srL('Sözcü', 'Sözcü')) + '<b>' + escapeHtml(srUp(TODAY_SOZCU_LABEL)) + '</b></div>';
+  }
+  el.innerHTML = h;
 }
 
 

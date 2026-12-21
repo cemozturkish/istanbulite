@@ -110,3 +110,7 @@ SQL testleri, çekirdek şema bu depoda olmadığından küçük bir test şemas
 `baski_v1.sql` yalnızca şemayı kurar; etkinlik ve anketlere otomatik baskı tarihi atamaz. Mevcut baskı tarihleri ve taslakların boş (`NULL`) tarihleri korunur. Dosyayı yeniden çalıştırmak yayından kaldırılmış içerikleri tekrar yayınlamaz.
 
 İlk kurulumda, okuyucu tarafında baskı filtresini devreye almadan önce yönetici Baskı ekranından yayınlanacak etkinlik ve anketleri seçip ilk baskıyı kaydedin. Bu adım yapılmazsa bu sütunlar boş kalabilir. Daha önce kurulmuş veritabanlarında bu düzeltme için SQL çalıştırmanız gerekmez; değişiklik gelecekteki tekrar çalıştırmaları güvenli kılar. Eski sürümün yanlışlıkla yayınladığı içerikler varsa yönetici ekranından kontrol edip baskıdan çıkarın.
+
+## Güncel kart anketleri
+
+`guncel_card_polls.sql`, Güncel'in bitiş ekranında açılan kart sayfasındaki ankete verilen cevapları tutar (`guncel_card_poll_votes`) ve sayar (`guncel_card_poll_results`). Sorunun kendisi kartın içinde durur (`cards[i].poll`), yeni sütun gerekmez. Dosya çalıştırılmadan kart sayfası açılır, anket sorusu da görünür; yalnızca cevap kaydedilemez ve bunu söyler.
