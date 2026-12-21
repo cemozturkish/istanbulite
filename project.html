@@ -2100,9 +2100,9 @@
          content, so on a 320px screen (an iPhone on Display Zoom, a small
          one, Safari's page zoom) "ATANMADIN" and "Güncel" pushed the row
          past the screen and the third button was cut off. */
-      /* One place per slot of the night (renderHomeGames writes the
-         count): two games, two halves; three, three thirds. */
-      grid-template-columns: repeat(var(--fb-games-n, 2), minmax(0, 1fr));
+      /* Always three places, each a third: the first two games at the two
+         ends, a third game (or its dashed place) between them. */
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: clamp(6px, 2.6vw, 10px);
       pointer-events: auto;
     }
@@ -3765,7 +3765,7 @@
         /* One equal place per slot whatever its words: a third
            of a narrow window's column is less than "Bugün yok" needs, and
            a plain 1fr would push the row past the column's edge. */
-        grid-template-columns: repeat(var(--fb-games-n, 2), minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
       .fb-dk-games .fb-gbtn { min-width: 0; overflow: hidden; padding: 6px 6px 6px 13px; }
       /* The name follows the column's width, so the narrowest desktop
@@ -8526,18 +8526,19 @@ async function renderHomeGames() {
   if (!bar.isConnected) return;
   const t = (k) => (window.I18N && I18N.t) ? I18N.t(k) : k;
   homeGameLineup = state.lineup.slice(0, GAME_SLOT_COUNT).filter(k => GAME_CATALOG[k]);
-  // The first two places always stand (an empty one says so); a third
-  // stands only on a night that actually has a third game.
-  const slots = state.lineup.slice(0, GAME_SLOT_COUNT);
-  while (slots.length > 2 && !GAME_CATALOG[slots[slots.length - 1]]) slots.pop();
-  const btns = slots.map((key, i) => {
-    const g = GAME_CATALOG[key];
+  // THREE places, always, each a third (the size they always had): 1. Oyun
+  // at the left, 2. Oyun at the right, and BETWEEN them the night's third
+  // game -- where the Sözcü used to stand. A night with no third game shows
+  // that place dashed, the way an unassigned Sözcü's place looked.
+  const slots = screenOrder([0, 1, 2].map(i => state.lineup[i] || null));
+  const en = planEnglish();
+  const btns = slots.map((key, pos) => {
+    const g = key ? GAME_CATALOG[key] : null;
     if (!g || state.off.has(g.key)) {
       // An empty slot is a PLACE: the slot's name on top, its standing
       // in capitals under it.
       // Uppercased here, never by CSS (the document is lang="tr").
-      const en = planEnglish();
-      const name = g ? g.title : (en ? 'Game ' : 'Oyun ') + (i + 1);
+      const name = g ? g.title : (en ? 'Game' : 'Oyun');
       const off = t('home.off').toLocaleUpperCase(en ? 'en' : 'tr-TR');
       return '<div class="fb-gbtn off fb-sozbtn" lang="' + (en ? 'en' : 'tr') + '"><span class="nm">' + esc(name) + '</span>' +
         '<span class="st">' + esc(off) + '</span></div>';
@@ -8547,12 +8548,7 @@ async function renderHomeGames() {
       '<span class="nm">' + esc(g.title) + '</span>' +
       '<span class="st">' + esc(t(done ? 'home.played' : 'home.play')) + '</span></button>';
   });
-  // The places ARE the night's slots, in order: 1. Oyun at the left, 2.
-  // Oyun next to it, a third only on a night that has one. The Sözcü used
-  // to stand between the first two; being a Sözcü is Sözcel's own now (its
-  // results screen, sozcel.html's #sz-results).
   bar.classList.remove('fb-g4');
-  bar.style.setProperty('--fb-games-n', String(btns.length));
   bar.innerHTML = btns.join('');
   // A game finished and nobody to compare it with: the moment a member
   // alone is most likely to want a friend on their petek (the 'alone'
@@ -10371,7 +10367,13 @@ function layersBoard(on) {
 }
 // Which games tonight's board is about, and the night's key.
 function boardGames(st) {
-  return st.lineup.slice(0, GAME_SLOT_COUNT).filter(k => k && GAME_CATALOG[k] && !st.off.has(k));
+  return screenOrder(st.lineup.slice(0, GAME_SLOT_COUNT)).filter(k => k && GAME_CATALOG[k] && !st.off.has(k));
+}
+// The lineup in the order the home row stands it: slot 1, slot 3, slot 2
+// (the third game stands BETWEEN the first two), so tonight's board cuts
+// each hexagon in the same left-to-right order as the buttons under it.
+function screenOrder(a) {
+  return a.length > 2 ? [a[0], a[2], a[1]].concat(a.slice(3)) : a.slice();
 }
 function boardSeed() { return heldDay('kahvehane').split('-').map(Number).join('-'); }
 // Tonight's results asked for ahead of the board, so it is drawn whole on
