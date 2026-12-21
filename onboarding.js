@@ -18,10 +18,10 @@
 // `still`, when given, is asked again at the moment the card would show:
 // a card queued behind another one is dropped (and NOT marked seen) if
 // the reader has meanwhile left the thing it is about. A few reaches are
-// noticed here instead, off the petek's own markup and events (a free
-// seat pressed, the reader's own hexagon pressed, a member named on the
-// bar, the reader's own profile sheet opened), so profile-card.js needs no
-// hooks of its own.
+// noticed here instead (a member named on the bar, the reader's own
+// profile sheet opened), so profile-card.js needs no hooks of its own.
+// Attaching has no card: the sheet a "+" opens explains itself
+// (openHiveCall in profile-card.js).
 //
 // Who gets them: accounts that are new when this runs (onboarded_at is
 // null — it is written straight away) and, after that, any account with
@@ -41,8 +41,8 @@
   // falls back to the text written here.
   const COPY = {
     petek: {
-      tr: 'Bu senin peteğin. Ortadaki altıgen sensin.\n\nBoş bir yere bas, linki bir arkadaşına gönder. Açınca yanına gelir.',
-      en: 'This is your petek. The hexagon in the middle is you.\n\nPress an empty place and send the link to a friend. When they open it, they land beside you.',
+      tr: 'Bu senin peteğin. Ortadaki altıgen sensin.\n\nBirini yanına almak için bir + işaretine bas ve ona linki gönder. Biri sana kod verdiyse onu da oraya yazarsın.',
+      en: 'This is your petek. The hexagon in the middle is you.\n\nTo bring somebody beside you, press a + and send them the link. If somebody gave you a code, that is where you type it too.',
     },
     // The same first card for somebody who arrived through a petek link
     // ({name} is who sent it; see setInvitedBy).
@@ -59,14 +59,6 @@
       tr: 'Bu bütün petek: yan yana duran herkes. Herkes yanındakiyle yüz yüze tanıştı; sen de öyle büyüteceksin.\n\nLogoya bir daha bas, geri dön. Logoyu basılı tutarsan da uygulama Türkçe ile İngilizce arasında geçiş yapar.',
       en: 'This is the whole petek: everybody standing side by side. Each of them met the one beside them face to face — and that is how yours grows too.\n\nPress the logo again to come back. Hold it down and the app switches between Turkish and English.',
     },
-    seat: {
-      tr: 'Bu yerin linki. İstediğin kadar kişiye gönderebilirsin; ilk açan buraya gelir.',
-      en: 'This place’s link. Send it to as many people as you like; the first to open it lands here.',
-    },
-    self: {
-      tr: 'Biri sana kod söylediyse buraya yaz: onun yanına yerleşirsin..',
-      en: 'If somebody read you a code, type it here: you land next to them..',
-    },
     member: {
       tr: 'Adı yukarıda, çubukta. Ada basarsan profilini görürsün.\n\nİstanbulite’te kimseye mesaj yazılmaz — ama onu dışarıda bulabilirsin.',
       en: 'Their name is up on the bar. Press it to see their profile.\n\nNobody messages anybody on Istanbulite — but you can find them outside.',
@@ -76,8 +68,8 @@
       en: 'This is your page. Dress your avatar here; hats and badges are earned outside, by going to evenings — they cannot be bought.\n\nYour kefil code is here too. Give it to somebody you would really vouch for: if they misbehave, it is on you.',
     },
     city: {
-      tr: 'Burası şehir. Haritadaki işaretler bu haftanın akşamları; kırmızı haleli olan bugün. Birine bas: ne, nerede, kim gidiyor.\n\nAltta ajandan duruyor: gideceğini söylediğin akşamlar — yukarı çekersen bütün hafta açılır.',
-      en: 'This is the city. The marks on the map are this week’s evenings; the one with a red halo is today. Press one: what, where, who is going.\n\nYour agenda sits at the bottom: the evenings you said you are going to — pull it up for the whole week.',
+      tr: 'Burası şehir. Haritadaki işaretler bu haftanın akşamları; kırmızı olanlara daha bakmadın. Birine bas: ne, nerede, kim gidiyor.\n\nAltta ajandan duruyor: gideceğini söylediğin akşamlar — yukarı çekersen bütün hafta açılır.',
+      en: 'This is the city. The marks on the map are this week’s evenings; the red ones you have not looked at yet. Press one: what, where, who is going.\n\nYour agenda sits at the bottom: the evenings you said you are going to — pull it up for the whole week.',
     },
     games: {
       tr: 'Burası oyunlar. Her gece yarısı yenileri gelir; bugün {games} var.\n\nPeteğindekilerin sonuçları altıgenlerinde görünür. Günün skorları da İstanbulite’in Instagram hesabından paylaşılıyor.',
@@ -96,8 +88,8 @@
       en: 'Çengel: the day’s small crossword. Press a square, read its clue, type the letters.',
     },
     'game.guncel': {
-      tr: 'Güncel: bu olaylardan dördü dün oldu. Hangileri? Her yanlış bir can götürür; dört canın var.',
-      en: 'Güncel: four of these happened yesterday. Which ones? Every wrong press costs a life; you have four.',
+      tr: 'Güncel: dokuz karttan dördü sorunun cevabı. Cevap olduğunu düşündüğünü sağa, olmayanı sola at.\n\nSola attığın kart sonra yine gelir. Dört kart seçince oyun biter.',
+      en: 'Güncel: four of the nine cards answer the question. Throw a card right if you think it does, left if not.\n\nA card you throw left comes round again. The game ends when you have picked four.',
     },
     event: {
       tr: 'Bu bir akşam: ne, nerede, ne zaman ve kim kefil. GİDİYORUM dersen peteğindekiler görür.\n\nKart açıkken petek bu akşamın misafir listesidir: gidenlerin altıgeni kırmızı.',
@@ -141,8 +133,6 @@
     invited: () => hexes(),
     alone:   () => hexes(),
     whole:   () => [[$('#fb-map')], [$('#fb-logo-btn')]],
-    seat:    () => [{ hex: $('#fb-petek .ist-hive-cell-open[data-dir]') }],
-    self:    () => [{ hex: $('#fb-petek .ist-hive-cell[data-me]') }],
     member:  () => [[$('#ist-pc-me')], { hex: $('#fb-petek .ist-hive-picked') }],
     profile: () => [[sheetOf('profile-overlay')]],
     city:    () => [[$('#fb-evdrawer')], [$('#fb-home-adds')]].concat($$('#fb-home-dots > *').map(d => [d])),
@@ -461,30 +451,10 @@
   }
 
   // ── What is noticed here rather than in project.html ──
-  // The petek's own buttons (profile-card.js) and the bar's own name.
+  // The bar's own name.
   function wireNotices() {
     document.addEventListener('click', (e) => {
       if (!active || !e.target.closest) return;
-      const cell = e.target.closest('.ist-hive-cell');
-      if (cell) {
-        // A free side of the reader's own hexagon: the code is minted and
-        // printed in the seat. Wait for it to be there.
-        if (cell.matches('.ist-hive-empty[data-dir]')) {
-          const dir = cell.dataset.dir;
-          first('seat', { still: () => {
-            const c = document.querySelector(`.ist-hive-cell[data-dir="${dir}"]`);
-            return c && c.classList.contains('ist-hive-cell-open');
-          } });
-          return;
-        }
-        if (cell.matches('[data-me]')) {
-          first('self', { still: () => {
-            const c = document.querySelector('.ist-hive-cell[data-me]');
-            return c && c.classList.contains('ist-hive-cell-open');
-          } });
-        }
-        return;
-      }
       // The reader's own name on the top bar → their profile sheet (or,
       // with a member named there, that member's; only the first is ours).
       if (e.target.closest('#ist-pc-me')) {

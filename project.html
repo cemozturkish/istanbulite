@@ -12,7 +12,7 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="router.js?v=15"></script>
-  <script src="i18n.js?v=46"></script>
+  <script src="i18n.js?v=47"></script>
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
@@ -21,10 +21,10 @@
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="palette.css?v=19">
   <link rel="stylesheet" href="ui.css?v=3">
-  <link rel="stylesheet" href="profile-card.css?v=110">
+  <link rel="stylesheet" href="profile-card.css?v=111">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=5" defer></script>
-  <script src="profile-card.js?v=119" defer></script>
+  <script src="profile-card.js?v=120" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=7"></script>
@@ -35,7 +35,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=21">
-  <script src="onboarding.js?v=32" defer></script>
+  <script src="onboarding.js?v=33" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=4">
@@ -11094,7 +11094,7 @@ function formRelease(d, v) {
 function layersLocked() {
   if (!layersOn() || hiveWhole || inlineGame) return true;
   if (document.body.classList.contains('ist-onb-locked') && !document.body.classList.contains('ist-onb-passthru')) return true;
-  return ['fb-plan-overlay', 'fb-note-overlay', 'fb-game-overlay', 'fb-score-overlay', 'fb-month-overlay', 'fb-page-overlay', 'profile-overlay', 'member-sheet']
+  return ['fb-plan-overlay', 'fb-note-overlay', 'fb-game-overlay', 'fb-score-overlay', 'fb-month-overlay', 'fb-page-overlay', 'profile-overlay', 'member-sheet', 'hive-call-overlay']
     .some(id => { const o = document.getElementById(id); return o && !o.hidden; });
 }
 function scrollerAt(el) {
@@ -14395,6 +14395,14 @@ function sayInvite(text) {
   el._t = setTimeout(() => el.classList.remove('show'), 6000);
 }
 window.addEventListener('ist-invite', () => { if (ready) claimPendingInvite(false); });
+// Somebody opened a link this reader sent, and the sheet it was sent from
+// is already put away (hiveCallDone in profile-card.js).
+document.addEventListener('ist-hive-joined', (e) => {
+  if (!box) return;
+  const name = (e.detail && e.detail.name) || '';
+  const t = (k) => (window.I18N ? I18N.t(k) : k);
+  sayInvite(name ? t('invite.joined').replace('{name}', name) : t('profile.hive.call.joined'));
+});
 
 // Push notifications (push.js, db/push_notifications.sql). iOS asks its
 // permission question on the first launch AFTER the one onboarding ran
