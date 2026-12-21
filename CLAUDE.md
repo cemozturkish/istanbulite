@@ -1683,11 +1683,14 @@ coordinates that say where each paper hangs.
   **horizontal** 16:10 card (`.gn-dcard`, sized to the deck's own box through `container-type:
   size`), three more stacked behind it. **Right is a pick** ("güncel" — DÜN, or the theme's own
   yes word), **left is a pass** — **GEÇMİŞ HABER** / OLD NEWS on a dated board, the theme's own
-  no word (Uydurma) on a themed one: a passed card goes to the back of the deck and **comes round
-  again**, so nothing is ever thrown away for good (`passed`, "Geçtiğin bir kart yeniden geldi").
+  no word (Uydurma) on a themed one. **Down is a pass with no verdict** (GEÇ / PASS): the card slides
+  down, drops under the deck and comes up at its back (`tuckUnder`), and **comes round again**
+  (`passed`, "Bu kart yeniden geldi"). A card thrown LEFT leaves the deck (`out`); only if the deck
+  runs out before the fourth pick are those dealt again (`refillDeck`, "Deste bitti, sola attıkların
+  geri geldi"), so a board can always be finished.
   A drag past a third of the card's width, or a flick, throws it; anything less springs back (a
-  finger that stopped before letting go is not a flick). The two buttons under the deck and the
-  arrow keys throw too. **Nothing is told while playing**: which four are picked first does not
+  finger that stopped before letting go is not a flick). The three buttons under the deck
+  (left, GEÇ in the middle, right) and the arrow keys (← ↓ →) throw too. **Nothing is told while playing**: which four are picked first does not
   matter, and the game ends at the **fourth pick** — there are no lives. Then the **results
   screen** (`#gn-results`, `showResults`): the four picks are turned over one by one, then the
   other five. Each card's top line says when it really happened (DÜN, GEÇEN AY…) and, at the
@@ -1726,7 +1729,7 @@ coordinates that say where each paper hangs.
   a `border-radius` — a 2px ink frame on a heavier foot, a red flag down the leading edge of every
   card (the deck's, the results', the petek's, the intro's, the HUD's), spaced red capitals for
   every label, a rule run out from a section's kicker, flat fills and no glows or soft shadows.
-  The two buttons are the house's: the pass a ghost, the pick inked on a black foot with the red
+  The three buttons are the house's: old news and the pass are ghosts, the pick inked on a black foot with the red
   flag (the home screen's game buttons). **The game's name is a black headline, "Güncel"** — on
   the intro and on the sheet's top line — never the GÜN/CEL hexagons it had. Motion stays: a
   **HUD** bar under the question (a hexagon per pick, inked as a spark flies into it, then red or
@@ -1736,7 +1739,7 @@ coordinates that say where each paper hangs.
   off with the speaker in the corner (`ist_game_sfx`); haptics go through the app's Capacitor
   Haptics plugin if one is installed, else `navigator.vibrate`. None of the motion runs under
   `prefers-reduced-motion`.
-- **The save is `{ mode: 'deck', order, picks, deck, passed, over, recorded }`** in `game_state`.
+- **The save is `{ mode: 'deck', order, picks, deck, passed, out, moves, over, recorded }`** in `game_state`.
   `picks` are card indices, so `guncel_pick_rates` (Instagram) reads it as before. A save from the
   old press-a-tile board restores only if it had already ended (`OLD_LIVES`); a half-played one
   starts the deck fresh.
@@ -1751,7 +1754,7 @@ coordinates that say where each paper hangs.
   `GAME_STATUS_GAMES` in admin.html); the migration widens every `game` CHECK and
   `admin_set_game_lineup` to take `'guncel'`.
 - **"Nasıl oynanır" is one page for all four games** (`game-help.js`, loaded on each game page as
-  `<script src="game-help.js?v=5" data-game="…" defer>`). The game being played is described first
+  `<script src="game-help.js?v=7" data-game="…" defer>`). The game being played is described first
   and in full; the other three follow in a sentence or two each, so a member meets every game by
   name even though only two stand in the lineup on any night. All the copy lives in that one file
   (Sözcel's long text is read from `sozcel.help.*` in i18n.js); a page with its own `#help-btn`

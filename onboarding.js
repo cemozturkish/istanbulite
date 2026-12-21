@@ -88,8 +88,8 @@
       en: 'Çengel: the day’s small crossword. Press a square, read its clue, type the letters.',
     },
     'game.guncel': {
-      tr: 'Güncel: dokuz karttan dördü sorunun cevabı. Cevap olduğunu düşündüğünü sağa, olmayanı sola at.\n\nSola attığın kart sonra yine gelir. Dört kart seçince oyun biter.',
-      en: 'Güncel: four of the nine cards answer the question. Throw a card right if you think it does, left if not.\n\nA card you throw left comes round again. The game ends when you have picked four.',
+      tr: 'Güncel: dokuz karttan dördü sorunun cevabı. Cevap olduğunu düşündüğünü sağa, olmayanı sola at.\n\nEmin değilsen aşağı kaydır, geç: kart sonra yine gelir. Dört kart seçince oyun biter.',
+      en: 'Güncel: four of the nine cards answer the question. Throw a card right if you think it does, left if not.\n\nNot sure? Swipe down to pass: the card comes round again. The game ends when you have picked four.',
     },
     event: {
       tr: 'Bu bir akşam: ne, nerede, ne zaman ve kim kefil. GİDİYORUM dersen peteğindekiler görür.\n\nKart açıkken petek bu akşamın misafir listesidir: gidenlerin altıgeni kırmızı.',
