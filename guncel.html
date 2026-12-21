@@ -497,6 +497,79 @@
       100% { opacity: 1; transform: scale(1); }
     }
     .gr-item.gr-flip .gr-v { animation: gr-stamp 0.3s 0.15s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+    /* ── THE CARD PAGE ──
+       A card on the end screen opens into a page of its own: grown out of
+       the card (a clip-path run from its box to the results' box), head /
+       body, the body scrolling. What happened and when, what the reader
+       made of it, the rest of the story, its sources, and the card's own
+       two-option question if it has one (db/guncel_card_polls.sql). */
+    .gr-item:not(.gr-hide) { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .gr-item.gr-has-more .gr-t::after { content: ' ›'; color: var(--ink-red); font-weight: 900; }
+    .gr-item.gr-pressing { transform: translateY(2px); }
+    .gm-page {
+      position: fixed; z-index: 60;
+      display: flex; flex-direction: column;
+      background: var(--lit-hi, #fff); color: var(--ink);
+      border: 2px solid var(--ink); border-bottom-width: 5px;
+      transition: clip-path 0.34s cubic-bezier(0.2, 0.9, 0.25, 1);
+    }
+    .gm-page[hidden] { display: none; }
+    .gm-page::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink-red); z-index: 1; }
+    .gm-page.miss::before, .gm-page.told::before { background: color-mix(in srgb, var(--muted) 70%, transparent); }
+    .gm-head {
+      flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px 10px 20px; border-bottom: 2px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    }
+    .gm-back {
+      flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0; background: none; border: 0;
+      color: var(--ink); font: 800 0.62rem/1 var(--font-ui); letter-spacing: 0.14em; cursor: pointer;
+    }
+    .gm-back img { width: 20px; height: 20px; }
+    .gm-v { font: 800 0.6rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); white-space: nowrap; }
+    .gm-page.hit .gm-v { padding: 4px 6px 3px; background: var(--ink-red); color: #fff; }
+    .gm-page.left .gm-v { color: var(--ink-red); }
+    .gm-body {
+      flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
+      padding: 16px 18px 22px 26px;
+    }
+    .gm-when { font: 800 0.62rem/1.2 var(--font-ui); letter-spacing: 0.14em; color: var(--ink-red); }
+    .gm-page.miss .gm-when, .gm-page.told .gm-when { color: var(--muted); }
+    .gm-t { margin: 8px 0 0; font: 900 min(1.45rem, 6.2vw)/1.15 var(--font-ui); letter-spacing: -0.02em; }
+    .gm-d { margin-top: 6px; font: 600 0.72rem/1.3 var(--font-ui); color: var(--muted); }
+    .gm-more { margin-top: 16px; }
+    .gm-more p { margin: 0 0 10px; font: 500 0.95rem/1.45 var(--font-ui); }
+    .gm-none { margin-top: 16px; font: 600 0.8rem/1.4 var(--font-ui); color: var(--muted); }
+    .gm-k {
+      display: flex; align-items: center; gap: 10px; margin: 20px 0 10px;
+      font: 800 0.6rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--ink-red); white-space: nowrap;
+    }
+    .gm-k::after { content: ''; flex: 1 1 auto; height: 2px; background: currentColor; opacity: 0.85; }
+    .gm-src { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+    .gm-src a {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 9px 11px; border: 2px solid var(--ink); background: transparent;
+      color: var(--ink); text-decoration: none; font: 700 0.82rem/1.25 var(--font-ui);
+    }
+    .gm-src a span:last-child { flex: none; color: var(--ink-red); font-weight: 900; }
+    .gm-poll-q { margin: 0 0 10px; font: 800 1rem/1.3 var(--font-ui); }
+    .gm-opts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .gm-opt {
+      position: relative; overflow: hidden; min-height: 48px; padding: 10px 10px 9px;
+      background: var(--lit-hi, #fff); color: var(--ink);
+      border: 2px solid var(--ink); border-bottom-width: 5px; text-align: left;
+      font: 800 0.82rem/1.2 var(--font-ui); cursor: pointer;
+      transition: transform 0.1s ease, border-bottom-width 0.1s ease;
+    }
+    .gm-opt:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; }
+    .gm-opt:disabled { cursor: default; }
+    .gm-opt .gm-bar { position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: color-mix(in srgb, var(--ink) 14%, transparent); transition: width 0.6s cubic-bezier(0.2, 1, 0.3, 1); }
+    .gm-opt.mine .gm-bar { background: color-mix(in srgb, var(--ink-red) 30%, transparent); }
+    .gm-opt.mine { border-color: var(--ink-red); }
+    .gm-opt span { position: relative; display: block; }
+    .gm-opt .gm-pc { margin-top: 4px; font: 900 1rem/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+    .gm-opt.mine .gm-pc { color: var(--ink-red); }
+    .gm-poll-n { margin-top: 8px; font: 700 0.62rem/1.3 var(--font-ui); letter-spacing: 0.12em; color: var(--muted); }
+    @media (prefers-reduced-motion: reduce) { .gm-page, .gm-opt .gm-bar { transition: none; } }
     .gr-foot { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 10px; }
     .gr-foot[hidden] { display: none; }
     /* The primary button, the house's: inked, on a black foot. */
@@ -919,6 +992,13 @@
       <div class="gn-status" id="gn-status" aria-live="polite"></div>
     </div>
     <!-- All nine, once the fourth is picked (see THE RESULTS). -->
+    <div class="gm-page" id="gm-page" hidden role="dialog" aria-modal="true" aria-labelledby="gm-t">
+      <div class="gm-head">
+        <button type="button" class="gm-back" id="gm-back"><img src="assets/back.png" alt=""><span id="gm-back-t"></span></button>
+        <span class="gm-v" id="gm-v"></span>
+      </div>
+      <div class="gm-body" id="gm-body"></div>
+    </div>
     <section class="gn-results" id="gn-results" hidden aria-labelledby="gr-ribbon">
       <div class="gr-score" id="gr-score">
         <div class="gr-ribbon" id="gr-ribbon"></div>
@@ -1714,12 +1794,203 @@ function resultItemHTML(i, hide) {
   const verdict = cls === 'hit' ? '✓ ' + L('Doğru', 'Right') : cls === 'miss' ? '✕ ' + L('Yanlış', 'Wrong')
     : cls === 'left' ? L('Kaçırdın', 'Missed') : '';
   const sub = isTema() ? (w.note || '') : shortDate(c.date);
-  return '<li class="gr-item ' + cls + (hide ? ' gr-hide' : '') + '" data-i="' + i + '" lang="' + (en() && c.text_en ? 'en' : 'tr') + '">' +
+  return '<li class="gr-item ' + cls + (hide ? ' gr-hide' : '') + (cardHasMore(c) ? ' gr-has-more' : '') + '" data-i="' + i + '" role="button" tabindex="0" lang="' + (en() && c.text_en ? 'en' : 'tr') + '">' +
     '<span class="gr-top"><span class="gr-when">' + esc(upper(w.stamp)) + '</span>' +
       (verdict ? '<span class="gr-v">' + esc(upper(verdict)) + '</span>' : '') + '</span>' +
     '<span class="gr-t">' + esc(cardText(c)) + '</span>' +
     (sub ? '<span class="gr-d">' + esc(sub) + '</span>' : '') + '</li>';
 }
+
+// ── THE CARD PAGE (see the stylesheet) ──
+// A card's extra, all optional and entered in admin.html: `more` /
+// `more_en` (the rest of the story, a paragraph per line), `sources`
+// ([{ label, url }]) and `poll` ({ q, q_en, a, a_en, b, b_en }).
+function cardHasMore(c) {
+  return !!(c && ((c.more && String(c.more).trim()) || (Array.isArray(c.sources) && c.sources.length) || (c.poll && c.poll.q)));
+}
+const pick2 = (tr, eng) => (en() && eng ? eng : tr);
+let gmOpen = null;      // { i, item }
+let gmSeq = 0;
+function gmVerdict(cls) {
+  return cls === 'hit' ? '✓ ' + L('Doğru', 'Right') : cls === 'miss' ? '✕ ' + L('Yanlış', 'Wrong')
+    : cls === 'left' ? L('Kaçırdın', 'Missed') : L('Seçmedin', 'Not picked');
+}
+function gmSafeUrl(u) {
+  try { const x = new URL(String(u)); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch (e) { return ''; }
+}
+function gmHost(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } }
+function gmBodyHTML(i) {
+  const c = puzzle.cards[i];
+  const w = cardWhen(c);
+  const sub = isTema() ? (w.note || '') : shortDate(c.date);
+  let h = '<div class="gm-when">' + esc(upper(w.stamp)) + '</div>' +
+    '<h2 class="gm-t" id="gm-t">' + esc(cardText(c)) + '</h2>' +
+    (sub ? '<div class="gm-d">' + esc(sub) + '</div>' : '');
+  const more = String(pick2(c.more, c.more_en) || '').trim();
+  if (more) h += '<div class="gm-more">' + more.split(/\n+/).map(p => '<p>' + esc(p.trim()) + '</p>').join('') + '</div>';
+  const src = (Array.isArray(c.sources) ? c.sources : []).map(x => ({ label: x && x.label, url: gmSafeUrl(x && x.url) })).filter(x => x.url);
+  if (src.length) {
+    h += '<div class="gm-k">' + esc(upper(L('Kaynaklar', 'Sources'))) + '</div><ul class="gm-src">' +
+      src.map(x => '<li><a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer"><span>' +
+        esc(x.label || gmHost(x.url)) + '</span><span>↗</span></a></li>').join('') + '</ul>';
+  }
+  if (c.poll && c.poll.q) {
+    h += '<div class="gm-k">' + esc(upper(L('Anket', 'Poll'))) + '</div>' +
+      '<p class="gm-poll-q">' + esc(pick2(c.poll.q, c.poll.q_en)) + '</p>' +
+      '<div class="gm-opts" id="gm-opts">' + ['a', 'b'].map(k =>
+        '<button type="button" class="gm-opt" data-k="' + k + '"><span class="gm-bar"></span><span>' +
+        esc(pick2(c.poll[k], c.poll[k + '_en']) || (k === 'a' ? L('Evet', 'Yes') : L('Hayır', 'No'))) +
+        '</span><span class="gm-pc"></span></button>').join('') + '</div>' +
+      '<div class="gm-poll-n" id="gm-poll-n"></div>';
+  }
+  if (!more && !src.length && !(c.poll && c.poll.q)) {
+    h += '<p class="gm-none">' + esc(L('Bu haber için daha fazlası yazılmamış.', 'Nothing more has been written about this one.')) + '</p>';
+  }
+  return h;
+}
+// The poll: the reader's own answer (their row) and the split (counted by
+// the server); answering is one insert, and the split is shown after.
+async function gmLoadPoll(i, seq) {
+  const opts = $('gm-opts');
+  if (!opts) return;
+  const date = puzzle.puzzle_date;
+  let mine = null, counts = null;
+  try {
+    const { data: { session } } = await gameStorage.session();
+    if (session) {
+      const { data } = await sb.from('guncel_card_poll_votes').select('choice')
+        .eq('puzzle_date', date).eq('card', i).eq('user_id', session.user.id).maybeSingle();
+      mine = data ? data.choice : null;
+    }
+    if (mine) {
+      const { data } = await sb.rpc('guncel_card_poll_results', { p_date: date, p_card: i });
+      counts = Array.isArray(data) ? data[0] : data;
+    }
+  } catch (e) { /* the question still stands; it just cannot show a split */ }
+  if (seq !== gmSeq) return;
+  gmPaintPoll(mine, counts);
+}
+function gmPaintPoll(mine, counts) {
+  const opts = $('gm-opts');
+  if (!opts) return;
+  const a = counts ? Number(counts.a_count) || 0 : 0, b = counts ? Number(counts.b_count) || 0 : 0;
+  const n = a + b;
+  opts.querySelectorAll('.gm-opt').forEach(btn => {
+    const k = btn.dataset.k;
+    btn.disabled = !!mine;
+    btn.classList.toggle('mine', mine === k);
+    const pc = mine && n ? Math.round(100 * (k === 'a' ? a : b) / n) : null;
+    btn.style.setProperty('--p', pc == null ? '0%' : pc + '%');
+    btn.querySelector('.gm-pc').textContent = pc == null ? '' : '%' + pc;
+  });
+  $('gm-poll-n').textContent = mine
+    ? upper(n ? L(n + ' kişi cevapladı', n + (n === 1 ? ' answer' : ' answers')) : L('Cevabın kaydedildi', 'Your answer is in'))
+    : '';
+}
+async function gmAnswer(k) {
+  if (!gmOpen) return;
+  const i = gmOpen.i, seq = gmSeq;
+  const opts = $('gm-opts');
+  opts.querySelectorAll('.gm-opt').forEach(b => { b.disabled = true; });
+  let err = null;
+  try {
+    const { data: { session } } = await gameStorage.session();
+    if (!session) err = 'auth';
+    else {
+      const { error } = await sb.from('guncel_card_poll_votes').insert({ puzzle_date: puzzle.puzzle_date, card: i, user_id: session.user.id, choice: k });
+      if (error && error.code !== '23505') err = error.code || 'x';
+    }
+  } catch (e) { err = 'x'; }
+  if (seq !== gmSeq) return;
+  if (err) {
+    opts.querySelectorAll('.gm-opt').forEach(b => { b.disabled = false; });
+    $('gm-poll-n').textContent = upper(L('Kaydedilemedi, tekrar dene.', 'Could not save, try again.'));
+    return;
+  }
+  buzz('pick');
+  gmLoadPoll(i, seq);
+}
+function gmBox() {
+  // The page stands over the results' own box, so it lines up with the
+  // cards it came out of and leaves the buttons above it in place.
+  const r = $('gn-results').getBoundingClientRect();
+  return { left: r.left, top: r.top + 6, width: r.width, height: Math.max(200, r.height - 6) };
+}
+function gmInset(box, rect) {
+  const t = Math.max(0, rect.top - box.top), l = Math.max(0, rect.left - box.left);
+  const b = Math.max(0, box.top + box.height - rect.bottom), rr = Math.max(0, box.left + box.width - rect.right);
+  return 'inset(' + t + 'px ' + rr + 'px ' + b + 'px ' + l + 'px)';
+}
+function openCardPage(item) {
+  if (!puzzle || !item || item.classList.contains('gr-hide')) return;
+  const i = Number(item.dataset.i);
+  const page = $('gm-page');
+  const seq = ++gmSeq;
+  gmOpen = { i, item };
+  const cls = resultClass(i);
+  page.className = 'gm-page ' + cls;
+  page.lang = en() && puzzle.cards[i].text_en ? 'en' : 'tr';
+  $('gm-back-t').textContent = upper(L('Geri', 'Back'));
+  $('gm-v').textContent = upper(gmVerdict(cls));
+  $('gm-body').innerHTML = gmBodyHTML(i);
+  $('gm-body').scrollTop = 0;
+  const box = gmBox();
+  Object.assign(page.style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
+  page.hidden = false;
+  if (REDUCED) page.style.clipPath = 'none';
+  else {
+    page.style.transition = 'none';
+    page.style.clipPath = gmInset(box, item.getBoundingClientRect());
+    page.offsetWidth;
+    page.style.transition = '';
+    page.style.clipPath = 'inset(0px 0px 0px 0px)';
+  }
+  Sfx.play('tick', 0);
+  setTimeout(() => { if (seq === gmSeq) $('gm-back').focus({ preventScroll: true }); }, 50);
+  gmLoadPoll(i, seq);
+}
+function closeCardPage() {
+  if (!gmOpen) return;
+  const page = $('gm-page');
+  const item = gmOpen.item;
+  const seq = ++gmSeq;
+  gmOpen = null;
+  if (REDUCED || !item.isConnected) { page.hidden = true; return; }
+  page.style.clipPath = gmInset(gmBox(), item.getBoundingClientRect());
+  setTimeout(() => { if (seq === gmSeq) page.hidden = true; }, 340);
+  item.focus({ preventScroll: true });
+}
+$('gm-back').addEventListener('click', closeCardPage);
+$('gm-page').addEventListener('click', (e) => {
+  const b = e.target.closest('.gm-opt');
+  if (b && !b.disabled) gmAnswer(b.dataset.k);
+});
+$('gn-results').addEventListener('click', (e) => {
+  const item = e.target.closest('.gr-item');
+  if (item && item.closest('#gr-picks, #gr-rest')) openCardPage(item);
+});
+$('gn-results').addEventListener('keydown', (e) => {
+  const item = e.target.closest && e.target.closest('.gr-item');
+  if (item && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openCardPage(item); }
+});
+// The press, as every card on the site presses (pointer-driven, never :active).
+$('gn-results').addEventListener('pointerdown', (e) => {
+  const item = e.target.closest('.gr-item');
+  if (!item || item.classList.contains('gr-hide')) return;
+  item.classList.add('gr-pressing');
+  const up = () => { item.classList.remove('gr-pressing'); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+});
+// Escape puts the page away before it can leave the game.
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && gmOpen) { e.preventDefault(); e.stopImmediatePropagation(); closeCardPage(); }
+}, true);
+window.addEventListener('resize', () => {
+  if (!gmOpen) return;
+  const box = gmBox();
+  Object.assign($('gm-page').style, { left: box.left + 'px', top: box.top + 'px', width: box.width + 'px', height: box.height + 'px' });
+});
+
 // How it went, in words: the verdict (the score box's kicker) and the
 // line under it.
 function scoreWords() {
@@ -2428,7 +2699,7 @@ if (document.documentElement.classList.contains('ist-inline')) {
   // A tap on empty ground closes the game, the way a press outside any
   // sheet does. Pointer events, not click (iOS does not deliver a click
   // to a document listener from a non-interactive element).
-  const SOLID = '#gn-intro-ov, .gn-deck, .gn-actions, .gn-results, .gn-hud, .gn-controls, button, a, input, [role="dialog"], .gn-toast, .gh-page';
+  const SOLID = '#gn-intro-ov, .gm-page, .gn-deck, .gn-actions, .gn-results, .gn-hud, .gn-controls, button, a, input, [role="dialog"], .gn-toast, .gh-page';
   let tapStart = null;
   document.addEventListener('pointerdown', (e) => {
     const t = e.target;

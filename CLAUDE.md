@@ -1698,6 +1698,16 @@ coordinates that say where each paper hangs.
   skipped, `skipGuncelIntro`; the intro itself waits for the board to load before it comes in, so
   it never flashes first): leaving the game and pressing Güncel again on the home screen is how the
   score is looked at later.
+- **A card on the end screen OPENS into a page of its own** (guncel.html "THE CARD PAGE",
+  `openCardPage` / `closeCardPage`, `#gm-page`): grown out of the card by a clip-path over the
+  results' own box, "‹ Geri", Escape or the arrow puts it back. It prints when it happened and
+  the reader's verdict, the card's text, then the card's optional extras, all entered per card in
+  admin.html's Güncel editor ("Devamı · kaynaklar · anket", `gnExtraOut` / `gnExtraIn`) and stored
+  inside the card: `more` / `more_en` (a paragraph per line), `sources` (`[{ label, url }]`, http(s)
+  only, opened in a new tab) and `poll` (`{ q, q_en, a, a_en, b, b_en }`). A card with any of them
+  carries a red › after its text; one with none says nothing more was written. The poll is
+  answered once (`guncel_card_poll_votes`, insert-only, readable by the voter and the admin,
+  `db/guncel_card_polls.sql`) and then shows the split (`guncel_card_poll_results`, counts only).
 - **Under the reveal stands the reader's PETEK's board** (`#gr-petek`, `loadPetek` /
   `petekBodyHTML`), said the way the day's Instagram post says it for the whole city: the four
   answers, most picked first, each saying **how many of the people in the ring picked it, out of
