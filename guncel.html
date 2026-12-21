@@ -1946,7 +1946,13 @@ $('gr-pk-tabs').addEventListener('click', (e) => {
 $('gr-to-petek').addEventListener('click', () => {
   const sec = $('gr-petek');
   if (sec.hidden) return;
-  sec.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' });
+  /* Scroll the results panel ONLY. scrollIntoView scrolls every scrollable
+     ancestor, and inline on the home screen that reaches through the iframe
+     into project.html itself, shifting the whole home screen under the game. */
+  const box = $('gn-results');
+  const top = box.scrollTop + sec.getBoundingClientRect().top - box.getBoundingClientRect().top - 10;
+  if (box.scrollTo) box.scrollTo({ top, behavior: REDUCED ? 'auto' : 'smooth' });
+  else box.scrollTop = top;
 });
 
 function renderAll() {
