@@ -8533,6 +8533,20 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
 // .kefil-link on this page. profile-card.js is deferred, so this waits
 // for it instead of reaching for it mid-parse.
 (function wireMemberSheet() {
+  // Inside the app the name is handed UP: the app opens the sheet over
+  // everything. Opened in this frame it was cramped, and a press on its
+  // backdrop counted as a tap on empty ground, which closed the game.
+  if (window.self !== window.top) {
+    document.addEventListener('click', (e) => {
+      const link = e.target.closest && e.target.closest('.author-link, .kefil-link');
+      if (!link) return;
+      const id = link.getAttribute('data-user-id');
+      if (!id) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      parent.postMessage({ type: 'ist-open-member', id }, '*');
+    }, true);
+  }
   const wire = () => { if (window.IstProfileCard) IstProfileCard.initMemberSheet({ sb, I18N }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wire);
   else wire();
@@ -8593,7 +8607,8 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
     // missed them. Pointer events, not click: iOS Safari does not deliver a
     // click to a document listener from a non-interactive element.
     const SOLID = '#sz-intro, .letter-box, .key, .keyboard, .ib-box, .szw-card, .szw-word, button, a, input, textarea, select, label, ' +
-                  '.result-overlay, .share-toast, .game-controls, .game-controls-left, [role="dialog"]';
+                  '.result-overlay, .share-toast, .game-controls, .game-controls-left, [role="dialog"], ' +
+                  '.sz-results, .ist-sheet-overlay';
     let tapStart = null;
     document.addEventListener('pointerdown', (e) => {
       const t = e.target;
