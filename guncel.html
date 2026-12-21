@@ -33,7 +33,7 @@
   <link rel="stylesheet" href="palette.css?v=19">
   <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
-  <script src="game-help.js?v=6" data-game="guncel" defer></script>
+  <script src="game-help.js?v=7" data-game="guncel" defer></script>
   <script src="game-switch.js?v=1" data-game="guncel" defer></script>
   <link rel="stylesheet" href="frames.css?v=34">
   <style>
@@ -43,10 +43,10 @@
        Nine events (db/guncel_puzzles_v2_nine.sql; a board written before
        that is sixteen), four of which happened yesterday -- or, on a
        themed board, are real. They come as a DECK: one horizontal card at
-       a time, thrown RIGHT to pick it and LEFT to pass it. A passed card
-       goes to the back of the deck and comes round again, so the reader
-       can go through them in any order and change their mind about a
-       pass. Nothing is told until the FOURTH pick: then the board is over
+       a time, thrown RIGHT to pick it, LEFT to say it is old news and
+       DOWN to pass it without saying anything. A card thrown left or
+       passed goes to the back of the deck and comes round again, so the
+       reader can go through them in any order and change their mind. Nothing is told until the FOURTH pick: then the board is over
        and all nine are turned over on one screen, the four picks first.
        The points are how many of the four were right (scoreboard.js).
 
@@ -187,8 +187,10 @@
 
        While a finger drags it, the card follows (transform, set inline)
        and the verdict it is heading for is stamped on it: the answer's
-       word on the left when it goes right, the pass word on the right
-       when it goes left (--sy / --sn, 0..1). */
+       word on the left when it goes right, the old-news word on the right
+       when it goes left, GEÇ in the middle when it goes down
+       (--sy / --sn / --sd, 0..1). A card passed down slips under the
+       deck and in at its back (tuckUnder). */
     .gn-deck {
       flex: 1 1 auto;
       min-height: 0;
@@ -270,6 +272,7 @@
       color: var(--muted);
       min-height: 14px;
     }
+    .gn-dc-foot span { white-space: nowrap; }
     .gn-dc-foot .y { color: var(--ink-red); }
     .gn-dc-stamp {
       position: absolute;
@@ -285,6 +288,7 @@
     }
     .gn-dc-stamp.yes { left: 18px; color: var(--ink-red); border-color: var(--ink-red); transform: rotate(-10deg); opacity: var(--sy, 0); }
     .gn-dc-stamp.no { right: 12px; color: var(--ink); border-color: var(--ink); transform: rotate(10deg); opacity: var(--sn, 0); }
+    .gn-dc-stamp.pass { left: 50%; color: var(--ink); border-color: var(--ink); transform: translateX(-50%); opacity: var(--sd, 0); }
     @media (min-width: 769px) {
       .gn-dc-t { font-size: 24px; }
     }
@@ -310,13 +314,14 @@
     html.gn-intro .gn-dcard.d1 { --gr: -6deg; }
     html.gn-intro .gn-dcard.d0 { --gr: 4deg; }
 
-    /* ── The two buttons: the same throw for a mouse, a keyboard (← →)
-       and anybody who does not know a card can be swiped. ── */
+    /* ── The three buttons, each standing the way its throw goes (left,
+       down, right): the same throw for a mouse, a keyboard (← ↓ →) and
+       anybody who does not know a card can be swiped. ── */
     .gn-actions {
       flex: none;
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 1.25fr);
+      gap: 9px;
       width: min(100%, 440px);
       margin: 0 auto;
     }
@@ -342,6 +347,10 @@
        line rather than being cut off. */
     .gn-act span { min-width: 0; text-align: center; overflow-wrap: anywhere; }
     @media (max-width: 380px) { .gn-act { letter-spacing: 0.06em; padding-left: 8px; padding-right: 8px; gap: 6px; } }
+    /* GEÇ / PASS is one short word: never broken, its arrow under it on a
+       narrow phone. */
+    .gn-act.pass span { flex: none; white-space: nowrap; overflow-wrap: normal; }
+    @media (max-width: 380px) { .gn-act.pass { flex-direction: column; gap: 3px; } }
     .gn-act i { font-style: normal; font-size: 1.15em; line-height: 1; flex: none; }
     /* The pick is the primary: inked, on a black foot, the red flag down
        its edge (the home screen's game buttons). */
@@ -982,10 +991,11 @@
         <span class="gn-hud-n" id="gn-left"></span>
       </div>
     </header>
-    <!-- The deck (see THE DECK); swiped, or thrown by the two buttons. -->
+    <!-- The deck (see THE DECK); swiped, or thrown by the three buttons. -->
     <div class="gn-deck" id="gn-deck" role="group" aria-roledescription="deste"></div>
     <div class="gn-actions" id="gn-actions">
       <button type="button" class="gn-act no" id="gn-no"><i aria-hidden="true">‹</i><span></span></button>
+      <button type="button" class="gn-act pass" id="gn-pass"><span></span><i aria-hidden="true">↓</i></button>
       <button type="button" class="gn-act yes" id="gn-yes"><span></span><i aria-hidden="true">›</i></button>
     </div>
     <div class="gn-foot">
@@ -1488,9 +1498,11 @@ function question() {
 // at the admin form, but read off the board rather than assumed).
 function target() { return answers().length; }
 
-// The two words of a throw: what a right throw says (this board's own
+// The words of a throw: what a right throw says (this board's own
 // window -- DÜN, KASIM, 2025, GEÇEN HAFTA -- or a themed board's yes
-// word) and what a left throw says (DEĞİL, or the themed board's no).
+// word), what a left throw says (GEÇMİŞ HABER, or the themed board's no)
+// and what a card pulled down says, the same on every board.
+const passWord = () => L('Geç', 'Pass');
 function swipeWords() {
   if (isTema()) {
     const w = IstGuncel.temaWords(puzzle, en());
@@ -1564,9 +1576,9 @@ function setStatus(html) {
 // THE DECK
 // ──────────────────────────────────────────────────────────────
 // `deck` is the queue still to be decided, the top card first. A right
-// throw takes the top card into `picks`; a left throw sends it to the
-// back (and remembers it was passed, `passed`, so it comes round marked
-// TEKRAR). The board is over at the fourth pick. Cards are DOM nodes
+// throw takes the top card into `picks`; a left throw and a pass (down)
+// both send it to the back (remembered in `passed`, so it comes round
+// marked TEKRAR) -- left says "old news", down says nothing. The board is over at the fourth pick. Cards are DOM nodes
 // keyed by card index and re-classed d0..d3 as the deck moves, so the
 // ones underneath slide up on their own transitions.
 let deck = [];
@@ -1579,9 +1591,10 @@ function dcardHTML(i) {
   return '<div class="gn-dc-top"><span>' + esc(upper(L('Kart', 'Card'))) + ' ' + (order.indexOf(i) + 1) + '/' + CARD_COUNT + '</span>' +
       '<span class="gn-dc-again"' + (passed.includes(i) ? '' : ' hidden') + '>' + esc(upper(L('Tekrar', 'Again'))) + '</span></div>' +
     '<div class="gn-dc-t">' + esc(cardText(c)) + '</div>' +
-    '<div class="gn-dc-foot"><span>‹ ' + esc(upper(w.no)) + '</span><span class="y">' + esc(upper(w.yes)) + ' ›</span></div>' +
+    '<div class="gn-dc-foot"><span>‹ ' + esc(upper(w.no)) + '</span><span>↓ ' + esc(upper(passWord())) + '</span><span class="y">' + esc(upper(w.yes)) + ' ›</span></div>' +
     '<span class="gn-dc-stamp yes" aria-hidden="true">' + esc(upper(w.yes)) + '</span>' +
-    '<span class="gn-dc-stamp no" aria-hidden="true">' + esc(upper(w.no)) + '</span>';
+    '<span class="gn-dc-stamp no" aria-hidden="true">' + esc(upper(w.no)) + '</span>' +
+    '<span class="gn-dc-stamp pass" aria-hidden="true">' + esc(upper(passWord())) + '</span>';
 }
 // Lays the top four cards of the queue out as d0..d3. `fresh` rebuilds
 // every card (a new language); otherwise a card already standing keeps
@@ -1617,7 +1630,9 @@ function renderDeck(fresh) {
   $('gn-yes').querySelector('span').textContent = upper(w.yes);
   $('gn-no').querySelector('span').textContent = upper(w.no);
   $('gn-yes').setAttribute('aria-label', upper(w.yes) + ' — ' + L('seç', 'pick'));
-  $('gn-no').setAttribute('aria-label', upper(w.no) + ' — ' + L('geç', 'pass'));
+  $('gn-no').setAttribute('aria-label', upper(w.no) + ' — ' + L('seçme', 'not this one'));
+  $('gn-pass').querySelector('span').textContent = upper(passWord());
+  $('gn-pass').setAttribute('aria-label', upper(passWord()) + ' — ' + L('destenin arkasına koy', 'put it at the back of the deck'));
 }
 // A card's sentence is set as large as the card allows: from 22px (24 on a
 // desktop) down to 12, and only a word too long even then may break.
@@ -1640,18 +1655,22 @@ window.addEventListener('resize', () => { clearTimeout(_fitT); _fitT = setTimeou
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitQuestion(); fitDeck(); });
 
 // ── A throw ──
-// yes: the card is picked; no: it is passed and goes to the back. `fromX`
-// / `fromY` is where a finger let it go (0 when a button or key threw it).
-async function decide(yes, fromX, fromY) {
+// 'yes': the card is picked; 'no' (old news) and 'pass' (no verdict): it
+// goes to the back. `fromY` is where a finger let it go (0 when a button
+// or key threw it).
+async function decide(way, fromY) {
   if (over || busy || !deck.length) return;
+  const yes = way === 'yes';
   busy = true;
   document.documentElement.classList.remove('gn-intro');
   Sfx.unlock();
   const i = deck[0];
   const card = dcardEl(i);
   markStarted();
-  // The card flies off the side it was thrown to.
-  if (card) {
+  // Passed, the card goes round under the deck; otherwise it flies off
+  // the side it was thrown to.
+  if (card && way === 'pass') tuckUnder(card, fromY || 0);
+  else if (card) {
     card.classList.remove('dragging');
     card.classList.add('fly', 'gone');
     card.style.setProperty('--sy', yes ? 1 : 0);
@@ -1692,7 +1711,7 @@ async function decide(yes, fromX, fromY) {
     const left = target() - picks.length;
     const next = deck[0];
     setStatus(esc(L(left + ' seçim kaldı.', left + (left === 1 ? ' pick' : ' picks') + ' left.')) +
-      (passed.includes(next) ? '<small>' + esc(L('Geçtiğin bir kart yeniden geldi.', 'A card you passed has come round again.')) + '</small>' : ''));
+      (passed.includes(next) ? '<small>' + esc(L('Bu kart yeniden geldi.', 'This card has come round again.')) + '</small>' : ''));
     // Stuck: the whole deck has gone by and a passed card is back. The
     // other game may unstick it (game-switch.js, once a night).
     if (passed.includes(next) && window.IstGameSwitch) IstGameSwitch.nudge();
@@ -1715,18 +1734,48 @@ async function decide(yes, fromX, fromY) {
   await saving;
 }
 
+// A passed card, seen going to the back: it slides down over the deck
+// until it is clear of it, drops beneath the others, and comes up again
+// behind them into the last place (d3's pose), fading as it gets there.
+// It is a ghost by then -- the deck always holds six cards or more while
+// the game is on, so the real one is not drawn until it nears the top.
+function tuckUnder(card, fromY) {
+  card.classList.remove('dragging');
+  card.classList.add('gone');
+  card.style.pointerEvents = 'none';
+  if (REDUCED || !card.animate) { card.remove(); return; }
+  const from = card.style.transform || 'translate(0px, 0px)';
+  const down = 'translate(0px, ' + Math.max(fromY, Math.round(card.offsetHeight * 0.95)) + 'px) scale(0.86)';
+  card.style.zIndex = 5;
+  card.style.setProperty('--sd', 1);
+  const out = card.animate([{ transform: from }, { transform: down }],
+    { duration: 230, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'forwards' });
+  out.onfinish = () => {
+    card.style.zIndex = 0;
+    const back = card.animate([
+      { transform: down, opacity: 1 },
+      { opacity: 1, offset: 0.65 },
+      { transform: 'translate(0px, 32px) scale(0.86)', opacity: 0 },
+    ], { duration: 320, easing: 'cubic-bezier(0.3, 0, 0.2, 1)', fill: 'forwards' });
+    back.onfinish = () => card.remove();
+  };
+  // Whatever happens to the animation (a hidden page), the ghost goes.
+  setTimeout(() => card.remove(), 1200);
+}
+
 // ── The finger ──
 // A drag on the top card moves it (a little lift, a tilt with the
 // distance); let go past a third of the card's width, or flicked, it is
-// thrown that way; otherwise it springs back. A drag that is mostly
-// vertical is nothing (the page does not scroll).
+// thrown that way; pulled DOWN past a third of its height, or flicked
+// down, it is passed; otherwise it springs back. Which of the two it is
+// is settled once, by the drag's first few pixels. Up is nothing.
 (function wireDeckDrag() {
   const box = $('gn-deck');
   let g = null;
   box.addEventListener('pointerdown', (e) => {
     const card = e.target.closest('.gn-dcard.d0');
     if (!card || over || busy || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    g = { card, id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), x: 0, y: 0, vx: 0, lt: performance.now(), lx: e.clientX };
+    g = { card, id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), x: 0, y: 0, vx: 0, vy: 0, down: null, lt: performance.now(), lx: e.clientX, ly: e.clientY };
     try { card.setPointerCapture(e.pointerId); } catch (_) {}
     card.classList.add('dragging');
     Sfx.unlock();
@@ -1738,44 +1787,62 @@ async function decide(yes, fromX, fromY) {
     g.y = e.clientY - g.y0;
     const dt = Math.max(1, now - g.lt);
     g.vx = (e.clientX - g.lx) / dt;
-    g.lt = now; g.lx = e.clientX;
+    g.vy = (e.clientY - g.ly) / dt;
+    g.lt = now; g.lx = e.clientX; g.ly = e.clientY;
     const w = g.card.offsetWidth || 300;
+    const next = $('gn-deck').querySelector('.gn-dcard.d1:not(.gone)');
+    const lift = (p) => { if (next) next.style.transform = 'translateY(' + (12 - 12 * p) + 'px) scale(' + (0.95 + 0.05 * p) + ')'; };
+    if (g.down === null && Math.hypot(g.x, g.y) > 8) g.down = g.y > Math.abs(g.x);
+    if (g.down) {
+      const y = Math.max(0, g.y);
+      const p = Math.min(1, y / ((g.card.offsetHeight || 190) * 0.33));
+      g.card.style.transform = 'translate(' + (g.x * 0.25) + 'px, ' + y + 'px)';
+      g.card.style.setProperty('--sd', p.toFixed(3));
+      lift(p);
+      return;
+    }
     g.card.style.transform = 'translate(' + g.x + 'px, ' + (g.y * 0.35) + 'px) rotate(' + (g.x / w * 16) + 'deg)';
     const p = Math.max(-1, Math.min(1, g.x / (w * 0.35)));
     g.card.style.setProperty('--sy', Math.max(0, p).toFixed(3));
     g.card.style.setProperty('--sn', Math.max(0, -p).toFixed(3));
     // The card under it comes forward as the top one leaves.
-    const next = $('gn-deck').querySelector('.gn-dcard.d1:not(.gone)');
-    if (next) next.style.transform = 'translateY(' + (12 - 12 * Math.abs(p)) + 'px) scale(' + (0.95 + 0.05 * Math.abs(p)) + ')';
+    lift(Math.abs(p));
   });
   function end(e) {
     if (!g || (e && e.pointerId !== g.id)) return;
-    const { card, x, y } = g;
+    const { card, x, y, down } = g;
     // A finger that stopped before letting go is not a flick: the last
     // move's speed is only the throw's if it was the last thing it did.
-    const vx = performance.now() - g.lt > 80 ? 0 : g.vx;
+    const still = performance.now() - g.lt > 80;
+    const vx = still ? 0 : g.vx;
+    const vy = still ? 0 : g.vy;
     g = null;
     const w = card.offsetWidth || 300;
     const next = $('gn-deck').querySelector('.gn-dcard.d1:not(.gone)');
     if (next) next.style.transform = '';
+    const released = e && e.type !== 'pointercancel';
+    if (released && down && (y > (card.offsetHeight || 190) * 0.33 || (vy > 0.55 && y > 24))) { decide('pass', y); return; }
     const far = Math.abs(x) > w * 0.33;
     const flick = Math.abs(vx) > 0.55 && Math.abs(x) > 24 && Math.sign(vx) === Math.sign(x);
-    if (e && e.type !== 'pointercancel' && (far || flick)) { decide(x > 0, x, y * 0.35); return; }
+    if (released && !down && (far || flick)) { decide(x > 0 ? 'yes' : 'no', y * 0.35); return; }
     card.classList.remove('dragging');
     card.style.transform = '';
     card.style.removeProperty('--sy');
     card.style.removeProperty('--sn');
+    card.style.removeProperty('--sd');
   }
   box.addEventListener('pointerup', end);
   box.addEventListener('pointercancel', end);
   box.addEventListener('lostpointercapture', (e) => { if (g && e.pointerId === g.id) end(e); });
 })();
-$('gn-yes').addEventListener('click', () => decide(true, 0, 0));
-$('gn-no').addEventListener('click', () => decide(false, 0, 0));
+$('gn-yes').addEventListener('click', () => decide('yes', 0));
+$('gn-no').addEventListener('click', () => decide('no', 0));
+$('gn-pass').addEventListener('click', () => decide('pass', 0));
 document.addEventListener('keydown', (e) => {
   if (over || !puzzle || !gnIntroClosed || e.altKey || e.metaKey || e.ctrlKey) return;
-  if (e.key === 'ArrowRight') { e.preventDefault(); decide(true, 0, 0); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); decide(false, 0, 0); }
+  if (e.key === 'ArrowRight') { e.preventDefault(); decide('yes', 0); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); decide('no', 0); }
+  else if (e.key === 'ArrowDown') { e.preventDefault(); decide('pass', 0); }
 });
 
 // ══════════════════════════════════════════════════════════════
@@ -2242,7 +2309,7 @@ function renderAll() {
   const left = target() - picks.length;
   setStatus(picks.length || passed.length
     ? esc(L(left + ' seçim kaldı.', left + (left === 1 ? ' pick' : ' picks') + ' left.'))
-    : esc(L('Sağa kaydır: seç · Sola: geç', 'Swipe right to pick · left to pass')));
+    : esc(L('Emin değilsen aşağı kaydır, kart arkaya geçer.', 'Not sure? Swipe down and the card goes to the back.')));
 }
 
 // ── Sharing ──
