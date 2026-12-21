@@ -1728,8 +1728,13 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
    frame, avatar, name, badges, everything -- by a filter on the cell
    (not opacity, which the reveal rules own). The reader's own hexagon
    (data-me) is never dimmed. */
-.ist-hive-page .ist-hive-cell[data-member-id][data-ev="none"] {
-  filter: opacity(0.38);
+/* The fade is OPACITY ON THE PARTS (the drawing and the words), never a
+   filter on the cell: on iOS Safari a filtered cell over the moving map
+   left a stale rectangle the size of the cells' boxes on the screen
+   (the games stop, a non-player's hexagon). Same picture, no filter. */
+.ist-hive-page .ist-hive-cell[data-member-id][data-ev="none"] { --hive-fade: 0.38; }
+.ist-hive-page .ist-hive-cell[data-member-id][data-ev="none"] > :is(svg, .ist-hive-name-in) {
+  opacity: var(--hive-fade);
 }
 /* The tag stands on the hexagon's top point, out of the way of the face. */
 .ist-hive-kefil-pill {
@@ -2260,7 +2265,7 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
   --hive-on: #ffffff;
 }
 .ist-hive-page .ist-hive-cell[data-ev="no"] .ist-hive-name-ev { color: #ffffff; opacity: 0.85; }
-.ist-hive-page .ist-hive-cell[data-member-id][data-ev="none"] { filter: opacity(0.22); }
+.ist-hive-page .ist-hive-cell[data-member-id][data-ev="none"] { --hive-fade: 0.22; }
 /* A game's petek: finishing is a red LINE and a red foot. */
 .ist-hive-page.ist-hive-game-on .ist-hive-cell:is([data-ev="kefil"], [data-ev="go"]) {
   --hive-tone: color-mix(in srgb, var(--hive-dim) min(100%, calc(var(--hive-d) + var(--hive-more))), var(--hive-lite));
@@ -2378,8 +2383,9 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
 .ist-hive-page .ist-hive-cell .ist-hive-hex use { transition: stroke 0.3s ease, stroke-width 0.3s ease; }
 /* Ring 1 states its own (with the transform the reveal uses); the rest
    of the members get the dimming's ease here. */
-.ist-hive-page .ist-hive-cell[data-member-id]:not([data-ring="1"]) { transition: opacity 320ms ease, filter 0.3s ease; }
-.ist-hive-page .ist-hive-cell[data-ring="1"] { transition: opacity 320ms ease, transform 320ms ease, filter 0.3s ease; }
+.ist-hive-page .ist-hive-cell[data-member-id]:not([data-ring="1"]) { transition: opacity 320ms ease; }
+.ist-hive-page .ist-hive-cell[data-ring="1"] { transition: opacity 320ms ease, transform 320ms ease; }
+.ist-hive-page .ist-hive-cell[data-member-id] > :is(svg, .ist-hive-name-in) { transition: opacity 0.3s ease; }
 .ist-hive-page.ist-hive-game2-on .ist-hive-cell .ist-hive-half { animation: istHiveFadeIn 0.3s ease; }
 @media (prefers-reduced-motion: reduce) {
   .ist-hive-page.ist-hive-txt-fresh .ist-hive-name-in:not(.ist-hive-name-old) > *,
