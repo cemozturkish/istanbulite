@@ -1290,14 +1290,13 @@ html:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
   -webkit-mask: none;
   mask: none;
 }
-/* THE GROUND IS THE BOX'S OWN BACKGROUND, in flat per-palette tokens
-   (--av-ground-hi/-mid/-lo, palette.css). It used to be a ::before whose
-   gradient was color-mix() of color-mix() of tokens, and on the phone it
-   came out gray in the kahverengi palette. Plain hex stops on the box
-   itself leave nothing to resolve; the ::before is switched off. */
+/* THE GROUND IS THE CARDS' OWN PAPER: --lit-hi, the same token every
+   .ui-box is filled with, so the hexagon and the cards under it are one
+   colour in all four palette/theme states. Painted flat on the box
+   itself; the old gradient ::before is switched off. */
 html:root:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
   .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar, .tbmm-detail-avatar):has(img) {
-  background: linear-gradient(180deg, var(--av-ground-hi) 0%, var(--av-ground-mid) 52%, var(--av-ground-lo) 100%) !important;
+  background: var(--lit-hi, #f2f2f2) !important;
 }
 html:root:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
   .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar, .tbmm-detail-avatar):has(img)::before {
