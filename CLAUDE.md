@@ -5555,8 +5555,10 @@ stickers any more: nothing is dragged onto the avatar.
 - **On anybody else's sheet** only what they wear is drawn, and nothing at all when they wear none.
 - `profiles.cover_badges` holds `[{ id, slot }]` (`db/profile_badges.sql`, no new migration); an entry
   from the dragging days (`{ id, x, y }`) takes the first free place (`badgePlaces`).
-- A badge's rule is `badgeOpen`: today, being born in its `district`. Two are drawn, Galata Kulesi and
-  Kız Kulesi; a new one is a drawing in `assets/` and a line in `BADGES` (`box` is where the drawing
+- A badge's rule is `badgeOpen`. **Hafta Birincisi** (`week`, a "1" on the house red, no drawing: `mark`)
+  is for anybody who topped the city's board in a finished week — the band's own number
+  (`IstScoreboard.memberRecord` → `weeksWon`, asked once per opening; the list says so while it is being
+  read). Galata Kulesi and Kız Kulesi are for members born in their `district`; a new drawn one is a drawing in `assets/` and a line in `BADGES` (`box` is where the drawing
   stands on its canvas). They are drawn in grays (a CSS filter). The rule is checked in the client only.
 
 ### Tags, prompts and the birth tag — `db/profile_prompts.sql`

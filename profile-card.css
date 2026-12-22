@@ -407,7 +407,7 @@
    band. The drawing is kept in grays: the palette is the sheet's. */
 .po-badges { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .po-badges > button {
-  margin: 0; padding: 0; border: 0; background: none; color: inherit;
+  margin: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .po-bdg { position: relative; display: block; flex: none; width: 56px; aspect-ratio: 1080 / 1235; }
@@ -418,6 +418,10 @@
 .po-bdg-free .po-bdg-hex path { fill: transparent; stroke: currentColor; stroke-dasharray: 130 90; }
 .po-bdg-free b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.5rem; font-weight: 800; line-height: 1; }
 .po-badges [aria-expanded="true"] .po-bdg-hex path { stroke: var(--po-line-red); stroke-width: 80; stroke-dasharray: none; }
+.po-bdg-mark .po-bdg-hex path { fill: var(--po-line-red); stroke: var(--po-on); }
+.po-badge-opt .po-bdg-mark .po-bdg-hex path { stroke: var(--ink); }
+.po-bdg-mark b { position: absolute; inset: 0; display: grid; place-items: center; color: var(--po-on); font-size: 1.9rem; font-weight: 900; line-height: 1; }
+.po-badges [aria-expanded="true"] .po-bdg-mark .po-bdg-hex path { stroke: var(--po-on); stroke-width: 130; }
 #po-badge-pick:empty { display: none; }
 .po-badge-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .po-badge-list { padding: 0; }
