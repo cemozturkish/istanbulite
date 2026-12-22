@@ -2399,19 +2399,10 @@ daytime screen renders byte for byte as it did.
 
 Five things about it:
 
-- **It buys back the one thing the night palette costs**, which that block states and cannot fix from
-  inside itself: on the night paper even pure black reaches 3.86:1, so body text lands at 3.30:1
-  against noon's 8.21:1, and the **paper** is the only lever. A lit card is that lever pulled for
-  exactly the surfaces that carry the reading — the night ink on `--lit` is **7.82:1**. The street
-  keeps its measured darkness; the reading moves into the light. Lit, a card is 1.98:1 (earth) /
-  2.21:1 (mono) off its own background — further off at night than it has ever been by day, which is
-  what a lit window is.
-- **And the red comes back with it.** `--ink-red` is walked a long way down its own hue *for the night
-  street*; on a lit card that leaves the site's one chromatic mark reading as a near-black smudge.
-  `--lit-red` is that walk undone by exactly as much as the lit paper gives back: `#98390b` on `--lit`
-  is 3.13:1 against the day red's own 3.12:1 on day paper, and mono's `#992522` is 5.80:1 against
-  5.78:1. Deliberately **not** the day red itself — on paper this bright `#CB5A16` washes out to
-  1.82:1. It is the fire at its noon strength, which is a different thing from the noon fire.
+- **It is where the reading is easiest.** The night ink on `--lit` is about 9:1 against 5.7:1 on the
+  street, so what carries the reading is lit and the street keeps its darkness.
+- **And the red is the lit paper's own.** `--lit-red` (`#93390a` on earth) is brighter than the
+  street's `--ink-red` because the paper under it is; it is not the day red, which washes out there.
 - **`--lit-red` is scoped to the two flag pseudo-elements, never declared on the box.** `.fb-box .k`
   is a DOM child of the card but is printed on the **street** above it, so a token set on the box
   takes the kicker with it and drops it from 2.63:1 to 1.32:1 on that paper. What is on the lit paper
@@ -2467,14 +2458,11 @@ Four things about it:
   matching the two by number made the mono one look like the lights had gone out. The page's night palette (frames.css)
   follows the maps in both respects: **night is the day with the PAPER turned down, not the day
   turned over** — dark ink on lighter paper, the same ladder in the same order, and what makes it
-  night is that the paper drops ~80% in brightness while the ink, already near-black, barely moves.
-  What that costs is stated in the block itself: on the earth night paper even pure black reaches
-  only 3.86:1, so body text lands at 3.30:1 against noon's 8.21:1 and no amount of darkening the
-  ink recovers it — the paper decides, and `#8a7160` (that block's own `--page-bg`) is the darkest
-  paper that clears 4.5:1 with black ink. The fire orange is the one thing the palette cannot keep:
-  `#CB5A16` lands at 1.09:1 on that paper — the two are the same brightness — so it is walked down
-  its own hue to `#471f08` (2.63:1), since day parity would need `#410300`, a maroon with no orange
-  left in it.
+  night is that the paper drops while the ink, already near-black, barely moves. **How far it may
+  drop is set by what has to be read on it**: the earth paper started at `#7d6553`, where body text
+  was 3.3:1 and the fire orange 1.01:1 (invisible), and is `#a88e72` now — body 5.7:1, `--muted`
+  4.7:1, the red 3.1:1, noon's own. Two night reds on earth: `--ink-red` (`#782d05`) is for words on
+  the paper, `--map-red` (`#AD4C13`) for fills on the land, the open evening and the logo.
 - **The red is lifted out before the ramp and merged back on top.** It is chromatic, so a
   luminance lookup would flatten it onto the browns. Its mask has to be something `feColorMatrix`
   can express, i.e. linear in R/G/B: `R − (G+B)/2` is zero on any gray by construction and 0.474 on
@@ -2569,9 +2557,8 @@ it:
   a moment later. There is a body by then, which is the condition `build()` was waiting on.
 
 **The page's own paper IS the map's sea**, in both palettes and both themes (`--paper` ==
-`--map-sea`) — and so is the loading screen's rising water in the earth palette (`#7d6553` in all
-three), because it is the same sea in all three places. That is what keeps the drawing, the page it
-lies on and the door into it reading as one sheet.
+`--map-sea`). That is what keeps the drawing and the page it lies on reading as one sheet. (The
+loading screen's rising water is still `#7d6553`, the darker first cut of it.)
 
 **And a fourth ladder is `assets/sozcel-logo.png`** (project.html's own Oyunlar column, see its own
 section) — two flat tones, near-black ink on near-white, nothing else. It is deliberately **not**
@@ -5130,10 +5117,15 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
 - **The rail**, newest first, each a hexagon on a red rail and each left out when it has nothing to
   say: **the last day they played** ("Dün · 31 puan": each game's score and its board as colours, never
   letters; points are `IstScoreboard.totals` for that day, bonuses included), **one answer at a time**
-  (another member's sheet only; ‹ 1 / 3 ›, every answer laid in one cell so turning moves nothing),
-  **Son etkinlik**. The kefil is a row under the rail on another member's sheet (pressing the name
-  walks the chain) and in Hesap (Ayarlar) on your own.
-  Somebody who has never played reads "Daha oynamadı".
+  (‹ 1 / 3 ›, every answer laid in one cell so turning moves nothing), then the past in date order:
+  **Son etkinlik** and the milestones. The kefil is a row under the rail (on another member's sheet
+  pressing the name walks the chain). Somebody who has never played reads "Daha oynamadı".
+- **Milestones** (`milestonesOf`, `milestoneAgo`, `addMilestones`; a FILLED hexagon): a finished week
+  or month they came first in İstanbul ("GEÇEN HAFTA · İstanbul birincisi oldu", "Ayın İstanbul
+  birincisi oldu") and the last year completed as a member. The label is how long ago it was, so the
+  same stop reads "3 ay önce" three months on. Four at most, newest first. The weeks and months are
+  `IstScoreboard.memberRecord`'s `weeks` / `months` (the band's own count; a tie is shared; a month
+  the record starts part way through, November 2026, is nobody's), so they land with the band.
 - **Son etkinlik is the last evening whose day is OVER**, and only that one, never a history: one they said
   GİDİYORUM to, were kefil of, or their own plan (`fetchLastStop`). It is asked through the reader's own
   session, so a plan that does not reach the reader is not in it; a city evening must have been in a
@@ -5150,16 +5142,18 @@ top bar is where a member's avatar, colours, kefil code and account live. The pa
 their own subsets (cover only on Anahane and Mahalle, the line on Kahvehane, the account
 behind a Kişiselleştir button on Kütüphane).
 
-**It has four faces** (`state.face`, re-rendered by `renderOverlayBody`), behind three buttons in
-one line under the cover (`.po-actions`): **Kişiselleştir · Kefalet · Ayarlar**. The open one stands
-pressed down and pressing it again folds back to the account; there is no "‹ Geri" link.
+**It has three faces** (`state.face`, re-rendered by `renderOverlayBody`), behind three buttons in one
+line (`.po-actions`, `data-face`): **Profil · Kişiselleştir · Ayarlar**. One is always up, its button
+inked and pressed down.
 
-- **account** (nothing pressed): the head, the band and the line. **Never the prompts** —
-  those are for whoever opens this member's sheet.
-- **customize** (Kişiselleştir): Avatar, then Etiketler, then Üç soru, in that order. **Everything on
-  it is minimal until it is pressed** (see "Tags, prompts and the birth tag").
-- **kefalet** (`kefaletFaceHTML`): the kefil code with Kopyala, and everybody this member vouched for.
-- **settings** (Ayarlar): **Renk** (the two palette chips), then **Hesap**, Çıkış Yap and Hesabımı Sil.
+- **Profil** (`'account'`, where it opens): the reader's page **as everybody else sees it**, and
+  nothing on it can be changed. It prints `publicBodyHTML`, the same function another member's sheet
+  prints, so the two cannot drift.
+- **Kişiselleştir** (`'customize'`): what others see and you choose — the badges (in the head),
+  Avatar, Etiketler, Üç soru. **Everything on it is minimal until it is pressed** (see "Tags, prompts
+  and the birth tag").
+- **Ayarlar** (`'settings'`): yours alone — **Renk**, the kefil code and the people vouched for
+  (`kefaletHTML`), **Hesap**, Çıkış Yap and Hesabımı Sil.
 
 It is one column (`.po`, `settingsPageHTML`), every block the house's own — a red label over a box
 (see "One typeface and one set of components"):
@@ -5168,7 +5162,7 @@ It is one column (`.po`, `settingsPageHTML`), every block the house's own — a 
    tall one ("THE AVATAR FRAME IS THE PETEK'S HEXAGON" at the end of frames.css: an SVG mask and a
    flat outline ring, the 1024×1536 art stack laid over the box so the figure keeps its place) —
    beside the district's line and the name. Another member's sheet opens on the same block. The tags
-   are in it on the account face only. The band, the three buttons and the line follow it.
+   are in it on the Profil face only. The band, the three buttons and the line follow it.
 2. **Avatar** (`avatarStepsHTML`, `AVATAR_STEPS`): one labelled row per part that has something
    to choose between — the part's name, then the choice between two arrows (`.ui-step`), saved
    the moment it is pressed. A part with a single option (the hat, while its only value is
@@ -5179,7 +5173,7 @@ It is one column (`.po`, `settingsPageHTML`), every block the house's own — a 
    (`wirePaletteChips` → `Palette.setPalette`, the same repaint a sunset makes), written to the
    profile behind it and put back if the write fails. It was a two-stop slider, a Kaydet button
    and a page reload.
-4. **Kefalet** (its own face): the code in a box of its own with Kopyala, one line saying what it
+4. **Kefalet** (on the Ayarlar face): the code in a box of its own with Kopyala, one line saying what it
    is for, and the people vouched for.
 5. **Hesap** (on the Ayarlar face): the facts as rows (e-posta, telefon, doğum yeri, kefil, etkinlik kefili; the
    Sözcü count is on the band), then **Çıkış Yap** as a button and **Hesabımı Sil** as the quiet
@@ -5547,12 +5541,12 @@ Nothing on the petek's own page scrolls. (The profile sheet does — see "Your o
 A member wears up to four badges (`BADGE_PLACES`), in a row of hexagons under their name. There are no
 stickers any more: nothing is dragged onto the avatar.
 
-- **On your own sheet** (account and Kişiselleştir faces) an empty place is a dashed hexagon with a
+- **On your own Kişiselleştir face** an empty place is a dashed hexagon with a
   **+**, and every place is a button. Pressing one opens the list of badges under the band
   (`#po-badge-pick`): every badge there is, the ones this member may wear first, a locked one dimmed
   with a lock and a line saying who it is for. Pressing an open badge puts it in the pressed place
   (replacing what stood there); pressing one already worn takes it off. Saved at once.
-- **On anybody else's sheet** only what they wear is drawn, and nothing at all when they wear none.
+- **On anybody else's sheet, and your own Profil face,** only what they wear is drawn, and nothing at all when they wear none.
 - `profiles.cover_badges` holds `[{ id, slot }]` (`db/profile_badges.sql`, no new migration); an entry
   from the dragging days (`{ id, x, y }`) takes the first free place (`badgePlaces`).
 - A badge's rule is `badgeOpen`. **Hafta Birincisi** (`week`, a "1" on the house red, no drawing: `mark`)
@@ -5578,8 +5572,8 @@ question points outward — a place, an evening, something to teach or argue abo
   `q` is the prompt's id — never renumber or reuse one). Check constraints `profile_tags_ok` /
   `profile_prompts_ok`. Written through the ordinary own-row policy; `protect_profile_columns`
   does not touch them.
-- The tags are shown on both sheets (`profileTagsHTML`), the prompts only on the member sheet other
-  people open (`linePromptsHTML`); your own account face does not print them.
+- The tags are shown on both sheets (`profileTagsHTML`), the prompts on the line
+  (`linePromptsHTML`), your own Profil face included.
 - Edited on the Kişiselleştir face, which **at rest is not a form**. The tags stand as the row they
   are, with a dashed "+ Etiket ekle"; pressing it or any tag opens the editor (`state.tagsOpen`: a ×
   on each tag, the field, the suggestions, Bitti). The birth tag is one of them — dashed

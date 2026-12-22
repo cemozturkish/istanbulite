@@ -275,6 +275,7 @@
     'profile.people':      { default: 'kişi',                more_english: 'people' },
     'profile.unnamed':     { default: 'İsimsiz Üye',         more_english: 'Unnamed Member' },
     'profile.toggle':      { default: 'Profil',              more_english: 'Profile' },
+    'profile.tab.profil':  { default: 'Profil',              more_english: 'Profile' },
     'profile.tab.ayarlar': { default: 'Ayarlar',             more_english: 'Settings' },
     'profile.email':        { default: 'E-posta',             more_english: 'Email' },
     // The sheet prints this row whenever a phone is on the profile. It

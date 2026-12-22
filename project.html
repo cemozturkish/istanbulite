@@ -12,32 +12,32 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="router.js?v=15"></script>
-  <script src="i18n.js?v=47"></script>
+  <script src="i18n.js?v=48"></script>
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
        been parsed: both subsets, since Turkish needs latin-ext (İ, ğ, ş). -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="palette.css?v=20">
+  <link rel="stylesheet" href="palette.css?v=21">
   <link rel="stylesheet" href="ui.css?v=3">
-  <link rel="stylesheet" href="profile-card.css?v=118">
+  <link rel="stylesheet" href="profile-card.css?v=119">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=5" defer></script>
-  <script src="profile-card.js?v=128" defer></script>
+  <script src="profile-card.js?v=129" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=7"></script>
   <script src="sea-brush.js?v=3" defer></script>
-  <script src="scoreboard.js?v=9" defer></script>
+  <script src="scoreboard.js?v=10" defer></script>
   <link rel="stylesheet" href="sheet.css?v=10">
-  <link rel="stylesheet" href="frames.css?v=35">
+  <link rel="stylesheet" href="frames.css?v=36">
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=22">
-  <script src="onboarding.js?v=35" defer></script>
+  <script src="onboarding.js?v=36" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
-  <script src="whats-new.js?v=7" defer></script>
+  <script src="whats-new.js?v=8" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=5">
@@ -1117,7 +1117,7 @@
        but the colour of the ones around it -- and telling them apart is
        the whole job. The night --ink-red is now the day red only a little
        dimmer, so it reads on the night land as it is and needs no lift. */
-    .fb { --fb-home-red: var(--ink-red, #B93631); }
+    .fb { --fb-home-red: var(--map-red, var(--ink-red, #B93631)); }
     .fb-districts polygon, .fb-districts path { transition: fill 0.45s ease, fill-opacity 0.3s ease; }
     /* A red district's RIM goes red too, a step darker than its fill: the
        gray band between the two black lines of its own drawn border, cut
@@ -1651,6 +1651,9 @@
       font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em;
       color: var(--hive-red, var(--ink-red));
     }
+    /* On the night ground (the map's land) the red is all but the
+       ground's own brightness, so the label takes the box's light. */
+    :root[data-theme="dark"] .fb-reset .rk { color: inherit; }
     /* One line, every unit in words: "9 GÜN 10 SAAT 5 DAKİKA 37 SANİYE".
        It gives up its size, never its line, on a narrow phone. */
     .fb-reset .rv {
@@ -2100,16 +2103,16 @@
       font-variant-numeric: tabular-nums; color: var(--ink);
       -webkit-tap-highlight-color: transparent;
     }
-    .fb-cal-d.past { color: color-mix(in srgb, var(--ink) 35%, transparent); }
+    .fb-cal-d.past { color: color-mix(in srgb, var(--ink) 52%, transparent); }
     .fb-cal-d.wknd:not(.past) { color: var(--muted); }
-    .fb-cal-d.t { background: var(--ink-red, #B93631); color: var(--paper); }
+    .fb-cal-d.t { background: var(--ink-red, #B93631); color: var(--lit-hi, var(--paper)); }
     .fb-cal-d.ev { cursor: pointer; }
     .fb-cal-d.ev::after {
       content: ''; position: absolute; left: 50%; bottom: 14%;
       width: 6px; height: 6px; margin-left: -3px; border-radius: 50%;
       background: var(--ink-red, #B93631);
     }
-    .fb-cal-d.t.ev::after { background: var(--paper); }
+    .fb-cal-d.t.ev::after { background: var(--lit-hi, var(--paper)); }
     .fb-cal-d.ev:active { transform: translateY(2px); }
     /* A multi-day evening: one band across its days, square-ended where
        it starts and stops (or a week row breaks it). */
@@ -2551,7 +2554,7 @@
        site does -- including at night, where the palette walks the
        orange down its own hue (frames.css) because the night paper
        cannot carry the daytime one. */
-    :root { --fb-map-red: var(--ink-red, #B93631); }
+    :root { --fb-map-red: var(--map-red, var(--ink-red, #B93631)); }
 
     #fb-map {
       position: absolute;
@@ -15160,7 +15163,7 @@ function openPetek() { petekFlag = true; goHome(); setHiveWhole(true); petekFill
 let inlineGame = null;          // the game key while one is standing
 let inlineGameTimer = 0;
 const INLINE_GAMES = new Set(['sozcel', 'guncel']);
-const INLINE_GAME_V = 12;
+const INLINE_GAME_V = 13;
 function inlineGameFits(key) {
   return HOME_SCREEN && INLINE_GAMES.has(key) && !!document.getElementById('fb-inline-frame');
 }

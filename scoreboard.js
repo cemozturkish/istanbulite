@@ -383,7 +383,9 @@
   async function loadHistory(sb) {
     const today = isoOf(global.IstDate.now());
     const thisWeek = isoOf(weekCutoff());
+    const thisMonth = today.slice(0, 7);
     const weeks = new Map();              // week -> Map(uid -> score)
+    const months = new Map();             // 'YYYY-MM' -> Map(uid -> score)
     try {
       for (const game of ALL_GAMES) {
         const results = await readPages(() => sb
@@ -395,48 +397,59 @@
           ? await readPages(() => sb.from('sozcel_used_answers').select('used_on, sozcul_id'), 'used_on')
           : [];
         // Bucket by week. A row dated in the future is not a day of play.
-        const rowsByWeek = new Map(), sozcuByWeek = new Map();
-        results.forEach(r => {
-          const d = global.IstDate.parseYMD(r.date);
-          if (!d || isoOf(d) > today || isoOf(d) < HISTORY_START) return;
-          const w = weekOf(isoOf(d));
-          if (!rowsByWeek.has(w)) rowsByWeek.set(w, []);
-          rowsByWeek.get(w).push(r);
-        });
-        sozcuRows.forEach(r => {
-          const w = weekOf(r.used_on);
-          if (!w || w < HISTORY_START) return;
-          if (!sozcuByWeek.has(w)) sozcuByWeek.set(w, []);
-          sozcuByWeek.get(w).push(r);
-        });
-        rowsByWeek.forEach((rows, w) => {
-          const scores = scoreRows(game, rows, null, sozcuByWeek.get(w) || []);
-          if (!weeks.has(w)) weeks.set(w, new Map());
-          const wk = weeks.get(w);
-          scores.forEach((v, uid) => wk.set(uid, (wk.get(uid) || 0) + v.score));
-        });
+        const played = results.map(r => ({ r, d: global.IstDate.parseYMD(r.date) }))
+          .filter(x => x.d).map(x => ({ r: x.r, iso: isoOf(x.d) }))
+          .filter(x => x.iso <= today && x.iso >= HISTORY_START);
+        // The same rows cut by week and by month: `keyOf` names the period
+        // a day falls in, `into` takes each period's scores.
+        const cut = (keyOf, into) => {
+          const rowsBy = new Map(), sozcuBy = new Map();
+          const put = (m, k, r) => { if (!m.has(k)) m.set(k, []); m.get(k).push(r); };
+          played.forEach(x => { const k = keyOf(x.iso); if (k) put(rowsBy, k, x.r); });
+          sozcuRows.forEach(r => { const k = keyOf(r.used_on); if (k) put(sozcuBy, k, r); });
+          rowsBy.forEach((rows, k) => {
+            const scores = scoreRows(game, rows, null, sozcuBy.get(k) || []);
+            if (!into.has(k)) into.set(k, new Map());
+            const at = into.get(k);
+            scores.forEach((v, uid) => at.set(uid, (at.get(uid) || 0) + v.score));
+          });
+        };
+        cut(iso => { const w = weekOf(iso); return w && w >= HISTORY_START ? w : null; }, weeks);
+        // A month the record starts part way through is not a month
+        // anybody can have won.
+        cut(iso => { const m = String(iso || '').slice(0, 7); return m + '-01' >= HISTORY_START ? m : null; }, months);
       }
     } catch (e) {
-      return { totals: null, wins: null, error: e };
+      return { totals: null, wins: null, monthWins: null, error: e };
     }
-    const totals = new Map(), wins = new Map();
-    weeks.forEach((wk, w) => {
-      let best = 0;
-      wk.forEach((score, uid) => {
-        totals.set(uid, (totals.get(uid) || 0) + score);
-        if (score > best) best = score;
+    const totals = new Map();
+    weeks.forEach(wk => wk.forEach((score, uid) => totals.set(uid, (totals.get(uid) || 0) + score)));
+    // uid -> the finished periods they came first in, newest first.
+    const firsts = (periods, now) => {
+      const out = new Map();
+      [...periods.keys()].sort().reverse().forEach(k => {
+        if (k >= now) return;
+        const best = Math.max(0, ...periods.get(k).values());
+        if (best <= 0) return;
+        periods.get(k).forEach((score, uid) => {
+          if (score !== best) return;
+          if (!out.has(uid)) out.set(uid, []);
+          out.get(uid).push(k);
+        });
       });
-      if (w >= thisWeek || best <= 0) return;
-      wk.forEach((score, uid) => { if (score === best) wins.set(uid, (wins.get(uid) || 0) + 1); });
-    });
-    return { totals, wins, error: null };
+      return out;
+    };
+    return { totals, wins: firsts(weeks, thisWeek), monthWins: firsts(months, thisMonth), error: null };
   }
 
-  // One member's line of the history: { points, weeksWon } or null.
+  // One member's line of the history: { points, weeksWon, weeks, months }
+  // or null. `weeks` are the Mondays of the weeks they won, `months` the
+  // 'YYYY-MM' of the months, newest first.
   async function memberRecord(sb, uid) {
     const h = await history(sb);
     if (h.error) return null;
-    return { points: h.totals.get(uid) || 0, weeksWon: h.wins.get(uid) || 0 };
+    const weeks = h.wins.get(uid) || [];
+    return { points: h.totals.get(uid) || 0, weeksWon: weeks.length, weeks, months: h.monthWins.get(uid) || [] };
   }
 
   // Names the members on the board and cuts it to the top.
