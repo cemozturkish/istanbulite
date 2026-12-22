@@ -1926,10 +1926,10 @@ of an evening's mark in the same district). Its words are read by pressing it.
   district are paged ‹ 1/2 ›.
 - **On a phone the same press turns the week's drawer over to the note's REPLIES** — and the map
   bumps up and fades a step exactly as it does for an evening's card (`layersFileTween` in
-  `showNoteFace`). **Only the shore ACROSS from the note steps aside** (`VMAP_NOTE` /
+  `showNoteFace`). **Only the shore ACROSS from the note steps aside** (`VMAP_OPEN` /
   `fileShores`): a note on Avrupa sends Anadolu to the right, one on Anadolu sends Avrupa to the
   left, and the note's own shore never moves sideways, so its mark stays on the screen under the
-  window's tail. (An evening's card still moves both, `VMAP_FILE`.) The agenda
+  window's tail. An evening's card follows the same rule. The agenda
   goes down and the replies come up in its place, the way an evening's file does (`#fb-ntfile`,
   the drawer's third face: `hl.face` is `'list' | 'file' | 'note'`, `showNoteFace`). There is no
   separate window to open for them. Oldest first, a place to reply (`map_note_replies`, 1–500
@@ -2967,7 +2967,9 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   (`layersCardShown/Hidden`, `placeHomeCardOnMap`): the home screen's own card (`#fb-evcard`,
   `renderHomeCard`, RSVP and all) stands over the map above its mark (below it, or held between,
   when there is no room), re-placed every frame the map moves. The map **bumps up** (to
-  `MAP_FILE_LIFT`, past where it hangs from the petek down) and fades a step, the drawer goes
+  `MAP_FILE_LIFT`, past where it hangs from the petek down) and fades a step, the shore across
+  from the evening steps aside while its own stays put sideways (`VMAP_OPEN`; a card turned to
+  the other shore walks them across), the drawer goes
   down out of the way (`layersDrawerAway`, `hl.cardUp`), and the **petek pops up near the foot of
   the screen, `FILE_PETEK_LIFT` (80px) above the dock line, as that evening's guest list**
   (`paintHiveEventStates`, unchanged). **The guest list is the KEFİL's petek, not the reader's**
