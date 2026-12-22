@@ -401,7 +401,7 @@ The anon key is intentionally public (read-only for authenticated users). Row-le
 > **Note:** the tables documented below are the core set. The complete, current schema lives in
 > `db/*.sql` — later features each have their own migration file there (events + `event_rsvps`,
 > `breaking_news` + polls/series/updates, `library_articles`/shelves/letters/categories,
-> `game_results`, avatar item columns, `profile_badges` (cover badges), `politicians` +
+> `game_results`, avatar item columns, `profile_badges` (the four rozetler), `politicians` +
 > `political_seats` (one seat per district, the two fixed national/city ones, and one per country
 > on Kütüphane's map — `db/political_seats_countries_seed.sql` fills that last set), TBMM
 > seats/parties, `mahalles`, `admin_notifications`, Sözcel sözcü assignments, `tumcel_puzzles`,
@@ -5542,6 +5542,23 @@ cards press the way they do.
 
 Nothing on the petek's own page scrolls. (The profile sheet does — see "Your own profile".)
 
+### Rozetler — four places on the profile (`BADGES` in profile-card.js)
+
+A member wears up to four badges (`BADGE_PLACES`), in a row of hexagons under their name. There are no
+stickers any more: nothing is dragged onto the avatar.
+
+- **On your own sheet** (account and Kişiselleştir faces) an empty place is a dashed hexagon with a
+  **+**, and every place is a button. Pressing one opens the list of badges under the band
+  (`#po-badge-pick`): every badge there is, the ones this member may wear first, a locked one dimmed
+  with a lock and a line saying who it is for. Pressing an open badge puts it in the pressed place
+  (replacing what stood there); pressing one already worn takes it off. Saved at once.
+- **On anybody else's sheet** only what they wear is drawn, and nothing at all when they wear none.
+- `profiles.cover_badges` holds `[{ id, slot }]` (`db/profile_badges.sql`, no new migration); an entry
+  from the dragging days (`{ id, x, y }`) takes the first free place (`badgePlaces`).
+- A badge's rule is `badgeOpen`: today, being born in its `district`. Two are drawn, Galata Kulesi and
+  Kız Kulesi; a new one is a drawing in `assets/` and a line in `BADGES` (`box` is where the drawing
+  stands on its canvas). They are drawn in grays (a CSS filter). The rule is checked in the client only.
+
 ### Tags, prompts and the birth tag — `db/profile_prompts.sql`
 
 A profile reads like a card you could walk up to somebody about. Under the name stands a row of
@@ -5718,7 +5735,7 @@ Edit the form submission and Supabase call handlers in `admin.html`.
 
 ## Assets
 
-`assets/` is grouped into subfolders by kind: `assets/avatar/` (every layer of the stacked avatar — base, shirt, hair, accessory, hat, jail — plus the ground behind the figure; the folder already says "avatar", so the files inside it do not repeat it, and `assets/avatar/README.md` is the list of what is drawn and what is still missing), `assets/mascot/` (onboarding/notification cat mascot), `assets/map/` (Istanbul/Turkey map images and the SVG source of truth), `assets/olaylar/`, `assets/loading/`, `assets/project/`, `assets/sound/`. Ungrouped one-offs (favicon, close icon, district stickers, `frame.png`) stay directly in `assets/`.
+`assets/` is grouped into subfolders by kind: `assets/avatar/` (every layer of the stacked avatar — base, shirt, hair, accessory, hat, jail — plus the ground behind the figure; the folder already says "avatar", so the files inside it do not repeat it, and `assets/avatar/README.md` is the list of what is drawn and what is still missing), `assets/mascot/` (onboarding/notification cat mascot), `assets/map/` (Istanbul/Turkey map images and the SVG source of truth), `assets/olaylar/`, `assets/loading/`, `assets/project/`, `assets/sound/`. Ungrouped one-offs (favicon, close icon, badge drawings, `frame.png`) stay directly in `assets/`.
 
 | Asset | Path | Notes |
 |-------|------|-------|

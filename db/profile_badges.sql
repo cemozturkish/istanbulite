@@ -1,3 +1,7 @@
+-- TODAY the column holds up to four badges, each in a place of its own:
+-- [{"id": "galata", "slot": 0}]. Nothing is dragged any more, and rows with
+-- x/y still read (badgePlaces in profile-card.js). What follows is how it began.
+--
 -- Cover badges: district-locked stickers a user can place (and freely
 -- drag around) on their profile cover (the white "pano" rectangle behind
 -- the avatar in the Profil tab). Stored as a jsonb array of
