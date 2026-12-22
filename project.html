@@ -28,7 +28,7 @@
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=7"></script>
-  <script src="sea-brush.js?v=3" defer></script>
+  <script src="sea-brush.js?v=4" defer></script>
   <script src="scoreboard.js?v=10" defer></script>
   <link rel="stylesheet" href="sheet.css?v=10">
   <link rel="stylesheet" href="frames.css?v=36">
@@ -9134,10 +9134,11 @@ async function ensureVmap() {
   wrap.className = 'fb-vmap';
   wrap.setAttribute('aria-hidden', 'true');
   const pts = (list) => list.map(p => p.join(',')).join(' ');
-  const clipPts = {
-    w: pts([[svx - svw, -3000], ...spec.divide, [svx - svw, 5000]]),
-    e: pts([...spec.divide, [svx + 2 * svw, 5000], [svx + 2 * svw, -3000]]),
+  const cuts = {
+    w: [[svx - svw, -3000], ...spec.divide, [svx - svw, 5000]],
+    e: [...spec.divide, [svx + 2 * svw, 5000], [svx + 2 * svw, -3000]],
   };
+  const clipPts = { w: pts(cuts.w), e: pts(cuts.e) };
   const byId = {};
   (data.districts || []).forEach(d => { byId[d.id] = d; });
   const faces = new Map();
@@ -9184,12 +9185,26 @@ async function ensureVmap() {
   // phone's is stated in its stylesheet, the desktop's comes with its file.
   if (mode === 'desk') wrap.style.aspectRatio = spec.view.split(' ').slice(2).join(' / ');
   vmap = { svg: wrap, shores, faces, byId, press, at: { w: [0, 0], e: [0, 0] }, y: 0, frame: null,
-    mode, view: spec.view, data };
-  if (window.IstSeaBrush) IstSeaBrush.mount(box);
+    mode, view: spec.view, data, cuts };
+  if (window.IstSeaBrush) IstSeaBrush.mount(box, seaLand);
   if (layersOn()) layersLayout(); else deskVmapLayout();
   paintHomeDistricts();
   return vmap;
 }
+// Where the land is, for the water behind it (sea-brush.js): the drawing
+// and where it stands on the box, and how far each shore is from there
+// right now. Read by the water every frame while it moves; stir() is what
+// tells it to look.
+function seaLand() {
+  if (!vmapOn() || !vmap || !vmap.frame || !vmap.data) return null;
+  const f = vmap.frame, d = vmap.data;
+  const off = (side) => [vmap.at[side][0] * f.s, vmap.y + vmap.at[side][1] * f.s];
+  return {
+    id: vmap.mode, view: d.viewBox, paths: [d.land, d.edge, d.ink], clip: vmap.cuts,
+    s: f.s, x: f.x, y: f.y, w: off('w'), e: off('e'),
+  };
+}
+function stirSea() { if (window.IstSeaBrush && IstSeaBrush.stir) IstSeaBrush.stir(); }
 // Where the map's frame stands in the book's own box, measured once per
 // layout (layersLayout), never per frame: its top-left, untransformed, and
 // the scale from the drawing's pixels to the screen's. The box is the
@@ -9322,6 +9337,7 @@ function deskVmapRender() {
     vmap.at[side] = [x, y];
     vmap.shores[side].style.transform = 'translate3d(' + (x * s).toFixed(2) + 'px,' + (y * s).toFixed(2) + 'px,0)';
   });
+  stirSea();
   const dots = document.getElementById('fb-home-dots');
   if (dots) {
     // Gone as soon as the shores set off, back only once they have
@@ -10062,6 +10078,7 @@ function layersRender() {
       vmap.at[side] = [x, y];
       if (s) vmap.shores[side].style.transform = 'translate3d(' + (x * s).toFixed(2) + 'px,' + (y * s).toFixed(2) + 'px,0)';
     });
+    stirSea();   // the land has moved: the water in front of it and behind it
   }
   // ── the marks ride the map ──
   const dots = document.getElementById('fb-home-dots');
@@ -11411,7 +11428,7 @@ function syncLayers() {
       ensureVmap().then(() => {
         if (!deskVmapOn()) return;
         deskVmapLayout(); renderHomeDots();
-        if (vmap && window.IstSeaBrush) IstSeaBrush.mount(box);
+        if (vmap && window.IstSeaBrush) IstSeaBrush.mount(box, seaLand);
       });
       return;
     }
@@ -11421,7 +11438,7 @@ function syncLayers() {
   ensureVmap().then(() => {
     layersLayout(); renderHomeDots();
     // Idempotent: the painted sea goes in under the map once both are here.
-    if (vmap && window.IstSeaBrush) IstSeaBrush.mount(box);
+    if (vmap && window.IstSeaBrush) IstSeaBrush.mount(box, seaLand);
   });
   layersRenderList();
   requestAnimationFrame(layersLayout);
