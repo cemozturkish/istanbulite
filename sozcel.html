@@ -44,19 +44,19 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="game-storage.js?v=2"></script>
-  <script src="i18n.js?v=47"></script>
-  <script src="scoreboard.js?v=9"></script>
+  <script src="i18n.js?v=48"></script>
+  <script src="scoreboard.js?v=10"></script>
   <script src="map-ink.js?v=10"></script>
   <script src="palette.js?v=6"></script>
   <script src="avatar.js?v=5"></script>
-  <link rel="stylesheet" href="palette.css?v=20">
+  <link rel="stylesheet" href="palette.css?v=21">
   <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
   <script src="game-help.js?v=7" data-game="sozcel" defer></script>
   <script src="game-switch.js?v=1" data-game="sozcel" defer></script>
-  <link rel="stylesheet" href="profile-card.css?v=118">
+  <link rel="stylesheet" href="profile-card.css?v=119">
   <link rel="stylesheet" href="profile-bar.css?v=7" media="(max-width: 768px)">
-  <script src="profile-card.js?v=128" defer></script>
+  <script src="profile-card.js?v=129" defer></script>
   <script src="sheet.js?v=7"></script>
   <link rel="stylesheet" href="sheet.css?v=10">
   <style>
@@ -1048,6 +1048,9 @@
       pointer-events: none;
       white-space: nowrap;
     }
+    /* On a phone the "other game" tile (game-switch.js) stands on this
+       same spot and covered half the name. */
+    @media (max-width: 480px) { html.ist-has-gswitch .sz-title { display: none !important; } }
 
     /* The board's own row. It used to pair a vertical attempt list on the
        left with the syllable skeleton on the right; the pips have moved
@@ -2338,7 +2341,7 @@
     }
     .author-link:hover { text-decoration: underline; }
   </style>
-  <link rel="stylesheet" href="frames.css?v=35">
+  <link rel="stylesheet" href="frames.css?v=36">
   <style>
     /* ══════════════════════════════════════════════════════════════
        THE INLINE GAME (html.ist-inline, project.html's home screen)

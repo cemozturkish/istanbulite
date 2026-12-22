@@ -1134,8 +1134,8 @@
     // avatarStepsHTML). There is nothing to save: each row and the
     // palette chips commit the moment they are pressed.
     //
-    // Every page, Sen included, opens on the account; the other faces
-    // are one press away and the same press folds them back.
+    // Every page, Sen included, opens on Profil; the other two faces are
+    // one press away.
     _ov.face = 'account';
     _ov.customizing = false;
     renderOverlayBody();
@@ -1151,10 +1151,6 @@
     const body = document.getElementById('profile-overlay-body');
     if (!body || !_ov) return;
     body.innerHTML = settingsPageHTML(_ov);
-    // There is no ‹ Geri link any more: Kişiselleştir and Kefalet stay
-    // on every face, and pressing the open one again is the way back.
-    const oldBack = document.getElementById('po-back');
-    if (oldBack) oldBack.remove();
     wireSettingsEvents(_ov);
   }
 
@@ -1497,9 +1493,10 @@
   }
 
   // One stop: a hexagon on the rail, and what stands beside it.
-  function stopHTML(body, cls) {
+  // `on` (an İstanbul day) is what the milestones are put in order by.
+  function stopHTML(body, cls, on) {
     return `
-          <li class="po-stop${cls ? ' ' + cls : ''}">
+          <li class="po-stop${cls ? ' ' + cls : ''}"${on ? ` data-on="${on}"` : ''}>
             <svg class="po-node" viewBox="${HIVE_FLAT_VB}" aria-hidden="true"><path d="${HIVE_FLAT_PATH}"/></svg>
             ${body}
           </li>`;
@@ -1540,11 +1537,11 @@
               </div>`;
   }
 
-  function lineDayStopHTML(day, own, en) {
+  function lineDayStopHTML(day, en) {
     if (!day) return '';
     if (!day.iso) {
       return stopHTML(stopWordsHTML(en ? 'Games' : 'Oyunlar',
-        en ? (own ? 'You have not played yet' : 'Has not played yet') : (own ? 'Daha oynamadın' : 'Daha oynamadı')));
+        en ? 'Has not played yet' : 'Daha oynamadı'));
     }
     const pts = day.games.every(g => g.pts != null) ? day.games.reduce((n, g) => n + g.pts, 0) : null;
     return stopHTML(`
@@ -1558,8 +1555,94 @@
     const day = new Date(Date.UTC(p.year, p.month - 1, p.day)).toLocaleDateString(en ? 'en-US' : 'tr-TR',
       { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' });
     const nb = e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul';
+    const iso = `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
     return stopHTML(stopWordsHTML(en ? 'Last event' : 'Son etkinlik',
-      esc((en && e.title_en) || e.title || ''), `${esc(day)} · <span lang="tr">${esc(nb)}</span>`));
+      esc((en && e.title_en) || e.title || ''), `${esc(day)} · <span lang="tr">${esc(nb)}</span>`), '', iso);
+  }
+
+  // ── Milestones ──
+  // What stays on a member's line once it has happened: a week or a month
+  // they finished first in İstanbul (IstScoreboard.memberRecord, the band's
+  // own numbers) and the last year they completed as a member. Each says
+  // how long ago it was, so the same stop reads "Geçen hafta" now and
+  // "3 ay önce" three months on. They stand among the past in date order,
+  // newest first, MILESTONES_MAX of them at most.
+  const MILESTONES_MAX = 4;
+  function milestonesOf(rec, profile) {
+    const out = [];
+    const day = (ms) => new Date(ms).toISOString().slice(0, 10);
+    ((rec && rec.weeks) || []).forEach(w => {
+      const from = Date.parse(w + 'T00:00:00Z');
+      out.push({ kind: 'week', from: w, on: day(from + 6 * 864e5) });
+    });
+    ((rec && rec.months) || []).forEach(m => {
+      const [y, n] = m.split('-').map(Number);
+      out.push({ kind: 'month', month: m, on: day(Date.UTC(y, n, 0)) });
+    });
+    const at = new Date((profile && profile.joined_at) || NaN);
+    if (!isNaN(at)) {
+      const j = IstDate.parts(at), today = IstDate.iso();
+      for (let n = IstDate.parts().year - j.year; n >= 1; n--) {
+        const last = new Date(Date.UTC(j.year + n, j.month, 0)).getUTCDate();
+        const on = day(Date.UTC(j.year + n, j.month - 1, Math.min(j.day, last)));
+        if (on <= today) { out.push({ kind: 'year', years: n, on }); break; }
+      }
+    }
+    return out.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)).slice(0, MILESTONES_MAX);
+  }
+  // Counted the way it is said: a week in weeks, a month in months, and
+  // anything older in whole months, then years.
+  function milestoneAgo(m, en) {
+    const say = (n, last, tr, one) => n === 1 ? last : en ? `${n} ${one}s ago` : `${n} ${tr} önce`;
+    const t = IstDate.parts(), today = Date.UTC(t.year, t.month - 1, t.day);
+    const [y, mo, d] = m.on.split('-').map(Number);
+    if (m.kind === 'month') {
+      const n = (t.year - y) * 12 + (t.month - mo);
+      if (n < 12) return say(n, en ? 'Last month' : 'Geçen ay', 'ay', 'month');
+    }
+    if (m.kind === 'week') {
+      const dow = new Date(today).getUTCDay();
+      const n = Math.round((today - (dow ? dow - 1 : 6) * 864e5 - Date.parse(m.from + 'T00:00:00Z')) / (7 * 864e5));
+      if (n <= 4) return say(n, en ? 'Last week' : 'Geçen hafta', 'hafta', 'week');
+    }
+    const days = Math.round((today - Date.UTC(y, mo - 1, d)) / 864e5);
+    if (days === 0) return en ? 'Today' : 'Bugün';
+    if (days === 1) return en ? 'Yesterday' : 'Dün';
+    if (days < 7) return en ? `${days} days ago` : `${days} gün önce`;
+    const months = (t.year - y) * 12 + (t.month - mo) - (t.day < d ? 1 : 0);
+    if (months < 1) { const n = Math.floor(days / 7); return en ? `${n} week${n === 1 ? '' : 's'} ago` : `${n} hafta önce`; }
+    if (months < 12) return en ? `${months} month${months === 1 ? '' : 's'} ago` : `${months} ay önce`;
+    const years = Math.floor(months / 12);
+    return en ? `${years} year${years === 1 ? '' : 's'} ago` : `${years} yıl önce`;
+  }
+  function milestoneHTML(m, en) {
+    const fmt = (iso, o) => new Date(iso + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC' }, o));
+    const dm = { day: 'numeric', month: 'long' };
+    let title, sub;
+    if (m.kind === 'week') {
+      title = en ? 'Came first in İstanbul' : 'İstanbul birincisi oldu';
+      const one = m.from.slice(0, 7) === m.on.slice(0, 7);
+      sub = `${one ? Number(m.from.slice(8)) : fmt(m.from, dm)}${one ? '–' : ' – '}${fmt(m.on, dm)}`;
+    } else if (m.kind === 'month') {
+      title = en ? 'Came first in İstanbul for the month' : 'Ayın İstanbul birincisi oldu';
+      sub = fmt(m.on, { month: 'long', year: 'numeric' });
+    } else {
+      title = en ? `${m.years} year${m.years === 1 ? '' : 's'} an Istanbulite` : `Üyelikte ${m.years}. yılını doldurdu`;
+      sub = fmt(m.on, Object.assign({ year: 'numeric' }, dm));
+    }
+    return stopHTML(stopWordsHTML(milestoneAgo(m, en), esc(title), esc(sub)), 'po-stop-won', m.on);
+  }
+  // Laid into a line that is already up (the board's history is the
+  // slowest thing on the sheet), each before the first older stop.
+  function addMilestones(ol, rec, profile, en) {
+    if (!ol) return;
+    ol.querySelectorAll('.po-stop-won').forEach(x => x.remove());
+    milestonesOf(rec, profile).forEach(m => {
+      const box = document.createElement('ol');
+      box.innerHTML = milestoneHTML(m, en);
+      const older = Array.from(ol.querySelectorAll('[data-on]')).find(x => x.dataset.on < m.on);
+      ol.insertBefore(box.firstElementChild, older || null);
+    });
   }
 
   // Their answers, one at a time, on the rail between two stops. All of
@@ -1612,7 +1695,8 @@
   function bandHTML(uid) {
     return `<div class="po-band" data-uid="${esc(uid)}"><div class="po-in"><span>…</span></div></div>`;
   }
-  async function fillBand(sb, uid, I18N, root, sozcu) {
+  // The milestones come out of the same answer, so they land with it.
+  async function fillBand(sb, uid, I18N, root, sozcu, profile) {
     const find = () => root && root.querySelector('.po-band');
     if (!find()) return;
     const rec = (window.IstScoreboard && IstScoreboard.memberRecord)
@@ -1620,6 +1704,7 @@
     const band = find();
     if (!band || band.getAttribute('data-uid') !== uid) return;
     const en = profileIsEn(I18N);
+    addMilestones(root.querySelector('.po-line'), rec, profile, en);
     const n = (v) => v.toLocaleString(en ? 'en-US' : 'tr-TR');
     const out = [];
     if (rec && rec.points) out.push([rec.points, en ? 'points' : 'puan']);
@@ -1663,6 +1748,27 @@
 
   function closeMemberSheet() {
     IstSheet.close('member-sheet');
+  }
+
+  // Everything under the band that other people see. One implementation:
+  // another member's sheet and your own Profil face print the same thing,
+  // which is the whole point of that face.
+  function publicBodyHTML({ line, profile, kefil, events, I18N }) {
+    const en = profileIsEn(I18N);
+    return `
+          <ol class="po-line">
+            ${lineDayStopHTML(line.day, en)}
+            ${linePromptsHTML(profile, I18N)}
+            ${lineLastStopHTML(line.last, en)}
+          </ol>
+          ${kefil ? `
+          <div class="ui-box ui-rows">
+            <div class="ui-row">
+              <div class="ui-row-k">${esc(I18N.t('profile.kefil'))}</div>
+              <div class="ui-row-v">${kefil}</div>
+            </div>
+          </div>` : ''}
+          ${memberEventsHTML(events, I18N)}`;
   }
 
   async function openMemberSheet(userId) {
@@ -1725,24 +1831,12 @@
         ${headHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, place: nb, since: data.joined_at, I18N, badges: 'show', tags: true })}
         ${bandHTML(userId)}
         <div class="po">
-          <ol class="po-line">
-            ${lineDayStopHTML(line.day, false, en)}
-            ${linePromptsHTML(data, I18N)}
-            ${lineLastStopHTML(line.last, en)}
-          </ol>
-          ${kefil ? `
-          <div class="ui-box ui-rows">
-            <div class="ui-row">
-              <div class="ui-row-k">${esc(I18N.t('profile.kefil'))}</div>
-              <div class="ui-row-v">${kefil}</div>
-            </div>
-          </div>` : ''}
-          ${memberEventsHTML(memberEvents, I18N)}
+          ${publicBodyHTML({ line, profile: data, kefil, events: memberEvents, I18N })}
         </div>
       </div>
     `;
     wireLinePrompts(body);
-    fillBand(sb, userId, I18N, body, line.sozcu);
+    fillBand(sb, userId, I18N, body, line.sozcu, data);
     mountMemberFlag(sb, I18N, userId, body.querySelector('.po'));
   }
 
@@ -1897,10 +1991,11 @@
     document.addEventListener('click', (e) => {
       // An evening on a member's sheet: the sheet steps aside and the page
       // (project.html) opens that evening's card where it stands.
-      const ev = e.target.closest('#member-sheet .po-ev');
+      const ev = e.target.closest(':is(#member-sheet, #profile-overlay) .po-ev');
       if (ev) {
         const id = ev.getAttribute('data-ev-id');
-        closeMemberSheet();
+        if (e.target.closest('#profile-overlay')) closeProfileOverlay();
+        else closeMemberSheet();
         document.dispatchEvent(new CustomEvent('ist-open-event', { detail: { id } }));
         return;
       }
@@ -5312,11 +5407,10 @@
     });
   }
 
-  // ── THE KEFALET FACE ──
+  // ── Kefalet, on the Ayarlar face ──
   // The code this member hands to somebody they vouch for, and everybody
-  // who has signed up with it. Its own face (Kefalet on the account
-  // face opens it), so the account face stays short enough not to scroll.
-  function kefaletFaceHTML(referralCode, sponsoredList, t) {
+  // who has signed up with it.
+  function kefaletHTML(referralCode, sponsoredList, t) {
     const list = sponsoredList || [];
     const items = list.map(p => {
       const name = capitalizeName(`${p.first_name || ''} ${p.last_name || ''}`.trim()) || t('profile.unnamed');
@@ -5349,15 +5443,13 @@
   // PROFILE_SECTIONS'.
   function settingsPageHTML(state) {
     const { I18N, user, profile, sponsoredList, kefilOfUser, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, customizing } = state;
-    // Four faces, one at a time, so each stays short: the account
-    // (default: the line alone, never the prompts -- those are for whoever
-    // opens this member's sheet), what others see (Kişiselleştir: avatar,
-    // tags, prompts), the kefil code + the people this member vouched for
-    // (Kefalet), and the app's colours, the account's facts and the way
-    // out (Ayarlar).
+    // Three faces, one at a time: Profil ('account', where it opens) is
+    // this member's page as everybody else sees it and nothing on it can be
+    // changed; Kişiselleştir is what they see and you choose (badges,
+    // avatar, tags, prompts); Ayarlar is yours alone (the app's colours,
+    // the kefil code and the people vouched for, the account, the way out).
     const face = state.face || (customizing ? 'customize' : 'account');
     const onAccount = face === 'account';
-    const onKefalet = face === 'kefalet';
     const show = sectionsFor(state.page);
     const t = (k) => (I18N && I18N.t) ? I18N.t(k) : k;
     const firstName = profile?.first_name || '';
@@ -5387,15 +5479,14 @@
     state.badgeSlot = null;   // the list of badges starts shut on every face
     return `
       <div class="po-page" lang="${lang}">
-        ${headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, badges: onAccount || customizing ? (show.settings ? 'edit' : 'show') : '', tags: onAccount, editable: true, customizing })}
+        ${headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, badges: customizing ? 'edit' : onAccount ? 'show' : '', tags: onAccount, editable: true, customizing })}
         ${onAccount && show.line ? bandHTML(user.id) : ''}
       <div class="po">
         <div id="po-badge-pick"></div>
         ${(show.settings || show.account) ? `
-        <div class="po-actions${onAccount ? '' : ' po-actions-open'}">
-          ${show.settings ? `<button type="button" class="ui-btn ui-ghost ui-block po-customize" id="po-customize" aria-pressed="${face === 'customize'}">${esc(t('profile.customize'))}</button>` : ''}
-          ${show.account ? `<button type="button" class="ui-btn ui-ghost ui-block po-kefalet-btn" id="po-kefalet" aria-pressed="${onKefalet}">${esc(t('profile.kefalet'))}</button>` : ''}
-          ${show.settings ? `<button type="button" class="ui-btn ui-ghost ui-block" id="po-settings" aria-pressed="${face === 'settings'}">${esc(t('profile.tab.ayarlar'))}</button>` : ''}
+        <div class="po-actions">
+          ${[['account', 'profile.tab.profil', true], ['customize', 'profile.customize', show.settings], ['settings', 'profile.tab.ayarlar', true]]
+            .filter(x => x[2]).map(([k, label]) => `<button type="button" class="ui-btn ui-ghost ui-block" id="po-${k}" data-face="${k}" aria-pressed="${face === k}">${esc(t(label))}</button>`).join('')}
         </div>` : ''}
 
         ${customizing ? avatarStepsHTML(state) : ''}
@@ -5413,6 +5504,7 @@
         </section>` : ''}
 
         ${face === 'settings' && show.account ? `
+        ${kefaletHTML(referralCode, sponsoredList, t)}
         <section class="po-sec">
           <div class="ui-label">${esc(t('profile.account'))}</div>
           <div class="ui-box ui-rows">
@@ -5430,25 +5522,22 @@
           <div class="ui-note ui-err po-msg" id="po-save-msg" role="status"></div>
         </section>` : ''}
 
-        ${onKefalet ? kefaletFaceHTML(referralCode, sponsoredList, t) : ''}
-
-        ${!onAccount ? '' : `
-        ${show.line ? `<ol class="po-line" id="po-line">${ownLineHTML(state)}</ol>` : ''}
-        `}
+        ${onAccount && show.line ? `<div id="po-public">${ownPublicHTML(state)}</div>` : ''}
       </div>
       </div>
     `;
   }
 
-  // Your own line. It lands with state.line
-  // (fetched once per opening, see wireSettingsEvents).
-  function ownLineHTML(state) {
-    const { I18N, line } = state;
-    const en = profileIsEn(I18N);
-    // Until it lands the games' stop holds its place, so the account under
-    // the line does not jump.
-    const wait = stopHTML(`<div class="ui-label">${en ? 'Games' : 'Oyunlar'}</div><div class="po-games-wait"></div>`);
-    return line ? lineDayStopHTML(line.day, true, en) + lineLastStopHTML(line.last, en) : wait;
+  // Your own Profil face: what everybody else sees, and nothing on it to
+  // change. It lands with state.line; until then the games' stop holds its
+  // place.
+  function ownPublicHTML(state) {
+    const { I18N, line, profile, kefilOfUser: k } = state;
+    if (!line) {
+      return `<ol class="po-line">${stopHTML(`<div class="ui-label">${profileIsEn(I18N) ? 'Games' : 'Oyunlar'}</div><div class="po-games-wait"></div>`)}</ol>`;
+    }
+    const kefil = k ? esc(capitalizeName(`${k.first_name || ''} ${k.last_name || ''}`.trim()) || I18N.t('profile.unnamed')) : '';
+    return publicBodyHTML({ line, profile, kefil, events: state.ownEvents, I18N });
   }
 
   function wireSettingsEvents(state) {
@@ -5464,43 +5553,35 @@
     // this was opened from (see PROFILE_SECTIONS). The petek is no
     // longer one of them — it is a page of its own now (Hane), with its
     // own render path (see mountHivePage).
-    if (document.getElementById('po-line')) {
+    if (document.getElementById('po-public')) {
       const body = document.getElementById('profile-overlay-body');
       const paint = () => {
         // Closed and opened again, or another face up by now.
-        const ol = document.getElementById('po-line');
-        if (_ov !== state || !ol) return;
-        ol.innerHTML = ownLineHTML(state);
-        fillBand(sb, user.id, I18N, body, state.line.sozcu);
+        const box = document.getElementById('po-public');
+        if (_ov !== state || !box) return;
+        box.innerHTML = ownPublicHTML(state);
+        wireLinePrompts(box);
+        fillBand(sb, user.id, I18N, body, state.line.sozcu, state.profile);
       };
       if (state.line) paint();
       else {
-        if (!state.lineAsk) state.lineAsk = fetchLineData(sb, user.id);
-        state.lineAsk.then(line => { state.line = line; paint(); });
+        if (!state.lineAsk) state.lineAsk = Promise.all([fetchLineData(sb, user.id), memberKefilEvents(sb, user.id)]);
+        state.lineAsk.then(([line, events]) => { state.line = line; state.ownEvents = events; paint(); });
       }
     }
-    const customizeBtn = document.getElementById('po-customize');
-    // One press from the account to any of the other three faces. A face
-    // always opens at rest, with nothing on it unfolded.
-    const setFace = (face) => {
+    // The three faces, one press each. A face always opens at rest, with
+    // nothing on it unfolded.
+    document.querySelectorAll('.po-actions [data-face]').forEach(b => b.addEventListener('click', () => {
+      const face = b.dataset.face;
+      if (state.face === face) return;
       state.face = face;
       state.tagsOpen = false;
       state.promptOpen = null;
       state.customizing = face === 'customize';
       renderOverlayBody();
-      const b = document.getElementById('profile-overlay-body');
-      if (b) b.scrollTop = 0;
-    };
-    // The buttons stay where they are on every face: the open one
-    // stands pressed down, and pressing it again folds back to the account.
-    const toggleFace = (face) => setFace(state.face === face ? 'account' : face);
-    if (customizeBtn) customizeBtn.addEventListener('click', () => toggleFace('customize'));
-    const kefaletBtn = document.getElementById('po-kefalet');
-    if (kefaletBtn) kefaletBtn.addEventListener('click', () => toggleFace('kefalet'));
-    const backBtn = document.getElementById('po-back');
-    if (backBtn) backBtn.addEventListener('click', () => setFace('account'));
-    const settingsBtn = document.getElementById('po-settings');
-    if (settingsBtn) settingsBtn.addEventListener('click', () => toggleFace('settings'));
+      const body = document.getElementById('profile-overlay-body');
+      if (body) body.scrollTop = 0;
+    }));
     wireProfileTagsEditor(state);
     wireProfilePromptsEditor(state);
     wirePaletteChips(state);

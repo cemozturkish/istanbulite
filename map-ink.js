@@ -136,7 +136,7 @@
     // nothing else -- the ground it is drawn on, the sea itself, and the
     // letterforms -- measured off the ten frames the same way. It is
     // deliberately per PALETTE and not per theme: this is a curtain, not
-    // a page, and it is dark in both. The earth sea is the same #7d6553
+    // a page, and it is dark in both. The earth sea is #7d6553
     // that is the night map's water and the night page's paper, because
     // it is the same sea in all three places.
     {

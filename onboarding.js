@@ -64,8 +64,8 @@
       en: 'Their name is up on the bar. Press it to see their profile.\n\nNobody messages anybody on Istanbulite — but you can find them outside.',
     },
     profile: {
-      tr: 'Burası senin sayfan. Avatarını buradan giydirirsin; şapkalar ve rozetler dışarıda, etkinliklere giderek kazanılır — satın alınamaz.\n\nKefalet kodun da burada. Gerçekten kefil olabileceğin birine ver: yanlış davranırsa sorumluluk sende.',
-      en: 'This is your page. Dress your avatar here; hats and badges are earned outside, by going to evenings — they cannot be bought.\n\nYour kefil code is here too. Give it to somebody you would really vouch for: if they misbehave, it is on you.',
+      tr: 'Burası senin sayfan. Avatarını buradan giydirirsin; şapkalar ve rozetler dışarıda, etkinliklere giderek kazanılır — satın alınamaz.\n\nKefalet kodun Ayarlar’da. Gerçekten kefil olabileceğin birine ver: yanlış davranırsa sorumluluk sende.',
+      en: 'This is your page. Dress your avatar here; hats and badges are earned outside, by going to evenings — they cannot be bought.\n\nYour kefil code is under Settings. Give it to somebody you would really vouch for: if they misbehave, it is on you.',
     },
     city: {
       tr: 'Burası şehir. Haritadaki işaretler bu haftanın akşamları; kırmızı olanlara daha bakmadın. Birine bas: ne, nerede, kim gidiyor.\n\nAltta ajandan duruyor: gideceğini söylediğin akşamlar — yukarı çekersen bütün hafta açılır.',

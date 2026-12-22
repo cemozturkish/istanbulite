@@ -323,15 +323,15 @@
   .po-actions { gap: 6px; }
   .po-actions .ui-btn { padding-left: 4px; padding-right: 4px; letter-spacing: 0.03em; }
 }
-/* They stay on every face. The open one stands pressed down (the same
-   pose .ui-btn:active passes through) -- pressing it again folds the
-   face back -- and the other steps back while one is open. */
+/* Three faces and one of them is always up: its button stands pressed
+   down (the pose .ui-btn:active passes through) and inked, like the
+   chosen chip. */
 .po-actions .ui-btn[aria-pressed="true"] {
   border-bottom-width: 2px;
   transform: translateY(3px);
-  background: color-mix(in srgb, var(--ink) 10%, var(--lit-hi, #fff));
+  background: var(--ink);
+  color: var(--lit-hi, #fff);
 }
-.po-actions-open .ui-btn[aria-pressed="false"] { opacity: 0.45; }
 /* The way back to the account face. It is a child of the sheet itself
    (see renderOverlayBody), on the close button's row and at its z-index,
    so it costs the face no height and nothing scrolls over it. */
@@ -460,6 +460,9 @@
    The member's stops down a red rail: a hexagon for each, what it was
    beside it. The rail is each stop's own piece, from its hexagon down
    into the next one, so a stop can be left out without a seam. */
+/* Your own Profil face is filled once the line lands; the wrapper is only
+   a handle, its blocks stand in .po's own column. */
+#po-public { display: contents; }
 .po-line { list-style: none; margin: 4px 0 0; padding: 0; }
 .po-stop { position: relative; padding: 0 0 24px 44px; min-width: 0; }
 .po-stop::before {
@@ -492,7 +495,11 @@
    type in it all but vanishes on this sheet's night ground: the labels
    that stand on that ground go a step further down. */
 :root[data-theme="dark"] .po .ui-label:not(.ui-quiet) { color: color-mix(in srgb, var(--ink-red, #9E2E2A) 50%, #000); }
+:root[data-theme="dark"][data-palette="earth"] .po .ui-label:not(.ui-quiet) { color: color-mix(in srgb, var(--ink-red, #782d05) 84%, #000); }
 :root[data-theme="dark"] .po .po-stop-p { color: var(--ink); }
+/* A milestone's hexagon is a filled one: the one stop on the line that
+   was won rather than passed. */
+.po-stop-won .po-node path { fill: var(--lit-red, var(--ink-red, #B93631)); }
 
 /* The day's games, side by side. */
 .po-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
@@ -1883,7 +1890,11 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
 /* A petek drawn around somebody else (an evening's kefil, setHiveFocus):
    the rings count from them, but the reader keeps the reader's own tone
    and the one in the middle a neighbour's. */
-.ist-hive-page .ist-hive-cell.ist-hive-me[data-ring] { --hive-p: var(--hive-t0); --hive-on: var(--hive-bg); }
+/* The ink on the reader's hexagon is NOT set here: it is the later
+   block's (ink on the light tone, white on a red or black answer). Set
+   at this weight it beat all of those and printed the name in the
+   ground's own colour. */
+.ist-hive-page .ist-hive-cell.ist-hive-me[data-ring] { --hive-p: var(--hive-t0); }
 .ist-hive-page .ist-hive-cell[data-focus][data-ring="0"] { --hive-p: var(--hive-t1); --hive-on: var(--hive-hi); }
 /* Somebody else's neighbour, standing on the same petek: a shade back.
    A free side of your own: a place, not a person -- further back still,
@@ -1976,6 +1987,10 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
   color: var(--hive-on);
   opacity: 0.62;
 }
+/* At night the hexagons themselves are darker, so the district under a
+   name steps back less. */
+:root[data-theme="dark"] .ist-hive-page .ist-hive-name-in .ist-hive-name-sub,
+:root[data-theme="dark"] .fb.fb-home-on .ist-hive-page .ist-hive-name-in .ist-hive-name-sub { opacity: 0.85; }
 .ist-hive-page .ist-hive-name-in .ist-hive-name-ev { font-weight: 800; opacity: 0.85; }
 button.ist-hive-cell-pressing .ist-hive-name-in { transform: translate(-50%, -50%) scale(0.955); }
 button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) scale(1.05); }
@@ -2096,7 +2111,7 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
    ladder: gray is the right colour there. */
 :root[data-palette="earth"] { --hive-lite: #f7e7d3; }
 :root[data-palette="earth"] .ist-hive-page { --hive-dim: #b88a62; }
-:root[data-palette="earth"][data-theme="dark"] .ist-hive-page { --hive-dim: #7d5232; }
+:root[data-palette="earth"][data-theme="dark"] .ist-hive-page { --hive-dim: #96683f; }
 .ist-hive-page .ist-hive-cell {
   --hive-d: var(--hive-dfar);
   --hive-more: 0%;
