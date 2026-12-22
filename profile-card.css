@@ -161,6 +161,15 @@
 @media (max-width: 768px) {
   .po-sheet > .ist-sheet-body.ist-sheet-body { padding-top: 40px; }
 }
+/* Pulled past its top, iOS lets the page spring down and shows what is
+   behind it: the head's ink there, or a pale gap opens between the head
+   and the strip over it. A scroller's own background does not move with
+   its content, so the top half is ink, the bottom half (the spring at the
+   other end) the paper, and the page covers both with its own. */
+.po-sheet > .ist-sheet-body:has(> .po-page) {
+  background: linear-gradient(var(--ink) 50%, var(--frame-bg) 50%);
+}
+.po-page { min-height: 100%; background: var(--frame-bg); }
 /* What stands on ink, and the band under it. The band is the lit red a
    step down, so small white type on it reads in all four states. */
 .po-page {
