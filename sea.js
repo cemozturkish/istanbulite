@@ -19,7 +19,7 @@
      flat, with a line along every crest and every trough. The sea itself
      stays the page's own CSS colour, so it follows the palette, the sun and
      the admin's overrides with nothing to repaint; the two inks are that
-     colour moved toward white and toward the map's own --map-edge.
+     same colour a step lighter and a step darker.
    - At rest nothing runs at all: no frame is asked for until stir() says a
      shore may have moved.
    - No WebGL2, reduced motion, or a phone that cannot keep up: the flat
@@ -55,6 +55,8 @@
     visc: 130,         // how far the water beside a sliding coast is taken along
     vmax: 460,         // a shore never counts as faster than this
     smooth: 0.005,     // what takes the crumbs out from between the rings
+    crest: 0.35,       // the line along a wave's top: this share of the way up to white
+    trough: 0.87,      // ... and along its bottom: the sea's own colour, this much of it
     hush: 0.007,       // a height nobody can see any more: below it the sea is flat
   };
   const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -68,15 +70,22 @@
     const n = parseInt(s, 16);
     return isNaN(n) ? null : [n >> 16 & 255, n >> 8 & 255, n & 255];
   };
-  const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-  // The two colours a surface's inks are mixed from, off its own tokens.
-  function tokens(el, keys) {
+  // The colour a surface stands on, off its own token.
+  function toneOf(el, token) {
     const st = getComputedStyle(el);
-    const sea = hex(st.getPropertyValue(keys.base)) || hex(st.backgroundColor);
-    if (!sea) return null;
-    const edge = hex(st.getPropertyValue(keys.dark)) || mix(sea, [0, 0, 0], 0.4);
-    return { sea, edge };
+    return hex(st.getPropertyValue(token)) || hex(st.backgroundColor);
   }
+  // The two inks are that colour's own: never white, never a brown or a black
+  // off another token, so a line reads as the water itself catching the light
+  // and not as a pen going over it. The crest goes a share of the way it still
+  // has to white, so on a pale sea there is hardly one and the troughs carry
+  // the picture. The trough is a step down and a little richer, or a warm sea
+  // would go gray in it.
+  const crestOf = (c) => { const by = 1 + WATER.crest * (1 - Math.max(...c) / 255); return c.map((v) => v * by / 255); };
+  const troughOf = (c) => {
+    const g = (c[0] + c[1] + c[2]) / 3;
+    return c.map((v) => Math.max(0, Math.min(255, (g + (v - g) * 1.4) * WATER.trough)) / 255);
+  };
 
   // ── The water ──
   // Shallow water on a staggered grid: `eta` the height in each cell (as a
@@ -342,9 +351,9 @@
 
   // ── One surface ──
   // A clear canvas over `host`'s own flat colour. It draws the shared
-  // water's lines while `active()` says it is seen, in inks off two tokens
-  // on `host`; the rest of the time there is nothing on it.
-  function Surface(host, keys, active, water) {
+  // water's lines while `active()` says it is seen, in two steps of that
+  // colour (`token`); the rest of the time there is nothing on it.
+  function Surface(host, token, active, water) {
     const canvas = document.createElement('canvas');
     canvas.className = 'fb-sea';
     canvas.setAttribute('aria-hidden', 'true');
@@ -377,19 +386,18 @@
 
     function draw() {
       if (gl.isContextLost()) return;
-      const N = water.N, tk = tokens(host, keys);
-      if (!N.W || !tk) return;
+      const N = water.N, tone = toneOf(host, token);
+      if (!N.W || !tone) return;
       const w = Math.round(N.W * scale), h = Math.round(N.H * scale);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, N.nx, N.ny, 0, gl.RG, gl.FLOAT, N.data);
-      const f = (c) => c.map((x) => x / 255);
       gl.uniform2f(at.uSize, N.W, N.H);
       gl.uniform2f(at.uGrid, N.nx, N.ny);
       gl.uniform1f(at.uCell, N.cell);
       gl.uniform1f(at.uPad, WATER.pad);
-      gl.uniform3fv(at.uLight, f(mix(tk.sea, [255, 255, 255], 0.5)));
-      gl.uniform3fv(at.uDark, f(mix(tk.sea, tk.edge, 0.8)));
+      gl.uniform3fv(at.uLight, crestOf(tone));
+      gl.uniform3fv(at.uDark, troughOf(tone));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
     function clear() {
@@ -487,14 +495,14 @@
     const onMap = () => box.classList.contains('fb-layers') || box.classList.contains('fb-dvmap');
     if (!(sea && sea.host === box && sea.alive())) {
       if (sea) sea.stop();
-      sea = Surface(box, { base: '--map-sea', dark: '--map-edge' }, () =>
+      sea = Surface(box, '--map-sea', () =>
         onMap() && !box.classList.contains('fb-ingame') && !covered(), water);
     }
     if (!sea) return;
     const scrim = box.querySelector('.fb-whole-scrim');
     if (scrim && !(ground && ground.host === scrim && ground.alive())) {
       if (ground) ground.stop();
-      ground = Surface(scrim, { base: '--hive-bg', dark: '--map-edge' }, () =>
+      ground = Surface(scrim, '--hive-bg', () =>
         onMap() && box.classList.contains('fb-whole-wash') && !covered(), water);
     }
     stir();
