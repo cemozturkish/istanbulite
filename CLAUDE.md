@@ -2214,6 +2214,9 @@ geometry and no centred modal anywhere on the site.
   after the class. Take a token instead (`sheetOpenToken` / `sheetOpenIsCurrent` in kutuphane.html):
   opening takes one, closing and the next opening burn it, so the question asked is "is this still
   the open I started" rather than "is something open".
+- **Both profile sheets (yours and a member's) dim what is behind them, never the two bars**
+  (`.ist-sheet-dim` with `.ist-sheet-under-bars`). Lifted over the bars, the tint stops at their
+  edges (`spareBars` in sheet.js).
 - **The tint quiets everything but the city.** A sheet that is a destination rather than something
   read beside the page opts into a dim backdrop (`.ist-sheet-dim` — the Kahve Endeksi, the Skor
   Tahtası, an event's page). On a phone that wash stops at `--map-hero-end` on any page with a map
