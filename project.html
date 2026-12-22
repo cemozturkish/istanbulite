@@ -1651,10 +1651,18 @@
       font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em;
       color: var(--hive-red, var(--ink-red));
     }
+    /* One line, every unit in words: "9 GÜN 10 SAAT 5 DAKİKA 37 SANİYE".
+       It gives up its size, never its line, on a narrow phone. */
     .fb-reset .rv {
-      font-size: 1rem; font-weight: 900; letter-spacing: 0.02em;
+      display: flex; align-items: baseline; gap: 0.6em;
+      font-size: min(1.05rem, 4.1vw); font-weight: 900;
       font-variant-numeric: tabular-nums;
     }
+    .fb-reset .ru { display: flex; align-items: baseline; gap: 0.25em; }
+    .fb-reset .ru i { font-style: normal; font-size: 0.72em; font-weight: 800; letter-spacing: 0.06em; }
+    /* The seconds keep room for two digits, or the box would twitch. */
+    .fb-reset .ru:last-child b { min-width: 1.29em; text-align: right; }
+    .fb-reset .ru b { font-weight: 900; }
     @media (prefers-reduced-motion: reduce) {
       .fb-reset, .fb.fb-whole-wash .fb-reset { transition: none; transform: translate(-50%, 0); }
     }
@@ -14982,12 +14990,14 @@ function paintPetekReset() {
   const h = Math.floor(ms / 3600000); ms -= h * 3600000;
   const mi = Math.floor(ms / 60000); ms -= mi * 60000;
   const se = Math.floor(ms / 1000);
-  const p2 = (n) => String(n).padStart(2, '0');
-  const clock = p2(h) + ':' + p2(mi) + ':' + p2(se);
-  const val = d > 0 ? (d + (en ? (d === 1 ? ' DAY ' : ' DAYS ') : ' GÜN ')) + clock : clock;
+  // Every unit in words; the days drop out on the last day.
+  const unit = (n, tr, one) => '<span class="ru"><b>' + n + '</b><i>' +
+    (en ? one + (n === 1 ? '' : 'S') : tr) + '</i></span>';
+  const val = (d > 0 ? unit(d, 'GÜN', 'DAY') : '') + unit(h, 'SAAT', 'HOUR') +
+    unit(mi, 'DAKİKA', 'MINUTE') + unit(se, 'SANİYE', 'SECOND');
   el.setAttribute('lang', en ? 'en' : 'tr');
   el.innerHTML = '<span class="rk">' + esc(en ? 'PETEK RESETS IN' : 'PETEĞİN SIFIRLANMASINA') + '</span>' +
-    '<span class="rv">' + esc(val) + '</span>';
+    '<span class="rv">' + val + '</span>';
 }
 function petekResetClock(on) {
   clearInterval(petekResetTimer);
