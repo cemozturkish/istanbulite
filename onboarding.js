@@ -422,6 +422,9 @@
 
   function pump() {
     if (!active || showing) return;
+    // The page about an update has the screen (whats-new.js); it says when
+    // it is gone.
+    if (global.IstWhatsNew && IstWhatsNew.isOpen()) return;
     while (queue.length) {
       const next = queue.shift();
       // Came through a petek link: the first card says who called them
@@ -453,6 +456,7 @@
   // ── What is noticed here rather than in project.html ──
   // The bar's own name.
   function wireNotices() {
+    document.addEventListener('ist-whatsnew-closed', pump);
     document.addEventListener('click', (e) => {
       if (!active || !e.target.closest) return;
       // The reader's own name on the top bar → their profile sheet (or,

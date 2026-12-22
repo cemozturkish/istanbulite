@@ -106,4 +106,26 @@ function checkAssetVersions() {
 
 checkAssetVersions();
 
+// ── "What's new" guard ──
+// The page a member sees after an update (whats-new.js) is keyed to the
+// build number in Xcode. A build with no entry would ship an update that
+// says nothing, so it is refused here, before it can be archived.
+function checkWhatsNew() {
+  const { RELEASES } = require('../whats-new.js');
+  const pbx = fs.readFileSync(path.join(ROOT, 'ios/App/App.xcodeproj/project.pbxproj'), 'utf8');
+  const build = Math.max(...[...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map(m => Number(m[1])));
+  const top = RELEASES[0];
+  if (!RELEASES.some(r => r.build === build) && build > top.build) {
+    console.error(`What's new check failed:\n  build ${build} has no entry in whats-new.js (the newest is ${top.build}). ` +
+      'Add one to the top of RELEASES; items: [] if there is nothing to tell.');
+    process.exit(1);
+  }
+  console.log(`What's new: ${top.version} (${top.build}), ${top.items.length} item(s).`);
+  if (build < top.build) {
+    console.log(`  The Xcode project is still build ${build}. Set Version ${top.version}, Build ${top.build} before archiving, or the page will not show.`);
+  }
+}
+
+checkWhatsNew();
+
 console.log(`Synced web files into ${path.relative(ROOT, OUT)}/`);

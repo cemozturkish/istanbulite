@@ -82,6 +82,16 @@ npm run cap:sync   # re-syncs www/ and copies it into ios/
 
 Or `npm run cap:open` to also relaunch Xcode.
 
+### Putting out an update
+
+1. **Say what is new.** The top entry of `RELEASES` in `whats-new.js` is the page members see the first
+   time they open the new build. Look at it at `project.html?yenilikler=1`.
+2. In Xcode, set Version and Build to that entry's `version` and `build`.
+3. `npm run cap:sync`, then archive and submit. The sync prints which entry it packed, and stops if the
+   build number is newer than every entry.
+4. **Only once the App Store is really serving it**, raise `ios.min_build` in `app-version.json` to that
+   build and merge. That makes the update required (`app-update.js`) and shows the page on the website too.
+
 ### Project layout
 
 - Root `.html`/`.css`/`.js` files — the actual site source (same as the website).

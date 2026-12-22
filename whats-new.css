@@ -1,0 +1,78 @@
+/* "Yeni sürümde" (whats-new.js): one page of the paper, the first time the
+   app is opened after an update. The words are ui.css's own classes; this
+   is only the page they stand on. It scrolls inside itself when the screen
+   is short, and the button stays in reach at its foot. */
+#ist-whatsnew {
+  position: fixed;
+  inset: 0;
+  z-index: 99998;   /* the week notice's own height; the update gate is above */
+  display: flex;
+  justify-content: center;
+  /* A page to read is a lit surface after sunset (frames.css, the lit
+     tier); by day both of these are the day's own paper and red. */
+  --paper: var(--lit-hi);
+  --ink-red: var(--lit-red);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+#ist-whatsnew.on { opacity: 1; }
+
+.ist-wn {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 460px;
+  max-height: 100%;
+  margin: auto 0;
+  padding: calc(env(safe-area-inset-top) + 28px) 20px 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+.ist-wn-h {
+  margin: 6px 0 16px;
+  font-size: 1.6rem;
+  font-weight: 900;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.ist-wn-list { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+.ist-wn-it {
+  padding: 13px 0 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
+}
+.ist-wn-it .ui-title { margin: 4px 0 3px; }
+.ist-wn-it .ui-body { line-height: 1.4; }
+
+/* The button keeps to the foot while the list scrolls under it. The strip
+   of paper around it is a shadow, so the button keeps the house's face. */
+.ist-wn-go {
+  position: sticky;
+  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  flex: none;
+  margin: 20px 0 calc(env(safe-area-inset-bottom) + 20px);
+  box-shadow: 0 0 0 20px var(--paper);
+}
+
+/* Each block rises in on its own beat (--i). */
+.ist-wn-in {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.32s ease, transform 0.4s cubic-bezier(.2, .8, .2, 1);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+#ist-whatsnew.on .ist-wn-in { opacity: 1; transform: none; }
+
+@media (max-width: 360px) {
+  .ist-wn { padding-left: 14px; padding-right: 14px; }
+  .ist-wn-h { font-size: 1.3rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #ist-whatsnew, .ist-wn-in { transition: none; }
+}

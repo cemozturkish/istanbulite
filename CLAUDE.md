@@ -294,6 +294,8 @@ under project.html).
 ├── profile-bar.css       # THE TOP BAR's own styles — each page's <link media> says which widths
 │                         get the bar
 ├── onboarding.js/.css    # New-account onboarding — project.html ONLY (see its own section)
+├── whats-new.js/.css     # The page after an update: what changed. Every release adds an entry
+├── app-update.js         # The required-update gate (app-version.json's ios.min_build, read live)
 ├── game-locks.js         # Per-day game on/off enforcement (games are otherwise independent)
 ├── game-help.js          # NASIL OYNANIR: one help page for all four games, the open one first and in full
 ├── game-switch.js        # ÖBÜR OYUNA GEÇ: the tile beside each game's back arrow that swaps to tonight's
@@ -4880,6 +4882,26 @@ boxes add it themselves (`env()` does not resolve inside a custom property on We
 everything this layout stands on that line (the hero, the petek's box, the tour's pane) restates
 its `bottom` for the app with the inset added. Phones are untouched: every rule of this is inside
 the desktop query or behind `wide`.
+
+### What's new — one page after every update (`whats-new.js` + `.css`)
+
+Updates are required (`app-update.js`: a build below `ios.min_build` in the live `app-version.json`
+cannot be used), so the first launch on a new build says what the member got for it: one page,
+"Neler değişti?", up to five lines, one press to leave.
+
+- **EVERY CHANGE A MEMBER WOULD NOTICE ADDS ITS LINE TO THE TOP ENTRY OF `RELEASES`, in the same PR.**
+  If the top entry's `build` is already out (it is at or below `ios.min_build` in `app-version.json`),
+  open a new one above it with the next build number. A title and one sentence, TR and EN, saying what
+  they can do now; never a bug fix they would not notice. Five at most: drop the smallest rather than
+  add a sixth. A release with nothing to tell has `items: []` and shows nothing.
+- **Keyed to the Xcode build number.** The app compares its own (`App.getInfo()`); the website compares
+  `min_build`, so the web says it when the update is made required, not when the code is merged.
+  `npm run cap:sync` refuses a build newer than every entry. The steps are in README.md, "Putting out
+  an update".
+- Once per member per browser (`ist_whatsnew_<uid>`); skipped releases come together; a brand-new
+  account never sees it. It has its launch to itself: the week notice and iOS's push question wait for
+  the next one, and onboarding.js holds its cards until `ist-whatsnew-closed`.
+- `project.html?yenilikler=1` shows the top entry any time and records nothing.
 
 ### Onboarding — first-time intros, not a tour (`onboarding.js` + `.css`)
 
