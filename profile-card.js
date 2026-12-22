@@ -1239,15 +1239,15 @@
   // centred modal copy-pasted into five pages, each with its own CSS.
   // ══════════════════════════════════════════════════════════════
   // ── THE LINE ──
-  // A profile is drawn as a metro line: an ink head with the member on it
-  // ("KADIKÖY HATTI"), a red band with what they have scored, and under
-  // it their stops, newest first --
+  // An ink head with the member on it (their name, then their district
+  // under it), a red band with what they have scored, and under it a red
+  // rail with a few things on it, newest first --
   //   the last day they played, each game drawn in its own squares
   //   one of their answers at a time (another member's sheet only)
-  //   Son durak, the last evening they said they were going to
-  //   İlk durak, when they joined and who vouched for them
-  // One implementation for your own sheet and anybody else's. A stop with
-  // nothing to say is left out; the first stop is always there.
+  //   Son etkinlik, the last evening they said they were going to
+  // The rail is only drawn: the words never talk about lines or stops.
+  // One implementation for your own sheet and anybody else's. One with
+  // nothing to say is left out.
   //
   // Where a member is GOING is not a stop, on purpose: only an evening
   // whose day is over is ever named here.
@@ -1405,18 +1405,8 @@
     const day = new Date(Date.UTC(p.year, p.month - 1, p.day)).toLocaleDateString(en ? 'en-US' : 'tr-TR',
       { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' });
     const nb = e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul';
-    return stopHTML(stopWordsHTML(en ? 'Last stop' : 'Son durak',
+    return stopHTML(stopWordsHTML(en ? 'Last event' : 'Son etkinlik',
       esc((en && e.title_en) || e.title || ''), `${esc(day)} · <span lang="tr">${esc(nb)}</span>`));
-  }
-
-  // The first stop. `kefil` is markup: a link on somebody else's sheet.
-  function lineFirstStopHTML(joinedAt, kefil, en) {
-    const d = new Date(joinedAt);
-    const when = isNaN(d.getTime()) ? '' :
-      d.toLocaleDateString(en ? 'en-US' : 'tr-TR', { month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' });
-    return stopHTML(stopWordsHTML(en ? 'First stop' : 'İlk durak',
-      esc(when ? `${when}, İstanbulite` : 'İstanbulite'),
-      kefil ? `${en ? 'Vouched for by' : 'Kefili'} ${kefil}` : ''), 'po-stop-first');
   }
 
   // Their answers, one at a time, on the rail between two stops. All of
@@ -1579,15 +1569,21 @@
       ? `<button type="button" class="kefil-link" data-user-id="${esc(kefilId)}">${esc(kefilName)}</button>` : '';
     body.innerHTML = `
       <div class="po-page" lang="${en ? 'en' : 'tr'}">
-        ${headHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, place: nb, I18N, tags: true })}
+        ${headHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, place: nb, since: data.joined_at, I18N, tags: true })}
         ${bandHTML(userId)}
         <div class="po">
           <ol class="po-line">
             ${lineDayStopHTML(line.day, false, en)}
             ${linePromptsHTML(data, I18N)}
             ${lineLastStopHTML(line.last, en)}
-            ${lineFirstStopHTML(data.joined_at, kefil, en)}
           </ol>
+          ${kefil ? `
+          <div class="ui-box ui-rows">
+            <div class="ui-row">
+              <div class="ui-row-k">${esc(I18N.t('profile.kefil'))}</div>
+              <div class="ui-row-v">${kefil}</div>
+            </div>
+          </div>` : ''}
           ${memberEventsHTML(memberEvents, I18N)}
         </div>
       </div>
@@ -1793,16 +1789,16 @@
     }).join('');
   }
 
-  // THE HEAD: the member on the line's own sign -- the hexagon, whose line
-  // it is, their name, and (where `tags` is asked for) their tags.
+  // THE HEAD: the hexagon, the member's name, under it the district they
+  // live in and how long they have been here, and (where `tags` is asked for) their tags.
   function headHTML(opts) {
-    const { profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place, I18N, tags, editable, customizing } = opts;
-    const en = profileIsEn(I18N);
+    const { profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place, since, I18N, tags, editable, customizing } = opts;
     const name = String(displayName || '').toLocaleUpperCase('tr-TR');
     // The type steps down for a long word rather than breaking it
     // (.ist-pc-cover-name divides the room by this).
     const longest = Math.max(5, ...name.split(/\s+/).map(w => w.length));
     const placeUp = place && place !== '—' ? String(place).toLocaleUpperCase('tr-TR') : '';
+    const sinceText = since && I18N && I18N.formatMemberSince ? I18N.formatMemberSince(since) : '';
     const badgesHTML = coverBadgesHTML(profile);
     // The avatar art layer. It is always its own element inside the frame
     // (never the frame box itself) because the carousels replace its whole
@@ -1835,8 +1831,9 @@
               </div>
             </div>
             <div class="ist-pc-cover-words">
-              ${placeUp ? `<div class="ist-pc-cover-place"><span lang="tr">${esc(placeUp)}</span> ${en ? 'LINE' : 'HATTI'}</div>` : ''}
               <h2 class="ist-pc-cover-name ui-h" lang="tr" style="--w:${longest}">${esc(name)}</h2>
+              ${placeUp ? `<div class="ist-pc-cover-place" lang="tr">${esc(placeUp)}</div>` : ''}
+              ${sinceText ? `<div class="ist-pc-cover-since">${esc(sinceText)}</div>` : ''}
             </div>
           </div>
           ${tags ? profileTagsHTML(profile, I18N) : ''}
@@ -5280,7 +5277,7 @@
   // facts first, the two ways out last. Which blocks a page shows is
   // PROFILE_SECTIONS'.
   function settingsPageHTML(state) {
-    const { I18N, user, profile, sponsoredList, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, customizing } = state;
+    const { I18N, user, profile, sponsoredList, kefilOfUser, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, customizing } = state;
     // Four faces, one at a time, so each stays short: the account
     // (default: the line and the account's facts, never the prompts --
     // those are for whoever opens this member's sheet), what others see
@@ -5317,7 +5314,7 @@
     if (extrasEd) ensurePromptSlots(state);
     return `
       <div class="po-page" lang="${lang}">
-        ${headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, I18N, tags: onAccount, editable: true, customizing })}
+        ${headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, tags: onAccount, editable: true, customizing })}
         ${onAccount && show.line ? bandHTML(user.id) : ''}
       <div class="po">
 
@@ -5354,6 +5351,7 @@
             ${row(t('profile.email'), esc(user.email))}
             ${phone ? row(t('profile.phone'), esc(phone)) : ''}
             ${row(t('profile.birthplace'), esc(dogumDisplay))}
+            ${kefilOfUser ? row(t('profile.kefil'), esc(capitalizeName(`${kefilOfUser.first_name || ''} ${kefilOfUser.last_name || ''}`.trim()) || t('profile.unnamed'))) : ''}
             ${row(t('profile.eventkefilcount'), `${state.eventKefilCount ?? 0} ${esc(t('profile.times'))}`)}
           </div>
         </section>
@@ -5369,18 +5367,15 @@
     `;
   }
 
-  // Your own line. The first stop is known at once; the rest lands with
-  // state.line (fetched once per opening, see wireSettingsEvents).
+  // Your own line. It lands with state.line
+  // (fetched once per opening, see wireSettingsEvents).
   function ownLineHTML(state) {
-    const { I18N, user, profile, kefilOfUser, line } = state;
+    const { I18N, line } = state;
     const en = profileIsEn(I18N);
-    const kefil = kefilOfUser
-      ? `<b>${esc(capitalizeName(`${kefilOfUser.first_name || ''} ${kefilOfUser.last_name || ''}`.trim()) || I18N.t('profile.unnamed'))}</b>` : '';
     // Until it lands the games' stop holds its place, so the account under
     // the line does not jump.
     const wait = stopHTML(`<div class="ui-label">${en ? 'Games' : 'Oyunlar'}</div><div class="po-games-wait"></div>`);
-    return (line ? lineDayStopHTML(line.day, true, en) + lineLastStopHTML(line.last, en) : wait) +
-      lineFirstStopHTML(profile?.joined_at || user.created_at, kefil, en);
+    return line ? lineDayStopHTML(line.day, true, en) + lineLastStopHTML(line.last, en) : wait;
   }
 
   function wireSettingsEvents(state) {

@@ -75,9 +75,9 @@
         {
           at: 'me',
           k:     { tr: 'Profil', en: 'Profile' },
-          title: { tr: 'Profil kartın artık bir hat', en: 'Your profile is a line now' },
-          body:  { tr: 'Son oynadığın gün, son gittiğin etkinlik ve ilk günün durak durak. Adına bas, Kişiselleştir’den etiketlerini ve üç cevabını ekle.',
-                   en: 'Your last games, your last evening and your first day, stop by stop. Press your name, then Customize to add tags and answers.' },
+          title: { tr: 'Profil kartın yenilendi', en: 'Your profile has a new look' },
+          body:  { tr: 'Son oyunların ve son etkinliğin artık kartında. Adına bas, Kişiselleştir’den etiketlerini ve üç cevabını ekle.',
+                   en: 'Your last day of games and your last event are on your card. Press your name, then Customize to add tags and answers.' },
         },
       ],
     },
