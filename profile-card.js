@@ -1255,6 +1255,10 @@
   // Everything the line asks the database for, in one promise. Each part
   // fails on its own (null = could not look, which prints nothing).
   async function fetchLineData(sb, userId) {
+    // The band's points read the whole board's history, the slowest thing on
+    // the sheet: asked for now (scoreboard.js keeps the answer), so fillBand
+    // does not start it only once the line has landed.
+    if (window.IstScoreboard && IstScoreboard.memberRecord) IstScoreboard.memberRecord(sb, userId).catch(() => {});
     const [day, last, sozcu] = await Promise.all([
       fetchLastDay(sb, userId).catch(() => null),
       fetchLastStop(sb, userId).catch(() => null),
@@ -1459,11 +1463,11 @@
   // on the city's board (IstScoreboard.history -- the board's own model)
   // and how many days they were the Sözcü. A zero is not printed, and a
   // member with none of the three (or a board that could not be read) has
-  // no band. Drawn with a dash first and
+  // no band. Drawn with three dots first and
   // filled when the history lands; a page without scoreboard.js prints the
   // Sözcü count alone.
   function bandHTML(uid) {
-    return `<div class="po-band" data-uid="${esc(uid)}"><div class="po-in"><span>—</span></div></div>`;
+    return `<div class="po-band" data-uid="${esc(uid)}"><div class="po-in"><span>…</span></div></div>`;
   }
   async function fillBand(sb, uid, I18N, root, sozcu) {
     const find = () => root && root.querySelector('.po-band');
@@ -1818,8 +1822,10 @@
     const customizingClass = (editable && customizing) ? ' ist-pc-cover-customizing' : '';
     // The frame box carries the badges (id po-cover — it's the drag surface
     // now that stickers live inside the frame rather than around it).
+    // A <div>, never a <header>: project.html pins every header to the
+    // bottom bar.
     return `
-      <header class="po-head">
+      <div class="po-head">
         <div class="po-in">
           <div class="ist-pc-cover${editable ? ' ist-pc-cover-editable' : ''}${customizingClass}">
             <div class="ist-pc-cover-picker">
@@ -1835,7 +1841,7 @@
           </div>
           ${tags ? profileTagsHTML(profile, I18N) : ''}
         </div>
-      </header>
+      </div>
     `;
   }
 

@@ -5117,7 +5117,8 @@ Your own profile and anybody else's are one drawing: **a metro line, with the me
 (profile-card.js "THE LINE", profile-card.css "THE HEAD" / "THE LINE"). It replaced the centred cover
 over a weekly grid of squares; there is no weekly chart on a profile any more.
 
-- **The head**: an ink block across the sheet (the sheet's own top strip is the same ink,
+- **The head**: an ink block across the sheet (a `<div>`, never a `<header>`: project.html pins every
+  header to the bottom bar; the sheet's own top strip is the same ink,
   `.po-sheet`), the hexagon with the line's red ring, "KADIKÖY HATTI", the name (set smaller for a long
   word, `--w`, never broken) and the tags turned over onto the ink.
 - **The band**: total points, weeks won, times Sözcü. A zero is not printed; with none of the three, or
