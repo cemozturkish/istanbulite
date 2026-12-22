@@ -54,17 +54,21 @@ body.ist-edn-locked { overflow: hidden !important; }
 }
 .ist-edn-hint.show { opacity: 1; }
 
-/* ── The week notice: last week as one page of the paper ──
-   Built from ui.css's own pieces (.ui-label, .ui-btn) plus the house
-   numbers: ink on paper, square corners, a 2px ink frame on a 5px foot,
-   red for what is first. The page scrolls inside itself on a short
-   screen (320x480), never the root. */
+/* ── The results: last week, last month, in scenes ──
+   ui.css's own pieces and the house numbers: ink on paper, square corners,
+   a 2px ink frame on a 5px foot, red for what is first. The rows are sized
+   off the screen's height so a ladder of six stands whole on a phone; the
+   page scrolls inside itself where it still cannot (320x480). A page to
+   read is a lit surface after sunset, like whats-new.css's. */
 #ist-edn-root.ist-edn-week {
+  --paper: var(--lit-hi);
+  --ink-red: var(--lit-red);
+  --row: clamp(40px, 8vh, 60px);
   display: none;
   align-items: stretch;
   justify-content: center;
   padding: 0;
-  cursor: default;
+  background: var(--paper);
 }
 #ist-edn-root.ist-edn-week.show { display: flex; }
 .ist-wk {
@@ -72,141 +76,115 @@ body.ist-edn-locked { overflow: hidden !important; }
   width: 100%;
   max-width: 460px;
   max-height: 100%;
+  margin: auto 0;
+  overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
-  padding: calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 24px);
+  padding: calc(env(safe-area-inset-top) + 24px) 20px calc(env(safe-area-inset-bottom) + 20px);
   display: flex;
   flex-direction: column;
-  gap: 18px;
-  margin: auto 0;
 }
+/* While they climb the page is a stage: as tall as the screen, so nobody
+   is cut off on the way up, and nothing on it scrolls. */
+.climbing .ist-wk { overflow: visible; }
+#ist-edn-root.climbing { overflow: hidden; }
 .ist-wk-h {
-  margin: 6px 0 0;
+  /* Two lines kept whether or not it needs them: the headline changes when
+     the winner lands, and the ladder under it must not move. */
+  min-height: 2.3em;
+  margin: 6px 0 14px;
   font-size: 1.6rem;
   font-weight: 900;
   line-height: 1.15;
   letter-spacing: -0.01em;
 }
 
-/* The staged entrance: each block rises in on its own beat (--i). */
-.ist-wk-in {
-  opacity: 0;
-  transform: translateY(12px);
-  transition: opacity 420ms ease, transform 520ms cubic-bezier(.2, .8, .2, 1);
-  transition-delay: calc(var(--i, 0) * 110ms);
+.ist-wk-ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.ist-wk-slot { position: relative; height: var(--row); }
+/* The empty place. */
+.ist-wk-hole {
+  position: absolute; inset: 0;
+  box-sizing: border-box;
+  display: flex; align-items: center;
+  padding-left: 14px;
+  border: 2px dashed color-mix(in srgb, var(--ink) 26%, transparent);
+  color: color-mix(in srgb, var(--ink) 34%, transparent);
+  font-weight: 900; font-variant-numeric: tabular-nums;
 }
-.ist-wk-on .ist-wk-in { opacity: 1; transform: none; }
-
-/* The winner: a lit card with the red flag down its leading edge. */
-.ist-wk-win {
+/* Who lands in it. Not there until they climb. */
+.ist-wk-card {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 16px 16px 14px 22px;
-  background: var(--lit, var(--paper-card));
+  box-sizing: border-box;
+  height: 100%;
+  visibility: hidden;
+  background: var(--paper);
   border: 2px solid var(--ink);
   border-bottom-width: 5px;
 }
-.ist-wk-win::before {
-  content: '';
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 6px;
-  background: var(--lit-red, var(--ink-red));
-}
-.ist-wk-win-k {
-  font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em;
-  color: var(--lit-red, var(--ink-red));
-}
-.ist-wk-win-n {
-  font-size: 2rem; font-weight: 900; line-height: 1.05; letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
-}
-.ist-wk-win-s { font-size: 0.85rem; color: var(--muted); }
-.ist-wk-win-s b { color: var(--ink); font-weight: 900; font-variant-numeric: tabular-nums; }
-
-.ist-wk-sec { display: flex; flex-direction: column; gap: 8px; }
-.ist-wk-list {
-  list-style: none; margin: 0; padding: 0;
-  border-top: 2px solid var(--ink);
-}
-.ist-wk-row {
+.ist-wk-card.up, .ist-wk-card.in { visibility: visible; }
+.ist-wk-card.up { z-index: 5; will-change: transform; box-shadow: 0 14px 30px rgba(0, 0, 0, 0.28); }
+.ist-wk-slot .ist-wk-card {
   display: grid;
-  grid-template-columns: 1.6em minmax(0, 1fr) auto;
-  align-items: baseline;
+  grid-template-columns: 1.5em minmax(0, 1fr) auto;
+  align-items: center;
   column-gap: 8px;
-  padding: 9px 2px 8px;
-  border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent);
-  font-size: 0.95rem;
+  padding: 0 12px;
 }
-.ist-wk-r { font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
-.ist-wk-n { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ist-wk-s { font-weight: 900; font-variant-numeric: tabular-nums; }
-.ist-wk-row.first .ist-wk-r,
-.ist-wk-row.first .ist-wk-s { color: var(--ink-red); }
-.ist-wk-row.mine { background: color-mix(in srgb, var(--ink) 7%, transparent); }
-.ist-wk-row.mine .ist-wk-n::after {
-  content: ' •'; color: var(--ink-red);
+.ist-wk-r { font-weight: 900; font-variant-numeric: tabular-nums; }
+.ist-wk-n { min-width: 0; display: flex; flex-direction: column; }
+.ist-wk-n b, .ist-wk-n small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ist-wk-n b { font-size: 1rem; font-weight: 800; line-height: 1.2; }
+.ist-wk-n small { font-size: 0.72rem; line-height: 1.25; color: var(--muted); }
+.ist-wk-s { font-size: 1.1rem; font-weight: 900; font-variant-numeric: tabular-nums; }
+.ist-wk-slot.first .ist-wk-card { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.ist-wk-slot.first .ist-wk-n small { color: inherit; opacity: 0.75; }
+/* The reader: the red flag down the leading edge. */
+.ist-wk-slot.mine .ist-wk-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px;
+  background: var(--ink-red);
 }
-.ist-wk-gap { padding: 2px 4px; color: var(--muted); font-weight: 800; }
+.ist-wk-gap { height: 12px; line-height: 6px; text-align: center; color: var(--muted); font-weight: 800; }
 
-/* A district's share of the winner's points, grown in with the row. */
-.ist-wk-bar {
-  grid-column: 2 / 4;
-  height: 4px;
-  margin-top: 6px;
-  background: color-mix(in srgb, var(--ink) 10%, transparent);
-}
-.ist-wk-bar i {
-  display: block; height: 100%;
-  width: 0;
-  background: var(--ink);
-  transition: width 900ms cubic-bezier(.2, .8, .2, 1);
-  transition-delay: inherit;
-}
-.ist-wk-row.first .ist-wk-bar i { background: var(--ink-red); }
-.ist-wk-on .ist-wk-bar i { width: var(--w); }
-.ist-wk-sec .ist-wk-bar { transition-delay: calc(var(--i, 0) * 110ms + 200ms); }
+/* A share of the winner's points, run in along the foot once it lands. */
+.ist-wk-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; }
+.ist-wk-bar i { display: block; height: 100%; width: 0; background: var(--ink-red); transition: width 600ms cubic-bezier(.2, .8, .2, 1); }
+.ist-wk-card.in .ist-wk-bar i { width: var(--w); }
 
 /* Each game's best: small paper tiles, two across. */
-.ist-wk-games {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.ist-wk-game {
-  display: flex; flex-direction: column; gap: 2px;
-  min-width: 0;
-  padding: 10px 10px 8px;
-  border: 2px solid var(--ink);
-  border-bottom-width: 4px;
-  background: var(--lit, var(--paper-card));
-}
-.ist-wk-g { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; color: var(--lit-red, var(--ink-red)); }
-.ist-wk-gn { font-size: 0.85rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
-.ist-wk-gs { font-size: 0.75rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ist-wk-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ist-wk-game { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 10px 10px 8px; }
+.ist-wk-g { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; color: var(--ink-red); }
+.ist-wk-gn { font-size: 0.9rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.ist-wk-gs { margin-top: auto; font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .ist-wk-you {
   display: flex; flex-direction: column; gap: 4px;
+  margin-top: 14px;
   padding: 12px 14px;
   border: 2px dashed var(--ink);
+  opacity: 0;
+  transition: opacity 300ms ease;
 }
-.ist-wk-you-t { margin: 0; font-size: 0.92rem; line-height: 1.4; font-weight: 600; }
+.done .ist-wk-you { opacity: 1; }
+.ist-wk-you-t { margin: 0; font-size: 0.95rem; line-height: 1.4; font-weight: 600; }
 
-.ist-wk-foot { display: flex; flex-direction: column; gap: 10px; align-items: center; padding-top: 4px; }
+.ist-wk-go { flex: none; margin-top: 20px; position: relative; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ist-wk-in, .ist-wk-bar i { transition: none; }
+  .ist-wk-bar i, .ist-wk-you { transition: none; }
+}
+/* A short screen's row holds one line: the second goes beside the first. */
+@media (max-height: 620px) {
+  .ist-wk-n { flex-direction: row; align-items: baseline; gap: 7px; }
+  .ist-wk-n b { flex: none; max-width: 70%; }
+  .ist-wk-n small { min-width: 0; }
 }
 @media (max-width: 360px) {
-  .ist-wk { padding-left: 14px; padding-right: 14px; gap: 14px; }
-  .ist-wk-h { font-size: 1.3rem; }
-  .ist-wk-win-n { font-size: 1.6rem; }
-  .ist-wk-games { grid-template-columns: minmax(0, 1fr); }
+  .ist-wk { padding-left: 14px; padding-right: 14px; }
+  .ist-wk-h { font-size: 1.3rem; margin-bottom: 10px; }
+  .ist-wk-go { margin-top: 14px; }
 }
-
 @media (max-width: 480px) {
   .ist-edn-msg { font-size: 1.1rem; }
 }

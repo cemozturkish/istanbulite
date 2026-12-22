@@ -43,22 +43,23 @@ The database keeps everything the two-edition model wrote (`edition_half` and fr
 desk still writes `'gun'` into it for a cached old reader). `CONTENT_FOLLOWS_SUN` stays `false` in
 `ist-date.js`; the sun decides the **colours** (gündüz / gece) and nothing else.
 
-**The week notice** (`IstEditionNotice.showWeek`, edition-notice.js + .css) is the first time a
-member opens the app in a new İstanbul week (Monday 00:00, `IstScoreboard.weekCutoff()`): last week
-laid out as one page of the paper, in the house style (`.ist-wk`). The date range and "Geçen haftayı
-<ilçe> kazandı." over the winning district's card (points, players), the districts' table (top five
-with a bar each against the winner, the reader's own district marked and added under "…" if it is
-further down), the top five players ("Kadıköy'den Ayşe"), each game's best player, and a dashed
-**Sen** box saying where the reader finished ("9 oyuncu arasında 9. oldun", their district's place,
-or that they did not play). Blocks rise in one after another and the numbers count up (none of it
-under reduced motion); the page scrolls inside itself on a short screen, and **Yeni haftaya başla**
-(or Escape/Enter, or a press outside the page) lets them in. The numbers are the board's own
-(`IstScoreboard.totals` over last Monday–Sunday, asked one game at a time so each game's best can be
-named; a district is the sum of its members, as instagram.html adds them; ties share a rank). Kept
-per browser (`istanbulite_week_seen`); a week nobody played is marked said and shows nothing, a
-failed fetch is not marked. Never on an account's first launch, and never stacked with the edition
-notice (`showNotices` in project.html), which reuses the same root and gets its two lines back on
-dismissal.
+**The results: last week and last month** (`IstEditionNotice.showWeek` / `showMonth`,
+edition-notice.js + .css) play the first time a member opens the app in a new İstanbul week (Monday
+00:00, `IstScoreboard.weekCutoff()`) or a new month. Scenes, one press apart: the **districts**, the
+**players**, then each game's best and a dashed **Sen** box saying where the reader finished.
+**Everybody rises into their place** (`climb`): the ladder stands empty, each one comes up from under
+the screen, is held large in the middle while the points count up, and drops into their own row — the
+reader (or their district) first if they are below the top five, then fifth to first, and the headline
+becomes "Geçen haftayı <ilçe> kazandı." / "Aralık ayını … kazandı." only once the first has landed. A
+press while they climb seats everybody (**Atla**), the next moves on; Escape leaves; reduced motion
+seats them at once. The numbers are the board's own (`IstScoreboard.totals` over the period's days,
+asked one game at a time so each game's best can be named; a district is the sum of its members, as
+instagram.html adds them; ties share a rank). Kept per browser (`istanbulite_week_seen`,
+`istanbulite_month_seen`); a period nobody played is marked said and shows nothing, a failed fetch is
+not marked. Both due at once: the month now, the week on the next launch; a browser with no month on
+record past the 7th marks it quietly. Never on an account's first launch, and never stacked with the
+edition notice (`showNotices` in project.html), which reuses the same root and gets its two lines back
+on dismissal. `project.html?sonuclar=hafta` / `=ay` plays one any time and records nothing.
 
 **A member's record** is on both profile sheets (your own, under "Bu Hafta" on the account face, and
 anybody else's): **Toplam Puan** — every point they have ever scored — and **Hafta Birinciliği** —
@@ -4885,16 +4886,21 @@ everything this layout stands on that line (the hero, the petek's box, the tour'
 its `bottom` for the app with the inset added. Phones are untouched: every rule of this is inside
 the desktop query or behind `wide`.
 
-### What's new — one page after every update (`whats-new.js` + `.css`)
+### What's new — a list and a walk after every update (`whats-new.js` + `.css`)
 
 Updates are required (`app-update.js`: a build below `ios.min_build` in the live `app-version.json`
-cannot be used), so the first launch on a new build says what the member got for it: one page,
-"Neler değişti?", up to five lines, one press to leave.
+cannot be used), so the first launch on a new build says what the member got for it: a page, "Neler
+değişti?", with up to five titles, and then **Göster** walks them through the app — it moves to each
+thing in turn (`walkApp` in project.html, by the app's own moves) and lights it, with the onboarding's
+own card saying what it is (`IstOnboarding.walk`; shown to everybody, marks no intro seen). **Geç**
+skips the walk. Each item says where it is shown in `at` (the list is at the top of whats-new.js); a
+new place is an entry in `PLACES` (whats-new.js and onboarding.js) and, if getting there is a new
+move, in `walkApp`.
 
 - **EVERY CHANGE A MEMBER WOULD NOTICE ADDS ITS LINE TO THE TOP ENTRY OF `RELEASES`, in the same PR.**
   If the top entry's `build` is already out (it is at or below `ios.min_build` in `app-version.json`),
-  open a new one above it with the next build number. A title and one sentence, TR and EN, saying what
-  they can do now; never a bug fix they would not notice. Five at most: drop the smallest rather than
+  open a new one above it with the next build number. A title, a sentence or two, TR and EN, saying
+  what they can do now, and its `at`; never a bug fix they would not notice. Five at most: drop the smallest rather than
   add a sixth. A release with nothing to tell has `items: []` and shows nothing.
 - **Keyed to the Xcode build number.** The app compares its own (`App.getInfo()`); the website compares
   `min_build`, so the web says it when the update is made required, not when the code is merged.

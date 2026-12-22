@@ -109,6 +109,7 @@
     tr: { lead: 'Hoş geldin.', kefil: '{KEFIL} sana kefil oldu.' },
     en: { lead: 'Welcome.',    kefil: '{KEFIL} vouched for you.' },
   };
+  const STEP_TAP = { tr: 'Devam etmek için dokun', en: 'Tap to continue' };   // a walk's, beside its count
   const TAP = { tr: 'Devam etmek için herhangi bir yere dokun', en: 'Tap anywhere to continue' };
 
   // ── What each card is ABOUT ──
@@ -141,7 +142,28 @@
     agenda:  () => [[sheetOf('fb-plan-overlay') || $('#fb-evdrawer')]],
     plan:    () => [[sheetOf('fb-plan-overlay') || $('#fb-evdrawer')], [$('#fb-home-adds')]],
   };
+  // What a step of a walk (whats-new.js) can be about, beyond the cards'
+  // own. 'games.<key>' is that game's button, or all of them on a day it
+  // is not on.
+  const PLACES = {
+    seats:  () => { const s = $$('#fb-petek .ist-hive-cell[data-dir]').map(c => ({ hex: c })); return s.length ? s : hexes(); },
+    reset:  () => [[$('#fb-reset')], [$('#fb-logo-btn')]],
+    // The marks on the map; in a week with none, the agenda that says so.
+    city:   () => {
+      const m = $$('#fb-home-dots > *').map(d => [d]);
+      return m.length ? m : [[$('#fb-evdrawer')], [$('#fb-dk-week')]];
+    },
+    me:     () => [[$('#ist-pc-me')]],
+  };
+  function placeFor(at) {
+    if (at.indexOf('games.') === 0) {
+      const b = $('#fb-home-games [data-game="' + at.slice(6) + '"]');
+      return b ? [[b]] : $$(GAME_BTNS).map(x => [x]);
+    }
+    return (PLACES[at] || FOCUS[at] || (() => []))();
+  }
   function focusFor(key) {
+    if (walking) return placeFor(walking.steps[walking.i].at);
     if (key.indexOf('game.') === 0) {
       const inline = $('#fb-inline-game:not([hidden])');
       return [[inline || sheetOf('fb-game-overlay')]];
@@ -160,6 +182,7 @@
   let dbCopy = {};             // admin overrides, keyed 'intro.<key>'
   const queue = [];            // [{ key, still }] waiting for the card
   let showing = null;          // the key on screen
+  let walking = null;          // { steps, i, busy, go, done } — a walk (see walk())
   let root = null;
 
   function lang() {
@@ -248,11 +271,14 @@
       if (!mine(e)) return;
       e.preventDefault();
       e.stopPropagation();
-      hideCard();
+      if (walking) nextStep(); else hideCard();
     }, true);
     global.addEventListener('keydown', (e) => {
       if (showing && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) {
-        e.preventDefault(); e.stopPropagation(); hideCard();
+        e.preventDefault(); e.stopPropagation();
+        if (!walking) hideCard();
+        else if (e.key === 'Escape') endWalk();
+        else if (!e.repeat) nextStep();
       }
     }, true);
     return root;
@@ -405,6 +431,61 @@
       // The next one, if anything was reached while this one stood.
       setTimeout(pump, 120);
     }, 200);
+  }
+
+  // ── A walk ── the same card and the same light, taken through several
+  // places in a row (whats-new.js, after an update). It is shown to
+  // everybody, whether or not their account has intros, and marks none of
+  // them seen. steps: [{ at, lead, title, body }]; go(at) takes the app to
+  // that place and resolves once it stands there (project.html).
+  const beat = (ms) => new Promise(r => setTimeout(r, ms));
+  function walk(steps, go) {
+    if (!steps.length || showing || walking) return Promise.resolve(false);
+    return new Promise(done => {
+      walking = { steps, i: -1, busy: false, go, done };
+      showing = '@walk';
+      const el = ensureRoot();
+      el.classList.remove('show');
+      el.hidden = false;          // presses are held from the first moment
+      nextStep();
+    });
+  }
+  async function nextStep() {
+    const w = walking;
+    if (!w || w.busy) return;
+    if (w.i + 1 >= w.steps.length) { endWalk(); return; }
+    w.busy = true;
+    // The card and the dimming go while the app moves, so the way there is
+    // seen; they come back once it has arrived.
+    if (w.i >= 0) { root.classList.remove('show'); await beat(200); }
+    cancelAnimationFrame(washRaf); washRaf = 0;
+    const step = w.steps[w.i + 1];
+    try { await w.go(step.at); } catch (e) { console.warn('walk: could not get to ' + step.at, e); }
+    if (walking !== w) return;
+    w.i += 1;
+    const l = lang();
+    const lead = root.querySelector('.ist-intro-lead');
+    lead.textContent = step.lead;
+    lead.hidden = false;
+    root.querySelector('.ist-intro-body').innerHTML =
+      `<p class="ui-title">${escapeHTML(step.title)}</p><p class="ui-body">${escapeHTML(step.body)}</p>`;
+    root.querySelector('.ist-intro-card').setAttribute('lang', l);
+    const tap = root.querySelector('.ist-intro-tap');
+    tap.innerHTML = `<span class="ist-intro-n">${w.i + 1} / ${w.steps.length}</span>${escapeHTML(STEP_TAP[l])}`;
+    cardY = null;
+    paintWash();
+    void root.offsetWidth;
+    root.classList.add('show');
+    w.busy = false;
+  }
+  async function endWalk() {
+    const w = walking;
+    if (!w) return;
+    walking = null;
+    cancelAnimationFrame(washRaf); washRaf = 0;   // the light goes out as it stands
+    hideCard();
+    try { await w.go(null); } catch (e) { /* the app is where it is */ }
+    w.done(true);
   }
 
   // {games}: tonight's games, read off the buttons the card is about, so
@@ -560,6 +641,7 @@
   global.IstOnboarding = {
     maybeRun,
     first,
+    walk,
     // project.html, when a petek link was spent on this launch.
     setInvitedBy(name) { invitedBy = String(name || '').trim(); },
     get active() { return active; },

@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { RELEASES, MAX_ITEMS, pick } = require('../whats-new.js');
+const { RELEASES, MAX_ITEMS, PLACES, pick } = require('../whats-new.js');
 
 const R = [
   { build: 18, items: [1] }, { build: 17, items: [] }, { build: 16, items: [1] },
@@ -26,6 +26,7 @@ test('every entry is complete in both languages and short enough to read', () =>
     assert(Number.isInteger(r.build) && r.version);
     if (i) assert(r.build < RELEASES[i - 1].build, 'newest first');
     assert(r.items.length <= MAX_ITEMS);
+    r.items.forEach(it => assert.match(it.at, PLACES, `${r.build} at`));
     r.items.forEach(it => ['k', 'title', 'body'].forEach(f => ['tr', 'en'].forEach(l => {
       assert(it[f][l], `${r.build} ${f}.${l}`);
       assert(it[f][l].length <= 130, `${r.build} ${f}.${l} is too long`);

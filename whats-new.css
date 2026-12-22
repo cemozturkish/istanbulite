@@ -50,15 +50,19 @@
 .ist-wn-it .ui-title { margin: 4px 0 3px; }
 .ist-wn-it .ui-body { line-height: 1.4; }
 
-/* The button keeps to the foot while the list scrolls under it. The strip
-   of paper around it is a shadow, so the button keeps the house's face. */
-.ist-wn-go {
+/* The way on keeps to the foot while the list scrolls under it. */
+.ist-wn-foot {
   position: sticky;
-  bottom: calc(env(safe-area-inset-bottom) + 20px);
+  bottom: 0;
   flex: none;
-  margin: 20px 0 calc(env(safe-area-inset-bottom) + 20px);
-  box-shadow: 0 0 0 20px var(--paper);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 0 calc(env(safe-area-inset-bottom) + 14px);
+  background: var(--paper);
 }
+.ist-wn-skip { min-height: 44px; padding: 0 20px; }
 
 /* Each block rises in on its own beat (--i). */
 .ist-wn-in {

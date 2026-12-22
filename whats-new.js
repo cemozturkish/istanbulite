@@ -1,14 +1,22 @@
 // ══════════════════════════════════════════════════════════════
-// whats-new.js — "Yeni sürümde": the one page a member sees the first
-// time they open the app after an update, saying what changed.
+// whats-new.js — "Neler değişti?": what a member sees the first time they
+// open the app after an update. A page that lists what changed, and then a
+// walk: the app takes them to each thing in turn and lights it, with the
+// onboarding's own card saying what it is (IstOnboarding.walk). "Geç" on
+// the page skips the walk; a press anywhere else starts it.
 //
 // EVERY RELEASE ADDS AN ENTRY TO THE TOP OF `RELEASES`. `build` is the
 // Xcode build number it ships as (the same number app-version.json's
 // `ios.min_build` counts in), `version` the one the App Store shows.
 // Until that build is out, keep adding to the same top entry: a change a
 // member would notice gets a line, a fix they would not does not. Five
-// items at most (MAX_ITEMS), a title and one sentence each, saying what
-// they can DO now. A release with nothing to tell keeps an entry with
+// items at most (MAX_ITEMS): a title for the page, a sentence or two for
+// the walk saying what they can DO now, and `at`, where it is shown:
+//   petek     the petek, every hexagon      seats     its free + places
+//   whole     the whole petek               reset     its countdown
+//   city      the map's evenings            games     tonight's games
+//   games.sozcel (tumcel, bulmaca, guncel)  me        your name on the bar
+// Order them so the walk does not run back and forth. A release with nothing to tell keeps an entry with
 // `items: []` and shows nothing. `npm run cap:sync` refuses to pack a
 // build that has no entry.
 //
@@ -29,40 +37,47 @@
 (function (global) {
   const MAX_ITEMS = 5;
 
+  const PLACES = /^(petek|seats|whole|reset|city|me|games(\.(sozcel|tumcel|bulmaca|guncel))?)$/;
+
   const RELEASES = [
     {
       build: 16,
       version: '1.09',
       items: [
         {
+          at: 'seats',
           k:     { tr: 'Petek', en: 'Petek' },
           title: { tr: 'Arkadaşını çağırmak kolaylaştı', en: 'Calling a friend is easier' },
           body:  { tr: 'Boş bir + yerine bas: linki oradan gönderirsin, sana gelen kodu da oraya yazarsın.',
                    en: 'Press an empty + place: send your link from there, or type the code somebody sent you.' },
         },
         {
+          at: 'reset',
           k:     { tr: 'Her ayın biri', en: 'Every first of the month' },
           title: { tr: 'Petek her ay yeniden kurulur', en: 'The petek starts over each month' },
-          body:  { tr: 'Ay başında sıfırlanır, herkes yeniden yan yana gelir. Logoya basınca ne kadar kaldığını görürsün.',
-                   en: 'It is cleared on the first and everybody comes together again. Press the logo to see how long is left.' },
+          body:  { tr: 'Ay başında sıfırlanır, herkes yeniden yan yana gelir. Ne kadar kaldığı burada; logoya basınca görürsün.',
+                   en: 'It is cleared on the first and everybody comes together again. How long is left is up here; press the logo to see it.' },
         },
         {
+          at: 'city',
+          k:     { tr: 'Etkinlik', en: 'Evenings' },
+          title: { tr: '“Geliyor musun?” diye dürt', en: 'Poke somebody: “are you coming?”' },
+          body:  { tr: 'Haritadan bir etkinlik aç, daha cevap vermemiş birinin altıgenine bas ve onu dürt.',
+                   en: 'Open an evening on the map, press the hexagon of somebody who has not answered yet, and poke them.' },
+        },
+        {
+          at: 'games.guncel',
           k:     { tr: 'Güncel', en: 'Güncel' },
           title: { tr: 'Kartlar artık tek tek geliyor', en: 'The cards now come one at a time' },
           body:  { tr: 'Doğruysa sağa, değilse sola, emin değilsen aşağı kaydır. Sonunda peteğinin ne seçtiğini de görürsün.',
                    en: 'Right if it fits, left if not, down if you are not sure. At the end you see what your petek picked.' },
         },
         {
-          k:     { tr: 'Etkinlik', en: 'Evenings' },
-          title: { tr: '“Geliyor musun?” diye dürt', en: 'Poke somebody: “are you coming?”' },
-          body:  { tr: 'Bir etkinliği aç, daha cevap vermemiş birinin altıgenine bas ve onu dürt.',
-                   en: 'Open an evening, press the hexagon of somebody who has not answered yet, and poke them.' },
-        },
-        {
+          at: 'me',
           k:     { tr: 'Profil', en: 'Profile' },
           title: { tr: 'Kendini anlat', en: 'Say who you are' },
-          body:  { tr: 'Profiline etiketler ekle, üç soruya cevap ver. Kişiselleştir’e basman yeter.',
-                   en: 'Add tags to your profile and answer three questions, under Customize.' },
+          body:  { tr: 'Adına bas, Kişiselleştir’e gir: etiketlerini ekle, üç soruya cevap ver.',
+                   en: 'Press your name, then Customize: add your tags and answer three questions.' },
         },
       ],
     },
@@ -71,6 +86,8 @@
   const COPY = {
     kicker: { tr: 'Yeni sürüm', en: 'New version' },
     title:  { tr: 'Neler değişti?', en: 'What’s new?' },
+    show:   { tr: 'Göster', en: 'Show me' },
+    skip:   { tr: 'Geç', en: 'Skip' },
     go:     { tr: 'Devam et', en: 'Continue' },
   };
   const ROOT_ID = 'ist-whatsnew';
@@ -108,8 +125,11 @@
   }
 
   let open = false;
-  function show(list) {
+  // `go` takes the app to a step's place. Without it (or without the
+  // onboarding's card) there is no walk, and the page says it all itself.
+  function show(list, go) {
     const l = lang();
+    const canWalk = !!(go && global.IstOnboarding && IstOnboarding.walk);
     const items = list.reduce((all, r) => all.concat(r.items), []).slice(0, MAX_ITEMS);
     const root = document.createElement('div');
     root.id = ROOT_ID;
@@ -125,29 +145,41 @@
           <li class="ist-wn-it ist-wn-in" style="--i:${i + 1}">
             <p class="ui-label">${esc(it.k[l])}</p>
             <h2 class="ui-title">${esc(it.title[l])}</h2>
-            <p class="ui-body">${esc(it.body[l])}</p>
+            ${canWalk ? '' : `<p class="ui-body">${esc(it.body[l])}</p>`}
           </li>`).join('')}
         </ul>
-        <button type="button" class="ui-btn ui-block ist-wn-go ist-wn-in" style="--i:${items.length + 1}">${esc(COPY.go[l])}</button>
+        <div class="ist-wn-foot ist-wn-in" style="--i:${items.length + 1}">
+          <button type="button" class="ui-btn ui-block ist-wn-go">${esc(COPY[canWalk ? 'show' : 'go'][l])}</button>
+          ${canWalk ? `<button type="button" class="ui-link ist-wn-skip">${esc(COPY.skip[l])}</button>` : ''}
+        </div>
       </div>`;
     const born = Date.now();
-    function close() {
-      if (!open) return;
-      open = false;
+    let leaving = false;
+    function close(walkOn) {
+      if (leaving) return;
+      leaving = true;
       global.removeEventListener('keydown', onKey, true);
       root.classList.remove('on');
-      setTimeout(() => {
+      setTimeout(async () => {
         root.remove();
-        // onboarding.js holds its cards while this page stands.
+        if (walkOn && canWalk) {
+          await IstOnboarding.walk(items.map(it => ({
+            at: it.at, lead: it.k[l], title: it.title[l], body: it.body[l],
+          })), go);
+        }
+        // onboarding.js holds its own cards until the whole of this is over.
+        open = false;
         document.dispatchEvent(new CustomEvent('ist-whatsnew-closed'));
       }, 220);
     }
     function onKey(e) {
       if (e.key !== 'Escape' && e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault(); e.stopPropagation();
-      if (!e.repeat) close();
+      if (!e.repeat) close(e.key !== 'Escape' && !(e.target.closest && e.target.closest('.ist-wn-skip')));
     }
-    root.addEventListener('click', () => { if (Date.now() - born > ARM_MS) close(); });
+    root.addEventListener('click', (e) => {
+      if (Date.now() - born > ARM_MS) close(!e.target.closest('.ist-wn-skip'));
+    });
     global.addEventListener('keydown', onKey, true);
     document.body.appendChild(root);
     open = true;
@@ -162,7 +194,7 @@
     const user = opts && opts.user;
     if (!user || open) return false;
     try {
-      if (/[?&]yenilikler=1/.test(location.search)) { show([RELEASES[0]]); return true; }
+      if (/[?&]yenilikler=1/.test(location.search)) { show([RELEASES[0]], opts.go); return true; }
       const current = await currentBuild();
       if (!current) return false;
       const key = 'ist_whatsnew_' + user.id;
@@ -177,7 +209,7 @@
       const intro = document.getElementById('ist-intro');
       if (intro && !intro.hidden) return false;
       mark();
-      show(list);
+      show(list, opts.go);
       return true;
     } catch (e) {
       console.warn('[whats new]', e && e.message);
@@ -187,5 +219,5 @@
 
   global.IstWhatsNew = { maybeShow, isOpen: () => open };
   // For scripts/sync-web.js and its tests.
-  if (typeof module !== 'undefined' && module.exports) module.exports = { RELEASES, MAX_ITEMS, pick };
+  if (typeof module !== 'undefined' && module.exports) module.exports = { RELEASES, MAX_ITEMS, PLACES, pick };
 })(typeof window !== 'undefined' ? window : globalThis);
