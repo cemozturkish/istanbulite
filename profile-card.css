@@ -113,22 +113,11 @@
      above it on a desktop as well. */
   padding-bottom: calc(var(--navbar-h, 38px) + 28px);
 }
-/* A cover-only profile (a parts-bin page's) is one fixed shape rather
-   than a column of blocks read top-down, so it is centred in the sheet
-   instead of stacked from the top with the whole void left under it. */
-.ist-sheet-body.profile-overlay-body.profile-overlay-centred {
-  display: grid;
-  align-content: center;
-}
 @media (max-width: 768px) {
   /* The tab bar stands IN FRONT of this sheet (see .ist-sheet-under-bars
      in sheet.css), so the last button has to clear the bar's corners,
      which are --navbar-arc higher than its middle. */
   .ist-sheet-body.profile-overlay-body {
-    /* Clear of the 40px head strip (sheet.css .ist-sheet-head): the
-       hexagon's top point stands right at the start of the column, and
-       a padding under the strip painted the strip over its tip. */
-    padding-top: 46px;
     padding-bottom: calc(var(--navbar-h, 38px) + var(--navbar-arc, 12px) + 22px
                         + env(safe-area-inset-bottom, 0px) - var(--ist-under-bars-lift, 0px));
   }
@@ -157,42 +146,62 @@
   color: var(--muted);
 }
 
-/* ── Settings page cover ("pano") ──
-   There is no cover *box* anymore: the hexagon frame itself is the pano.
-   The white rectangle the avatar used to sit on is gone, and rozetler
-   (stickers, see .ist-pc-cover-badge below) are placed inside the frame —
-   over its drawn background, under the avatar art — so the frame is the
-   only drawn box in this block and everything belonging to the user sits
-   inside it.
-   The frame is ONE fixed size for every profile (--ist-cover-frame-w, with
-   its height following the drawing's aspect ratio — see frames.css). It
-   used to be sized off the name printed under it, which made the same card
-   render at wildly different scales per user: a short name ("CEM ÖZTÜRK")
-   drew a 147px frame, a long one ("AYŞEGÜL KURTULUŞ") hit the name's
-   max-width and drew a 220px one — a 1.5× difference in the same popup,
-   plus a wrapped name, which pushed the week grid out of view. A profile
-   frame is a member's badge; it has to be the same size for everyone.
-   The block is still a grid column so the name/meta stay centered under
-   the frame, and the track may still grow past the frame (up to the name's
-   max-width) so a longer name keeps to one line instead of wrapping — only
-   the frame itself is pinned, centered in the track. */
-.ist-pc-cover {
-  /* One size for every profile — but capped against the window's height
-     too, since the profile page never scrolls (see .profile-overlay-body):
-     on a short window the frame gives up room so the blocks under it still
-     land inside the sheet. The px value is what it is on any normal
-     screen; the vh term only bites below ~750px of height. */
-  --ist-cover-frame-w: min(114px, 14vh);
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(var(--ist-cover-frame-w), max-content);
-  justify-content: center;
-  background: none;
-  border: none;
-  padding: 0;
-  margin-bottom: 0;
-  text-align: center;
+/* ── THE HEAD ──
+   The member on their own line's sign (headHTML in profile-card.js): an
+   ink block across the whole sheet, the hexagon at the left with a ring
+   in the line's red, their name beside it, their tags under both. The
+   sheet's own top strip (.ist-sheet-head) is the same ink, so the head
+   runs up behind the close button and scrolling takes it in under there.
+
+   Rozetler (stickers) stand inside the frame, over its ground and under
+   the avatar art. The frame is ONE fixed size for every member, whatever
+   the length of the name beside it. */
+.ist-sheet.po-sheet.ist-sheet-head::before { background: var(--ink); }
+.ist-sheet.po-sheet .ist-sheet-close .close-icon { filter: invert(1); }
+.po-sheet > .ist-sheet-body.ist-sheet-body { padding-top: 44px; padding-left: 0; padding-right: 0; }
+@media (max-width: 768px) {
+  .po-sheet > .ist-sheet-body.ist-sheet-body { padding-top: 40px; }
 }
+/* What stands on ink, and the band under it. The band is the lit red a
+   step down, so small white type on it reads in all four states. */
+.po-page {
+  font-family: var(--font-ui);
+  --po-on: var(--lit-hi, #fff);
+  --po-line-red: color-mix(in srgb, var(--lit-red, var(--ink-red, #B93631)) 88%, #000);
+}
+/* The sheet's column, wherever it stands: full-bleed bands carry it
+   inside them, everything else is .po below. */
+.po-in, .po {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 552px;
+  margin: 0 auto;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.po-head { background: var(--ink); color: var(--po-on); padding: 0 0 18px; }
+.po-head > .po-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.po-band { background: var(--po-line-red); color: var(--po-on); }
+.po-band > .po-in {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 14px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  font-size: 0.92rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.po-band b { font-weight: 900; }
+.ist-pc-cover {
+  --ist-cover-frame-w: 96px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.ist-pc-cover-words { min-width: 0; }
 
 /* Badges picked in the Rozetler section (see settingsPageHTML/
    toggleCoverBadge in profile-card.js). Position (left/top) is set inline
@@ -282,44 +291,31 @@
 .ist-pc-cover-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
 /* The wrapper is what carries the frame's width (the frame inside it is
-   width: auto !important -- see frames.css -- so it fills the wrapper
-   and takes its height from the drawing's ratio); it is centred in the
-   grid track, which a long name can stretch wider than the frame. The
-   avatar's pickers used to hang either side of it; they are rows of
-   their own under the name now (see .po-steps). */
+   width: auto !important -- see frames.css -- so it fills the wrapper and
+   takes its height from the drawing's ratio). */
 .ist-pc-cover-picker {
   position: relative;
   z-index: 1;
+  flex: none;
   width: var(--ist-cover-frame-w);
-  margin: 0 auto;
 }
-/* The name and the line under it are the house's title and quiet label
-   (ui.css's .ui-h / .ui-label, which the markup also wears); what is
-   stated here is only where they stand. The name may run wider than the
-   frame before it wraps -- the hexagon above keeps its fixed size. */
-.ist-pc-cover-name {
-  position: relative;
-  z-index: 1;
-  max-width: 18rem;
-  margin: 6px auto 0;
-  text-wrap: balance;
-}
-.ist-pc-cover-meta {
-  position: relative;
-  z-index: 1;
-  margin-top: 3px;
-}
-/* The district on its own line under the name, and the member-since
-   line under that. */
-.ist-pc-cover-place,
-.ist-pc-cover-since { display: block; }
-.ist-pc-cover-since { margin-top: 4px; }
-/* The district is a step up from the member-since line: it is who they
-   are ("Beşiktaş'tan Bihter"), where the date is only how long. Larger
-   than the quiet label, well short of the name. */
+.po-head .ist-pc-cover-avatar { --hexframe-stroke: var(--po-line-red); }
+/* The line's name: their district. */
 .ist-pc-cover-place {
-  font-size: 0.95rem;
-  letter-spacing: 0.1em;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1.3;
+}
+/* The room beside the hexagon divided by the longest word's letters
+   (--w, set in headHTML), so a long surname is set smaller instead of
+   being broken in half. */
+.ist-pc-cover-name {
+  margin: 2px 0 0;
+  color: inherit;
+  font-size: clamp(0.85rem, calc((min(100vw, 552px) - 184px) / (var(--w, 6) * 0.76)), 2rem);
+  line-height: 1.04;
+  overflow-wrap: anywhere;
 }
 
 /* ── THE PROFILE SHEET'S COLUMN ──
@@ -335,8 +331,7 @@
      sheet's right edge. */
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;
-  max-width: 520px;
-  margin: 0 auto;
+  padding-top: 18px;
   color: var(--ink);
 }
 .po-sec { display: grid; gap: 8px; min-width: 0; }
@@ -353,7 +348,6 @@
   gap: 12px;
   padding: 10px 10px 10px 14px;
 }
-.po-week { padding: 12px 12px 10px; }
 /* Kişiselleştir, Kefalet, Ayarlar, in one line. Flex rather than equal
    columns: "KİŞİSELLEŞTİR" is nearly twice the other two, so each button
    is as wide as its word plus an even share of what is left. */
@@ -443,9 +437,93 @@
   font-weight: 800;
   letter-spacing: 0.12em;
 }
-/* The prompt card: the question small and quiet, the answer large --
-   the answer is what somebody walks up to you about. */
-.po-prompt { padding: 14px 16px 16px 20px; display: grid; gap: 8px; }
+/* On the head the row starts at the left, under the hexagon, and the
+   chips are turned over onto the ink. */
+.po-head .po-tags { justify-content: flex-start; }
+.po-head .po-tag { background: transparent; border-color: var(--po-on); color: var(--po-on); }
+.po-head .po-tag-birth { background: var(--po-on); color: var(--ink); }
+
+/* ── THE LINE (stopHTML & co. in profile-card.js) ──
+   The member's stops down a red rail: a hexagon for each, what it was
+   beside it. The rail is each stop's own piece, from its hexagon down
+   into the next one, so a stop can be left out without a seam. */
+.po-line { list-style: none; margin: 4px 0 0; padding: 0; }
+.po-stop { position: relative; padding: 0 0 24px 44px; min-width: 0; }
+.po-stop::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 14px;
+  bottom: -14px;
+  width: 6px;
+  background: var(--ink-red, #B93631);
+}
+.po-stop-note::before { top: 0; }
+.po-stop-first { padding-bottom: 4px; }
+.po-stop-first::before { content: none; }
+.po-node {
+  position: absolute;
+  left: 0;
+  top: -5px;
+  width: 28px;
+  height: 32.3px;
+  overflow: visible;
+}
+.po-node path { fill: var(--lit-hi, #fff); stroke: var(--ink-red, #B93631); stroke-width: 160; }
+.po-stop-t { margin-top: 3px; font-size: 1.15rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
+.po-stop .ui-sub { margin-top: 1px; }
+.po-stop-h { display: flex; justify-content: space-between; gap: 12px; }
+.po-stop-p { color: var(--ink); }
+
+/* The red is walked down for the night street (frames.css), and small
+   type in it all but vanishes on this sheet's night ground: the labels
+   that stand on that ground go a step further down. */
+:root[data-theme="dark"] .po .ui-label:not(.ui-quiet) { color: color-mix(in srgb, var(--ink-red, #9E2E2A) 50%, #000); }
+:root[data-theme="dark"] .po .po-stop-p { color: var(--ink); }
+
+/* The day's games, side by side. */
+.po-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
+/* One game, or a third, takes the whole line rather than leave a hole. */
+.po-game:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.po-games-wait { min-height: 104px; }
+.po-game { display: grid; align-content: space-between; gap: 8px; padding: 9px 10px; min-width: 0; }
+.po-game-n { font-size: 0.88rem; font-weight: 800; line-height: 1.25; }
+.po-game-b { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 4px; }
+.po-game-s { font-size: 1.55rem; font-weight: 900; line-height: 1.15; white-space: nowrap; }
+.po-game-p { font-size: 0.8rem; line-height: 1.3; color: var(--muted); white-space: nowrap; }
+/* The board as its colours: ink in place, red elsewhere (or a wrong
+   pick), pale neither. */
+.po-gg { display: grid; gap: 2px; }
+.po-gg span { display: flex; gap: 2px; }
+.po-gg i { width: 9px; height: 9px; background: color-mix(in srgb, var(--ink) 18%, var(--lit-hi, #fff)); }
+.po-gg.po-gg-sq i { width: 14px; height: 14px; }
+.po-gg i.c { background: var(--ink); }
+.po-gg i.p { background: var(--lit-red, var(--ink-red, #B93631)); }
+
+/* Their answers, one at a time. Every answer lies in the same cell, so
+   the box is as tall as the longest and turning one moves nothing. */
+.po-asks { padding: 12px 14px; background: var(--lit-hi, #fff); }
+.po-asks-in { display: grid; grid-template-columns: minmax(0, 1fr); }
+.po-ask { grid-area: 1 / 1; display: grid; gap: 4px; align-content: start; visibility: hidden; }
+.po-ask.on { visibility: visible; }
+.po-asks-nav { display: flex; align-items: center; justify-content: flex-end; margin: 0 -10px -12px 0; font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.po-asks-nav b { font-weight: inherit; }
+.po-asks-nav button {
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The question small and quiet, the answer large -- the answer is what
+   somebody walks up to you about. */
 .po-prompt-q {
   font-size: 0.8rem;
   font-weight: 700;
@@ -1305,102 +1383,6 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
   .ist-hive-page.ist-hive-reveal .ist-hive-cell,
   .ist-hive-page.ist-hive-reveal .ist-hive-name { transition: none; }
 }
-
-/* ── Weekly game grid ── 2 rows (Sözcel/Tümcel) × 7 days
-   (Monday…Sunday, Istanbul time). See getWeekGameStatus / weekGridHTML in
-   profile-card.js for which games actually ran which nights (the admin's
-   own game_night_slots lineup, minus game_day_toggles) and how a cell's
-   state is picked. */
-/* The week's squares are the house's own two inks, never a traffic light:
-   win = full ink, played-but-lost = a step lighter, arrived-but-not-played
-   = a faint wash, not-yet = fainter still, Sözcü = the one red. Everything
-   is mixed off --ink / --paper, so it follows the palette (siyah-beyaz /
-   kahverengi) and the sun without a block per state. */
-:root {
-  --pc-win: var(--ink);
-  --pc-played: color-mix(in srgb, var(--ink) 55%, var(--paper));
-  --pc-none: color-mix(in srgb, var(--ink) 18%, var(--paper));
-  --pc-future: color-mix(in srgb, var(--ink) 7%, var(--paper));
-  --pc-sozcu: var(--ink-red);
-}
-
-/* The week's games: one row per game, one square per day. Set in the
-   house type -- the day letters are the quiet label, the game's name a
-   row's own -- and it fills the box it stands in (.po-week), so the
-   squares are as large as seven of them across the sheet allow. */
-.ist-pc-weekgrid { margin: 0; }
-
-.ist-pc-weekgrid-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-.ist-pc-weekgrid-label-spacer { width: 4.2rem; flex-shrink: 0; }
-.ist-pc-weekgrid-days {
-  flex: 1;
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-}
-.ist-pc-weekgrid-days span {
-  flex: 1;
-  max-width: 34px;
-  text-align: center;
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.ist-pc-weekgrid-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 6px;
-}
-.ist-pc-weekgrid-row:last-child { margin-bottom: 0; }
-
-.ist-pc-weekgrid-label {
-  width: 4.2rem;
-  flex-shrink: 0;
-  font-size: 0.82rem;
-  font-weight: 800;
-  color: var(--ink);
-}
-
-.ist-pc-weekgrid-cells {
-  flex: 1;
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-}
-
-.ist-pc-daycell {
-  flex: 1;
-  aspect-ratio: 1;
-  max-width: 34px;
-  box-sizing: border-box;
-  border: 2px solid var(--ink);
-  background: var(--paper);
-}
-/* A day that hasn't arrived yet — light gray rather than white/paper so it
-   doesn't read as an empty/played-nothing cell (that's .ist-pc-daycell-none,
-   a darker gray) or blend into the card background. */
-.ist-pc-daycell-future { background: var(--pc-future); }
-.ist-pc-daycell-none   { background: var(--pc-none); }
-.ist-pc-daycell-win    { background: var(--pc-win); }
-.ist-pc-daycell-played { background: var(--pc-played); }
-.ist-pc-daycell-inactive {
-  background: transparent;
-  border: 2px dashed var(--muted);
-  opacity: 0.35;
-}
-/* Sözcel-only: the day this profile's owner was the assigned Sözcü (daily
-   word-of-day solver) — the one red, since it
-   marks a specific achievement rather than a win/loss state. */
-.ist-pc-daycell-sozcu { background: var(--pc-sozcu); }
 
 .ist-pc-badge-grid {
   display: flex;

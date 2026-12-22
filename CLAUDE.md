@@ -61,8 +61,8 @@ record past the 7th marks it quietly. Never on an account's first launch, and ne
 edition notice (`showNotices` in project.html), which reuses the same root and gets its two lines back
 on dismissal. `project.html?sonuclar=hafta` / `=ay` plays one any time and records nothing.
 
-**A member's record** is on both profile sheets (your own, under "Bu Hafta" on the account face, and
-anybody else's): **Toplam Puan** — every point they have ever scored — and **Hafta Birinciliği** —
+**A member's record** is the red band under the head of both profile sheets (your own and anybody
+else's, see "The line"): **Toplam Puan** — every point they have ever scored — and **Hafta Birinciliği** —
 how many finished weeks they topped the city's board. Both come from `IstScoreboard.history(sb)`
 (scoreboard.js), which reads every `game_results` row once, buckets it by İstanbul week (Monday) and
 scores each week with the board's own rule (`scoreRows`: same ladders, first-solver bonuses and Sözcü
@@ -4000,7 +4000,7 @@ per-day `localStorage` key are written in — two functions rather than one with
 because those shapes address different columns and must never be swapped. Both are
 `kahvehaneDay()` underneath — the games are Kahvehane's, and sunset renews Kahvehane — so a night
 is named for the day it began on, runs on through the next day until the following sunset, and the
-weekly grid in `profile-card.js` still lands it on the right square with no change at all. (They
+profile's last-played day in `profile-card.js` names it by the same key. (They
 were `editionKey().date`, which is the same key at night but already TODAY from sunrise: with the
 games open around the clock, the word turned at sunrise while this very countdown said sunset.)
 
@@ -5111,20 +5111,44 @@ stays: its body-level overlay markup, and every listener its script ever bound t
   (it lives inside `#ist-content`, so the binding leaves with it) — or put the behaviour in a
   shared module that every page uses, which is what the member sheet does.
 
+### The line — what a profile looks like (`headHTML` / `bandHTML` / `.po-line`)
+
+Your own profile and anybody else's are one drawing: **a metro line, with the member's name on it**
+(profile-card.js "THE LINE", profile-card.css "THE HEAD" / "THE LINE"). It replaced the centred cover
+over a weekly grid of squares; there is no weekly chart on a profile any more.
+
+- **The head**: an ink block across the sheet (the sheet's own top strip is the same ink,
+  `.po-sheet`), the hexagon with the line's red ring, "KADIKÖY HATTI", the name (set smaller for a long
+  word, `--w`, never broken) and the tags turned over onto the ink.
+- **The band**: total points, weeks won, times Sözcü. A zero is not printed; with none of the three, or
+  a board that could not be read, there is no band.
+- **The stops**, newest first, each a hexagon on a red rail and each left out when it has nothing to
+  say: **the last day they played** ("Dün · 31 puan": each game's score and its board as colours, never
+  letters; points are `IstScoreboard.totals` for that day, bonuses included), **one answer at a time**
+  (another member's sheet only; ‹ 1 / 3 ›, every answer laid in one cell so turning moves nothing),
+  **Son durak** and **İlk durak** (the month they joined, and their kefil, whose name walks the chain).
+  Somebody who has never played reads "Daha oynamadı".
+- **Son durak is the last evening whose day is OVER**, and only that one, never a history: one they said
+  GİDİYORUM to, were kefil of, or their own plan (`fetchLastStop`). It is asked through the reader's own
+  session, so a plan that does not reach the reader is not in it; a city evening must have been in a
+  paper; a running range is not over. The app knows who said they were going, not who turned up.
+- **There is no "Sıradaki durak"**: where a member is going next was considered and left out, for now.
+  The evenings a member hosts still stand under the line on their sheet (`memberEventsHTML`).
+
 ### Your own profile — one page, three versions (`PROFILE_SECTIONS`)
 
 The profile card opens your profile as the sheet above, and **what it contains depends on the
 page it was opened from** (`PROFILE_SECTIONS` in `profile-card.js`). On `project` — the app — it is
 **Sen**, the whole of it: pressing your own name on the
 top bar is where a member's avatar, colours, kefil code and account live. The parts-bin pages keep
-their own subsets (cover only on Anahane and Mahalle, the week's games on Kahvehane, the account
+their own subsets (cover only on Anahane and Mahalle, the line on Kahvehane, the account
 behind a Kişiselleştir button on Kütüphane).
 
 **It has four faces** (`state.face`, re-rendered by `renderOverlayBody`), behind three buttons in
 one line under the cover (`.po-actions`): **Kişiselleştir · Kefalet · Ayarlar**. The open one stands
 pressed down and pressing it again folds back to the account; there is no "‹ Geri" link.
 
-- **account** (nothing pressed): the cover, the tags, the score and Hesap. **Never the prompts** —
+- **account** (nothing pressed): the head, the band, the line and Hesap. **Never the prompts** —
   those are for whoever opens this member's sheet.
 - **customize** (Kişiselleştir): Avatar, then Etiketler, then Üç soru, in that order. **Everything on
   it is minimal until it is pressed** (see "Tags, prompts and the birth tag").
@@ -5134,11 +5158,11 @@ pressed down and pressing it again folds back to the account; there is no "‹ G
 It is one column (`.po`, `settingsPageHTML`), every block the house's own — a red label over a box
 (see "One typeface and one set of components"):
 
-1. **The cover** (`coverHTML`): the hexagon — the petek's own regular hexagon now, not frame.png's
+1. **The head** (`headHTML`, see "The line"): the hexagon — the petek's own regular hexagon now, not frame.png's
    tall one ("THE AVATAR FRAME IS THE PETEK'S HEXAGON" at the end of frames.css: an SVG mask and a
    flat outline ring, the 1024×1536 art stack laid over the box so the figure keeps its place) —
-   the name as the sheet's title, and one quiet line —
-   the district, then "MART 2025'TEN BERİ ÜYE". Another member's sheet opens on the same block.
+   beside the district's line and the name. Another member's sheet opens on the same block. The tags
+   are in it on the account face only. The band, the three buttons and the line follow it.
 2. **Avatar** (`avatarStepsHTML`, `AVATAR_STEPS`): one labelled row per part that has something
    to choose between — the part's name, then the choice between two arrows (`.ui-step`), saved
    the moment it is pressed. A part with a single option (the hat, while its only value is
@@ -5151,8 +5175,8 @@ It is one column (`.po`, `settingsPageHTML`), every block the house's own — a 
    and a page reload.
 4. **Kefalet** (its own face): the code in a box of its own with Kopyala, one line saying what it
    is for, and the people vouched for.
-5. **Hesap**: the facts as rows (e-posta, telefon, doğum yeri, kefil, etkinlik kefili, sözcü
-   olduğu), then **Çıkış Yap** as a button and **Hesabımı Sil** as the quiet
+5. **Hesap**: the facts as rows (e-posta, telefon, doğum yeri, etkinlik kefili; the kefil
+   is on the line's first stop and the Sözcü count on the band), then **Çıkış Yap** as a button and **Hesabımı Sil** as the quiet
    red line under it: there, findable, and not what a thumb lands on.
 
 **It scrolls inside itself, like every other sheet.** It used to be forbidden to: every line was
@@ -5520,7 +5544,7 @@ by an optional inked **birth tag** the app writes itself from `birth_neighborhoo
 DOĞUMLU" / "BORN IN ÜSKÜDAR", or "UZAKTA DOĞMA" / "BORN AWAY" for `istanbul_disi`
 (`show_birthplace`, off by default). Then **three prompts**, each a question from
 `PROFILE_PROMPTS` in profile-card.js answered in the member's own words (≤160 characters), laid
-one at a time between the sheet's other blocks (question small and quiet, answer large). Every
+one at a time on the line between two stops (question small and quiet, answer large). Every
 question points outward — a place, an evening, something to teach or argue about.
 
 - Columns: `profile_tags text[]`, `show_birthplace boolean`, `profile_prompts jsonb` (`[{q, a}]`,
@@ -5528,7 +5552,7 @@ question points outward — a place, an evening, something to teach or argue abo
   `profile_prompts_ok`. Written through the ordinary own-row policy; `protect_profile_columns`
   does not touch them.
 - The tags are shown on both sheets (`profileTagsHTML`), the prompts only on the member sheet other
-  people open (`profilePromptCardHTML`); your own account face does not print them.
+  people open (`linePromptsHTML`); your own account face does not print them.
 - Edited on the Kişiselleştir face, which **at rest is not a form**. The tags stand as the row they
   are, with a dashed "+ Etiket ekle"; pressing it or any tag opens the editor (`state.tagsOpen`: a ×
   on each tag, the field, the suggestions, Bitti). The birth tag is one of them — dashed
@@ -5543,7 +5567,7 @@ question points outward — a place, an evening, something to teach or argue abo
 ### Another member's profile — `IstProfileCard.initMemberSheet({ sb, I18N })`
 
 Clicking any `.author-link` / `.kefil-link` anywhere on the site opens that member's read-only
-profile as the sheet above (cover + weekly grid + member since + kefil chain). One implementation,
+profile as the sheet above (the head, the band and the line; see "The line"). One implementation,
 in `profile-card.js`; each page just calls `initMemberSheet` once. Do not write a page-local
 profile popup.
 

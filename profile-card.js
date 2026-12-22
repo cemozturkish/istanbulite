@@ -49,12 +49,12 @@
   // run past the window -- it used to shrink every line until the whole
   // of it fitted, which is how it came to be set in 8px type.
   const PROFILE_SECTIONS = {
-    anahane:   { hive: false, week: false, account: false, settings: false },
-    kahvehane: { hive: false, week: true,  account: false, settings: false },
-    kutuphane: { hive: false, week: false, account: true,  settings: true },
+    anahane:   { hive: false, line: false, account: false, settings: false },
+    kahvehane: { hive: false, line: true,  account: false, settings: false },
+    kutuphane: { hive: false, line: false, account: true,  settings: true },
     // The innermost zoom level. Cover only, like Hane: the week's games
     // belong to İstanbul's own level and the account to Türkiye's.
-    mahalle:   { hive: false, week: false, account: false, settings: false },
+    mahalle:   { hive: false, line: false, account: false, settings: false },
     // ── project is SEN ──
     // The app, and the one page a member actually reaches. Pressing your
     // own name on the top bar is where the petek's innermost depth went
@@ -66,7 +66,7 @@
     // carries the account's read-only half, which Sen deliberately left
     // in the sheet -- there is no longer a second surface for it to be
     // left in.
-    project:   { hive: false, week: false, account: true, settings: true, sen: true },
+    project:   { hive: false, line: true,  account: true, settings: true, sen: true },
   };
   const DEFAULT_PAGE = 'anahane';
 
@@ -332,20 +332,13 @@
 
   function normalizePalette(v) { return v === 'earth' ? 'earth' : 'mono'; }
 
-  // The games the weekly grid shows a row for: all four. Which of them
-  // actually ran on a given NIGHT is not a fixed weekday pattern — it is
-  // the admin's own per-night lineup (game_night_slots) minus whatever they
-  // switched off (game_day_toggles), exactly as project.html's Oyunlar
-  // column reads it. See getWeekGameStatus / GAME_DEFAULT_LINEUP below.
+  // Every game a member can have a result in, by the name it is printed under.
   const GAME_LABELS = {
     sozcel:  'Sözcel',
     tumcel:  'Tümcel',
     bulmaca: 'Çengel',
     guncel:  'Güncel',
   };
-  // Mirrors project.html's own GAME_DEFAULT_LINEUP and admin.html's copy —
-  // what a night with no game_night_slots rows falls back to.
-  const GAME_DEFAULT_LINEUP = ['sozcel', 'tumcel'];
 
   // Shirt overlays — the base clothing layer (see avatar.js), stacked
   // directly on the bald base before hair/hat/accessory. Both are fully
@@ -588,7 +581,7 @@
 
   // Read game scores from Supabase, aggregated per game. Currently unused —
   // the Oyun Skorları cards were pulled from the Profil tab (kept for now
-  // in case they come back in some form) in favor of the weekly grid.
+  // in case they come back in some form).
   async function getGameScores(sb, userId) {
     function currentStreakFor(winDates) {
       function seedForOffset(off) {
@@ -660,174 +653,6 @@
         </div>
       </div>
     `;
-  }
-
-  // Monday-first day index (0…6) of "now" in Istanbul time.
-  function istWeekdayIdx(d) {
-    const dow = d.getDay(); // 0=Sun…6=Sat
-    return dow === 0 ? 6 : dow - 1;
-  }
-
-  function mondayOfIstWeek() {
-    const nowIst = IstDate.now();
-    return new Date(nowIst.getFullYear(), nowIst.getMonth(), nowIst.getDate() - istWeekdayIdx(nowIst));
-  }
-
-  // The 7 calendar dates (Monday…Sunday) of the current Istanbul week, each
-  // as an unpadded "Y-M-D" key matching game_results.date (see
-  // db/game_results.sql: "YYYY-M-D Istanbul-local", no zero-padding).
-  function weekDatesIst() {
-    const monday = mondayOfIstWeek();
-    const out = [];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-      out.push(`${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`);
-    }
-    return out;
-  }
-
-  // Same week, zero-padded ISO ("YYYY-MM-DD") to match
-  // sozcel_sozcul_assignments.game_date — a real `date` column, unlike
-  // game_results.date which is unpadded text. Index-aligned with
-  // weekDatesIst() so the two can be zipped together.
-  function weekDatesIstISO() {
-    const monday = mondayOfIstWeek();
-    const out = [];
-    for (let i = 0; i < 7; i++) {
-      const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-      const m = String(d.getMonth() + 1).padStart(2, '0');
-      const dd = String(d.getDate()).padStart(2, '0');
-      out.push(`${d.getFullYear()}-${m}-${dd}`);
-    }
-    return out;
-  }
-
-  // Fetches this user's game_results for the current Istanbul week and
-  // reduces them to per (game, date) played/won flags for the weekly grid,
-  // plus which of those days they were the assigned Sözcü (Sözcel's daily
-  // word-of-day solver) — rendered as a distinct color in weekGridHTML
-  // rather than the usual win/played states. Also fetches which games
-  // actually ran each of those nights (game_night_slots, defaulting to
-  // GAME_DEFAULT_LINEUP for a night the admin never set) minus whichever
-  // the admin switched off (game_day_toggles), so the grid shows the real
-  // nights rather than an assumed weekday rotation.
-  async function getWeekGameStatus(sb, userId) {
-    const dateKeys = weekDatesIst();
-    const isoDateKeys = weekDatesIstISO();
-    const nightGames = {};
-    dateKeys.forEach(k => { nightGames[k] = new Set(GAME_DEFAULT_LINEUP); });
-    const empty = { dateKeys, played: new Set(), won: new Set(), sozcuDates: new Set(), nightGames };
-    try {
-      const [
-        { data, error },
-        { data: sozcuData, error: sozcuError },
-        { data: slotsData, error: slotsError },
-        { data: toggleData, error: toggleError },
-      ] = await Promise.all([
-        sb.from('game_results').select('game, date, won').eq('user_id', userId).in('date', dateKeys),
-        sb.from('sozcel_sozcul_assignments').select('game_date').eq('user_id', userId).in('game_date', isoDateKeys),
-        sb.from('game_night_slots').select('game_date, slot, game').in('game_date', isoDateKeys),
-        sb.from('game_day_toggles').select('game, game_date').in('game_date', isoDateKeys),
-      ]);
-      if (error) throw error;
-      (data || []).forEach(r => {
-        const k = r.game + '|' + r.date;
-        empty.played.add(k);
-        if (r.won) empty.won.add(k);
-      });
-      if (!sozcuError) {
-        (sozcuData || []).forEach(r => {
-          const idx = isoDateKeys.indexOf(r.game_date);
-          if (idx !== -1) empty.sozcuDates.add(dateKeys[idx]);
-        });
-      }
-      // A night that HAS rows in game_night_slots is fully described by
-      // them (up to two games, one per slot) — the default lineup no
-      // longer applies to it.
-      if (!slotsError) {
-        const nightsSet = new Set();
-        (slotsData || []).forEach(r => {
-          const idx = isoDateKeys.indexOf(r.game_date);
-          if (idx === -1) return;
-          nightsSet.add(idx);
-        });
-        nightsSet.forEach(idx => { nightGames[dateKeys[idx]] = new Set(); });
-        (slotsData || []).forEach(r => {
-          const idx = isoDateKeys.indexOf(r.game_date);
-          if (idx === -1) return;
-          nightGames[dateKeys[idx]].add(r.game);
-        });
-      }
-      // A game switched off for the night was not actually offered, so it
-      // drops out of that night's set regardless of where it came from.
-      if (!toggleError) {
-        (toggleData || []).forEach(r => {
-          const idx = isoDateKeys.indexOf(r.game_date);
-          if (idx === -1) return;
-          nightGames[dateKeys[idx]].delete(r.game);
-        });
-      }
-      return empty;
-    } catch (e) {
-      return empty;
-    }
-  }
-
-  // Renders the 3-game × 7-day grid: white = day hasn't arrived yet, grey =
-  // arrived but not played, yellow = played without winning, green = won.
-  // A night that didn't actually carry a given game (status.nightGames,
-  // built from the admin's own game_night_slots lineup and
-  // game_day_toggles off-switch — see getWeekGameStatus) renders as a
-  // muted dashed cell instead of a color, since the game has nothing to
-  // show there.
-  function weekGridHTML(status, I18N) {
-    const en = I18N && I18N.isEnglish && I18N.isEnglish();
-    const dayLetters = en ? ['M', 'T', 'W', 'T', 'F', 'S', 'S'] : ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'];
-    const dayNames = en
-      ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-      : ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-    const todayIdx = istWeekdayIdx(IstDate.now());
-
-    const header = `
-      <div class="ist-pc-weekgrid-header">
-        <span class="ist-pc-weekgrid-label-spacer"></span>
-        <div class="ist-pc-weekgrid-days">
-          ${dayLetters.map(l => `<span>${l}</span>`).join('')}
-        </div>
-      </div>
-    `;
-
-    const rows = Object.keys(GAME_LABELS).map(gameId => {
-      const label = GAME_LABELS[gameId];
-      const cells = status.dateKeys.map((dateKey, i) => {
-        let state, title;
-        const onThatNight = status.nightGames && status.nightGames[dateKey] && status.nightGames[dateKey].has(gameId);
-        if (!onThatNight) {
-          state = 'inactive';
-          title = `${label} — ${dayNames[i]}`;
-        } else if (i > todayIdx) {
-          state = 'future';
-          title = `${label} — ${dayNames[i]}`;
-        } else if (gameId === 'sozcel' && status.sozcuDates && status.sozcuDates.has(dateKey)) {
-          state = 'sozcu';
-          title = `${label} — ${dayNames[i]}: Sözcü`;
-        } else {
-          const k = gameId + '|' + dateKey;
-          if (status.won.has(k)) { state = 'win'; title = `${label} — ${dayNames[i]}: kazandı`; }
-          else if (status.played.has(k)) { state = 'played'; title = `${label} — ${dayNames[i]}: oynadı, kazanamadı`; }
-          else { state = 'none'; title = `${label} — ${dayNames[i]}: oynamadı`; }
-        }
-        return `<span class="ist-pc-daycell ist-pc-daycell-${state}" title="${esc(title)}"></span>`;
-      }).join('');
-      return `
-        <div class="ist-pc-weekgrid-row">
-          <span class="ist-pc-weekgrid-label">${esc(label)}</span>
-          <div class="ist-pc-weekgrid-cells">${cells}</div>
-        </div>
-      `;
-    }).join('');
-
-    return `<div class="ist-pc-weekgrid">${header}${rows}</div>`;
   }
 
   // Module-level state so a page can call setPage() to re-render the card
@@ -1126,7 +951,7 @@
     el.hidden = true;
     el.innerHTML = `
       <div class="ist-sheet-backdrop" id="profile-overlay-backdrop"></div>
-      <div class="ist-sheet ist-sheet-head profile-overlay-sheet" id="profile-overlay-sheet">
+      <div class="ist-sheet ist-sheet-head po-sheet profile-overlay-sheet" id="profile-overlay-sheet">
         <button type="button" class="ist-sheet-close" id="profile-overlay-close" aria-label="Kapat" title="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
         <div class="ist-sheet-body profile-overlay-body" id="profile-overlay-body"></div>
       </div>
@@ -1177,13 +1002,6 @@
     // on every face, and pressing the open one again is the way back.
     const oldBack = document.getElementById('po-back');
     if (oldBack) oldBack.remove();
-    // Anahane's profile (the cover and nothing else) is one fixed shape
-    // rather than a column of blocks read top-down — so it sits centred
-    // in the sheet instead of stacked against its top edge with the
-    // whole void left under it. See .profile-overlay-centred in
-    // profile-card.css.
-    const show = sectionsFor(_ov.page);
-    body.classList.toggle('profile-overlay-centred', !show.week && !show.account && !show.settings);
     wireSettingsEvents(_ov);
   }
 
@@ -1411,8 +1229,7 @@
   // ══════════════════════════════════════════════════════════════
   // ANOTHER MEMBER'S PROFILE
   //
-  // The read-only half of the profile sheet: cover, weekly grid, member
-  // since, kefil. Opens from any .author-link / .kefil-link anywhere on
+  // The read-only profile: the head, the band and the line. Opens from any .author-link / .kefil-link anywhere on
   // the site — a comment byline, a scoreboard row, the kefil line inside
   // this very sheet (which is how the chain is walked: clicking a kefil
   // re-fills the same sheet rather than stacking a second one).
@@ -1421,46 +1238,253 @@
   // IstProfileCard.initMemberSheet({ sb, I18N }) once; it used to be a
   // centred modal copy-pasted into five pages, each with its own CSS.
   // ══════════════════════════════════════════════════════════════
-  // ── The member's record ──
-  // Every point they have ever scored and how many weeks they finished
-  // first on the city's board (IstScoreboard.history -- the board's own
-  // points model, week by week). One block, on your own profile and on
-  // anybody else's; drawn with dashes first and filled when the history
-  // lands, so the sheet does not move. A page that does not load
-  // scoreboard.js simply does not print it.
-  function recordSectionHTML(I18N, mountId) {
-    if (!window.IstScoreboard || !IstScoreboard.memberRecord) return '';
-    const t = (k) => (I18N && I18N.t) ? I18N.t(k) : k;
-    return `
-        <section class="po-sec">
-          <div class="ui-label">${esc(t('profile.record'))}</div>
-          <div class="ui-box ui-rows" id="${mountId}">
-            <div class="ui-row">
-              <div class="ui-row-k">${esc(t('profile.totalpoints'))}</div>
-              <div class="ui-row-v" data-rec="points">—</div>
-            </div>
-            <div class="ui-row">
-              <div class="ui-row-k">${esc(t('profile.weekswon'))}</div>
-              <div class="ui-row-v" data-rec="weeks">—</div>
-            </div>
-          </div>
-        </section>`;
+  // ── THE LINE ──
+  // A profile is drawn as a metro line: an ink head with the member on it
+  // ("KADIKÖY HATTI"), a red band with what they have scored, and under
+  // it their stops, newest first --
+  //   the last day they played, each game drawn in its own squares
+  //   one of their answers at a time (another member's sheet only)
+  //   Son durak, the last evening they said they were going to
+  //   İlk durak, when they joined and who vouched for them
+  // One implementation for your own sheet and anybody else's. A stop with
+  // nothing to say is left out; the first stop is always there.
+  //
+  // Where a member is GOING is not a stop, on purpose: only an evening
+  // whose day is over is ever named here.
+
+  // Everything the line asks the database for, in one promise. Each part
+  // fails on its own (null = could not look, which prints nothing).
+  async function fetchLineData(sb, userId) {
+    const [day, last, sozcu] = await Promise.all([
+      fetchLastDay(sb, userId).catch(() => null),
+      fetchLastStop(sb, userId).catch(() => null),
+      sb.from('sozcel_sozcul_assignments').select('*', { count: 'exact', head: true })
+        .eq('user_id', userId).lte('game_date', IstDate.iso())
+        .then(r => (r.error ? 0 : r.count || 0), () => 0),
+    ]);
+    return { day, last, sozcu };
   }
 
-  function fillRecord(sb, uid, I18N, mountId) {
-    if (!window.IstScoreboard || !IstScoreboard.memberRecord || !document.getElementById(mountId)) return;
-    const t = (k) => (I18N && I18N.t) ? I18N.t(k) : k;
-    IstScoreboard.memberRecord(sb, uid).then(rec => {
-      const box = document.getElementById(mountId);
-      if (!box || !rec || box.getAttribute('data-uid') !== uid) return;
-      const n = (v) => v.toLocaleString((I18N.isEnglish && I18N.isEnglish()) ? 'en-US' : 'tr-TR');
-      box.querySelector('[data-rec="points"]').textContent = `${n(rec.points)} ${t('profile.points')}`;
-      box.querySelector('[data-rec="weeks"]').textContent = `${n(rec.weeksWon)} ${t('profile.times')}`;
-    }).catch(() => {});
+  // The last day this member finished a game on: { iso, games } with each
+  // game's row and what the board gave it, or { iso: null } for somebody
+  // who has never played. The points are the board's own (first-solver
+  // bonuses included), so a day here adds up to that day on the week's
+  // board; without scoreboard.js no points are printed.
+  async function fetchLastDay(sb, userId) {
+    const { data, error } = await sb.from('game_results')
+      .select('game, date, won, attempts, guesses, created_at')
+      .eq('user_id', userId).gte('attempts', 1)
+      .order('created_at', { ascending: false }).limit(16);
+    if (error) throw error;
+    const today = IstDate.iso();
+    // game_results.date is unpadded text ("2026-12-3"); older rows are not.
+    const isoOf = (d) => {
+      const x = IstDate.parseYMD(d);
+      return x ? `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}` : '';
+    };
+    const rows = (data || []).filter(r => GAME_LABELS[r.game])
+      .map(r => Object.assign({}, r, { iso: isoOf(r.date) }))
+      .filter(r => r.iso && r.iso <= today);
+    if (!rows.length) return { iso: null, games: [] };
+    const iso = rows.reduce((m, r) => (r.iso > m ? r.iso : m), '');
+    const byGame = new Map();
+    rows.forEach(r => { if (r.iso === iso && !byGame.has(r.game)) byGame.set(r.game, r); });
+    const games = Object.keys(GAME_LABELS).filter(g => byGame.has(g)).map(g => byGame.get(g));
+    await Promise.all(games.map(async (r) => {
+      if (r.game === 'guncel') r.board_n = await hiveGuncelBoardSize(sb, iso.split('-').map(Number).join('-'));
+      if (!window.IstScoreboard) return;
+      const t = await IstScoreboard.totals(sb, [iso], { game: r.game });
+      const mine = t.scores && t.scores.get(userId);
+      if (mine) r.pts = mine.score;
+    }));
+    return { iso, games };
+  }
+
+  // The last evening they were part of whose day is over: one they said
+  // GİDİYORUM to, one they were the kefil of, or their own plan. Asked
+  // through the reader's session, so a plan that does not reach the reader
+  // is not in the answer. (The app knows who said they were going, not who
+  // turned up.) null when there is none.
+  async function fetchLastStop(sb, userId) {
+    const today = IstDate.iso();
+    const before = new Date(today + 'T00:00:00+03:00').toISOString();
+    const list = (q) => q.lt('event_date', before)
+      .order('event_date', { ascending: false }).limit(6)
+      .then(r => (r.error ? null : r.data || []), () => null);
+    let [went, stood] = await Promise.all([
+      list(sb.from('events').select('*, event_rsvps!inner(user_id)').eq('event_rsvps.user_id', userId)),
+      list(sb.from('events').select('*').or(`kefil_id.eq.${userId},created_by.eq.${userId}`)),
+    ]);
+    // A database without the plans migration has no created_by.
+    if (!stood) stood = await list(sb.from('events').select('*').eq('kefil_id', userId));
+    // The day an evening is over on is its LAST one (events.end_date).
+    const endIso = (e) => {
+      const p = IstDate.parts(new Date(e.end_date || e.event_date));
+      return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+    };
+    const seen = new Set();
+    return (went || []).concat(stood || [])
+      .filter(e => e && e.event_date && !seen.has(e.id) && seen.add(e.id))
+      // Written is not published: a city evening has to have been in a paper.
+      .filter(e => e.audience === 'petek' || (e.edition_date && e.edition_date <= today))
+      .filter(e => endIso(e) < today)
+      .sort((a, b) => (a.event_date < b.event_date ? 1 : -1))[0] || null;
+  }
+
+  // "Bugün" / "Dün" / "19 Aralık", off an İstanbul day.
+  function lineDayText(iso, en) {
+    if (iso === IstDate.iso(0)) return en ? 'Today' : 'Bugün';
+    if (iso === IstDate.iso(-1)) return en ? 'Yesterday' : 'Dün';
+    return new Date(iso + 'T12:00:00Z').toLocaleDateString(en ? 'en-US' : 'tr-TR',
+      { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  }
+
+  // One stop: a hexagon on the rail, and what stands beside it.
+  function stopHTML(body, cls) {
+    return `
+          <li class="po-stop${cls ? ' ' + cls : ''}">
+            <svg class="po-node" viewBox="${HIVE_FLAT_VB}" aria-hidden="true"><path d="${HIVE_FLAT_PATH}"/></svg>
+            ${body}
+          </li>`;
+  }
+  function stopWordsHTML(label, title, sub, lang) {
+    return `
+            <div class="ui-label">${esc(label)}</div>
+            <div class="po-stop-t"${lang ? ` lang="${lang}"` : ''}>${title}</div>
+            ${sub ? `<div class="ui-sub">${sub}</div>` : ''}`;
+  }
+
+  // One game of that day: the score, and the board as its colours only --
+  // never a letter. Sözcel's guesses and Güncel's board have one to draw;
+  // Tümcel and Çengel say how it went.
+  function lineGameHTML(r, en) {
+    const cls = { correct: 'c', present: 'p' };
+    const gridOf = (rows, sq) => `<div class="po-gg${sq ? ' po-gg-sq' : ''}" aria-hidden="true">${rows.map(row =>
+      `<span>${(Array.isArray(row) ? row : []).map(x => `<i class="${cls[x] || 'a'}"></i>`).join('')}</span>`).join('')}</div>`;
+    const a = Number(r.attempts) || 0;
+    let score = r.won ? '✓' : '✗', grid = '';
+    if (r.game === 'sozcel') {
+      score = `${r.won ? a : 'X'}/6`;
+      if (Array.isArray(r.guesses) && r.guesses.length) grid = gridOf(r.guesses);
+    } else if (r.game === 'guncel') {
+      const g = hiveGuncelGrid(r);
+      if (g) {
+        score = `${g.reduce((n, row) => n + row.filter(x => x === 'correct').length, 0)}/4`;
+        grid = gridOf(g, true);
+      }
+    } else if (r.game === 'tumcel' && r.won && a < 4) {
+      score = `✓ ${4 - a}✗`;
+    }
+    const pts = r.pts == null ? '' : `<div class="po-game-p">${r.pts} ${en ? 'pts' : 'puan'}</div>`;
+    return `
+              <div class="ui-box ui-foot po-game">
+                <div class="po-game-n" lang="tr">${esc(GAME_LABELS[r.game])}</div>
+                <div class="po-game-b"><div><div class="po-game-s">${score}</div>${pts}</div>${grid}</div>
+              </div>`;
+  }
+
+  function lineDayStopHTML(day, own, en) {
+    if (!day) return '';
+    if (!day.iso) {
+      return stopHTML(stopWordsHTML(en ? 'Games' : 'Oyunlar',
+        en ? (own ? 'You have not played yet' : 'Has not played yet') : (own ? 'Daha oynamadın' : 'Daha oynamadı')));
+    }
+    const pts = day.games.every(g => g.pts != null) ? day.games.reduce((n, g) => n + g.pts, 0) : null;
+    return stopHTML(`
+            <div class="ui-label po-stop-h"><span>${esc(lineDayText(day.iso, en))}</span>${pts == null ? '' : `<span class="po-stop-p">${pts} ${en ? 'points' : 'puan'}</span>`}</div>
+            <div class="po-games">${day.games.map(g => lineGameHTML(g, en)).join('')}</div>`);
+  }
+
+  function lineLastStopHTML(e, en) {
+    if (!e) return '';
+    const p = IstDate.parts(new Date(e.event_date));
+    const day = new Date(Date.UTC(p.year, p.month - 1, p.day)).toLocaleDateString(en ? 'en-US' : 'tr-TR',
+      { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' });
+    const nb = e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul';
+    return stopHTML(stopWordsHTML(en ? 'Last stop' : 'Son durak',
+      esc((en && e.title_en) || e.title || ''), `${esc(day)} · <span lang="tr">${esc(nb)}</span>`));
+  }
+
+  // The first stop. `kefil` is markup: a link on somebody else's sheet.
+  function lineFirstStopHTML(joinedAt, kefil, en) {
+    const d = new Date(joinedAt);
+    const when = isNaN(d.getTime()) ? '' :
+      d.toLocaleDateString(en ? 'en-US' : 'tr-TR', { month: 'long', year: 'numeric', timeZone: 'Europe/Istanbul' });
+    return stopHTML(stopWordsHTML(en ? 'First stop' : 'İlk durak',
+      esc(when ? `${when}, İstanbulite` : 'İstanbulite'),
+      kefil ? `${en ? 'Vouched for by' : 'Kefili'} ${kefil}` : ''), 'po-stop-first');
+  }
+
+  // Their answers, one at a time, on the rail between two stops. All of
+  // them are laid in one place and only one shows, so turning them never
+  // changes the height of the line.
+  function linePromptsHTML(profile, I18N) {
+    if (!profileExtrasOn(profile)) return '';
+    const list = profilePrompts(profile);
+    if (!list.length) return '';
+    const en = profileIsEn(I18N);
+    return `
+          <li class="po-stop po-stop-note">
+            <div class="po-asks">
+              <div class="po-asks-in" aria-live="polite">${list.map((p, i) => {
+                const q = profilePromptById(p.q);
+                return `<div class="po-ask${i ? '' : ' on'}"><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`;
+              }).join('')}</div>
+              ${list.length > 1 ? `
+              <div class="po-asks-nav">
+                <button type="button" data-ask="-1" aria-label="${en ? 'Previous answer' : 'Önceki cevap'}">‹</button>
+                <span><b>1</b> / ${list.length}</span>
+                <button type="button" data-ask="1" aria-label="${en ? 'Next answer' : 'Sonraki cevap'}">›</button>
+              </div>` : ''}
+            </div>
+          </li>`;
+  }
+  function wireLinePrompts(root) {
+    const box = root && root.querySelector('.po-asks');
+    if (!box) return;
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-ask]');
+      if (!b) return;
+      const all = Array.from(box.querySelectorAll('.po-ask'));
+      const at = all.findIndex(x => x.classList.contains('on'));
+      const to = (at + Number(b.dataset.ask) + all.length) % all.length;
+      all[at].classList.remove('on');
+      all[to].classList.add('on');
+      box.querySelector('.po-asks-nav b').textContent = String(to + 1);
+    });
+  }
+
+  // ── The band ──
+  // Every point they have ever scored, how many weeks they finished first
+  // on the city's board (IstScoreboard.history -- the board's own model)
+  // and how many days they were the Sözcü. A zero is not printed, and a
+  // member with none of the three (or a board that could not be read) has
+  // no band. Drawn with a dash first and
+  // filled when the history lands; a page without scoreboard.js prints the
+  // Sözcü count alone.
+  function bandHTML(uid) {
+    return `<div class="po-band" data-uid="${esc(uid)}"><div class="po-in"><span>—</span></div></div>`;
+  }
+  async function fillBand(sb, uid, I18N, root, sozcu) {
+    const find = () => root && root.querySelector('.po-band');
+    if (!find()) return;
+    const rec = (window.IstScoreboard && IstScoreboard.memberRecord)
+      ? await IstScoreboard.memberRecord(sb, uid).catch(() => null) : null;
+    const band = find();
+    if (!band || band.getAttribute('data-uid') !== uid) return;
+    const en = profileIsEn(I18N);
+    const n = (v) => v.toLocaleString(en ? 'en-US' : 'tr-TR');
+    const out = [];
+    if (rec && rec.points) out.push([rec.points, en ? 'points' : 'puan']);
+    if (rec && rec.weeksWon) out.push([rec.weeksWon, en ? (rec.weeksWon === 1 ? 'week won' : 'weeks won') : 'hafta birinciliği']);
+    if (sozcu) out.push([sozcu, en ? 'Sözcü' : 'kez sözcü']);
+    if (!out.length) { band.remove(); return; }
+    band.firstElementChild.innerHTML = out.map(([v, w]) => `<span><b>${n(v)}</b> ${esc(w)}</span>`).join('');
   }
 
   let _member = null;          // { sb, I18N } — set by initMemberSheet
   let _memberDelegated = false;
+  let _memberSeq = 0;
 
   function ensureMemberSheet() {
     if (document.getElementById('member-sheet')) return;
@@ -1475,7 +1499,7 @@
     el.hidden = true;
     el.innerHTML = `
       <div class="ist-sheet-backdrop" id="member-sheet-backdrop"></div>
-      <div class="ist-sheet ist-sheet-head" id="member-sheet-sheet" role="dialog" aria-modal="true">
+      <div class="ist-sheet ist-sheet-head po-sheet" id="member-sheet-sheet" role="dialog" aria-modal="true">
         <button type="button" class="ist-sheet-close" id="member-sheet-close" aria-label="Kapat" title="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
         <div class="ist-sheet-body ist-member-body" id="member-sheet-body"></div>
       </div>
@@ -1503,12 +1527,15 @@
     IstSheet.open('member-sheet');
     body.innerHTML = '<div class="ist-member-loading">Yükleniyor…</div>';
 
-    const [{ data, error }, weekStatus, memberEvents, extras] = await Promise.all([
+    // Which opening this is: a kefil link pressed while the last member is
+    // still on their way must not be overwritten when they land.
+    const seq = ++_memberSeq;
+    const [{ data, error }, line, memberEvents, extras] = await Promise.all([
       sb.from('profiles')
         .select('id, first_name, last_name, neighborhood, avatar_url, avatar_hair, avatar_hat, avatar_accessory, avatar_shirt, cover_badges, joined_at, referred_by')
         .eq('id', userId)
         .maybeSingle(),
-      getWeekGameStatus(sb, userId),
+      fetchLineData(sb, userId),
       memberKefilEvents(sb, userId),
       // Tags, prompts and the birth tag are asked for on their own, so a
       // database without db/profile_prompts.sql still opens the sheet.
@@ -1518,6 +1545,7 @@
         .maybeSingle()
         .then(r => (r.error ? null : r.data), () => null),
     ]);
+    if (seq !== _memberSeq) return;
     if (error || !data) {
       body.innerHTML = '<div class="ist-member-error">Profil yüklenemedi.</div>';
       return;
@@ -1534,43 +1562,35 @@
         kefilName = capitalizeName(`${kp.first_name || ''} ${kp.last_name || ''}`.trim()) || 'İsimsiz Üye';
         kefilId = kp.id;
       }
+      if (seq !== _memberSeq) return;
     }
 
     const fullName = capitalizeName(`${data.first_name || ''} ${data.last_name || ''}`.trim()) || 'İsimsiz Üye';
     const nb = data.neighborhood ? (NB_NAMES[data.neighborhood] || data.neighborhood) : '—';
-    // Where they live and how long they have been here are one line under
-    // the name -- the two facts a profile leads with (see "Trust and the
-    // earned avatar"), in the same place on this sheet and on your own.
-    const lang = (I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr';
+    const en = profileIsEn(I18N);
     if (extras) Object.assign(data, extras);
-    // Read like a card, not a form: the tags under the name, then the
-    // three answers laid between the sheet's other blocks.
+    // The kefil's name is how the chain is walked: pressing it re-fills
+    // this same sheet.
+    const kefil = kefilName
+      ? `<button type="button" class="kefil-link" data-user-id="${esc(kefilId)}">${esc(kefilName)}</button>` : '';
     body.innerHTML = `
-      <div class="po" lang="${lang}">
-        ${coverHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, metaPlace: nb, metaText: I18N.formatMemberSince(data.joined_at) })}
-        ${profileTagsHTML(data, I18N)}
-        ${profilePromptCardHTML(data, 0, I18N)}
-        <section class="po-sec">
-          <div class="ui-label">${esc(I18N.t('profile.thisweek'))}</div>
-          <div class="ui-box po-week">${weekGridHTML(weekStatus, I18N)}</div>
-        </section>
-        ${profilePromptCardHTML(data, 1, I18N)}
-        ${recordSectionHTML(I18N, 'member-record')}
-        ${profilePromptCardHTML(data, 2, I18N)}
-        ${memberEventsHTML(memberEvents, I18N)}
-        ${kefilName ? `
-        <section class="po-sec">
-          <div class="ui-box ui-rows">
-            <div class="ui-row">
-              <div class="ui-row-k">${esc(I18N.t('profile.kefil'))}</div>
-              <div class="ui-row-v"><button type="button" class="kefil-link" data-user-id="${kefilId}">${esc(kefilName.toLocaleUpperCase("tr-TR"))}</button></div>
-            </div>
-          </div>
-        </section>` : ''}
+      <div class="po-page" lang="${en ? 'en' : 'tr'}">
+        ${headHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, place: nb, I18N, tags: true })}
+        ${bandHTML(userId)}
+        <div class="po">
+          <ol class="po-line">
+            ${lineDayStopHTML(line.day, false, en)}
+            ${linePromptsHTML(data, I18N)}
+            ${lineLastStopHTML(line.last, en)}
+            ${lineFirstStopHTML(data.joined_at, kefil, en)}
+          </ol>
+          ${memberEventsHTML(memberEvents, I18N)}
+        </div>
       </div>
     `;
-    const recBox = document.getElementById('member-record');
-    if (recBox) { recBox.setAttribute('data-uid', userId); fillRecord(sb, userId, I18N, 'member-record'); }    mountMemberFlag(sb, I18N, userId, body.querySelector('.po'));
+    wireLinePrompts(body);
+    fillBand(sb, userId, I18N, body, line.sozcu);
+    mountMemberFlag(sb, I18N, userId, body.querySelector('.po'));
   }
 
   // ── Şikayet et · Engelle, at the foot of another member's profile ──
@@ -1751,8 +1771,7 @@
   // (see .ist-pc-cover in profile-card.css).
   // Shared between the self-editing settings page
   // (settingsPageHTML below, editable: true) and kutuphane.html's read-only
-  // "someone else's profile" popup (exposed as IstProfileCard.coverHTML,
-  // editable omitted) so both surfaces render badges identically — the
+  // "someone else's profile" popup (editable omitted) so both surfaces render badges identically — the
   // popup just doesn't wire up dragging or avatar-picking on top of it.
   //
   // When editable AND customizing, the art layer is the live preview the
@@ -1770,18 +1789,16 @@
     }).join('');
   }
 
-  function coverHTML(opts) {
-    const { profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, metaText, metaPlace, editable, customizing, sozcuCount } = opts;
-    // The line under the name: where they live, then (where the caller
-    // has it) how long they have been a member. A district is a Turkish
-    // name whatever language the sheet is in, so it carries its own lang
-    // -- uppercased as English, Şişli prints "ŞIŞLI".
-    // Two lines, not one joined by a dot: the district under the name,
-    // and the member-since line under the district.
-    const metaHTML = [
-      metaPlace ? `<span class="ist-pc-cover-place" lang="tr">${esc(metaPlace)}</span>` : '',
-      metaText ? `<span class="ist-pc-cover-since">${esc(metaText)}</span>` : '',
-    ].filter(Boolean).join('');
+  // THE HEAD: the member on the line's own sign -- the hexagon, whose line
+  // it is, their name, and (where `tags` is asked for) their tags.
+  function headHTML(opts) {
+    const { profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place, I18N, tags, editable, customizing } = opts;
+    const en = profileIsEn(I18N);
+    const name = String(displayName || '').toLocaleUpperCase('tr-TR');
+    // The type steps down for a long word rather than breaking it
+    // (.ist-pc-cover-name divides the room by this).
+    const longest = Math.max(5, ...name.split(/\s+/).map(w => w.length));
+    const placeUp = place && place !== '—' ? String(place).toLocaleUpperCase('tr-TR') : '';
     const badgesHTML = coverBadgesHTML(profile);
     // The avatar art layer. It is always its own element inside the frame
     // (never the frame box itself) because the carousels replace its whole
@@ -1802,16 +1819,23 @@
     // The frame box carries the badges (id po-cover — it's the drag surface
     // now that stickers live inside the frame rather than around it).
     return `
-      <div class="ist-pc-cover${editable ? ' ist-pc-cover-editable' : ''}${customizingClass}">
-        <div class="ist-pc-cover-picker">
-          <div class="ist-pc-cover-avatar"${editable ? ' id="po-cover"' : ''}>
-            ${badgesHTML}
-            ${artHTML}
+      <header class="po-head">
+        <div class="po-in">
+          <div class="ist-pc-cover${editable ? ' ist-pc-cover-editable' : ''}${customizingClass}">
+            <div class="ist-pc-cover-picker">
+              <div class="ist-pc-cover-avatar"${editable ? ' id="po-cover"' : ''}>
+                ${badgesHTML}
+                ${artHTML}
+              </div>
+            </div>
+            <div class="ist-pc-cover-words">
+              ${placeUp ? `<div class="ist-pc-cover-place"><span lang="tr">${esc(placeUp)}</span> ${en ? 'LINE' : 'HATTI'}</div>` : ''}
+              <h2 class="ist-pc-cover-name ui-h" lang="tr" style="--w:${longest}">${esc(name)}</h2>
+            </div>
           </div>
+          ${tags ? profileTagsHTML(profile, I18N) : ''}
         </div>
-        <h2 class="ist-pc-cover-name ui-h">${esc(String(displayName || "").toLocaleUpperCase("tr-TR"))}</h2>
-        <div class="ist-pc-cover-meta ui-label ui-quiet">${metaHTML}</div>
-      </div>
+      </header>
     `;
   }
 
@@ -4793,7 +4817,7 @@
   // db/hive_lattice_v4.sql); nothing calls it from here for the moment.
 
   // Drag-and-drop repositioning of cover badges (Profil tab only — the
-  // read-only popup never passes editable: true to coverHTML, so it has no
+  // read-only popup never passes editable: true to headHTML, so it has no
   // .ist-pc-cover-badge with pointer-events enabled to drag). `#po-cover`
   // is the hexagon frame the stickers live inside. Position is tracked as
   // a percentage of that frame's own box so it scales sensibly if the same
@@ -4842,16 +4866,6 @@
     cover.addEventListener('pointercancel', onPointerUp);
   }
 
-  // The settings page: replaces the old Profil/Ayarlar/Rozetler tab split
-  // with a single non-paginated view — cover (with the avatar carousel
-  // baked in, see coverHTML) and the weekly game grid on the left; account
-  // info and personalization (language/color/appearance) on the right,
-  // matching a two-column layout so both halves fit on screen together
-  // without scrolling between "pages". The rozetler (badges) picker that
-  // used to sit under the week grid is temporarily removed to save
-  // vertical space on mobile — see BADGES/buildBadgePicker/toggleCoverBadge
-  // above, kept intact so it can be re-added later; already-placed cover
-  // badges still render via coverHTML.
   // One labelled row per part of the avatar that has something to choose
   // between: what it is on the left, the choice between two arrows on
   // the right. A part with a single option (the hat, while its only
@@ -4983,34 +4997,10 @@
     const tags = profileTags(profile);
     if (!birth && !tags.length) return '';
     return `
-        <section class="po-sec">
           <ul class="po-tags">
             ${birth ? `<li class="po-tag po-tag-birth" lang="tr">${esc(birth)}</li>` : ''}
             ${tags.map(t => `<li class="po-tag">${esc(t)}</li>`).join('')}
-          </ul>
-        </section>`;
-  }
-
-  // One prompt card: the question small, the answer large.
-  function profilePromptCardHTML(profile, i, I18N) {
-    if (!profileExtrasOn(profile)) return '';
-    const p = profilePrompts(profile)[i];
-    if (!p) return '';
-    const q = profilePromptById(p.q);
-    const en = profileIsEn(I18N);
-    return `
-        <section class="po-sec">
-          <div class="ui-box ui-foot ui-rail po-prompt">
-            <div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div>
-            <p class="po-prompt-a">${esc(p.a)}</p>
-          </div>
-        </section>`;
-  }
-  // Whatever prompts did not find a place between the sheet's blocks.
-  function profilePromptRestHTML(profile, from, I18N) {
-    let out = '';
-    for (let i = from; i < PROFILE_PROMPT_COUNT; i++) out += profilePromptCardHTML(profile, i, I18N);
-    return out;
+          </ul>`;
   }
 
   // ── The editors (the Kişiselleştir face) ──
@@ -5279,16 +5269,14 @@
   }
 
   // ── YOUR OWN PROFILE ──
-  // Read top to bottom: who you are (the cover), what you look like
-  // (the avatar's rows, and the colours of the app), the code you hand
-  // to somebody you are vouching for, and then the account -- the facts
-  // first, the two ways out last. Every block is the house's own
-  // (ui.css): a red label over a box of rows. Which blocks a page shows
-  // is PROFILE_SECTIONS'.
+  // The same head, band and line anybody else sees (see THE LINE), with
+  // the three faces' buttons over the line and the account under it: the
+  // facts first, the two ways out last. Which blocks a page shows is
+  // PROFILE_SECTIONS'.
   function settingsPageHTML(state) {
-    const { I18N, user, profile, sozcuCount, sponsoredList, kefilOfUser, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, customizing } = state;
+    const { I18N, user, profile, sponsoredList, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, customizing } = state;
     // Four faces, one at a time, so each stays short: the account
-    // (default: the score and the account's facts, never the prompts --
+    // (default: the line and the account's facts, never the prompts --
     // those are for whoever opens this member's sheet), what others see
     // (Kişiselleştir: avatar, tags, prompts), the kefil code + the people
     // this member vouched for (Kefalet), and the app's colours (Ayarlar).
@@ -5308,10 +5296,6 @@
 
     const yasadigiDisplay = yasadigiIlce ? (NB_NAMES[yasadigiIlce] || yasadigiIlce) : '—';
     const dogumDisplay = dogumYeri ? (NB_NAMES[dogumYeri] || dogumYeri) : '—';
-    const since = I18N.formatMemberSince(profile?.joined_at || user.created_at);
-    const kefilLabel = kefilOfUser
-      ? esc(capitalizeName(`${kefilOfUser.first_name||''} ${kefilOfUser.last_name||''}`.trim()) || t('profile.unnamed'))
-      : '';
     const row = (k, v) => `
             <div class="ui-row">
               <div class="ui-row-k">${esc(k)}</div>
@@ -5326,9 +5310,10 @@
     const extrasEd = customizing && show.settings && profileExtrasOn(profile);
     if (extrasEd) ensurePromptSlots(state);
     return `
-      <div class="po" lang="${lang}">
-
-        ${coverHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, metaPlace: yasadigiDisplay, metaText: since, editable: true, customizing, sozcuCount })}
+      <div class="po-page" lang="${lang}">
+        ${headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, I18N, tags: onAccount, editable: true, customizing })}
+        ${onAccount && show.line ? bandHTML(user.id) : ''}
+      <div class="po">
 
         ${(show.settings || show.account) ? `
         <div class="po-actions${onAccount ? '' : ' po-actions-open'}">
@@ -5354,15 +5339,7 @@
         ${onKefalet ? kefaletFaceHTML(referralCode, sponsoredList, t) : ''}
 
         ${!onAccount ? '' : `
-        ${profileTagsHTML(profile, I18N)}
-
-        ${show.week ? `
-        <section class="po-sec">
-          <div class="ui-label">${esc(t('profile.thisweek'))}</div>
-          <div class="ui-box po-week" id="po-weekgrid-mount"></div>
-        </section>` : ''}
-
-        ${recordSectionHTML(I18N, 'po-record')}
+        ${show.line ? `<ol class="po-line" id="po-line">${ownLineHTML(state)}</ol>` : ''}
 
         ${show.account ? `
         <section class="po-sec">
@@ -5371,9 +5348,7 @@
             ${row(t('profile.email'), esc(user.email))}
             ${phone ? row(t('profile.phone'), esc(phone)) : ''}
             ${row(t('profile.birthplace'), esc(dogumDisplay))}
-            ${kefilOfUser ? row(t('profile.kefil'), kefilLabel) : ''}
             ${row(t('profile.eventkefilcount'), `${state.eventKefilCount ?? 0} ${esc(t('profile.times'))}`)}
-            ${row(t('profile.sozcucount'), `${sozcuCount ?? 0} ${esc(t('profile.times'))}`)}
           </div>
         </section>
 
@@ -5384,7 +5359,22 @@
         </section>` : ''}
         `}
       </div>
+      </div>
     `;
+  }
+
+  // Your own line. The first stop is known at once; the rest lands with
+  // state.line (fetched once per opening, see wireSettingsEvents).
+  function ownLineHTML(state) {
+    const { I18N, user, profile, kefilOfUser, line } = state;
+    const en = profileIsEn(I18N);
+    const kefil = kefilOfUser
+      ? `<b>${esc(capitalizeName(`${kefilOfUser.first_name || ''} ${kefilOfUser.last_name || ''}`.trim()) || I18N.t('profile.unnamed'))}</b>` : '';
+    // Until it lands the games' stop holds its place, so the account under
+    // the line does not jump.
+    const wait = stopHTML(`<div class="ui-label">${en ? 'Games' : 'Oyunlar'}</div><div class="po-games-wait"></div>`);
+    return (line ? lineDayStopHTML(line.day, true, en) + lineLastStopHTML(line.last, en) : wait) +
+      lineFirstStopHTML(profile?.joined_at || user.created_at, kefil, en);
   }
 
   function wireSettingsEvents(state) {
@@ -5402,14 +5392,21 @@
     // this was opened from (see PROFILE_SECTIONS). The petek is no
     // longer one of them — it is a page of its own now (Hane), with its
     // own render path (see mountHivePage).
-    if (document.getElementById('po-weekgrid-mount')) {
-      getWeekGameStatus(sb, user.id).then(status => {
-        const m = document.getElementById('po-weekgrid-mount');
-        if (m) m.innerHTML = weekGridHTML(status, I18N);
-      });
+    if (document.getElementById('po-line')) {
+      const body = document.getElementById('profile-overlay-body');
+      const paint = () => {
+        // Closed and opened again, or another face up by now.
+        const ol = document.getElementById('po-line');
+        if (_ov !== state || !ol) return;
+        ol.innerHTML = ownLineHTML(state);
+        fillBand(sb, user.id, I18N, body, state.line.sozcu);
+      };
+      if (state.line) paint();
+      else {
+        if (!state.lineAsk) state.lineAsk = fetchLineData(sb, user.id);
+        state.lineAsk.then(line => { state.line = line; paint(); });
+      }
     }
-    const recBox = document.getElementById('po-record');
-    if (recBox) { recBox.setAttribute('data-uid', user.id); fillRecord(sb, user.id, I18N, 'po-record'); }
     const customizeBtn = document.getElementById('po-customize');
     // One press from the account to any of the other three faces. A face
     // always opens at rest, with nothing on it unfolded.
@@ -5873,8 +5870,5 @@
     GEAR_SVG,
     COFFEE_SVG,
     HOME_SVG,
-    coverHTML,
-    getWeekGameStatus,
-    weekGridHTML,
   };
 }(window));
