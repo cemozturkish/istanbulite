@@ -5117,8 +5117,7 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
 - **The rail**, newest first, each a hexagon on a red rail and each left out when it has nothing to
   say: **the last day they played** ("Dün · 31 puan": each game's score and its board as colours, never
   letters; points are `IstScoreboard.totals` for that day, bonuses included), **one answer at a time**
-  (‹ 1 / 3 ›, every answer laid in one cell so turning moves nothing), then the past in date order:
-  **Son etkinlik** and the milestones. The kefil is a row under the rail (on another member's sheet
+  (‹ 1 / 3 ›, every answer laid in one cell so turning moves nothing), then the milestones in date order. The kefil is a row under the rail (on another member's sheet
   pressing the name walks the chain). Somebody who has never played reads "Daha oynamadı".
 - **Milestones** (`milestonesOf`, `milestoneAgo`, `addMilestones`; a FILLED hexagon): a finished week
   or month they came first in İstanbul ("GEÇEN HAFTA · İstanbul birincisi oldu", "Ayın İstanbul
@@ -5126,12 +5125,13 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
   same stop reads "3 ay önce" three months on. Four at most, newest first. The weeks and months are
   `IstScoreboard.memberRecord`'s `weeks` / `months` (the band's own count; a tie is shared; a month
   the record starts part way through, November 2026, is nobody's), so they land with the band.
-- **Son etkinlik is the last evening whose day is OVER**, and only that one, never a history: one they said
-  GİDİYORUM to, were kefil of, or their own plan (`fetchLastStop`). It is asked through the reader's own
-  session, so a plan that does not reach the reader is not in it; a city evening must have been in a
-  paper; a running range is not over. The app knows who said they were going, not who turned up.
-- **There is no "next event"**: where a member is going next was considered and left out, for now.
-  The evenings a member hosts still stand under the line on their sheet (`memberEventsHTML`).
+- **The evenings they PUT ON stand under the line, all of them** (`memberKefilEvents`,
+  `memberEventsHTML`, "Düzenlediği etkinlikler · 7"): the city evenings they are kefil of and their own
+  plans, what is ahead first (pressing one opens its card on the map), then what is over, newest first
+  and not pressable; five show, "Hepsini göster" opens the rest. Asked through the reader's own session,
+  so a plan that does not reach the reader is not in it; a city evening must have been in a paper; a
+  running range is not over. **Which evenings a member goes to or went to is not on a profile** (the
+  owner's call).
 
 ### Your own profile — one page, three versions (`PROFILE_SECTIONS`)
 
