@@ -2895,6 +2895,10 @@ they fade out by the petek stop so a mark never sits on a hexagon.
     what they were first and read as a pen going over the water. So they follow the palette, the sun
     and the admin's overrides, and on a pale sea the troughs carry the picture. `WATER.crest` /
     `WATER.trough` are how far each steps.
+  - **Nothing is drawn beside a coast**, only the waves that have left it (the owner's call): lines
+    hugging the land read as an outline round the continents. Every cell knows how far it stands from
+    the nearest land, wherever the shores are that frame (`measure`), and the picture is bare within
+    `WATER.bare` px of it and whole from `WATER.open` on. The water itself still moves there.
   - **One rule makes the movement** (`Water`): a small grid of shallow water in which the flow under
     a shore IS that shore's own velocity. `project.html` hands it `seaLand()` (the drawing, its scale
     and where each shore stands now) and calls `stirSea()` wherever the shores are written

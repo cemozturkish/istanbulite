@@ -19,7 +19,8 @@
      flat, with a line along every crest and every trough. The sea itself
      stays the page's own CSS colour, so it follows the palette, the sun and
      the admin's overrides with nothing to repaint; the two inks are that
-     same colour a step lighter and a step darker.
+     same colour a step lighter and a step darker. Nothing is drawn close
+     to a coast: a wave shows once it has left the land.
    - At rest nothing runs at all: no frame is asked for until stir() says a
      shore may have moved.
    - No WebGL2, reduced motion, or a phone that cannot keep up: the flat
@@ -50,13 +51,15 @@
     beat: 0.2,         // a moving coast sends a ring this often
     ring: 1.25,        // ... this strong, beside the steady push
     push: 1.7,         // the land shoves harder than it moves: the stops are short walks
-    drag: 0.7,         // the flow's own friction: how soon it all calms down
+    drag: 0.5,         // the flow's own friction: how soon it all calms down
     level: 0.55,       // how soon a height left standing (the squeezed strait) runs out
     visc: 130,         // how far the water beside a sliding coast is taken along
     vmax: 460,         // a shore never counts as faster than this
     smooth: 0.005,     // what takes the crumbs out from between the rings
     crest: 0.35,       // the line along a wave's top: this share of the way up to white
     trough: 0.87,      // ... and along its bottom: the sea's own colour, this much of it
+    bare: 32,          // this close to a coast (px) nothing is drawn at all
+    open: 64,          // ... and from here out a wave is drawn in full
     hush: 0.007,       // a height nobody can see any more: below it the sea is flat
   };
   const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -100,7 +103,7 @@
       W: 0, H: 0, cell: 8, nx: 0, ny: 0, quiet: 0, acc: 0, data: null,
       cutKey: '', masks: null, layKey: '', pose: null, from: null, vel: null, still: true, ox: 0, oy: 0,
     };
-    let eta, p, last, u, v, u2, v2, land, lu, lv, phase = 0;
+    let eta, p, last, u, v, u2, v2, land, lu, lv, away, phase = 0;
 
     function size(W, H) {
       if (W === N.W && H === N.H) return;
@@ -109,8 +112,8 @@
       N.nx = Math.ceil(W / N.cell) + 2 * WATER.pad;
       N.ny = Math.ceil(H / N.cell) + 2 * WATER.pad;
       const n = N.nx * N.ny;
-      [eta, p, last, u, v, u2, v2, land, lu, lv] = Array.from({ length: 10 }, () => new Float32Array(n));
-      N.data = new Float32Array(n * 2);
+      [eta, p, last, u, v, u2, v2, land, lu, lv, away] = Array.from({ length: 11 }, () => new Float32Array(n));
+      N.data = new Float32Array(n * 4);
       N.layKey = '';
     }
     function calm() {
@@ -271,13 +274,37 @@
       return most;
     }
 
-    // What the picture needs of each cell: how steep it is, each way.
-    function pack() {
-      const nx = N.nx, ny = N.ny, D = N.data, per = 0.5 / N.cell;
+    // How far each cell stands from the nearest land, in cells: two sweeps
+    // across the grid, each cell one step further than its nearest neighbour.
+    // A cell the coast only half covers starts part of a cell out, so the
+    // measure slides with a moving shore instead of stepping.
+    function measure() {
+      const nx = N.nx, ny = N.ny, D = 1.4142;
+      for (let o = 0; o < away.length; o++) away[o] = land[o] > 0.02 ? 1.5 * (1 - land[o]) : 1e3;
       for (let j = 1; j < ny - 1; j++) {
         for (let i = 1, o = j * nx + 1; i < nx - 1; i++, o++) {
-          D[o * 2] = (eta[o + 1] - eta[o - 1]) * per;
-          D[o * 2 + 1] = (eta[o + nx] - eta[o - nx]) * per;
+          away[o] = Math.min(away[o], away[o - 1] + 1, away[o - nx] + 1, away[o - nx - 1] + D, away[o - nx + 1] + D);
+        }
+      }
+      for (let j = ny - 2; j > 0; j--) {
+        for (let i = nx - 2, o = j * nx + i; i > 0; i--, o--) {
+          away[o] = Math.min(away[o], away[o + 1] + 1, away[o + nx] + 1, away[o + nx + 1] + D, away[o + nx - 1] + D);
+        }
+      }
+    }
+    // What the picture needs of each cell: how steep it is, each way, and how
+    // much of it may be drawn. A line hugging the coast reads as an outline
+    // round the land and not as water, so a wave shows once it has left it.
+    function pack() {
+      measure();
+      const nx = N.nx, ny = N.ny, D = N.data, per = 0.5 / N.cell;
+      const from = WATER.bare / N.cell, over = (WATER.open - WATER.bare) / N.cell;
+      for (let j = 1; j < ny - 1; j++) {
+        for (let i = 1, o = j * nx + 1; i < nx - 1; i++, o++) {
+          const t = Math.max(0, Math.min(1, (away[o] - from) / over));
+          D[o * 4] = (eta[o + 1] - eta[o - 1]) * per;
+          D[o * 4 + 1] = (eta[o + nx] - eta[o - nx]) * per;
+          D[o * 4 + 2] = t * t * (3 - 2 * t);
         }
       }
     }
@@ -318,21 +345,22 @@
     uniform vec2 uGrid; uniform float uCell, uPad;
     uniform vec3 uLight, uDark;
     in vec2 at; out vec4 color;
-    vec2 water(vec2 px) {
+    vec3 water(vec2 px) {
       vec2 g = px / uCell + uPad - 0.5, i = floor(g), f = g - i;
       vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
       vec2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
       vec2 w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3;
       vec2 s0 = w0 + w1, s1 = w2 + w3;
       vec2 t0 = (i - 0.5 + w1 / s0) / uGrid, t1 = (i + 1.5 + w3 / s1) / uGrid;
-      return (texture(uWater, vec2(t0.x, t0.y)).rg * s0.x + texture(uWater, vec2(t1.x, t0.y)).rg * s1.x) * s0.y
-           + (texture(uWater, vec2(t0.x, t1.y)).rg * s0.x + texture(uWater, vec2(t1.x, t1.y)).rg * s1.x) * s1.y;
+      return (texture(uWater, vec2(t0.x, t0.y)).rgb * s0.x + texture(uWater, vec2(t1.x, t0.y)).rgb * s1.x) * s0.y
+           + (texture(uWater, vec2(t0.x, t1.y)).rgb * s0.x + texture(uWater, vec2(t1.x, t1.y)).rgb * s1.x) * s1.y;
     }
     void main() {
-      vec2 g = water(at);
+      vec3 here = water(at);
+      vec2 g = here.xy;
       // How the slope itself turns here, and the way it turns hardest.
       const float E = 2.0;
-      vec2 hx = (water(at + vec2(E, 0.0)) - g) / E, hy = (water(at + vec2(0.0, E)) - g) / E;
+      vec2 hx = (water(at + vec2(E, 0.0)).xy - g) / E, hy = (water(at + vec2(0.0, E)).xy - g) / E;
       float b = 0.5 * (hx.y + hy.x), mid = 0.5 * (hx.x + hy.y), half_ = 0.5 * (hx.x - hy.y);
       float r = sqrt(half_ * half_ + b * b), k = mid > 0.0 ? mid + r : mid - r;
       vec2 n = abs(hx.x - k) > abs(hy.y - k) ? vec2(-b, hx.x - k) : vec2(hy.y - k, -b);
@@ -341,12 +369,13 @@
       // that far off, and a line as wide as the wave is high.
       float high = abs(k) / 0.032, off = abs(dot(g, n)) / (abs(k) + 1e-6);
       float wide = 0.35 + 2.0 * (1.0 - exp(-3.0 * high));
-      float line = 0.9 * (1.0 - smoothstep(wide - 0.5, wide + 0.5, off)) * smoothstep(0.018, 0.11, high);
+      float line = 0.9 * (1.0 - smoothstep(wide - 0.5, wide + 0.5, off)) * smoothstep(0.018, 0.07, high);
       // Under the lines, a breath of the light on the slope between them.
       float lit = dot(g, vec2(23.0, 46.0)), tint = 0.16 * (1.0 - exp(-1.2 * abs(lit)));
       vec4 under = vec4(lit > 0.0 ? uLight : uDark, 1.0) * tint;
       vec4 over = vec4(k < 0.0 ? uLight : uDark, 1.0) * line;
-      color = over + under * (1.0 - over.a);
+      // Nothing beside the land: see pack().
+      color = (over + under * (1.0 - over.a)) * clamp(here.z, 0.0, 1.0);
     }`;
 
   // ── One surface ──
@@ -391,7 +420,7 @@
       const w = Math.round(N.W * scale), h = Math.round(N.H * scale);
       if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
       gl.viewport(0, 0, w, h);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, N.nx, N.ny, 0, gl.RG, gl.FLOAT, N.data);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, N.nx, N.ny, 0, gl.RGBA, gl.FLOAT, N.data);
       gl.uniform2f(at.uSize, N.W, N.H);
       gl.uniform2f(at.uGrid, N.nx, N.ny);
       gl.uniform1f(at.uCell, N.cell);
