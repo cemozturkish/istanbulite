@@ -1,42 +1,36 @@
 /* ══════════════════════════════════════════════════════════════
-   THE SEA IS PAINTED, AND THE LAND MOVES IT — sea-brush.js
-   On the layered home (project.html, HOME_LAYERS) and THE DESKTOP the
-   water behind the vector map is not a flat --map-sea: it is covered edge
-   to edge with small brush strokes in the sea's own tones. The ground
-   under the whole petek (the logo's wash) is painted the same way, in its
-   own --hive-bg.
+   THE LAND MOVES THE WATER — sea.js
+   On the layered home (project.html, HOME_LAYERS) and THE DESKTOP the sea
+   behind the vector map is one flat colour, the palette's own --map-sea,
+   and it lies still until a SHORE moves -- a pull between the stops, an
+   evening's card, the logo. Then the land pushes the water in front of it
+   and drags the water behind it: a swell runs ahead of the leading coast, a
+   hollow opens behind the trailing one, the strait is squeezed and spills
+   out of both its ends, and it all travels outward, bounces off the other
+   shore and dies down to the flat colour again.
 
-   It does not drift on its own. The painting lies still until a SHORE
-   moves -- a pull between the stops, an evening's card, the logo -- and
-   then the land pushes the water in front of it and drags the water behind
-   it: a swell runs ahead of the leading coast, a hollow opens behind the
-   trailing one, the strait is squeezed and spills out of both its ends, and
-   it all travels outward, bounces off the other shore and dies down.
-
-   - THE PAINTING is made once, stroke by stroke (a pool of sprites, each a
-     loaded brush drawn bristle by bristle), in tones that are the sea moved
-     a little toward something already on the map (the land, the 3D edge, the
-     light), read off the box's own --map-* tokens, so it follows the
-     palette, the sun and the admin's overrides with no colour of its own.
    - THE WATER is a small grid (WATER.cells at most) of shallow water: a
      height and a flow per cell. The one thing that ever moves it is that
      the water under a shore must go at that shore's own speed; pushing and
      pulling both fall out of that. It reads where the shores ARE every
      frame (the `land` project.html hands to mount), so it cannot come apart
      from the map, whichever gesture moved it.
-   - THE PICTURE is one WebGL2 quad: the painting looked up a little way off
-     (the paint is carried with the water) and lit by the slope of it.
+   - THE PICTURE is only lines: one WebGL2 quad, clear wherever the water is
+     flat, with a line along every crest and every trough. The sea itself
+     stays the page's own CSS colour, so it follows the palette, the sun and
+     the admin's overrides with nothing to repaint; the two inks are that
+     colour moved toward white and toward the map's own --map-edge.
    - At rest nothing runs at all: no frame is asked for until stir() says a
      shore may have moved.
-   - No WebGL2, reduced motion, or a phone that cannot keep up: the same
-     painting, standing still.
+   - No WebGL2, reduced motion, or a phone that cannot keep up: the flat
+     colour.
    - `?deniz=0` turns it off (remembered), `?deniz=1` back on: the same
      pocket A/B map-ink.js carries, for the engine we cannot measure here.
    ══════════════════════════════════════════════════════════════ */
 (function () {
   'use strict';
 
-  const KILL_KEY = 'ist_sea_brush_off';
+  const KILL_KEY = 'ist_sea_off';
   try {
     const q = new URLSearchParams(location.search).get('deniz');
     if (q === '0') localStorage.setItem(KILL_KEY, '1');
@@ -44,24 +38,24 @@
   } catch (e) {}
   const killed = () => { try { return localStorage.getItem(KILL_KEY) === '1'; } catch (e) { return false; } };
 
-  // The fine brush: short strokes, laid close in overlapping rows.
-  const B = { len: [26, 44], th: [7, 11], bow: 0.14, stepX: 21, stepY: 6, tilt: 0.32 };
   const DPR = Math.min(2, window.devicePixelRatio || 1);
   // The water. Lengths in CSS px, times in seconds.
   const WATER = {
-    cells: 5600,       // the grid's size, whatever the screen's
+    cells: 11000,      // the grid's size, whatever the screen's
     pad: 5,            // cells past every edge, where a wave dies instead of bouncing
     speed: 230,        // how fast a wave travels
     dt: 1 / 120,       // one step
-    train: 15,         // waves shorter than about this many px x 6 fall behind the
-                       // long ones, which is what makes rings of them and not one
+    train: 5,          // short waves fall behind long ones by this much (px), so a push
+                       // comes apart into rings instead of travelling as one lump
+    beat: 0.2,         // a moving coast sends a ring this often
+    ring: 1.25,        // ... this strong, beside the steady push
     push: 1.7,         // the land shoves harder than it moves: the stops are short walks
     drag: 0.7,         // the flow's own friction: how soon it all calms down
     level: 0.55,       // how soon a height left standing (the squeezed strait) runs out
-    visc: 700,         // how far the water beside a sliding coast is taken along
-    vmax: 720,         // a shore never counts as faster than this
-    back: 1.3,         // how soon carried paint finds its place again
-    reach: 70,         // the furthest a stroke is carried
+    visc: 130,         // how far the water beside a sliding coast is taken along
+    vmax: 460,         // a shore never counts as faster than this
+    smooth: 0.005,     // what takes the crumbs out from between the rings
+    hush: 0.007,       // a height nobody can see any more: below it the sea is flat
   };
   const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -75,106 +69,19 @@
     return isNaN(n) ? null : [n >> 16 & 255, n >> 8 & 255, n & 255];
   };
   const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
-  const rgba = (c, a) => 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a.toFixed(3) + ')';
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const pick = (list) => {
-    let r = Math.random() * list.reduce((s, x) => s + x[1], 0);
-    for (const x of list) { if ((r -= x[1]) <= 0) return x[0]; }
-    return list[0][0];
-  };
-
-  // ONE brush stroke: lands narrow, opens up, narrows a little at the lift;
-  // every bristle leaves its own line, heavy where the brush lands and
-  // breaking up into dry streaks where it runs out of paint.
-  function paintStroke(len, th, bow, col) {
-    const pad = th + 4, h = th * 2 + Math.abs(bow) * len + pad;
-    const c = document.createElement('canvas');
-    c.width = Math.ceil((len + pad * 2) * DPR); c.height = Math.ceil(h * DPR);
-    const g = c.getContext('2d');
-    g.scale(DPR, DPR); g.lineCap = 'round'; g.lineJoin = 'round';
-    const cy = h / 2, x0 = pad, bend = bow * len * (Math.random() < 0.5 ? -1 : 1);
-    const spine = (u) => [x0 + u * len, cy - bend * 4 * u * (1 - u)];
-    const norm = (u) => { const dy = -bend * 4 * (1 - 2 * u), m = Math.hypot(len, dy); return [-dy / m, len / m]; };
-    const width = (u) => th * (u < 0.15 ? 0.55 + 3 * u : u > 0.85 ? 1 - (u - 0.85) * 2 : 1);
-    // A soft underpaint, so the bristles sit on paint rather than on nothing.
-    g.fillStyle = rgba(col, 0.55);
-    g.beginPath();
-    for (let i = 0; i <= 20; i++) { const u = i / 20, p = spine(u), nn = norm(u), w = width(u) * 0.42; g.lineTo(p[0] + nn[0] * w, p[1] + nn[1] * w); }
-    for (let i = 20; i >= 0; i--) { const u = i / 20, p = spine(u), nn = norm(u), w = width(u) * 0.42; g.lineTo(p[0] - nn[0] * w, p[1] - nn[1] * w); }
-    g.fill();
-    const n = Math.round(th * 2.4);
-    for (let k = 0; k < n; k++) {
-      const f = (k / (n - 1) - 0.5) + rnd(-0.03, 0.03);
-      const load = rnd(0.55, 1), runOut = rnd(0.55, 1.05), shade = rnd(-0.035, 0.035);
-      const bc = shade > 0 ? mix(col, [255, 255, 255], shade) : mix(col, [0, 0, 0], -shade);
-      g.lineWidth = rnd(0.7, 1.7);
-      const start = Math.abs(f) * rnd(0, 0.12);
-      let prev = null;
-      for (let i = 0; i <= 24; i++) {
-        const u = start + (i / 24) * (1 - start - rnd(0, 0.05));
-        const p0 = spine(u), nn = norm(u), w = width(u);
-        const p = [p0[0] + nn[0] * f * w, p0[1] + nn[1] * f * w];
-        const a = load * (u < runOut ? 1 - u * 0.35 : Math.random() < 0.4 ? 0.35 : 0);
-        if (prev && a > 0.02) {
-          g.strokeStyle = rgba(bc, Math.min(1, a));
-          g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(p[0], p[1]); g.stroke();
-        }
-        prev = p;
-      }
-    }
-    return { img: c, w: c.width / DPR, h: c.height / DPR, ox: x0, oy: cy };
-  }
-
-  // Which way a stroke leans where it lies: a long swell across the sea.
-  const lean = (x, y) => B.tilt * (Math.sin(x / 70 + y / 110) * 0.6 + Math.sin(y / 45 - x / 160) * 0.4);
-
-  // The three tones a surface is painted in, off its own tokens.
+  // The two colours a surface's inks are mixed from, off its own tokens.
   function tokens(el, keys) {
     const st = getComputedStyle(el);
     const sea = hex(st.getPropertyValue(keys.base)) || hex(st.backgroundColor);
     if (!sea) return null;
-    const land = hex(st.getPropertyValue(keys.light)) || sea;
     const edge = hex(st.getPropertyValue(keys.dark)) || mix(sea, [0, 0, 0], 0.4);
-    return { sea, land, edge, key: sea.join() + '|' + land.join() + '|' + edge.join() };
-  }
-
-  // ── The painting ──
-  // Every stroke of it, onto one canvas W x H CSS px at `scale`.
-  function paint(ctx, tk, W, H, scale) {
-    // A bigger brush for a bigger wall: the stroke count goes with the
-    // area, so past a phone's the brush grows instead (up to 1.8x).
-    const k = Math.min(1.8, Math.max(1, Math.sqrt((W * H) / 400000)));
-    const sea = tk.sea, white = [255, 255, 255];
-    const T = [
-      [sea, 4], [mix(sea, white, 0.05), 3], [mix(sea, tk.land, 0.2), 2],
-      [mix(sea, tk.edge, 0.06), 3], [mix(sea, tk.edge, 0.11), 1.2], [mix(sea, white, 0.1), 0.9],
-    ];
-    const pool = [];
-    for (let i = 0; i < 90; i++) pool.push(paintStroke(rnd(B.len[0], B.len[1]) * k, rnd(B.th[0], B.th[1]) * k, B.bow * rnd(0.3, 1), pick(T)));
-    // Laid brick-wise on a jittered grid, each row overlapping the last,
-    // so no paper shows between them.
-    const strokes = [];
-    for (let y = -12 * k, row = 0; y < H + 12 * k; y += B.stepY * k, row++) {
-      for (let x = -60 * k + (row % 2) * B.stepX * k / 2 + rnd(-6, 6); x < W + 30 * k; x += B.stepX * k * rnd(0.8, 1.15)) {
-        strokes.push({ s: pool[(Math.random() * pool.length) | 0], x: x + rnd(-4, 4), y: y + rnd(-2, 2), flip: Math.random() < 0.5 });
-      }
-    }
-    strokes.sort(() => Math.random() - 0.5);
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.fillStyle = rgba(mix(sea, tk.edge, 0.03), 1);
-    ctx.fillRect(0, 0, W, H);
-    strokes.forEach(({ s, x, y, flip }) => {
-      const a = lean(x, y), ca = Math.cos(a) * scale, sa = Math.sin(a) * scale;
-      ctx.setTransform(ca, sa, -sa, ca, x * scale, y * scale);
-      if (flip) ctx.scale(-1, 1);
-      ctx.drawImage(s.img, -s.ox, -s.oy, s.w, s.h);
-    });
+    return { sea, edge };
   }
 
   // ── The water ──
   // Shallow water on a staggered grid: `eta` the height in each cell (as a
   // share of the depth), `u` / `v` the flow through the faces between them
-  // in px/s, `dx` / `dy` how far the paint in a cell has been carried.
+  // in px/s.
   // Under a shore the flow IS the shore's velocity, and that one rule is the
   // whole of the pushing and the pulling: in front of a moving coast water
   // piles up because it is let in and cannot get out, behind it a hollow
@@ -184,23 +91,23 @@
       W: 0, H: 0, cell: 8, nx: 0, ny: 0, quiet: 0, acc: 0, data: null,
       cutKey: '', masks: null, layKey: '', pose: null, from: null, vel: null, still: true, ox: 0, oy: 0,
     };
-    let eta, p, last, u, v, u2, v2, dx, dy, land, lu, lv;
+    let eta, p, last, u, v, u2, v2, land, lu, lv, phase = 0;
 
     function size(W, H) {
       if (W === N.W && H === N.H) return;
       N.W = W; N.H = H;
-      N.cell = Math.max(7, Math.sqrt((W * H) / WATER.cells));
+      N.cell = Math.max(5, Math.sqrt((W * H) / WATER.cells));
       N.nx = Math.ceil(W / N.cell) + 2 * WATER.pad;
       N.ny = Math.ceil(H / N.cell) + 2 * WATER.pad;
       const n = N.nx * N.ny;
-      [eta, p, last, u, v, u2, v2, dx, dy, land, lu, lv] = Array.from({ length: 12 }, () => new Float32Array(n));
-      N.data = new Float32Array(n * 4);
+      [eta, p, last, u, v, u2, v2, land, lu, lv] = Array.from({ length: 10 }, () => new Float32Array(n));
+      N.data = new Float32Array(n * 2);
       N.layKey = '';
     }
     function calm() {
       if (!N.nx) return;
-      [eta, p, last, u, v, dx, dy, N.data].forEach((a) => a.fill(0));
-      N.quiet = 0; N.acc = 0;
+      [eta, p, last, u, v, N.data].forEach((a) => a.fill(0));
+      N.quiet = 0; N.acc = 0; phase = 0;
     }
 
     // A coast one cell wide steps from cell to cell as it moves and beats a
@@ -240,7 +147,9 @@
         const px = g.getImageData(0, 0, w, h).data;
         const a = new Float32Array(w * h);
         for (let i = 0; i < a.length; i++) a[i] = px[i * 4 + 3] / 255;
-        out[side] = soften(a, w, h);
+        // The gaps between the drawing's own lines are land too: left as
+        // they are, water leaks up through the districts' borders.
+        out[side] = soften(a, w, h).map((m) => Math.min(1, m * 1.8));
       });
       return { w, h, q, a: out, x: vx * L.s, y: vy * L.s };
     }
@@ -304,10 +213,12 @@
     }
 
     function step() {
+      phase += 2 * Math.PI * WATER.dt / WATER.beat;
+      const pulse = 1 + WATER.ring * Math.sin(phase);
       const nx = N.nx, ny = N.ny, c = N.cell, dt = WATER.dt, pad = WATER.pad;
       const g = WATER.speed * WATER.speed * dt / c, nu = Math.min(0.2, WATER.visc * dt / (c * c));
       const damp = Math.exp(-WATER.drag * dt), dv = dt / c;
-      const back = Math.exp(-WATER.back * dt), level = Math.exp(-WATER.level * dt);
+      const level = Math.exp(-WATER.level * dt);
       // What the height presses with: a short wave less than a long one, so
       // it travels slower and a push leaves a train of ripples behind its
       // first swell, the way water does. (1 - train^2 lap) p = eta, two
@@ -326,8 +237,8 @@
           let a = u[o] + nu * (u[o - 1] + u[o + 1] + u[o - nx] + u[o + nx] - 4 * u[o]) - g * (p[o] - p[o - 1]);
           let b = v[o] + nu * (v[o - 1] + v[o + 1] + v[o - nx] + v[o + nx] - 4 * v[o]) - g * (p[o] - p[o - nx]);
           a *= damp; b *= damp;
-          if (mu > 0) a += (0.5 * (lu[o] + lu[o - 1]) - a) * Math.min(1, mu * 1.6);
-          if (mv > 0) b += (0.5 * (lv[o] + lv[o - nx]) - b) * Math.min(1, mv * 1.6);
+          if (mu > 0) a += (0.5 * (lu[o] + lu[o - 1]) * pulse - a) * Math.min(1, mu * 1.6);
+          if (mv > 0) b += (0.5 * (lv[o] + lv[o - nx]) * pulse - b) * Math.min(1, mv * 1.6);
           u2[o] = a; v2[o] = b;
         }
       }
@@ -336,7 +247,7 @@
       for (let j = 1; j < ny - 1; j++) {
         const ey = Math.min(j, ny - 1 - j);
         for (let i = 1, o = j * nx + 1; i < nx - 1; i++, o++) {
-          let h = eta[o] - dv * (u[o + 1] - u[o] + v[o + nx] - v[o]) + 0.007 * (p[o - 1] + p[o + 1] + p[o - nx] + p[o + nx] - 4 * p[o]);
+          let h = eta[o] - dv * (u[o + 1] - u[o] + v[o + nx] - v[o]) + WATER.smooth * (p[o - 1] + p[o + 1] + p[o - nx] + p[o + nx] - 4 * p[o]);
           const e = Math.min(ey, i, nx - 1 - i);
           if (e <= pad) { const s = 1 - 0.09 * (1 - e / (pad + 1)); h *= s; u[o] *= s; v[o] *= s; }
           // Water has no height under the land; it only has to be there.
@@ -345,26 +256,19 @@
           const m = land[o];
           h *= m > 0.6 ? 0.94 : level * (1 - 0.03 * m);
           eta[o] = h;
-          const fx = 0.5 * (u[o] + u[o + 1]), fy = 0.5 * (v[o] + v[o + nx]);
-          dx[o] = (dx[o] + fx * dt) * back;
-          dy[o] = (dy[o] + fy * dt) * back;
-          const e2 = Math.abs(h) * 60 + Math.abs(dx[o]) + Math.abs(dy[o]);
-          if (e2 > most) most = e2;
+          if (m < 0.6 && (h > most || -h > most)) most = Math.abs(h);
         }
       }
       return most;
     }
 
-    // What the picture needs of each cell: how far the paint has gone, the
-    // height, and how much its slope faces the light (up and to the left).
+    // What the picture needs of each cell: how steep it is, each way.
     function pack() {
-      const nx = N.nx, ny = N.ny, D = N.data, R = WATER.reach;
-      for (let j = 0, o = 0; j < ny; j++) {
-        for (let i = 0; i < nx; i++, o++) {
-          const p = o * 4, x = dx[o], y = dy[o], l = Math.sqrt(x * x + y * y), k = l > 0.01 ? R * Math.tanh(l / R) / l : 1;
-          D[p] = x * k; D[p + 1] = y * k; D[p + 2] = eta[o];
-          D[p + 3] = i && j && i < nx - 1 && j < ny - 1
-            ? (eta[o + 1] - eta[o - 1]) * 0.45 + (eta[o + nx] - eta[o - nx]) * 0.89 : 0;
+      const nx = N.nx, ny = N.ny, D = N.data, per = 0.5 / N.cell;
+      for (let j = 1; j < ny - 1; j++) {
+        for (let i = 1, o = j * nx + 1; i < nx - 1; i++, o++) {
+          D[o * 2] = (eta[o + 1] - eta[o - 1]) * per;
+          D[o * 2 + 1] = (eta[o + nx] - eta[o - nx]) * per;
         }
       }
     }
@@ -383,7 +287,7 @@
         most = step();
       }
       if (far) N.quiet = 0;
-      else if (n) N.quiet = most < 0.8 ? N.quiet + 1 : 0;
+      else if (n) N.quiet = most < WATER.hush ? N.quiet + 1 : 0;
       if (N.quiet > 6) { calm(); return false; }
       pack();
       return true;
@@ -394,55 +298,60 @@
   const VERT = `#version 300 es
     in vec2 p; uniform vec2 uSize; out vec2 at;
     void main() { at = (p * vec2(0.5, -0.5) + 0.5) * uSize; gl_Position = vec4(p, 0.0, 1.0); }`;
-  // The grid is read with a cubic (four bilinear looks), or its cells show
-  // as facets in the light.
+  // The water is DRAWN, in the map's own hand: a pale line along the top of
+  // every wave and a dark one along the bottom, as wide as the wave is high,
+  // so a ring thins out as it travels and is gone. The grid holds the slope
+  // and is read with a cubic (four bilinear looks), or its cells would show
+  // as corners in the lines.
   const FRAG = `#version 300 es
     precision highp float;
-    uniform sampler2D uPaint, uWater;
-    uniform vec2 uSize, uGrid; uniform float uCell, uPad;
-    uniform vec3 uSea, uLight, uDark;
+    uniform sampler2D uWater;
+    uniform vec2 uGrid; uniform float uCell, uPad;
+    uniform vec3 uLight, uDark;
     in vec2 at; out vec4 color;
-    vec4 water(vec2 px) {
+    vec2 water(vec2 px) {
       vec2 g = px / uCell + uPad - 0.5, i = floor(g), f = g - i;
       vec2 w0 = (1.0 - f) * (1.0 - f) * (1.0 - f) / 6.0;
       vec2 w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0;
       vec2 w3 = f * f * f / 6.0, w2 = 1.0 - w0 - w1 - w3;
       vec2 s0 = w0 + w1, s1 = w2 + w3;
       vec2 t0 = (i - 0.5 + w1 / s0) / uGrid, t1 = (i + 1.5 + w3 / s1) / uGrid;
-      return (texture(uWater, vec2(t0.x, t0.y)) * s0.x + texture(uWater, vec2(t1.x, t0.y)) * s1.x) * s0.y
-           + (texture(uWater, vec2(t0.x, t1.y)) * s0.x + texture(uWater, vec2(t1.x, t1.y)) * s1.x) * s1.y;
+      return (texture(uWater, vec2(t0.x, t0.y)).rg * s0.x + texture(uWater, vec2(t1.x, t0.y)).rg * s1.x) * s0.y
+           + (texture(uWater, vec2(t0.x, t1.y)).rg * s0.x + texture(uWater, vec2(t1.x, t1.y)).rg * s1.x) * s1.y;
     }
     void main() {
-      vec4 w = water(at);
-      vec3 c = texture(uPaint, (at - w.xy) / uSize).rgb;
-      // The light is laid on with the same brush: a stroke that stands out
-      // of the painting takes more of it than one that does not.
-      float grain = 1.0 + clamp(dot(c - uSea, vec3(5.0)), -0.45, 0.45);
-      // Bent, so a low ripple far out still shows beside the swell that is
-      // breaking on the coast; and nothing at all below a hair, so the sea
-      // goes quiet rather than shimmering to a stop.
-      float lit = w.a * 3.2 + w.b * 0.45, a = max(abs(lit) - 0.004, 0.0);
-      a = 1.0 - exp(-2.1 * pow(a, 0.72));
-      c = lit > 0.0 ? mix(c, uLight, a * 0.72 * grain) : mix(c, uDark, a * 0.72 * (2.0 - grain));
-      color = vec4(c, 1.0);
+      vec2 g = water(at);
+      // How the slope itself turns here, and the way it turns hardest.
+      const float E = 2.0;
+      vec2 hx = (water(at + vec2(E, 0.0)) - g) / E, hy = (water(at + vec2(0.0, E)) - g) / E;
+      float b = 0.5 * (hx.y + hy.x), mid = 0.5 * (hx.x + hy.y), half_ = 0.5 * (hx.x - hy.y);
+      float r = sqrt(half_ * half_ + b * b), k = mid > 0.0 ? mid + r : mid - r;
+      vec2 n = abs(hx.x - k) > abs(hy.y - k) ? vec2(-b, hx.x - k) : vec2(hy.y - k, -b);
+      n = dot(n, n) > 1e-14 ? normalize(n) : vec2(1.0, 0.0);
+      // A crest (k < 0) or a trough is where the slope across it is nothing:
+      // that far off, and a line as wide as the wave is high.
+      float high = abs(k) / 0.032, off = abs(dot(g, n)) / (abs(k) + 1e-6);
+      float wide = 0.35 + 2.0 * (1.0 - exp(-3.0 * high));
+      float line = 0.9 * (1.0 - smoothstep(wide - 0.5, wide + 0.5, off)) * smoothstep(0.018, 0.11, high);
+      // Under the lines, a breath of the light on the slope between them.
+      float lit = dot(g, vec2(23.0, 46.0)), tint = 0.16 * (1.0 - exp(-1.2 * abs(lit)));
+      vec4 under = vec4(lit > 0.0 ? uLight : uDark, 1.0) * tint;
+      vec4 over = vec4(k < 0.0 ? uLight : uDark, 1.0) * line;
+      color = over + under * (1.0 - over.a);
     }`;
 
-  // ── One painted surface ──
-  // A canvas filling `host`, its tones read off three tokens on `tokenEl`.
-  // It draws the shared water while `active()` says it is seen, and is the
-  // painting alone the rest of the time.
-  function Surface(host, tokenEl, keys, active, water) {
+  // ── One surface ──
+  // A clear canvas over `host`'s own flat colour. It draws the shared
+  // water's lines while `active()` says it is seen, in inks off two tokens
+  // on `host`; the rest of the time there is nothing on it.
+  function Surface(host, keys, active, water) {
     const canvas = document.createElement('canvas');
     canvas.className = 'fb-sea';
     canvas.setAttribute('aria-hidden', 'true');
-    host.insertBefore(canvas, host.firstChild);
-    const S = { host, canvas, active, W: 0, H: 0, key: '', tk: null, scale: DPR, moving: false, gl: null, at: {} };
-    if (!REDUCE) {
-      try { S.gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); } catch (e) {}
-    }
+    let gl = null, at = {};
+    try { gl = canvas.getContext('webgl2', { antialias: false, depth: false, stencil: false, powerPreference: 'low-power' }); } catch (e) {}
 
     function program() {
-      const gl = S.gl;
       const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
       const pr = gl.createProgram();
       gl.attachShader(pr, shader(gl.VERTEX_SHADER, VERT));
@@ -455,99 +364,65 @@
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
       gl.enableVertexAttribArray(0);
       gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-      S.at = {};
-      ['uPaint', 'uWater', 'uSize', 'uGrid', 'uCell', 'uPad', 'uSea', 'uLight', 'uDark'].forEach((n) => { S.at[n] = gl.getUniformLocation(pr, n); });
-      S.tex = [0, 1].map((unit) => {
-        const t = gl.createTexture(), wrap = unit ? gl.CLAMP_TO_EDGE : gl.MIRRORED_REPEAT;
-        gl.activeTexture(gl.TEXTURE0 + unit);
-        gl.bindTexture(gl.TEXTURE_2D, t);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
-        return t;
-      });
-      gl.uniform1i(S.at.uPaint, 0);
-      gl.uniform1i(S.at.uWater, 1);
+      at = {};
+      ['uSize', 'uGrid', 'uCell', 'uPad', 'uLight', 'uDark'].forEach((n) => { at[n] = gl.getUniformLocation(pr, n); });
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+      [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR],
+        [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]
+        .forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
       return true;
     }
-    if (S.gl && !program()) {
-      // A canvas that has been asked for WebGL can never be a 2D one.
-      S.gl = null;
-      const c = canvas.cloneNode(false);
-      canvas.replaceWith(c);
-      S.canvas = c;
-    }
-
-    function build() {
-      const tk = tokens(tokenEl, keys), W = host.clientWidth, H = host.clientHeight;
-      if (!tk || !W || !H) return;
-      Object.assign(S, { key: tk.key, tk, W, H });
-      const w = Math.round(W * S.scale), h = Math.round(H * S.scale);
-      S.canvas.width = w; S.canvas.height = h;
-      if (!S.gl) { paint(S.canvas.getContext('2d'), tk, W, H, S.scale); return; }
-      const c = document.createElement('canvas');
-      c.width = w; c.height = h;
-      paint(c.getContext('2d'), tk, W, H, S.scale);
-      const gl = S.gl;
-      if (gl.isContextLost()) return;
-      gl.activeTexture(gl.TEXTURE0);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
-      c.width = c.height = 0;   // the texture has it now
-      draw();
-    }
+    if (!gl || !program()) return null;
+    host.insertBefore(canvas, host.firstChild);
 
     function draw() {
-      const gl = S.gl, N = water.N;
-      if (!gl || !S.tk || gl.isContextLost()) return;
-      water.size(S.W, S.H);
-      gl.viewport(0, 0, S.canvas.width, S.canvas.height);
-      gl.activeTexture(gl.TEXTURE1);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, N.nx, N.ny, 0, gl.RGBA, gl.FLOAT, N.data);
+      if (gl.isContextLost()) return;
+      const N = water.N, tk = tokens(host, keys);
+      if (!N.W || !tk) return;
+      const w = Math.round(N.W * scale), h = Math.round(N.H * scale);
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      gl.viewport(0, 0, w, h);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG16F, N.nx, N.ny, 0, gl.RG, gl.FLOAT, N.data);
       const f = (c) => c.map((x) => x / 255);
-      gl.uniform2f(S.at.uSize, S.W, S.H);
-      gl.uniform2f(S.at.uGrid, N.nx, N.ny);
-      gl.uniform1f(S.at.uCell, N.cell);
-      gl.uniform1f(S.at.uPad, WATER.pad);
-      gl.uniform3fv(S.at.uSea, f(S.tk.sea));
-      gl.uniform3fv(S.at.uLight, f(mix(S.tk.sea, [255, 255, 255], 0.5)));
-      gl.uniform3fv(S.at.uDark, f(mix(S.tk.sea, S.tk.edge, 0.6)));
+      gl.uniform2f(at.uSize, N.W, N.H);
+      gl.uniform2f(at.uGrid, N.nx, N.ny);
+      gl.uniform1f(at.uCell, N.cell);
+      gl.uniform1f(at.uPad, WATER.pad);
+      gl.uniform3fv(at.uLight, f(mix(tk.sea, [255, 255, 255], 0.5)));
+      gl.uniform3fv(at.uDark, f(mix(tk.sea, tk.edge, 0.8)));
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
-
-    // The palette moved (the sun, a switch, the admin's preview) or the box
-    // did: paint it again.
-    function check() {
-      const tk = tokens(tokenEl, keys);
-      if (tk && (tk.key !== S.key || host.clientWidth !== S.W || host.clientHeight !== S.H)) build();
+    function clear() {
+      if (gl.isContextLost()) return;
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT);
     }
     const lost = (e) => e.preventDefault();
-    const back = () => { if (program()) build(); };
-    S.canvas.addEventListener('webglcontextlost', lost);
-    S.canvas.addEventListener('webglcontextrestored', back);
-    build();
+    const back = () => { program(); };
+    canvas.addEventListener('webglcontextlost', lost);
+    canvas.addEventListener('webglcontextrestored', back);
     return {
-      host, S, draw, check, build, active,
-      alive: () => S.canvas.isConnected,
+      host, draw, clear, active,
+      alive: () => canvas.isConnected,
       stop() {
-        S.canvas.removeEventListener('webglcontextrestored', back);
-        const ext = S.gl && S.gl.getExtension('WEBGL_lose_context');
+        canvas.removeEventListener('webglcontextrestored', back);
+        const ext = gl.getExtension('WEBGL_lose_context');
         if (ext) ext.loseContext();
-        S.canvas.remove();
+        canvas.remove();
       },
     };
   }
 
   // The two surfaces on the layered home: the SEA under the vector map, and
-  // the GROUND under the whole petek (the logo's wash, #fb-whole-scrim),
-  // which is the map's land tone -- the same ladder, one step down it. One
+  // the GROUND under the whole petek (the logo's wash, #fb-whole-scrim). One
   // water moves both, so a swell the leaving shores raised runs on across
   // the ground as it comes up over the sea.
   let sea = null, ground = null, water = null, landOf = null;
-  let raf = 0, last = 0, watch = 0;
+  let raf = 0, last = 0, scale = DPR;
   const covered = () => !!document.querySelector('.ist-sheet-overlay.open') ||
     document.body.classList.contains('fb-page-on');
   const surfaces = () => [sea, ground].filter(Boolean);
+  const fit = () => water.size(sea.host.clientWidth, sea.host.clientHeight);
 
   // A phone that cannot keep the water moving with the finger gets it at
   // half the resolution, and then not at all. The median of a run of frames,
@@ -564,7 +439,7 @@
     pace.list = m > PACE_MS ? [] : null;
     if (m <= PACE_MS) return;
     pace.level++;
-    if (pace.level === 1 && DPR > 1) surfaces().forEach((s) => { s.S.scale = 1; s.build(); });
+    if (pace.level === 1 && DPR > 1) scale = 1;
     else pace.list = null;
   }
   const stuck = () => pace.level > 1 || (pace.level === 1 && DPR <= 1);
@@ -573,7 +448,7 @@
     raf = 0;
     if (!water) return;
     water.calm();
-    surfaces().forEach((s) => s.draw());
+    surfaces().forEach((s) => s.clear());
   }
   function tick(now) {
     raf = 0;
@@ -582,18 +457,18 @@
     const ms = last ? now - last : 1000 / 60;
     last = now;
     paced(ms);
-    water.size(sea.S.W, sea.S.H);
+    fit();
     if (!water.frame(L, Math.max(1 / 240, Math.min(0.05, ms / 1000)))) { rest(); return; }
-    surfaces().forEach((s) => { if (s.active()) s.draw(); });
+    surfaces().forEach((s) => { if (s.active()) s.draw(); else s.clear(); });
     raf = requestAnimationFrame(tick);
   }
   // A shore may have moved (project.html says so on every frame that places
   // them): wake the water if it did.
   function stir() {
-    if (raf || !sea || !sea.S.gl || !landOf || stuck() || !sea.S.W) return;
+    if (raf || !sea || !landOf || stuck() || !sea.host.clientWidth) return;
     const L = landOf();
     if (!L) return;
-    water.size(sea.S.W, sea.S.H);
+    fit();
     const P = water.N.pose;
     if (P && ['w', 'e'].every((k) => Math.abs(L[k][0] - P[k][0]) < 0.3 && Math.abs(L[k][1] - P[k][1]) < 0.3)) return;
     if (!P) { water.cut(L); return; }     // the first look: where they stand, not a move
@@ -605,38 +480,31 @@
   // paths, clip, s, x, y, w: [x, y], e: [x, y] } -- the drawing (its own
   // pixels), its scale and corner on the box, and each shore's offset in px.
   function mount(box, land) {
-    if (!box || killed()) return;
+    if (!box || REDUCE || killed()) return;
     if (land) landOf = land;
     if (!water) water = Water();
-    // The layered home (a phone) or THE DESKTOP's vector map: both stand
-    // on the painted sea.
+    // The layered home (a phone) or THE DESKTOP's vector map.
     const onMap = () => box.classList.contains('fb-layers') || box.classList.contains('fb-dvmap');
     if (!(sea && sea.host === box && sea.alive())) {
       if (sea) sea.stop();
-      sea = Surface(box, box, { base: '--map-sea', light: '--map-land', dark: '--map-edge' }, () =>
+      sea = Surface(box, { base: '--map-sea', dark: '--map-edge' }, () =>
         onMap() && !box.classList.contains('fb-ingame') && !covered(), water);
     }
+    if (!sea) return;
     const scrim = box.querySelector('.fb-whole-scrim');
     if (scrim && !(ground && ground.host === scrim && ground.alive())) {
       if (ground) ground.stop();
-      ground = Surface(scrim, scrim, { base: '--hive-bg', light: '--map-sea', dark: '--map-edge' }, () =>
+      ground = Surface(scrim, { base: '--hive-bg', dark: '--map-edge' }, () =>
         onMap() && box.classList.contains('fb-whole-wash') && !covered(), water);
     }
-    // Once a second, at rest or not: is it still the palette and the box it
-    // was painted for?
-    if (!watch) watch = setInterval(() => { if (!document.hidden) surfaces().forEach((s) => s.check()); }, 1000);
     stir();
   }
 
   function unmount() {
     if (raf) cancelAnimationFrame(raf);
-    if (watch) clearInterval(watch);
-    raf = watch = 0;
+    raf = 0;
     surfaces().forEach((s) => s.stop());
     sea = ground = water = landOf = null;
   }
-  // Back from the background: some engines hand the canvas back empty.
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && !raf) surfaces().forEach((s) => s.draw()); });
-
-  window.IstSeaBrush = { mount, unmount, stir };
+  window.IstSea = { mount, unmount, stir };
 })();

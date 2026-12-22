@@ -28,7 +28,7 @@
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=8"></script>
-  <script src="sea-brush.js?v=4" defer></script>
+  <script src="sea.js?v=1" defer></script>
   <script src="scoreboard.js?v=10" defer></script>
   <link rel="stylesheet" href="sheet.css?v=11">
   <link rel="stylesheet" href="frames.css?v=36">
@@ -3838,7 +3838,7 @@
 
       /* ── THE DESKTOP'S MAP IS THE PHONE'S (deskVmapLayout) ──
          The landscape picture and its tracing step aside for the vector
-         map, laid over the painted sea, its two shores held apart: Avrupa
+         map, laid over the flat sea, its two shores held apart: Avrupa
          to the left, Anadolu to the right, the channel open over the
          petek's column. The box is the viewBox's own shape, placed by the
          script (--dvm-*). Nothing fades: each shore runs out to the
@@ -3978,8 +3978,8 @@
       .fb.fb-layers > .fb-side,
       .fb.fb-layers > .fb-districts { visibility: hidden !important; }
       .fb.fb-home-on.fb-layers { background: var(--map-sea, var(--paper)); }
-      /* The sea is painted (sea-brush.js): a canvas of brush strokes in the
-         sea's own tones, under everything else in the book. */
+      /* The water the shores push and pull (sea.js): lines on a clear
+         canvas over the book's own flat sea, under everything else in it. */
       .fb.fb-layers > .fb-sea,
       .fb.fb-layers > .fb-whole-scrim > .fb-sea {
         display: block; position: absolute; inset: 0; width: 100%; height: 100%;
@@ -9022,7 +9022,7 @@ const HOME_LAYERS = true;
 function layersOn() { return HOME_SCREEN && HOME_LAYERS && !wide && !!box && box.isConnected; }
 // ── THE DESKTOP draws the same vector map ──
 // A desktop has no stops to walk between, but it stands on the same
-// drawing a phone does: the vector map over the painted sea, its two
+// drawing a phone does: the vector map over the flat sea, its two
 // shores held apart with the channel open between them (deskVmapLayout).
 // vmapOn() is "the vector map is the map on this screen", whichever way
 // it got there; layersOn() stays the phone's layered home alone.
@@ -9186,12 +9186,12 @@ async function ensureVmap() {
   if (mode === 'desk') wrap.style.aspectRatio = spec.view.split(' ').slice(2).join(' / ');
   vmap = { svg: wrap, shores, faces, byId, press, at: { w: [0, 0], e: [0, 0] }, y: 0, frame: null,
     mode, view: spec.view, data, cuts };
-  if (window.IstSeaBrush) IstSeaBrush.mount(box, seaLand);
+  if (window.IstSea) IstSea.mount(box, seaLand);
   if (layersOn()) layersLayout(); else deskVmapLayout();
   paintHomeDistricts();
   return vmap;
 }
-// Where the land is, for the water behind it (sea-brush.js): the drawing
+// Where the land is, for the water behind it (sea.js): the drawing
 // and where it stands on the box, and how far each shore is from there
 // right now. Read by the water every frame while it moves; stir() is what
 // tells it to look.
@@ -9204,7 +9204,7 @@ function seaLand() {
     s: f.s, x: f.x, y: f.y, w: off('w'), e: off('e'),
   };
 }
-function stirSea() { if (window.IstSeaBrush && IstSeaBrush.stir) IstSeaBrush.stir(); }
+function stirSea() { if (window.IstSea && IstSea.stir) IstSea.stir(); }
 // Where the map's frame stands in the book's own box, measured once per
 // layout (layersLayout), never per frame: its top-left, untransformed, and
 // the scale from the drawing's pixels to the screen's. The box is the
@@ -11424,21 +11424,21 @@ function syncLayers() {
     }
     box.classList.remove('fbl-seats-off');
     if (desk) {
-      // THE DESKTOP: the same vector map and painted sea, standing still.
+      // THE DESKTOP: the same vector map and the same water, standing still.
       ensureVmap().then(() => {
         if (!deskVmapOn()) return;
         deskVmapLayout(); renderHomeDots();
-        if (vmap && window.IstSeaBrush) IstSeaBrush.mount(box, seaLand);
+        if (vmap && window.IstSea) IstSea.mount(box, seaLand);
       });
       return;
     }
-    if (window.IstSeaBrush) IstSeaBrush.unmount();
+    if (window.IstSea) IstSea.unmount();
     return;
   }
   ensureVmap().then(() => {
     layersLayout(); renderHomeDots();
-    // Idempotent: the painted sea goes in under the map once both are here.
-    if (vmap && window.IstSeaBrush) IstSeaBrush.mount(box, seaLand);
+    // Idempotent: the water goes in under the map once both are here.
+    if (vmap && window.IstSea) IstSea.mount(box, seaLand);
   });
   layersRenderList();
   requestAnimationFrame(layersLayout);
@@ -15701,7 +15701,7 @@ function unmount() {
   // The vector map hangs in #fb too (THE LAYERED HOME); its parsed data
   // is kept, the handle to the old nodes is not.
   vmap = null;
-  if (window.IstSeaBrush) IstSeaBrush.unmount();
+  if (window.IstSea) IstSea.unmount();
   hl.anim++; hl.swapId++; hl.wholeAnim++; hl.popId++; hl.popOut = false;
   { const m = document.getElementById('fb-map'); if (m) popClear(m); }
   hl.drag = null; hl.petekFile = false; hl.fileShown = false; hl.face = 'list'; hl.cardUp = false; hl.form = null; hl.formArriving = false; hl.gamesOn = false;
