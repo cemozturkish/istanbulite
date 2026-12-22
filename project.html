@@ -9040,21 +9040,19 @@ const VMAP_DIVIDE = [[600, -600], [600, 230], [610, 240], [598, 260], [593, 280]
 const VMAP_APART = { w: [-55, -8], e: [55, 110] };
 // Where they go while the whole petek stands (the logo): off the screen.
 const VMAP_WHOLE = { w: [-760, -60], e: [760, 140] };
-// Where they step while an evening's card is open (hl.file): Avrupa a
-// touch to the left, Anadolu well to the right, so its coast pulls off
-// the top of the guest list and the card has sea to stand in.
-const VMAP_FILE = { w: [-70, 0], e: [280, 0] };
-// And while a NOTE's window is open: only the shore ACROSS from the note
-// steps aside. The note's own shore never moves sideways (it still bumps up
-// with the map), or a mark near the screen's edge is carried off it and the
-// window's tail is left pointing at nothing.
-const VMAP_NOTE = {
-  w: { w: [0, 0], e: [280, 0] },    // the note stands on Avrupa
+// Where they step while an evening's card or a note's window is open over
+// the map: only the shore ACROSS from the mark steps aside, giving the card
+// sea to stand in. The mark's own shore never moves sideways (it still
+// bumps up with the map), or a mark near the screen's edge is carried off
+// it and the card's tail is left pointing at nothing.
+const VMAP_OPEN = {
+  w: { w: [0, 0], e: [280, 0] },    // the mark stands on Avrupa
   e: { w: [-280, 0], e: [0, 0] },   // ... on Anadolu
 };
 // Where the two shores should stand for whatever is open over the map.
 function fileShores() {
-  return notePop ? VMAP_NOTE[EAST_SHORE.has(notePop.district) ? 'e' : 'w'] : VMAP_FILE;
+  const open = notePop || homeOpen;
+  return VMAP_OPEN[open && EAST_SHORE.has(open.district) ? 'e' : 'w'];
 }
 // ── THE DESKTOP'S drawing is the LANDSCAPE one ──
 // The phone's vectors are traced off the portrait drawing, which is the
@@ -11002,9 +11000,13 @@ function layersCardShown() {
     layersFileTween(1);
     if (!hl.petekFile || hl.popOut) layersPetekPop(true);
     else { hl.fp = filePose(); layersRender(); }
-  } else if (hl.petekFile) {
-    hl.fp = filePose();
-    layersRender();
+  } else {
+    // The card turned to an evening on the other shore: they trade places.
+    if (hl.fileTo !== fileShores()) layersFileTween(1);
+    if (hl.petekFile) {
+      hl.fp = filePose();
+      layersRender();
+    }
   }
 }
 // Called by closeHomeCard.
