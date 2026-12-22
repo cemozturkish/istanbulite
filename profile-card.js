@@ -404,22 +404,52 @@
   // A member wears up to four, each in a place of its own in the head of
   // their profile. Which ones they may wear is the badge's own rule
   // (badgeOpen): born in its `district`, or, for `week`, having topped the
-  // city's board in a finished week. `box` is where the drawing stands on
+  // city's board in a finished week, or, for `year`, a full year as a
+  // member. `box` is where the drawing stands on
   // its 300×450 canvas (x, y, w, h), so each one fills its hexagon; a badge
-  // with a `mark` has no drawing, the mark is set on the red.
+  // with a `mark` has no drawing, the mark is set in type (`sub` is the
+  // small word under it).
   // A newly drawn badge is one more line here.
   const BADGE_PLACES = 4;
   const BADGES = [
     { id: 'haftabirincisi', mark: '1', label: 'Hafta Birincisi', en: 'Week Winner', week: true },
+    { id: 'biryil', mark: '1', sub: ['YIL', 'YEAR'], label: 'Bir Yıllık Üye', en: 'One-Year Member', year: true },
     { id: 'galata',    src: 'assets/galatakulesisticker.png', label: 'Galata Kulesi', district: 'beyoglu', box: [89, 36, 123, 383] },
     { id: 'kizkulesi', src: 'assets/kizkulesisticker.png',    label: 'Kız Kulesi',    district: 'uskudar', box: [9, 50, 282, 286] },
   ];
   // `weeksWon` is a number once the board has answered, null when it could
   // not be read, undefined while it is still being asked.
-  function badgeOpen(badge, { profile, weeksWon }) {
+  function badgeOpen(badge, { profile, user, weeksWon }) {
     if (badge.week) return weeksWon > 0;
+    if (badge.year) { const y = memberYear(profile, user); return !!y && y.done; }
     const born = (profile && (profile.birth_place || profile.birth_neighborhood)) || '';
     return !!born && badge.district === born;
+  }
+  // Where a member stands on their first year, in İstanbul calendar days:
+  // { done, on, months, days }, the last two what is left until `on` (the
+  // anniversary, a UTC midnight). Null without a joining date.
+  function memberYear(profile, user) {
+    const at = new Date((profile && profile.joined_at) || (user && user.created_at) || NaN);
+    if (isNaN(at) || !window.IstDate) return null;
+    const j = IstDate.parts(at), t = IstDate.parts();
+    // A date n months on; the 31st (or 29 February) stops at the month's end.
+    const plus = (p, n) => {
+      const last = new Date(Date.UTC(p.year, p.month - 1 + n + 1, 0)).getUTCDate();
+      return Date.UTC(p.year, p.month - 1 + n, Math.min(p.day, last));
+    };
+    const on = plus(j, 12), today = plus(t, 0);
+    if (today >= on) return { done: true, on };
+    let months = 0;
+    while (plus(t, months + 1) <= on) months++;
+    return { done: false, on, months, days: Math.round((on - plus(t, months)) / 864e5) };
+  }
+  function yearLeftText(y, en) {
+    const date = new Date(y.on).toLocaleDateString(en ? 'en-GB' : 'tr-TR',
+      { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+    const n = (v, tr, one) => v ? `${v} ${en ? one + (v === 1 ? '' : 's') : tr}` : '';
+    const left = [n(y.months, 'ay', 'month'), n(y.days, 'gün', 'day')].filter(Boolean).join(' ');
+    return en ? `${left} left until your first year (${date}).`
+      : `1 yılını doldurmana ${left} kaldı (${date}).`;
   }
   function badgeName(badge, en) { return (en && badge.en) || badge.label; }
 
@@ -513,11 +543,11 @@
   }
 
   // One badge in its hexagon; no badge is the dashed place with a +.
-  function badgeHexHTML(badge) {
+  function badgeHexHTML(badge, en) {
     return `
-            <span class="po-bdg${badge ? (badge.mark ? ' po-bdg-mark' : '') : ' po-bdg-free'}" aria-hidden="true">
+            <span class="po-bdg${badge ? (badge.mark ? ' po-bdg-mark' + (badge.sub ? ' po-bdg-year' : '') : '') : ' po-bdg-free'}" aria-hidden="true">
               <svg class="po-bdg-hex" viewBox="-40 -40 1080 1235"><path d="${HIVE_FLAT_PATH}"/></svg>
-              ${badge && badge.mark ? `<b>${esc(badge.mark)}</b>` : badge ? `<svg class="po-bdg-art" viewBox="${badge.box.join(' ')}"><image href="${badge.src}" width="300" height="450"/></svg>` : '<b>+</b>'}
+              ${badge && badge.mark ? `<b>${esc(badge.mark)}${badge.sub ? `<i>${badge.sub[en ? 1 : 0]}</i>` : ''}</b>` : badge ? `<svg class="po-bdg-art" viewBox="${badge.box.join(' ')}"><image href="${badge.src}" width="300" height="450"/></svg>` : '<b>+</b>'}
             </span>`;
   }
 
@@ -529,12 +559,12 @@
     if (!editable) {
       const worn = places.filter(Boolean);
       return worn.length ? `
-          <ul class="po-badges">${worn.map(b => `<li title="${esc(badgeName(b, en))}">${badgeHexHTML(b)}<span class="po-sr"${en && b.en ? '' : ' lang="tr"'}>${esc(badgeName(b, en))}</span></li>`).join('')}</ul>` : '';
+          <ul class="po-badges">${worn.map(b => `<li title="${esc(badgeName(b, en))}">${badgeHexHTML(b, en)}<span class="po-sr"${en && b.en ? '' : ' lang="tr"'}>${esc(badgeName(b, en))}</span></li>`).join('')}</ul>` : '';
     }
     return `
           <div class="po-badges" id="po-badges" role="group" aria-label="${en ? 'Badges' : 'Rozetler'}">${places.map((b, i) => `
             <button type="button" data-badge-slot="${i}" aria-expanded="${openSlot === i}" aria-label="${
-              b ? esc(badgeName(b, en)) : (en ? 'Add a badge' : 'Rozet ekle')}">${badgeHexHTML(b)}</button>`).join('')}
+              b ? esc(badgeName(b, en)) : (en ? 'Add a badge' : 'Rozet ekle')}">${badgeHexHTML(b, en)}</button>`).join('')}
           </div>`;
   }
 
@@ -545,6 +575,7 @@
     if (state.badgeSlot == null) return '';
     const en = profileIsEn(I18N);
     const worn = badgePlaces(profile);
+    const year = memberYear(profile, state.user);
     const list = BADGES.map(b => ({ b, open: badgeOpen(b, state), on: worn.includes(b) }))
       .sort((x, y) => (y.open || y.on) - (x.open || x.on));
     return `
@@ -560,10 +591,13 @@
               : b.week && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
               : b.week && state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
               : b.week ? (en ? 'Locked. For those who finished a week first.' : 'Kilitli. Bir haftayı birinci bitirenler takabilir.')
+              : b.year && year && state.badgeTell === b.id ? yearLeftText(year, en)
+              : b.year ? (en ? 'Locked. For members of at least 1 year.' : 'Kilitli. En az 1 yıldır üye olanlar takabilir.')
+                + (year ? (en ? ' Press to see how long you have left.' : ' Ne kadar kaldığını görmek için bas.') : '')
               : (en ? `Locked. For people born in ${nb}.` : `Kilitli. ${nb} doğumlular takabilir.`);
             return `
-            <button type="button" class="po-badge-opt${on ? ' on' : open ? '' : ' locked'}" data-badge="${b.id}"${open || on ? '' : ' disabled'}>
-              ${badgeHexHTML(b)}
+            <button type="button" class="po-badge-opt${on ? ' on' : open ? '' : ' locked'}" data-badge="${b.id}"${open || on || (b.year && year) ? '' : ' disabled'}>
+              ${badgeHexHTML(b, en)}
               <span class="po-badge-w"><span class="ui-title"${en && b.en ? '' : ' lang="tr"'}>${esc(badgeName(b, en))}</span><span class="ui-sub">${say}</span></span>
               ${on ? '<span class="po-badge-m" aria-hidden="true">✓</span>' : open ? '<span class="po-badge-m" aria-hidden="true">+</span>' : `<span class="po-badge-m" aria-hidden="true">${AVATAR_LOCK_SVG}</span>`}
             </button>`;
@@ -626,7 +660,16 @@
     const at = places.indexOf(badge);
     if (at >= 0) places[at] = null;
     else if (badgeOpen(badge, state)) places[state.badgeSlot] = badge;
-    else return;
+    else {
+      // A locked year badge answers a press with what is left of the year;
+      // pressed again it says its rule.
+      if (!badge.year) return;
+      state.badgeTell = state.badgeTell === id ? null : id;
+      paintBadges(state);
+      const row = document.querySelector(`#po-badge-pick [data-badge="${id}"]`);
+      if (row) row.focus({ preventScroll: true });
+      return;
+    }
     const next = places.map((b, slot) => b && { id: b.id, slot }).filter(Boolean);
     state.badgeBusy = true;
     let error = null, data = null;
