@@ -70,10 +70,27 @@
     return bottom;
   }
 
+  // How much of the screen the two bars take, for a tint that stands over
+  // them and must leave them alone (.ist-sheet-dim.ist-sheet-under-bars in
+  // sheet.css). Zero while the sheet is under the bars (400/401, frames.css).
+  // Asked with the overlay unhidden or not: z-index computes either way.
+  function spareBars(overlay) {
+    if (!overlay.matches('.ist-sheet-dim.ist-sheet-under-bars')) return;
+    const over = parseInt(getComputedStyle(overlay).zIndex, 10) > 400;
+    const top = over && document.getElementById('ist-pc-mount');
+    const foot = over && document.querySelector('.section-rule > header');
+    const topH = top && top.offsetHeight ? top.getBoundingClientRect().bottom : 0;
+    const footH = foot && foot.offsetHeight && getComputedStyle(foot).position === 'fixed'
+      ? global.innerHeight - foot.getBoundingClientRect().top : 0;
+    overlay.style.setProperty('--ist-dim-top', `${Math.max(0, topH)}px`);
+    overlay.style.setProperty('--ist-dim-bottom', `${Math.max(0, footH)}px`);
+  }
+
   // Sets --ist-sheet-top, which sheet.css's phone rules read.
   function position(target) {
     const overlay = el(target);
     if (!overlay) return;
+    spareBars(overlay);
     if (!global.matchMedia('(max-width: 768px)').matches) {
       overlay.style.removeProperty('--ist-sheet-top');
       return;
