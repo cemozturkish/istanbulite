@@ -75,9 +75,9 @@
         {
           at: 'me',
           k:     { tr: 'Profil', en: 'Profile' },
-          title: { tr: 'Kendini anlat', en: 'Say who you are' },
-          body:  { tr: 'Adına bas, Kişiselleştir’e gir: etiketlerini ekle, üç soruya cevap ver.',
-                   en: 'Press your name, then Customize: add your tags and answer three questions.' },
+          title: { tr: 'Profil kartın artık bir hat', en: 'Your profile is a line now' },
+          body:  { tr: 'Son oynadığın gün, son gittiğin etkinlik ve ilk günün durak durak. Adına bas, Kişiselleştir’den etiketlerini ve üç cevabını ekle.',
+                   en: 'Your last games, your last evening and your first day, stop by stop. Press your name, then Customize to add tags and answers.' },
         },
       ],
     },
