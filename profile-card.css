@@ -149,12 +149,11 @@
 /* ── THE HEAD ──
    The member on their own line's sign (headHTML in profile-card.js): an
    ink block across the whole sheet, the hexagon at the left with a ring
-   in the line's red, their name beside it, their tags under both. The
+   in the line's red, their name beside it, their badges and tags under both. The
    sheet's own top strip (.ist-sheet-head) is the same ink, so the head
    runs up behind the close button and scrolling takes it in under there.
 
-   Rozetler (stickers) stand inside the frame, over its ground and under
-   the avatar art. The frame is ONE fixed size for every member, whatever
+   The frame is ONE fixed size for every member, whatever
    the length of the name beside it. */
 .ist-sheet.po-sheet.ist-sheet-head::before { background: var(--ink); }
 .ist-sheet.po-sheet .ist-sheet-close .close-icon { filter: invert(1); }
@@ -203,61 +202,9 @@
 }
 .ist-pc-cover-words { min-width: 0; }
 
-/* Badges picked in the Rozetler section (see settingsPageHTML/
-   toggleCoverBadge in profile-card.js). Position (left/top) is set inline
-   per-badge as a percentage of the hexagon they live in (see coverHTML),
-   so it's read-only markup here — .ist-pc-cover-editable enables actually
-   dragging them (see wireCoverDragging), used only by the self-editing
-   settings page; the read-only "someone else's profile" popup renders the
-   same badges at their saved spot but pointer-events stay off.
-   Sized as a fraction of the frame rather than in pixels so a sticker
-   keeps its proportion to the frame at every size the frame is rendered
-   at (settings sheet, member sheet, mobile). */
-.ist-pc-cover-badge {
-  position: absolute;
-  filter: grayscale(100%);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-/* Size and fit need the tag in the selector to outrank the generic
-   `.ist-pc-cover-avatar img` rule below (and frames.css's !important
-   object-fit/object-position for the avatar art, which anchors art to the
-   bottom of the frame). Without that, every sticker was drawn at the full
-   width and height of the frame, bottom-anchored — a decal across the
-   whole pano rather than a mark placed where it was dropped. It sits at
-   a quarter of that now, centred on its own saved spot. */
-.ist-pc-cover-avatar img.ist-pc-cover-badge {
-  width: 25%;
-  height: auto;
-  aspect-ratio: 1;
-  object-fit: contain !important;
-  object-position: center !important;
-}
-.ist-pc-cover-editable.ist-pc-cover-customizing .ist-pc-cover-badge {
-  pointer-events: auto;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-/* Shadow only while actually being dragged — a resting sticker stays flat
-   inside the frame, grayscale(100%) kept alongside so it doesn't flash
-   back to color mid-drag. The z-index lifts it over the avatar art for
-   the duration of the drag (it settles back behind on release) so it's
-   never dragged blind underneath it. */
-.ist-pc-cover-editable.ist-pc-cover-customizing .ist-pc-cover-badge.dragging {
-  cursor: grabbing;
-  z-index: 3;
-  filter: grayscale(100%) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
-}
-
-/* The avatar art layer, laid over the stickers inside the frame. It's a
-   separate element (rather than the frame box itself holding the art) for
-   two reasons: the carousels re-render it wholesale on every arrow press
-   (previewEl.innerHTML in wireHairCarousel & co.), which would wipe the
-   stickers if they shared a parent; and pointer-events: none here lets a
-   drag reach a sticker parked *behind* the avatar, which would otherwise
-   be unreachable since the element on top claims the pointer event. */
+/* The avatar art layer: its own element rather than the frame box, because
+   the carousels re-render it wholesale on every arrow press
+   (previewEl.innerHTML in wireHairCarousel & co.). */
 .ist-pc-cover-art {
   position: absolute;
   inset: 0;
@@ -270,8 +217,8 @@
 }
 .ist-pc-cover-art.locked { opacity: 0.45; }
 
-/* The frame box: masked to the hexagon (frames.css), so both the stickers
-   and the avatar art inside it are cut to the drawn outline. width comes
+/* The frame box: masked to the hexagon (frames.css), so the
+   avatar art inside it is cut to the drawn outline. width comes
    from the grid track (= the name's width, see .ist-pc-cover) and height
    follows from the drawing's aspect ratio, so it is never stretched. */
 .ist-pc-cover-avatar {
@@ -445,6 +392,53 @@
 .po-head .po-tag { background: transparent; border-color: var(--po-on); color: var(--po-on); }
 .po-head .po-tag-birth { background: var(--po-on); color: var(--ink); }
 
+/* ── ROZETLER (badgesRowHTML / badgePickerHTML in profile-card.js) ──
+   Four hexagons under the name. An empty one is dashed with a +, on the
+   member's own sheet only; pressed, the list of badges opens under the
+   band. The drawing is kept in grays: the palette is the sheet's. */
+.po-badges { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.po-badges > button {
+  margin: 0; padding: 0; border: 0; background: none; color: inherit;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+.po-bdg { position: relative; display: block; flex: none; width: 56px; aspect-ratio: 1080 / 1235; }
+.po-bdg svg { position: absolute; display: block; }
+.po-bdg-hex { inset: 0; width: 100%; height: 100%; }
+.po-bdg-hex path { fill: var(--lit-hi, #fff); stroke: var(--ink); stroke-width: 50; }
+.po-bdg-art { left: 16%; top: 12%; width: 68%; height: 76%; filter: grayscale(1); }
+.po-bdg-free .po-bdg-hex path { fill: transparent; stroke: currentColor; stroke-dasharray: 130 90; }
+.po-bdg-free b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.5rem; font-weight: 800; line-height: 1; }
+.po-badges [aria-expanded="true"] .po-bdg-hex path { stroke: var(--po-line-red); stroke-width: 80; stroke-dasharray: none; }
+#po-badge-pick:empty { display: none; }
+.po-badge-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.po-badge-list { padding: 0; }
+.po-badge-opt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.po-badge-opt + .po-badge-opt { border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.po-badge-opt .po-bdg { width: 48px; }
+.po-badge-w > span { display: block; }
+.po-badge-m { display: grid; place-items: center; width: 24px; font-size: 1.3rem; font-weight: 800; line-height: 1; }
+.po-badge-opt.on .po-badge-m { color: var(--lit-red, var(--ink-red)); }
+.po-badge-opt.locked { cursor: default; }
+.po-badge-opt.locked .po-bdg { opacity: 0.4; }
+.po-badge-m .ist-avatar-lock { position: static; }
+.po-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 /* ── THE LINE (stopHTML & co. in profile-card.js) ──
    The member's stops down a red rail: a hexagon for each, what it was
    beside it. The rail is each stop's own piece, from its hexagon down
@@ -611,7 +605,7 @@ button.po-tag { margin: 0; border-radius: 0; font-family: inherit; text-align: l
    they are around it, and a "+" on each free side of their own hexagon
    (see hiveGridHTML in profile-card.js, db/hive_lattice_v4.sql). The
    middle cell is the profile cover's own frame — same mask, same drawn
-   ring, same stickers dropped on it — it just has neighbours here, so
+   ring — it just has neighbours here, so
    there is no second frame treatment to keep in sync.
 
    The packing is arithmetic now rather than three centred rows: a cell
@@ -1386,52 +1380,6 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
   .ist-hive-page.ist-hive-reveal .ist-hive-name { transition: none; }
 }
 
-.ist-pc-badge-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.ist-pc-badge-option {
-  position: relative;
-  width: 76px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 8px 6px;
-  border: 1px solid var(--rule);
-  background: var(--paper);
-  cursor: pointer;
-  opacity: 0.85;
-  transition: opacity 0.15s, border-color 0.15s;
-}
-.ist-pc-badge-option:hover { opacity: 1; }
-.ist-pc-badge-option.selected { opacity: 1; border-color: var(--ink); border-width: 2px; }
-.ist-pc-badge-option img {
-  width: 44px;
-  height: 44px;
-  object-fit: contain;
-  display: block;
-}
-.ist-pc-badge-option.locked { opacity: 0.3; cursor: not-allowed; }
-.ist-pc-badge-option.locked:hover { opacity: 0.3; }
-.ist-pc-badge-option .ist-avatar-lock { top: 6px; right: 6px; bottom: auto; }
-
-.ist-pc-badge-label {
-  font-size: 0.58rem;
-  letter-spacing: 0.3px;
-  text-align: center;
-  color: var(--ink);
-}
-
-.ist-pc-badge-msg {
-  margin-top: 8px;
-  font-size: 0.7rem;
-  color: var(--accent);
-  min-height: 0;
-}
-
 /* ── What the old settings page was set in is gone ──
    The section titles, the label/value rows, the slider and its ticks,
    the Kaydet / Çıkış Yap / Hesabımı Sil buttons and the copy button
@@ -1459,10 +1407,6 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
        page than the one on #main-site above it and quietly win. Nothing
        set, nothing reserved (fitHive's own fallback is 0). */
   }
-  .ist-pc-badge-grid { gap: 8px; }
-  .ist-pc-badge-option { width: 56px; padding: 4px 4px; gap: 2px; }
-  .ist-pc-badge-option img { width: 28px; height: 28px; }
-  .ist-pc-badge-msg { margin-top: 1px; font-size: 0.6rem; line-height: 1.1; }
 }
 
 .ist-avatar-lock {

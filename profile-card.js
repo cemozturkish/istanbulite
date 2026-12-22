@@ -2,8 +2,8 @@
 // Shared profile UI: a compact mobile card (avatar + name + neighborhood +
 // "Profil" button) plus a shared bottom-sheet overlay — the same slide-up
 // card used for news/event details (anahane), games (kahvehane), and
-// articles (kutuphane) — that houses three tabs: Profil (identity/account),
-// Ayarlar (language/theme/color + sign out), Rozetler (badges).
+// articles (kutuphane) — that houses the member's own profile and its
+// faces (see settingsPageHTML).
 //
 // Included by anahane.html, kahvehane.html, and kutuphane.html.
 //
@@ -400,42 +400,38 @@
     { value: 'glasses',  label: 'Gözlük', short: 'Gözlük', en: 'Glasses', locked: true },
   ];
 
-  // Cover badges (rozetler) — image stickers the user can place on the
-  // Profil tab's cover, unlocked by matching their birth district
-  // (profiles.birth_place). Add new badges here as new district stickers
-  // are drawn; the picker/cover rendering below doesn't need to change.
+  // ── ROZETLER ──
+  // A member wears up to four, each in a place of its own in the head of
+  // their profile. Which ones they may wear is the badge's own rule: for
+  // now, being born in its district. `box` is where the drawing stands on
+  // its 300×450 canvas (x, y, w, h), so each one fills its hexagon.
+  // A newly drawn badge is one more line here.
+  const BADGE_PLACES = 4;
   const BADGES = [
-    { id: 'galata',    src: 'assets/galatakulesisticker.png', label: 'Galata Kulesi', district: 'beyoglu' },
-    { id: 'kizkulesi', src: 'assets/kizkulesisticker.png',    label: 'Kız Kulesi',    district: 'uskudar' },
+    { id: 'galata',    src: 'assets/galatakulesisticker.png', label: 'Galata Kulesi', district: 'beyoglu', box: [89, 36, 123, 383] },
+    { id: 'kizkulesi', src: 'assets/kizkulesisticker.png',    label: 'Kız Kulesi',    district: 'uskudar', box: [9, 50, 282, 286] },
   ];
-
-  // Where a newly-placed badge lands before the user drags it anywhere —
-  // cycles by how many badges are already placed. profiles.cover_badges is
-  // a jsonb array of {id, x, y} (x/y are 0-100 percentages of the hexagon
-  // frame's own width/height, so a saved spot scales sensibly between the
-  // settings sheet's large frame and the read-only popup's smaller one).
-  // Pulled well inside the box because the frame is a hexagon, not a
-  // rectangle: its mask cuts the corners off, so a sticker parked near one
-  // would be sliced (see BADGE_DRAG_BOUNDS, which clamps dragging to the
-  // same safe area).
-  const DEFAULT_BADGE_SLOTS = [
-    { x: 32, y: 34 }, { x: 68, y: 34 }, { x: 32, y: 66 }, { x: 68, y: 66 },
-  ];
-  const BADGE_DRAG_BOUNDS = { minX: 24, maxX: 76, minY: 22, maxY: 78 };
-
-  // profiles.cover_badges briefly shipped as a plain text[] of ids (before
-  // drag-and-drop positioning existed) — db/profile_badges.sql migrates any
-  // existing rows, but this tolerates a stray un-migrated string entry too.
-  function normalizeBadgeEntry(entry, idx) {
-    if (typeof entry === 'string') {
-      const slot = DEFAULT_BADGE_SLOTS[idx % DEFAULT_BADGE_SLOTS.length];
-      return { id: entry, x: slot.x, y: slot.y };
-    }
-    return entry;
+  function badgeOpen(badge, profile) {
+    const born = (profile && (profile.birth_place || profile.birth_neighborhood)) || '';
+    return !!born && badge.district === born;
   }
 
-  function normalizedCoverBadges(profile) {
-    return (profile?.cover_badges || []).map(normalizeBadgeEntry);
+  // The four places, each a badge or null. profiles.cover_badges holds
+  // [{ id, slot }]; an entry from when badges were dragged about ({ id, x, y },
+  // or a bare id) has no place, and takes the first free one.
+  function badgePlaces(profile) {
+    const out = new Array(BADGE_PLACES).fill(null);
+    const list = Array.isArray(profile && profile.cover_badges) ? profile.cover_badges : [];
+    const loose = [];
+    list.forEach(e => {
+      const badge = BADGES.find(b => b.id === (typeof e === 'string' ? e : e && e.id));
+      if (!badge || out.includes(badge) || loose.includes(badge)) return;
+      const slot = e.slot;
+      if (Number.isInteger(slot) && slot >= 0 && slot < BADGE_PLACES && !out[slot]) out[slot] = badge;
+      else loose.push(badge);
+    });
+    loose.forEach(b => { const i = out.indexOf(null); if (i >= 0 && !out.includes(b)) out[i] = b; });
+    return out;
   }
 
   const AVATAR_LOCK_SVG = '<span class="ist-avatar-lock" aria-hidden="true">'
@@ -509,29 +505,123 @@
     return IstAvatar.html(null, avatarHair, avatarHat, avatarAccessory, avatarShirt) + (locked ? AVATAR_LOCK_SVG : '');
   }
 
-  function buildBadgePicker(badges, placedIds, birthDistrict) {
-    return badges.map(b => {
-      const unlocked = !!birthDistrict && b.district === birthDistrict;
-      const selected = placedIds.includes(b.id);
-      const cls = ['ist-pc-badge-option'];
-      if (selected) cls.push('selected');
-      if (!unlocked) cls.push('locked');
-      const title = unlocked
-        ? b.label
-        : `${b.label} — ${NB_NAMES[b.district] || b.district} doğumlular için kilitli`;
-      return `
-        <button type="button"
-          class="${cls.join(' ')}"
-          data-id="${b.id}"
-          ${unlocked ? '' : 'aria-disabled="true"'}
-          title="${esc(title)}"
-          aria-label="${esc(b.label)}">
-          <img src="${b.src}" alt="${esc(b.label)}" decoding="async">
-          ${unlocked ? '' : AVATAR_LOCK_SVG}
-          <span class="ist-pc-badge-label">${esc(b.label)}</span>
-        </button>
-      `;
-    }).join('');
+  // One badge in its hexagon; no badge is the dashed place with a +.
+  function badgeHexHTML(badge) {
+    return `
+            <span class="po-bdg${badge ? '' : ' po-bdg-free'}" aria-hidden="true">
+              <svg class="po-bdg-hex" viewBox="-40 -40 1080 1235"><path d="${HIVE_FLAT_PATH}"/></svg>
+              ${badge ? `<svg class="po-bdg-art" viewBox="${badge.box.join(' ')}"><image href="${badge.src}" width="300" height="450"/></svg>` : '<b>+</b>'}
+            </span>`;
+  }
+
+  // The row in the head. On your own sheet every place is a button (the
+  // empty ones say +); on anybody else's only what they wear is drawn.
+  function badgesRowHTML(profile, I18N, editable, openSlot) {
+    const en = profileIsEn(I18N);
+    const places = badgePlaces(profile);
+    if (!editable) {
+      const worn = places.filter(Boolean);
+      return worn.length ? `
+          <ul class="po-badges">${worn.map(b => `<li title="${esc(b.label)}">${badgeHexHTML(b)}<span class="po-sr" lang="tr">${esc(b.label)}</span></li>`).join('')}</ul>` : '';
+    }
+    return `
+          <div class="po-badges" id="po-badges" role="group" aria-label="${en ? 'Badges' : 'Rozetler'}">${places.map((b, i) => `
+            <button type="button" data-badge-slot="${i}" aria-expanded="${openSlot === i}" aria-label="${
+              b ? esc(b.label) : (en ? 'Add a badge' : 'Rozet ekle')}">${badgeHexHTML(b)}</button>`).join('')}
+          </div>`;
+  }
+
+  // What a pressed place opens: every badge there is, the ones this
+  // member may wear first, the locked ones saying who they are for.
+  function badgePickerHTML(state) {
+    const { profile, I18N } = state;
+    if (state.badgeSlot == null) return '';
+    const en = profileIsEn(I18N);
+    const worn = badgePlaces(profile);
+    const list = BADGES.map(b => ({ b, open: badgeOpen(b, profile), on: worn.includes(b) }))
+      .sort((x, y) => (y.open || y.on) - (x.open || x.on));
+    return `
+        <section class="po-sec">
+          <div class="po-badge-h">
+            <div class="ui-label">${en ? 'Badges' : 'Rozetler'} · ${worn.filter(Boolean).length}/${BADGE_PLACES}</div>
+            <button type="button" class="ui-link" data-badge-shut>${en ? 'Close' : 'Kapat'}</button>
+          </div>
+          <div class="ui-box po-badge-list">${list.map(({ b, open, on }) => {
+            const nb = `<span lang="tr">${esc(NB_NAMES[b.district] || b.district)}</span>`;
+            const say = on ? (en ? 'On your profile. Press to take it off.' : 'Profilinde. Çıkarmak için bas.')
+              : open ? (en ? 'Press to add it.' : 'Eklemek için bas.')
+              : (en ? `Locked. For people born in ${nb}.` : `Kilitli. ${nb} doğumlular takabilir.`);
+            return `
+            <button type="button" class="po-badge-opt${on ? ' on' : open ? '' : ' locked'}" data-badge="${b.id}"${open || on ? '' : ' disabled'}>
+              ${badgeHexHTML(b)}
+              <span class="po-badge-w"><span class="ui-title" lang="tr">${esc(b.label)}</span><span class="ui-sub">${say}</span></span>
+              ${on ? '<span class="po-badge-m" aria-hidden="true">✓</span>' : open ? '<span class="po-badge-m" aria-hidden="true">+</span>' : `<span class="po-badge-m" aria-hidden="true">${AVATAR_LOCK_SVG}</span>`}
+            </button>`;
+          }).join('')}
+          </div>
+          <div class="ui-note ui-err po-msg" id="po-badge-msg" role="status"></div>
+        </section>`;
+  }
+
+  // Only the row and the list are redrawn, so nothing else on the sheet
+  // moves or is read again.
+  function paintBadges(state) {
+    const row = document.getElementById('po-badges');
+    const pick = document.getElementById('po-badge-pick');
+    if (_ov !== state || !row || !pick) return;
+    row.outerHTML = badgesRowHTML(state.profile, state.I18N, true, state.badgeSlot);
+    pick.innerHTML = badgePickerHTML(state);
+  }
+
+  function wireBadges(state) {
+    const pick = document.getElementById('po-badge-pick');
+    const head = document.querySelector('#profile-overlay-body .po-head');
+    if (!pick || !head) return;
+    // On the head, not the row: the row is redrawn after every press.
+    head.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-badge-slot]');
+      if (!btn) return;
+      const slot = Number(btn.dataset.badgeSlot);
+      state.badgeSlot = state.badgeSlot === slot ? null : slot;
+      paintBadges(state);
+      const again = document.querySelector(`#po-badges [data-badge-slot="${slot}"]`);
+      if (again) again.focus({ preventScroll: true });
+      if (state.badgeSlot != null) pick.scrollIntoView({ block: 'nearest' });
+    });
+    pick.addEventListener('click', (e) => {
+      if (e.target.closest('[data-badge-shut]')) { state.badgeSlot = null; paintBadges(state); return; }
+      const opt = e.target.closest('[data-badge]');
+      if (opt) pressBadge(opt.dataset.badge, state);
+    });
+  }
+
+  // A worn badge comes off; any other goes to the place that was pressed,
+  // in place of whatever stood there. Saved at once, like the avatar.
+  // `state.profile` is mutated, never replaced: the bar holds the same object.
+  async function pressBadge(id, state) {
+    const { sb, user, profile, I18N } = state;
+    const badge = BADGES.find(b => b.id === id);
+    if (!badge || !profile || state.badgeBusy || state.badgeSlot == null) return;
+    const places = badgePlaces(profile);
+    const at = places.indexOf(badge);
+    if (at >= 0) places[at] = null;
+    else if (badgeOpen(badge, profile)) places[state.badgeSlot] = badge;
+    else return;
+    const next = places.map((b, slot) => b && { id: b.id, slot }).filter(Boolean);
+    state.badgeBusy = true;
+    let error = null, data = null;
+    try {
+      ({ data, error } = await sb.from('profiles').update({ cover_badges: next }).eq('id', user.id).select('id'));
+    } catch (err) { error = err; }
+    state.badgeBusy = false;
+    if (error || !data || !data.length) {
+      const msg = document.getElementById('po-badge-msg');
+      if (msg) msg.textContent = profileIsEn(I18N) ? 'Could not save. Try again.' : 'Kaydedilemedi. Tekrar dene.';
+      return;
+    }
+    profile.cover_badges = next;
+    if (at < 0) state.badgeSlot = null;
+    paintBadges(state);
   }
 
   function capitalizeName(s) {
@@ -1569,7 +1659,7 @@
       ? `<button type="button" class="kefil-link" data-user-id="${esc(kefilId)}">${esc(kefilName)}</button>` : '';
     body.innerHTML = `
       <div class="po-page" lang="${en ? 'en' : 'tr'}">
-        ${headHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, place: nb, since: data.joined_at, I18N, tags: true })}
+        ${headHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, place: nb, since: data.joined_at, I18N, badges: 'show', tags: true })}
         ${bandHTML(userId)}
         <div class="po">
           <ol class="po-line">
@@ -1762,48 +1852,19 @@
     return IstAvatar.html(avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt);
   }
 
-  // The "pano" — the hexagon frame itself, with any rozetler (badges)
-  // picked on the settings page (see settingsPageHTML/toggleCoverBadge)
-  // dragged freely around *inside* it (see wireCoverDragging), over its
-  // drawn background and under the avatar art. There is no cover rectangle
-  // behind the frame anymore: the frame is the pano, and it's the same
-  // fixed size for every member regardless of how long their name is
-  // (see .ist-pc-cover in profile-card.css).
-  // Shared between the self-editing settings page
-  // (settingsPageHTML below, editable: true) and kutuphane.html's read-only
-  // "someone else's profile" popup (editable omitted) so both surfaces render badges identically — the
-  // popup just doesn't wire up dragging or avatar-picking on top of it.
-  //
-  // When editable AND customizing, the art layer is the live preview the
-  // four pickers render into (#po-avatar-preview). The pickers themselves
-  // are not on the cover any more: they used to be two columns of
-  // unlabelled arrows hanging either side of the frame, four pairs with
-  // nothing to say which pair was the hair and which the shirt. They are
-  // labelled rows under the name now (see avatarStepsHTML), and the cover
-  // is the same block whether or not it is being changed.
-  function coverBadgesHTML(profile) {
-    return normalizedCoverBadges(profile).map(p => {
-      const badge = BADGES.find(b => b.id === p.id);
-      if (!badge) return '';
-      return `<img class="ist-pc-cover-badge" data-id="${badge.id}" draggable="false" decoding="async" style="left:${p.x}%; top:${p.y}%;" src="${badge.src}" alt="${esc(badge.label)}" title="${esc(badge.label)}">`;
-    }).join('');
-  }
-
   // THE HEAD: the hexagon, the member's name, under it the district they
-  // live in and how long they have been here, and (where `tags` is asked for) their tags.
+  // live in and how long they have been here, their badges (`badges`: 'edit'
+  // on your own sheet, 'show' on anybody else's) and (`tags`) their tags.
   function headHTML(opts) {
-    const { profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place, since, I18N, tags, editable, customizing } = opts;
+    const { profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place, since, I18N, tags, badges, editable, customizing } = opts;
     const name = String(displayName || '').toLocaleUpperCase('tr-TR');
     // The type steps down for a long word rather than breaking it
     // (.ist-pc-cover-name divides the room by this).
     const longest = Math.max(5, ...name.split(/\s+/).map(w => w.length));
     const placeUp = place && place !== '—' ? String(place).toLocaleUpperCase('tr-TR') : '';
     const sinceText = since && I18N && I18N.formatMemberSince ? I18N.formatMemberSince(since) : '';
-    const badgesHTML = coverBadgesHTML(profile);
-    // The avatar art layer. It is always its own element inside the frame
-    // (never the frame box itself) because the carousels replace its whole
-    // innerHTML on every arrow press — sharing a parent with the stickers
-    // would wipe them (see .ist-pc-cover-art in profile-card.css).
+    // The avatar art layer is its own element inside the frame: the
+    // carousels replace its whole innerHTML on every arrow press.
     let artHTML;
     if (editable && customizing) {
       const hairOpt = AVATAR_HAIR_OPTIONS[hairOptionIndex(avatarHair)];
@@ -1815,18 +1876,14 @@
     } else {
       artHTML = `<div class="ist-pc-cover-art">${coverAvatarHTML(avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt)}</div>`;
     }
-    const customizingClass = (editable && customizing) ? ' ist-pc-cover-customizing' : '';
-    // The frame box carries the badges (id po-cover — it's the drag surface
-    // now that stickers live inside the frame rather than around it).
     // A <div>, never a <header>: project.html pins every header to the
     // bottom bar.
     return `
       <div class="po-head">
         <div class="po-in">
-          <div class="ist-pc-cover${editable ? ' ist-pc-cover-editable' : ''}${customizingClass}">
+          <div class="ist-pc-cover">
             <div class="ist-pc-cover-picker">
-              <div class="ist-pc-cover-avatar"${editable ? ' id="po-cover"' : ''}>
-                ${badgesHTML}
+              <div class="ist-pc-cover-avatar">
                 ${artHTML}
               </div>
             </div>
@@ -1836,6 +1893,7 @@
               ${sinceText ? `<div class="ist-pc-cover-since">${esc(sinceText)}</div>` : ''}
             </div>
           </div>
+          ${badges ? badgesRowHTML(profile, I18N, badges === 'edit', null) : ''}
           ${tags ? profileTagsHTML(profile, I18N) : ''}
         </div>
       </div>
@@ -4819,56 +4877,6 @@
   // refuses a bond inside the week it was made in (see
   // db/hive_lattice_v4.sql); nothing calls it from here for the moment.
 
-  // Drag-and-drop repositioning of cover badges (Profil tab only — the
-  // read-only popup never passes editable: true to headHTML, so it has no
-  // .ist-pc-cover-badge with pointer-events enabled to drag). `#po-cover`
-  // is the hexagon frame the stickers live inside. Position is tracked as
-  // a percentage of that frame's own box so it scales sensibly if the same
-  // profile is later viewed in a differently-sized container.
-  function wireCoverDragging(state) {
-    const cover = document.getElementById('po-cover');
-    if (!cover) return;
-    let dragEl = null, startClientX = 0, startClientY = 0, startLeft = 0, startTop = 0;
-
-    function clamp(v, min, max) { return Math.min(max, Math.max(min, v)); }
-
-    function onPointerDown(e) {
-      const badge = e.target.closest('.ist-pc-cover-badge');
-      if (!badge) return;
-      e.preventDefault();
-      dragEl = badge;
-      dragEl.setPointerCapture(e.pointerId);
-      dragEl.classList.add('dragging');
-      startClientX = e.clientX;
-      startClientY = e.clientY;
-      startLeft = parseFloat(dragEl.style.left) || 50;
-      startTop = parseFloat(dragEl.style.top) || 50;
-    }
-
-    function onPointerMove(e) {
-      if (!dragEl) return;
-      const rect = cover.getBoundingClientRect();
-      const b = BADGE_DRAG_BOUNDS;
-      const x = clamp(startLeft + ((e.clientX - startClientX) / rect.width) * 100, b.minX, b.maxX);
-      const y = clamp(startTop + ((e.clientY - startClientY) / rect.height) * 100, b.minY, b.maxY);
-      dragEl.style.left = x + '%';
-      dragEl.style.top = y + '%';
-    }
-
-    async function onPointerUp(e) {
-      if (!dragEl) return;
-      const badge = dragEl;
-      dragEl = null;
-      badge.classList.remove('dragging');
-      await saveCoverBadgePosition(badge.dataset.id, parseFloat(badge.style.left), parseFloat(badge.style.top), state);
-    }
-
-    cover.addEventListener('pointerdown', onPointerDown);
-    cover.addEventListener('pointermove', onPointerMove);
-    cover.addEventListener('pointerup', onPointerUp);
-    cover.addEventListener('pointercancel', onPointerUp);
-  }
-
   // One labelled row per part of the avatar that has something to choose
   // between: what it is on the left, the choice between two arrows on
   // the right. A part with a single option (the hat, while its only
@@ -5312,12 +5320,13 @@
     const lang = (I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr';
     const extrasEd = customizing && show.settings && profileExtrasOn(profile);
     if (extrasEd) ensurePromptSlots(state);
+    state.badgeSlot = null;   // the list of badges starts shut on every face
     return `
       <div class="po-page" lang="${lang}">
-        ${headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, tags: onAccount, editable: true, customizing })}
+        ${headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, badges: onAccount || customizing ? (show.settings ? 'edit' : 'show') : '', tags: onAccount, editable: true, customizing })}
         ${onAccount && show.line ? bandHTML(user.id) : ''}
       <div class="po">
-
+        <div id="po-badge-pick"></div>
         ${(show.settings || show.account) ? `
         <div class="po-actions${onAccount ? '' : ' po-actions-open'}">
           ${show.settings ? `<button type="button" class="ui-btn ui-ghost ui-block po-customize" id="po-customize" aria-pressed="${face === 'customize'}">${esc(t('profile.customize'))}</button>` : ''}
@@ -5382,9 +5391,7 @@
     const { sb, I18N, user } = state;
     const t = (k) => (I18N && I18N.t) ? I18N.t(k) : k;
 
-    if (state.customizing) {
-      wireCoverDragging(state);
-    }
+    wireBadges(state);
     wireHairCarousel(state);
     wireHatCarousel(state);
     wireAccessoryCarousel(state);
@@ -5675,58 +5682,6 @@
     if (!data || data.length === 0) { showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return; }
     state.avatarShirt = shirt;
     if (typeof state.onAvatarChange === 'function') state.onAvatarChange(state.avatarHair, state.avatarHat, state.avatarAccessory, shirt);
-  }
-
-  let _badgeMsgTimer = null;
-  function showBadgeMsg(text) {
-    const el = document.getElementById('po-badge-msg');
-    if (!el) return;
-    el.textContent = text;
-    clearTimeout(_badgeMsgTimer);
-    _badgeMsgTimer = setTimeout(() => { el.textContent = ''; }, 4000);
-  }
-
-  // Toggles a badge on/off the cover and saves straight to Supabase (no
-  // separate Kaydet button, same immediate-save pattern as the avatar
-  // picker). Mutates `state.profile.cover_badges` in place rather than
-  // reassigning `state.profile` — every call site (mobile card, desktop
-  // library card, kutuphane's own profile fetch) hands this overlay the
-  // *same* profile object, so the mutation is visible everywhere without
-  // extra plumbing, mirroring how avatar picks rely on onAvatarChange.
-  async function toggleCoverBadge(id, state) {
-    const { sb, user, profile } = state;
-    const badge = BADGES.find(b => b.id === id);
-    if (!badge) return;
-    const birthDistrict = profile?.birth_place || '';
-    if (badge.district !== birthDistrict) return;
-
-    const current = normalizedCoverBadges(profile);
-    const has = current.some(e => e.id === id);
-    let next;
-    if (has) {
-      next = current.filter(e => e.id !== id);
-    } else {
-      const slot = DEFAULT_BADGE_SLOTS[current.length % DEFAULT_BADGE_SLOTS.length];
-      next = [...current, { id, x: slot.x, y: slot.y }];
-    }
-
-    const { data, error } = await sb.from('profiles').update({ cover_badges: next }).eq('id', user.id).select('id');
-    if (error) { showBadgeMsg('Rozet kaydedilemedi: ' + error.message); return; }
-    if (!data || data.length === 0) { showBadgeMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return; }
-
-    if (profile) profile.cover_badges = next;
-    renderOverlayBody();
-  }
-
-  // Persists a badge's dragged position. Best-effort: the drag already
-  // reflects visually regardless of whether the save round-trips, since
-  // reverting mid-drag would feel worse than a rare silent failure here.
-  async function saveCoverBadgePosition(id, x, y, state) {
-    const { sb, user, profile } = state;
-    const next = normalizedCoverBadges(profile).map(e => (e.id === id ? { id, x, y } : e));
-    const { error } = await sb.from('profiles').update({ cover_badges: next }).eq('id', user.id);
-    if (error) return;
-    if (profile) profile.cover_badges = next;
   }
 
   // ══════════════════════════════════════════════════════════════
