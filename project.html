@@ -28,7 +28,7 @@
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=8"></script>
-  <script src="sea.js?v=1" defer></script>
+  <script src="sea.js?v=2" defer></script>
   <script src="scoreboard.js?v=10" defer></script>
   <link rel="stylesheet" href="sheet.css?v=11">
   <link rel="stylesheet" href="frames.css?v=36">
@@ -9186,7 +9186,7 @@ async function ensureVmap() {
   if (mode === 'desk') wrap.style.aspectRatio = spec.view.split(' ').slice(2).join(' / ');
   vmap = { svg: wrap, shores, faces, byId, press, at: { w: [0, 0], e: [0, 0] }, y: 0, frame: null,
     mode, view: spec.view, data, cuts };
-  if (window.IstSea) IstSea.mount(box, seaLand);
+  mountSea();
   if (layersOn()) layersLayout(); else deskVmapLayout();
   paintHomeDistricts();
   return vmap;
@@ -9203,6 +9203,13 @@ function seaLand() {
     id: vmap.mode, view: d.viewBox, paths: [d.land, d.edge, d.ink], clip: vmap.cuts,
     s: f.s, x: f.x, y: f.y, w: off('w'), e: off('e'),
   };
+}
+// The water goes in under the map once both are here (idempotent). sea.js is
+// deferred and this script is not: a map answered from the cache is built
+// before sea.js has run, so then it is asked again at DOMContentLoaded.
+function mountSea() {
+  if (window.IstSea) { if (vmap && vmapOn()) IstSea.mount(box, seaLand); return; }
+  if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', mountSea, { once: true });
 }
 function stirSea() { if (window.IstSea && IstSea.stir) IstSea.stir(); }
 // Where the map's frame stands in the book's own box, measured once per
@@ -11428,7 +11435,7 @@ function syncLayers() {
       ensureVmap().then(() => {
         if (!deskVmapOn()) return;
         deskVmapLayout(); renderHomeDots();
-        if (vmap && window.IstSea) IstSea.mount(box, seaLand);
+        mountSea();
       });
       return;
     }
@@ -11437,8 +11444,7 @@ function syncLayers() {
   }
   ensureVmap().then(() => {
     layersLayout(); renderHomeDots();
-    // Idempotent: the water goes in under the map once both are here.
-    if (vmap && window.IstSea) IstSea.mount(box, seaLand);
+    mountSea();
   });
   layersRenderList();
   requestAnimationFrame(layersLayout);
