@@ -1912,9 +1912,9 @@ of an evening's mark in the same district). Its words are read by pressing it.
   Bakırköy. A BEFORE INSERT trigger (`map_notes_stamp`) stamps `profiles.neighborhood` and the
   24 hours whatever the client sends, and the form only says where it will appear.
 - **An evening's mark is the city's logo; a note's mark is somebody's words** — a speech bubble
-  with a pair of closing quotation marks (”) in it, tails down (`NOTE_QUOTE_PATH`, one glyph drawn twice). **Unread is red (the earth palette's orange, `--fb-home-red`), open has a light behind it, read
+  with a pair of closing quotation marks (”) in it, tails down (`NOTE_QUOTE_PATH`, one glyph drawn twice). **Unread is red (the earth palette's orange, `--fb-home-red`), open is that red a size larger with no light behind it, read
   is the plain ink bubble at 0.42** (`.seen`, `ist_note_seen_<uid>` in localStorage, `noteMarkSeen`
-  when its window shows) -- the same three states an evening's mark has. The note
+  when its window shows) (an evening's mark keeps its light while open). The note
   stays up its 24 hours because its replies live under it, but what the reader has already seen
   steps back.
 
@@ -5120,8 +5120,7 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
 - **The rail**, newest first, each a hexagon on a red rail and each left out when it has nothing to
   say: **the last day they played** ("Dün · 31 puan": each game's score and its board as colours, never
   letters; points are `IstScoreboard.totals` for that day, bonuses included), **one answer at a time**
-  (‹ 1 / 3 ›, every answer laid in one cell so turning moves nothing), then the past in date order:
-  **Son etkinlik** and the milestones. The kefil is a row under the rail (on another member's sheet
+  (‹ 1 / 3 ›, every answer laid in one cell so turning moves nothing), then the milestones in date order. The kefil is a row under the rail (on another member's sheet
   pressing the name walks the chain). Somebody who has never played reads "Daha oynamadı".
 - **Milestones** (`milestonesOf`, `milestoneAgo`, `addMilestones`; a FILLED hexagon): a finished week
   or month they came first in İstanbul ("GEÇEN HAFTA · İstanbul birincisi oldu", "Ayın İstanbul
@@ -5129,12 +5128,13 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
   same stop reads "3 ay önce" three months on. Four at most, newest first. The weeks and months are
   `IstScoreboard.memberRecord`'s `weeks` / `months` (the band's own count; a tie is shared; a month
   the record starts part way through, November 2026, is nobody's), so they land with the band.
-- **Son etkinlik is the last evening whose day is OVER**, and only that one, never a history: one they said
-  GİDİYORUM to, were kefil of, or their own plan (`fetchLastStop`). It is asked through the reader's own
-  session, so a plan that does not reach the reader is not in it; a city evening must have been in a
-  paper; a running range is not over. The app knows who said they were going, not who turned up.
-- **There is no "next event"**: where a member is going next was considered and left out, for now.
-  The evenings a member hosts still stand under the line on their sheet (`memberEventsHTML`).
+- **The evenings they PUT ON stand under the line, all of them** (`memberKefilEvents`,
+  `memberEventsHTML`, "Düzenlediği etkinlikler · 7"): the city evenings they are kefil of and their own
+  plans, what is ahead first (pressing one opens its card on the map), then what is over, newest first
+  and not pressable; five show, "Hepsini göster" opens the rest. Asked through the reader's own session,
+  so a plan that does not reach the reader is not in it; a city evening must have been in a paper; a
+  running range is not over. **Which evenings a member goes to or went to is not on a profile** (the
+  owner's call).
 
 ### Your own profile — one page, three versions (`PROFILE_SECTIONS`)
 

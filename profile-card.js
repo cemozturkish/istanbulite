@@ -1393,13 +1393,14 @@
   // rail with a few things on it, newest first --
   //   the last day they played, each game drawn in its own squares
   //   one of their answers at a time (another member's sheet only)
-  //   Son etkinlik, the last evening they said they were going to
+  //   the milestones (milestonesOf)
   // The rail is only drawn: the words never talk about lines or stops.
   // One implementation for your own sheet and anybody else's. One with
   // nothing to say is left out.
   //
-  // Where a member is GOING is not a stop, on purpose: only an evening
-  // whose day is over is ever named here.
+  // Which evenings a member GOES to is not said anywhere on a profile: the
+  // ones they put on are, in a list of their own under the line
+  // (memberEventsHTML).
 
   // Everything the line asks the database for, in one promise. Each part
   // fails on its own (null = could not look, which prints nothing).
@@ -1408,14 +1409,13 @@
     // the sheet: asked for now (scoreboard.js keeps the answer), so fillBand
     // does not start it only once the line has landed.
     if (window.IstScoreboard && IstScoreboard.memberRecord) IstScoreboard.memberRecord(sb, userId).catch(() => {});
-    const [day, last, sozcu] = await Promise.all([
+    const [day, sozcu] = await Promise.all([
       fetchLastDay(sb, userId).catch(() => null),
-      fetchLastStop(sb, userId).catch(() => null),
       sb.from('sozcel_sozcul_assignments').select('*', { count: 'exact', head: true })
         .eq('user_id', userId).lte('game_date', IstDate.iso())
         .then(r => (r.error ? 0 : r.count || 0), () => 0),
     ]);
-    return { day, last, sozcu };
+    return { day, sozcu };
   }
 
   // The last day this member finished a game on: { iso, games } with each
@@ -1451,37 +1451,6 @@
       if (mine) r.pts = mine.score;
     }));
     return { iso, games };
-  }
-
-  // The last evening they were part of whose day is over: one they said
-  // GİDİYORUM to, one they were the kefil of, or their own plan. Asked
-  // through the reader's session, so a plan that does not reach the reader
-  // is not in the answer. (The app knows who said they were going, not who
-  // turned up.) null when there is none.
-  async function fetchLastStop(sb, userId) {
-    const today = IstDate.iso();
-    const before = new Date(today + 'T00:00:00+03:00').toISOString();
-    const list = (q) => q.lt('event_date', before)
-      .order('event_date', { ascending: false }).limit(6)
-      .then(r => (r.error ? null : r.data || []), () => null);
-    let [went, stood] = await Promise.all([
-      list(sb.from('events').select('*, event_rsvps!inner(user_id)').eq('event_rsvps.user_id', userId)),
-      list(sb.from('events').select('*').or(`kefil_id.eq.${userId},created_by.eq.${userId}`)),
-    ]);
-    // A database without the plans migration has no created_by.
-    if (!stood) stood = await list(sb.from('events').select('*').eq('kefil_id', userId));
-    // The day an evening is over on is its LAST one (events.end_date).
-    const endIso = (e) => {
-      const p = IstDate.parts(new Date(e.end_date || e.event_date));
-      return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
-    };
-    const seen = new Set();
-    return (went || []).concat(stood || [])
-      .filter(e => e && e.event_date && !seen.has(e.id) && seen.add(e.id))
-      // Written is not published: a city evening has to have been in a paper.
-      .filter(e => e.audience === 'petek' || (e.edition_date && e.edition_date <= today))
-      .filter(e => endIso(e) < today)
-      .sort((a, b) => (a.event_date < b.event_date ? 1 : -1))[0] || null;
   }
 
   // "Bugün" / "Dün" / "19 Aralık", off an İstanbul day.
@@ -1547,17 +1516,6 @@
     return stopHTML(`
             <div class="ui-label po-stop-h"><span>${esc(lineDayText(day.iso, en))}</span>${pts == null ? '' : `<span class="po-stop-p">${pts} ${en ? 'points' : 'puan'}</span>`}</div>
             <div class="po-games">${day.games.map(g => lineGameHTML(g, en)).join('')}</div>`);
-  }
-
-  function lineLastStopHTML(e, en) {
-    if (!e) return '';
-    const p = IstDate.parts(new Date(e.event_date));
-    const day = new Date(Date.UTC(p.year, p.month - 1, p.day)).toLocaleDateString(en ? 'en-US' : 'tr-TR',
-      { day: 'numeric', month: 'long', weekday: 'long', timeZone: 'UTC' });
-    const nb = e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul';
-    const iso = `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
-    return stopHTML(stopWordsHTML(en ? 'Last event' : 'Son etkinlik',
-      esc((en && e.title_en) || e.title || ''), `${esc(day)} · <span lang="tr">${esc(nb)}</span>`), '', iso);
   }
 
   // ── Milestones ──
@@ -1759,7 +1717,6 @@
           <ol class="po-line">
             ${lineDayStopHTML(line.day, en)}
             ${linePromptsHTML(profile, I18N)}
-            ${lineLastStopHTML(line.last, en)}
           </ol>
           ${kefil ? `
           <div class="ui-box ui-rows">
@@ -1917,66 +1874,70 @@
     paint();
   }
 
-  // The evenings a member stands behind, from today on: the city evenings
-  // the admin made them kefil of, and their own plans. Asked through the
-  // reader's own session, so RLS (event_readable) decides what comes back
-  // -- a plan that does not reach the reader is simply not in the answer,
-  // which is exactly the "only if I could see it anyway" rule. A city
-  // evening is shown only once it is in a baskı that is already out
-  // (edition_date at or before today): written is not published.
+  // Every evening a member has put on: the city evenings the admin made
+  // them kefil of, and their own plans. What is still ahead (or running)
+  // first, soonest first, then what is over, newest first. Asked through
+  // the reader's own session, so RLS (event_readable) decides what comes
+  // back -- a plan that does not reach the reader is simply not in the
+  // answer. A city evening is shown only once it is in a baskı that is
+  // already out (edition_date at or before today): written is not published.
   async function memberKefilEvents(sb, userId) {
-    const from = new Date(IstDate.iso(0) + 'T00:00:00+03:00').toISOString();
     const today = IstDate.iso(0);
     const ask = (filter) => sb.from('events').select('*')
       .or(filter)
-      .gte('event_date', from)
-      .order('event_date', { ascending: true })
-      .limit(12);
+      .order('event_date', { ascending: false })
+      .limit(200);
     try {
       let { data, error } = await ask(`kefil_id.eq.${userId},created_by.eq.${userId}`);
       // A database without the plans migration has no created_by.
       if (error) ({ data, error } = await ask(`kefil_id.eq.${userId}`));
       if (error) return [];
-      return (data || []).filter(e => e.audience === 'petek'
+      const all = (data || []).filter(e => e.event_date && (e.audience === 'petek'
         ? e.created_by === userId
-        : (e.kefil_id === userId && e.edition_date && e.edition_date <= today));
+        : (e.kefil_id === userId && e.edition_date && e.edition_date <= today)));
+      // The day an evening is over on is its LAST one (events.end_date).
+      const over = (e) => eventDayIso(e.end_date || e.event_date) < today;
+      return all.filter(e => !over(e)).reverse()
+        .concat(all.filter(over).map(e => Object.assign({}, e, { past: true })));
     } catch (_) { return []; }
   }
+  function eventDayIso(at) {
+    const p = IstDate.parts(new Date(at));
+    return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
+  }
 
+  // How many stand before "Hepsini göster".
+  const MEMBER_EVENTS_SHOWN = 5;
   function memberEventsHTML(rows, I18N) {
     if (!rows || !rows.length) return '';
     const en = !!(I18N.isEnglish && I18N.isEnglish());
-    const DAYS = en ? ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-                    : ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
-    const MONTHS = en ? ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-                      : ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
     const today = IstDate.iso(0), tomorrow = IstDate.iso(1);
-    const when = (iso) => {
-      const t = new Date(iso);
-      if (isNaN(t.getTime())) return '';
-      const p = IstDate.parts(t);
-      const key = p.year + '-' + String(p.month).padStart(2, '0') + '-' + String(p.day).padStart(2, '0');
-      const hm = String(p.hour).padStart(2, '0') + ':' + String(p.minute).padStart(2, '0');
-      const wd = new Date(Date.UTC(p.year, p.month - 1, p.day)).getUTCDay();
+    const when = (e) => {
+      const p = IstDate.parts(new Date(e.event_date)), key = eventDayIso(e.event_date);
+      const say = (o) => new Date(key + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC', day: 'numeric', month: 'short' }, o));
+      // Over: the day alone, with its year once that is not this one.
+      if (e.past) return say(p.year === IstDate.parts().year ? {} : { year: 'numeric' });
       const day = key === today ? (en ? 'Today' : 'Bugün')
-        : key === tomorrow ? (en ? 'Tomorrow' : 'Yarın')
-        : `${DAYS[wd]} ${p.day} ${MONTHS[p.month - 1]}`;
-      return `${day} · ${hm}`;
+        : key === tomorrow ? (en ? 'Tomorrow' : 'Yarın') : say({ weekday: 'short' });
+      return `${day} · ${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
     };
-    const items = rows.map(e => {
+    const items = rows.map((e, i) => {
       const title = (en && e.title_en) ? e.title_en : (e.title || '');
       const nb = e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul';
-      const kind = e.audience === 'petek' ? (en ? 'Plan' : 'Plan') : (en ? 'Sponsor' : 'Kefil');
+      const kind = e.audience === 'petek' ? 'Plan' : (en ? 'Sponsor' : 'Kefil');
+      // One that is over has no card on the map to open, so it is not a button.
+      const tag = e.past ? 'div' : 'button';
       return `
-        <button type="button" class="ui-row po-ev" data-ev-id="${esc(e.id)}">
-          <div class="ui-row-k">${esc(when(e.event_date))}</div>
+        <${tag}${e.past ? '' : ` type="button" data-ev-id="${esc(e.id)}"`} class="ui-row po-ev${e.past ? ' po-ev-past' : ''}"${i < MEMBER_EVENTS_SHOWN ? '' : ' hidden'}>
+          <div class="ui-row-k">${esc(when(e))}</div>
           <div class="ui-row-v"><span class="po-ev-t">${esc(title)}</span><span class="po-ev-m" lang="tr">${esc(nb.toLocaleUpperCase('tr-TR'))} · ${esc(kind.toLocaleUpperCase(en ? 'en' : 'tr-TR'))}</span></div>
-        </button>`;
+        </${tag}>`;
     }).join('');
     return `
         <section class="po-sec">
-          <div class="ui-label">${esc(en ? 'Events' : 'Etkinlikler')}</div>
-          <div class="ui-box ui-rows">${items}</div>
+          <div class="ui-label">${esc(en ? 'Events they put on' : 'Düzenlediği etkinlikler')} · ${rows.length}</div>
+          <div class="ui-box ui-rows">${items}</div>${rows.length > MEMBER_EVENTS_SHOWN ? `
+          <button type="button" class="ui-btn ui-ghost ui-small ui-block po-ev-all">${en ? 'Show all' : 'Hepsini göster'}</button>` : ''}
         </section>`;
   }
 
@@ -1991,7 +1952,13 @@
     document.addEventListener('click', (e) => {
       // An evening on a member's sheet: the sheet steps aside and the page
       // (project.html) opens that evening's card where it stands.
-      const ev = e.target.closest(':is(#member-sheet, #profile-overlay) .po-ev');
+      const all = e.target.closest('.po-ev-all');
+      if (all) {
+        all.parentNode.querySelectorAll('.po-ev[hidden]').forEach(x => { x.hidden = false; });
+        all.remove();
+        return;
+      }
+      const ev = e.target.closest(':is(#member-sheet, #profile-overlay) .po-ev[data-ev-id]');
       if (ev) {
         const id = ev.getAttribute('data-ev-id');
         if (e.target.closest('#profile-overlay')) closeProfileOverlay();
