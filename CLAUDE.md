@@ -317,7 +317,7 @@ under project.html).
 │                         (site_palette) and the admin phone's preview pin. palette.css also
 │                         declares the one typeface (Inter, assets/fonts/) and --font-ui / --font-mono
 ├── map-parallax.js       # The map drifts behind the page as the phone tilts (mobile only)
-├── sea-brush.js          # The layered home's sea, painted: brush strokes in the --map-* tones, drifting
+├── sea.js                # The layered home's water: a flat sea the moving shores push and pull, drawn as lines
 ├── home-map.js           # Swaps in the hand-painted map for the member's own district
 ├── avatar.js, mahalle-picker.js, map-zoom.js, person-mentions.js, politician-card.js,
 │   tbmm.js, sozcu-mascot.js, admin-notification.js, loading-screen.js/.css,
@@ -2881,19 +2881,31 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   clock by at most `LAYER_FRAME_MAX` per frame, so a frozen frame delays a move instead of eating it.
   The PNG, its tracing and the `.fb-side` copies are hidden (`.fb.fb-layers`), not removed: a
   desktop still uses them.
-- **The sea is PAINTED** (`sea-brush.js`, `IstSeaBrush.mount(box)` / `unmount()`). Behind the
-  vector map the water is covered edge to edge with small brush strokes — the "ince fırça": each
-  stroke painted once, bristle by bristle, into a sprite, and a pool of them laid brick-wise in
-  overlapping rows so no flat paper shows. Every tone is `--map-sea` moved a little toward
-  `--map-land`, `--map-edge` or white (read off the box once a second, so the sun, the palette and
-  the admin's overrides repaint it), and the spread is kept small on purpose: one surface, not a
-  patchwork. It drifts sideways and the strokes turn with a slow swell, at 20fps ("sakin"). It
-  stops while a game, a band page or a sheet covers it or the app is hidden; reduced motion, or a
-  phone whose first frames take longer than 16ms, gets it standing still. `?deniz=0` turns it off
-  (remembered), `?deniz=1` back on. The canvas is `.fb-sea`, the book's first child at z-index 0.
-  **The whole petek's ground is painted the same way**: a second surface inside
-  `#fb-whole-scrim`, in `--hive-bg` (the map's land tone) toward `--map-sea` / `--map-edge`, moving
-  only while the logo's wash is up (`.fb-whole-wash`); the sea stands still meanwhile.
+- **The sea is ONE FLAT COLOUR, and the LAND moves the water** (`sea.js`, `IstSea.mount(box, seaLand)`
+  / `stir()` / `unmount()`). It was covered in painted brush strokes, which was the owner's call to
+  drop: at rest the sea is the plain `--map-sea` of the box's own background and nothing else.
+  - **Nothing happens until a shore moves**: a pull between the stops, an evening's card or a note
+    sending a shore aside, the logo. Then the land raises a swell in front of it, leaves a hollow
+    behind it, squeezes the strait until it spills out of both ends, and rings run outward, thin out
+    and are gone within a few seconds.
+  - **The water is DRAWN, not shaded**: a pale line along the top of every wave and a dark one along
+    the bottom, as wide as the wave is high, in the map's own hand (like the water lines on an old
+    chart). The inks are the sea moved toward white and toward `--map-edge`, so they follow the
+    palette, the sun and the admin's overrides.
+  - **One rule makes the movement** (`Water`): a small grid of shallow water in which the flow under
+    a shore IS that shore's own velocity. `project.html` hands it `seaLand()` (the drawing, its scale
+    and where each shore stands now) and calls `stirSea()` wherever the shores are written
+    (`layersRender`, `deskVmapRender`); it reads the pose itself every frame, so any new gesture that
+    moves a shore through those two moves the water with nothing to add. `WATER` at the top of the
+    file is every number worth turning: `push` (how hard the land shoves), `beat` / `ring` (how often
+    and how strongly a moving coast sends a ring), `drag` / `smooth` (how soon it calms).
+  - **At rest it asks for no frame at all**, and the canvas (`.fb-sea`, the book's first child at
+    z-index 0, one WebGL2 quad) is clear. No WebGL2 or reduced motion is simply the flat colour; a
+    phone under ~24fps (`PACE_MS`, set below the 30 that Low Power Mode holds an iPhone to) gets half
+    the resolution, then the flat colour. A game, a band page or a sheet over it stops it.
+    `?deniz=0` turns it off (remembered), `?deniz=1` back on.
+  - **The whole petek's ground** (`#fb-whole-scrim`, plain `--hive-bg`) carries a second canvas over
+    the SAME water, so the rings the leaving shores raise run on across it.
 - **A district is a BUTTON** (`vmapPressDown/Up`): its face sinks into its own hole (a grey band
   opens along its top edge, like a pressed hexagon) and springs back. A district with an evening
   opens it; the open evening's district is **red, with its own half of every border a step
@@ -4831,8 +4843,8 @@ columns under it on one dock line.
   each district's face by the land tone and gives each patch to the traced shape covering most of
   it, and writes its own `divide` and `bounds`). The portrait drawing is the middle of the city,
   and on a desktop window its cut ends stood in the middle of the screen. A window crossing
-  `WIDE_MQ` swaps which file the vmap is (`vmap.mode`). `sea-brush.js` paints the sea behind it (and
-  the whole petek's ground). Avrupa is held to the left and Anadolu to the right
+  `WIDE_MQ` swaps which file the vmap is (`vmap.mode`). `sea.js` moves the water behind it (and
+  over the whole petek's ground). Avrupa is held to the left and Anadolu to the right
   (`vmap.desk.apart`), the channel open over the reader. **Nothing fades and the top is not cut**:
   the whole north-south run fits the hero — the Black Sea coast just under the top bar, the
   canvas's foot (where Tuzla runs off it) on the top of the band — and each shore's cut end stands
