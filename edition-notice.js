@@ -191,22 +191,30 @@
     return true;
   }
 
-  // ── The week notice ──
+  // ── The results: last week, and last month ──
   // The first time a member opens the app in a new İstanbul week (Monday
-  // 00:00, the same week IstScoreboard.weekCutoff() starts the board on),
-  // the week that just ended is laid out as one page of the paper: the
-  // district that won it, the districts' table, the week's players, who
-  // was best at each game, and where the reader themself finished. One
-  // button (or a tap anywhere outside the page's own scroll) lets them in.
+  // 00:00, the same week IstScoreboard.weekCutoff() starts the board on)
+  // or a new month, the one that just ended is played back in scenes: the
+  // districts, then the players, then who was best at each game and where
+  // the reader finished.
   //
-  // Numbers are the board's own (IstScoreboard.totals over last Monday to
-  // Sunday, one game at a time so each game's best can be named): every
+  // EVERYBODY RISES INTO THEIR PLACE. The ladder stands empty; each one
+  // comes up from under the screen, is held large in the middle while the
+  // points count up, and drops into their own row (climb). The reader
+  // goes first if they are further down than the top five, then fifth to
+  // first, so the winner is the last thing found out. A press while they
+  // are climbing seats them all at once; the next one moves on.
+  //
+  // Numbers are the board's own (IstScoreboard.totals over the period's
+  // days, one game at a time so each game's best can be named): every
   // game's points per member, first-solver and Sözcü bonuses included; a
   // district's score is the sum of its members', the way the Instagram
   // scoreboard post adds them up. The admin's points count for their
   // district but they are never named as a player (offPlayers). Nothing
-  // new is stored: what has been said is kept per browser, keyed by week.
+  // new is stored: what has been said is kept per browser, keyed by week
+  // and by month.
   const WEEK_SEEN_KEY = 'istanbulite_week_seen';
+  const MONTH_SEEN_KEY = 'istanbulite_month_seen';
   const WEEK_TOP = 5;
   const GAME_NAMES = { sozcel: 'Sözcel', tumcel: 'Tümcel', bulmaca: 'Çengel', guncel: 'Güncel' };
   const MONTHS = {
@@ -214,24 +222,38 @@
     en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],
   };
 
-  const WEEK_COPY = {
-    kicker:   { tr: 'Yeni hafta', en: 'A new week' },
-    won:      { tr: (d) => `Geçen haftayı ${d} kazandı.`, en: (d) => `${d} won last week.` },
+  // What differs between the two: `m` is the month's own name.
+  const PERIOD_COPY = {
+    week: {
+      kicker:  { tr: () => 'Geçen hafta', en: () => 'Last week' },
+      won:     { tr: (d) => `Geçen haftayı ${d} kazandı.`, en: (d) => `${d} won last week.` },
+      youNone: { tr: () => 'Geçen hafta oynamadın. Bu hafta senin olabilir.',
+                 en: () => 'You did not play last week. This one could be yours.' },
+      go:      { tr: 'Yeni haftaya başla', en: 'Start the new week' },
+    },
+    month: {
+      kicker:  { tr: () => 'Ayın sonuçları', en: () => 'The month’s results' },
+      won:     { tr: (d, m) => `${m} ayını ${d} kazandı.`, en: (d, m) => `${d} won ${m}.` },
+      youNone: { tr: (m) => `${m} ayında oynamadın. Bu ay senin olabilir.`,
+                 en: (m) => `You did not play in ${m}. This month could be yours.` },
+      go:      { tr: 'Yeni aya başla', en: 'Start the new month' },
+    },
+  };
+  const COPY_ALL = {
     tie:      { tr: (a, b) => `${a} ile ${b} berabere bitirdi.`, en: (a, b) => `${a} and ${b} finished level.` },
-    winnerK:  { tr: 'Haftanın ilçesi', en: 'District of the week' },
+    first:    { tr: (w) => `${w} birinci oldu.`, en: (w) => `${w} came first.` },
     points:   { tr: 'puan', en: 'points' },
     playersN: { tr: (n) => `${n} oyuncu`, en: (n) => `${n} player${n === 1 ? '' : 's'}` },
     districts:{ tr: 'İlçeler', en: 'Districts' },
     players:  { tr: 'Oyuncular', en: 'Players' },
     games:    { tr: 'Oyunların en iyileri', en: 'Best at each game' },
     you:      { tr: 'Sen', en: 'You' },
+    yours:    { tr: 'Senin ilçen', en: 'Your district' },
     youRank:  { tr: (r, n, s) => `${n} oyuncu arasında ${r}. oldun, ${s} puanla.`,
                 en: (r, n, s) => `You finished ${r} of ${n}, with ${s} points.` },
     youNb:    { tr: (d, r) => `${d} ${r}. sırada bitirdi.`, en: (d, r) => `${d} finished ${r}.` },
-    youNone:  { tr: 'Geçen hafta oynamadın. Bu hafta senin olabilir.',
-                en: 'You did not play last week. This one could be yours.' },
-    total:    { tr: (n, p) => `${n} oyuncu · ${p} puan`, en: (n, p) => `${n} players · ${p} points` },
-    go:       { tr: 'Yeni haftaya başla', en: 'Start the new week' },
+    skip:     { tr: 'Atla', en: 'Skip' },
+    next:     { tr: 'Devam', en: 'Next' },
   };
 
   function isoOf(d) {
@@ -282,14 +304,11 @@
     return r + 1;
   }
 
-  // Last week laid out, or null when nobody played it.
-  async function lastWeek(sb) {
+  // The days from..to laid out, or null when nobody played in them.
+  async function results(sb, from, to) {
     const SB = global.IstScoreboard;
-    const cutoff = SB.weekCutoff();                       // this Monday
     const dates = [];
-    for (let i = 7; i >= 1; i--) {
-      dates.push(isoOf(new Date(cutoff.getFullYear(), cutoff.getMonth(), cutoff.getDate() - i)));
-    }
+    for (const d = new Date(from); d <= to; d.setDate(d.getDate() + 1)) dates.push(isoOf(d));
 
     // One game at a time, summed here: the same queries totals() makes for
     // all four at once, and each game's own week comes out of it for free.
@@ -387,175 +406,267 @@
       if (i >= 0) myDistrict = { ...districts[i], rank: rankOf(districts, i) };
     }
 
-    const from = new Date(cutoff.getFullYear(), cutoff.getMonth(), cutoff.getDate() - 7);
-    const to = new Date(cutoff.getFullYear(), cutoff.getMonth(), cutoff.getDate() - 1);
     return {
-      from, to, districts, players, best, me, mine, myNb, myDistrict,
+      districts, players, best, me, mine, myNb, myDistrict,
       count: scores.size,
       total: [...scores.values()].reduce((s, v) => s + v.score, 0),
     };
   }
 
-  // ── The page ──
-  function weekHTML(w, l) {
-    const C = WEEK_COPY;
-    const [d1, d2] = w.districts;
-    const tie = d1 && d2 && d1.score === d2.score;
-    const head = !d1 ? '' : tie ? C.tie[l](d1.name, d2.name) : C.won[l](d1.name);
-    const top = w.districts[0] ? w.districts[0].score : 0;
-    let step = 0;
-    const st = () => `style="--i:${step++}"`;
+  // ── The scenes ──
+  // One row of the ladder: the empty place, and the card that will land
+  // in it.
+  function slotHTML(r) {
+    return `<li class="ist-wk-slot${r.rank === 1 ? ' first' : ''}${r.mine ? ' mine' : ''}">
+      <span class="ist-wk-hole" aria-hidden="true">${r.rank}</span>
+      <div class="ist-wk-card">
+        <span class="ist-wk-r">${r.rank}</span>
+        <span class="ist-wk-n"><b>${esc(r.name)}</b>${r.sub ? `<small>${esc(r.sub)}</small>` : ''}</span>
+        <span class="ist-wk-s" data-count="${r.score}">${esc(r.scoreText)}</span>
+        <span class="ist-wk-bar"><i style="--w:${r.pct}%"></i></span>
+      </div>
+    </li>`;
+  }
+  function ladderHTML(rows) {
+    // A row that does not follow on from the one above it stands apart.
+    return `<ol class="ist-wk-ladder">${rows.map((r, i) =>
+      (i && r.out ? '<li class="ist-wk-gap" aria-hidden="true">…</li>' : '') + slotHTML(r)).join('')}</ol>`;
+  }
 
-    let h = `<div class="ist-wk-in" ${st()}>
-      <p class="ui-label">${esc(up(C.kicker[l]))} · ${esc(up(rangeLabel(w.from, w.to, l)))}</p>
-      ${head ? `<h1 class="ist-wk-h">${esc(head)}</h1>` : ''}
-    </div>`;
-
-    if (d1) {
-      h += `<div class="ist-wk-win ist-wk-in" ${st()}>
-        <span class="ist-wk-win-k">${esc(up(C.winnerK[l]))}</span>
-        <span class="ist-wk-win-n">${esc(up(tie ? `${d1.name} · ${d2.name}` : d1.name))}</span>
-        <span class="ist-wk-win-s"><b data-count="${d1.score}">${fmtN(d1.score, l)}</b> ${esc(C.points[l])} · ${esc(C.playersN[l](d1.players))}</span>
-      </div>`;
-    }
+  // { title, after, html } per scene; `after` is the headline once the
+  // first place has landed.
+  function scenesOf(w, kind, l) {
+    const P = PERIOD_COPY[kind], C = COPY_ALL;
+    const month = MONTHS[l][w.from.getMonth()];
+    const row = (o, top) => ({ ...o, scoreText: fmtN(o.score, l), pct: top ? Math.max(4, Math.round(o.score / top * 100)) : 0 });
+    const out = [];
 
     if (w.districts.length) {
-      const rows = w.districts.slice(0, WEEK_TOP);
-      const mineOut = w.myDistrict && !rows.some(d => d.id === w.myDistrict.id);
-      const row = (d, rank) => {
-        const pct = top ? Math.max(4, Math.round(d.score / top * 100)) : 0;
-        const mine = d.id === w.myNb;
-        return `<li class="ist-wk-row${rank === 1 ? ' first' : ''}${mine ? ' mine' : ''}">
-          <span class="ist-wk-r">${rank}</span>
-          <span class="ist-wk-n">${esc(d.name)}</span>
-          <span class="ist-wk-s" data-count="${d.score}">${fmtN(d.score, l)}</span>
-          <span class="ist-wk-bar"><i style="--w:${pct}%"></i></span>
-        </li>`;
-      };
-      h += `<section class="ist-wk-sec ist-wk-in" ${st()}>
-        <p class="ui-label">${esc(up(C.districts[l]))}</p>
-        <ol class="ist-wk-list">${rows.map((d, i) => row(d, rankOf(w.districts, i))).join('')}
-          ${mineOut ? `<li class="ist-wk-gap">…</li>${row(w.myDistrict, w.myDistrict.rank)}` : ''}</ol>
-      </section>`;
+      const [d1, d2] = w.districts, top = d1.score;
+      const mk = (d, rank, extra) => row({ rank, name: d.name, score: d.score, mine: d.id === w.myNb,
+        sub: d.id === w.myNb ? `${C.yours[l]} · ${C.playersN[l](d.players)}` : C.playersN[l](d.players), ...extra }, top);
+      const rows = w.districts.slice(0, WEEK_TOP).map((d, i) => mk(d, rankOf(w.districts, i)));
+      if (w.myDistrict && !w.districts.slice(0, WEEK_TOP).some(d => d.id === w.myNb)) {
+        rows.push(mk(w.myDistrict, w.myDistrict.rank, { out: true }));
+      }
+      out.push({
+        title: C.districts[l],
+        after: d2 && d1.score === d2.score ? C.tie[l](d1.name, d2.name) : P.won[l](d1.name, month),
+        html: ladderHTML(rows),
+      });
     }
 
     if (w.players.length) {
-      const rows = w.players.slice(0, WEEK_TOP);
-      h += `<section class="ist-wk-sec ist-wk-in" ${st()}>
-        <p class="ui-label">${esc(up(C.players[l]))}</p>
-        <ol class="ist-wk-list">${rows.map((p, i) => {
-          const rank = rankOf(w.players, i);
-          return `<li class="ist-wk-row ist-wk-prow${rank === 1 ? ' first' : ''}${p.uid === w.me ? ' mine' : ''}">
-            <span class="ist-wk-r">${rank}</span>
-            <span class="ist-wk-n">${esc(whoFrom(p.name, p.nbName, l))}</span>
-            <span class="ist-wk-s" data-count="${p.score}">${fmtN(p.score, l)}</span>
-          </li>`;
-        }).join('')}</ol>
-      </section>`;
+      const [p1, p2] = w.players, top = p1.score;
+      const rows = w.players.slice(0, WEEK_TOP).map((p, i) => row({
+        rank: rankOf(w.players, i), name: p.uid === w.me ? C.you[l] : p.name, sub: p.nbName, score: p.score, mine: p.uid === w.me,
+      }, top));
+      if (w.mine && w.mine.score > 0 && !rows.some(r => r.mine)) {
+        rows.push(row({ rank: w.mine.rank, name: C.you[l], sub: C.playersN[l](w.mine.of), score: w.mine.score, mine: true, out: true }, top));
+      }
+      out.push({
+        title: C.players[l],
+        after: p2 && p1.score === p2.score ? C.tie[l](p1.name, p2.name) : C.first[l](whoFrom(p1.name, p1.nbName, l)),
+        html: ladderHTML(rows),
+      });
     }
 
-    if (w.best.length) {
-      h += `<section class="ist-wk-sec ist-wk-in" ${st()}>
-        <p class="ui-label">${esc(up(C.games[l]))}</p>
-        <div class="ist-wk-games">${w.best.map(b => `
-          <div class="ist-wk-game">
+    const you = [];
+    if (w.mine) you.push(C.youRank[l](w.mine.rank, w.mine.of, fmtN(w.mine.score, l)));
+    else if (w.me) you.push(P.youNone[l](month));
+    if (w.myDistrict) you.push(C.youNb[l](w.myDistrict.name, w.myDistrict.rank));
+    if (w.best.length || you.length) {
+      out.push({
+        title: w.best.length ? C.games[l] : C.you[l],
+        html: `<div class="ist-wk-games">${w.best.map(b => `
+          <div class="ist-wk-tile"><div class="ist-wk-card ist-wk-game">
             <span class="ist-wk-g">${esc(up(GAME_NAMES[b.game] || b.game))}</span>
             <span class="ist-wk-gn">${esc(whoFrom(b.name, b.nbName, l))}</span>
-            <span class="ist-wk-gs">${fmtN(b.score, l)} ${esc(C.points[l])}</span>
-          </div>`).join('')}</div>
-      </section>`;
+            <span class="ist-wk-gs"><span data-count="${b.score}">${fmtN(b.score, l)}</span> ${esc(C.points[l])}</span>
+          </div></div>`).join('')}</div>
+          ${you.length ? `<div class="ist-wk-you"><p class="ui-label">${esc(C.you[l])}</p>
+            ${you.map(t => `<p class="ist-wk-you-t">${esc(t)}</p>`).join('')}</div>` : ''}`,
+      });
     }
-
-    const youLines = [];
-    if (w.mine) youLines.push(C.youRank[l](w.mine.rank, w.mine.of, fmtN(w.mine.score, l)));
-    else if (w.me) youLines.push(C.youNone[l]);
-    if (w.myDistrict) youLines.push(C.youNb[l](w.myDistrict.name, w.myDistrict.rank));
-    if (youLines.length) {
-      h += `<section class="ist-wk-you ist-wk-in" ${st()}>
-        <p class="ui-label">${esc(up(C.you[l]))}</p>
-        ${youLines.map(t => `<p class="ist-wk-you-t">${esc(t)}</p>`).join('')}
-      </section>`;
-    }
-
-    h += `<div class="ist-wk-foot ist-wk-in" ${st()}>
-      <p class="ui-label ui-quiet">${esc(up(C.total[l](fmtN(w.count, l), fmtN(w.total, l))))}</p>
-      <button type="button" class="ui-btn ui-block ist-wk-go">${esc(C.go[l])}</button>
-    </div>`;
-    return h;
+    return out;
   }
 
   function reducedMotion() {
     return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
-  // Numbers count up from zero as their section comes in.
-  function countUp(root, l) {
-    if (reducedMotion()) return;
-    root.querySelectorAll('[data-count]').forEach(el => {
-      const to = Number(el.dataset.count) || 0;
-      const sec = el.closest('.ist-wk-in');
-      const delay = 140 + (Number(sec?.style.getPropertyValue('--i')) || 0) * 110;
-      const dur = 900;
-      el.textContent = fmtN(0, l);
-      setTimeout(() => {
-        const t0 = performance.now();
-        (function tick(now) {
-          const k = Math.min(1, (now - t0) / dur);
-          el.textContent = fmtN(Math.round(to * (1 - Math.pow(1 - k, 3))), l);
-          if (k < 1) requestAnimationFrame(tick);
-        })(t0);
-      }, delay);
-    });
+  // One card's whole move: up from under the screen, held large while its
+  // points count, then down into its place. `ms` is the length of it; the
+  // first place is held longer. Resolves nothing: the caller keeps time.
+  function climb(card, ms, l) {
+    const q = card.getBoundingClientRect();
+    const from = innerHeight - q.top + 24;
+    const peak = innerHeight * 0.44 - (q.top + q.height / 2);
+    // Never wider than the screen while it is held.
+    const big = Math.min(1.14, (innerWidth - 12) / q.width);
+    card.classList.add('up');
+    const anim = card.animate([
+      { transform: `translateY(${from}px) scale(${big})`, easing: 'cubic-bezier(.12,.85,.25,1)' },
+      { transform: `translateY(${peak}px) scale(${big})`, offset: 0.42 },
+      { transform: `translateY(${peak - 5}px) scale(${big})`, offset: 0.7, easing: 'cubic-bezier(.6,0,.8,.5)' },
+      { transform: 'translateY(0) scale(1)', offset: 0.88, easing: 'ease-out' },
+      { transform: 'translateY(4px) scale(1.012, .94)', offset: 0.93, easing: 'ease-in-out' },
+      { transform: 'none' },
+    ], { duration: ms, fill: 'none' });
+    const num = card.querySelector('[data-count]');
+    const to = Number(num && num.dataset.count) || 0;
+    let raf = 0;
+    const tick = () => {
+      const k = Math.min(1, (anim.currentTime || 0) / (ms * 0.62));
+      num.textContent = fmtN(Math.round(to * (1 - Math.pow(1 - k, 2))), l);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    if (num) tick();
+    const land = () => {
+      cancelAnimationFrame(raf);
+      if (num) num.textContent = fmtN(to, l);
+      card.classList.remove('up');
+      card.classList.add('in');
+    };
+    anim.onfinish = land;
+    return { finish() { anim.onfinish = null; anim.cancel(); land(); } };
   }
 
-  // Shows last week if this browser has not been told about this week yet.
-  // Resolves true if it showed. A week nobody played is marked said and
-  // shows nothing; a fetch that failed is NOT marked, so the next launch
-  // asks again.
-  async function showWeek(opts) {
-    const sb = opts && opts.sb;
-    if (!sb || !global.IstScoreboard || !global.IstDate) return false;
-    const week = isoOf(global.IstScoreboard.weekCutoff());
-    let seen = null;
-    try { seen = localStorage.getItem(WEEK_SEEN_KEY); } catch (e) { /* ignore */ }
-    if (seen === week) return false;
-    let w;
-    try { w = await lastWeek(sb); }
-    catch (err) { console.warn('week notice: could not read last week', err); return false; }
-    const markWeek = () => { try { localStorage.setItem(WEEK_SEEN_KEY, week); } catch (e) { /* ignore */ } };
-    if (!w || !w.districts.length) { markWeek(); return false; }
-    // Something else took the screen while we were fetching.
-    if (document.getElementById(ROOT_ID)?.classList.contains('show')) return false;
+  const CLIMB_MS = 1150, CLIMB_LAST_MS = 1900, CLIMB_STEP = 0.66;
 
-    const l = lang();
+  // Puts the scenes up one after another; resolves nothing, calls `done`
+  // when the reader has left the last one.
+  function playScenes(w, kind, l, done) {
+    const scenes = scenesOf(w, kind, l);
     let root = document.getElementById(ROOT_ID);
     if (!root) root = buildRoot();
     root.classList.add('ist-edn-week');
     root.setAttribute('lang', l);
-    root.innerHTML = `<div class="ist-wk" role="dialog" aria-modal="true">${weekHTML(w, l)}</div>`;
+    const range = kind === 'month' ? `${MONTHS[l][w.from.getMonth()]} ${w.from.getFullYear()}` : rangeLabel(w.from, w.to, l);
+    root.innerHTML = `<div class="ist-wk" role="dialog" aria-modal="true">
+        <p class="ui-label">${esc(PERIOD_COPY[kind].kicker[l]())} · ${esc(range)}</p>
+        <h1 class="ist-wk-h" aria-live="polite"></h1>
+        <div class="ist-wk-scene"></div>
+        <button type="button" class="ui-btn ui-block ist-wk-go"></button>
+      </div>`;
+    const page = root.firstElementChild;
+    const head = page.querySelector('.ist-wk-h');
+    const stage = page.querySelector('.ist-wk-scene');
+    const go = page.querySelector('.ist-wk-go');
+    let at = -1, timers = [], moves = [], pending = null, born = 0;
 
-    function dismiss(e) {
-      // A press inside the page that is not the button is reading, not
-      // leaving -- the page scrolls on a short screen.
-      if (e && e.target.closest('.ist-wk') && !e.target.closest('.ist-wk-go')) return;
-      markWeek();
-      root.classList.remove('show', 'ist-edn-week', 'ist-wk-on');
+    const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+    function headline(text) {
+      head.textContent = text;
+      if (!reducedMotion() && head.animate) {
+        head.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 260, easing: 'ease-out' });
+      }
+    }
+    // Everybody in their place, whether they got there or were seated.
+    function settle() {
+      if (!pending) return;
+      const s = pending;
+      pending = null;
+      timers.forEach(clearTimeout); timers = [];
+      moves.forEach(m => m.finish()); moves = [];
+      stage.querySelectorAll('.ist-wk-card').forEach(c => c.classList.add('in'));
+      stage.classList.add('done');
+      root.classList.remove('climbing');
+      if (s.after) headline(s.after);
+      go.textContent = at === scenes.length - 1 ? PERIOD_COPY[kind].go[l] : COPY_ALL.next[l];
+    }
+    function scene(i) {
+      at = i;
+      pending = scenes[i];
+      born = Date.now();
+      moves = [];
+      stage.classList.remove('done');
+      stage.innerHTML = scenes[i].html;
+      page.scrollTop = 0;
+      headline(scenes[i].title);
+      go.textContent = COPY_ALL.skip[l];
+      // Last in the list first: the reader's own far row, then 5th to 1st.
+      // The games' tiles are not a ranking; they come in the order they
+      // are read.
+      const cards = Array.from(stage.querySelectorAll('.ist-wk-card'));
+      if (stage.querySelector('.ist-wk-ladder')) cards.reverse();
+      if (reducedMotion() || !cards.length || !cards[0].animate) { settle(); return; }
+      root.classList.add('climbing');
+      const ranked = !!stage.querySelector('.ist-wk-ladder');
+      let t = 420, end = t;
+      cards.forEach((c, n) => {
+        const ms = ranked && n === cards.length - 1 ? CLIMB_LAST_MS : CLIMB_MS;
+        later(() => moves.push(climb(c, ms, l)), t);
+        end = t + ms;
+        t += CLIMB_MS * CLIMB_STEP;
+      });
+      later(settle, end + 60);
+    }
+    function close() {
+      timers.forEach(clearTimeout); timers = []; pending = null;
+      root.classList.remove('show', 'ist-edn-week', 'climbing');
       root.removeAttribute('lang');
       document.body.classList.remove('ist-edn-locked');
-      root.removeEventListener('click', dismiss);
+      root.removeEventListener('click', onClick);
       document.removeEventListener('keydown', onKey);
       // The edition notice reuses this root with its own two lines.
       root.innerHTML = '<div class="ist-edn-msg"></div><div class="ist-edn-hint"></div>';
+      done();
     }
-    function onKey(e) { if (e.key === 'Escape' || e.key === 'Enter') dismiss(); }
-    root.addEventListener('click', dismiss);
+    // A press seats whoever is still climbing; the next one moves on. The
+    // moment a scene comes up it takes none, so a double press does not
+    // skip what it has just opened.
+    function press() {
+      if (Date.now() - born < 350) return;
+      if (pending) { settle(); born = Date.now(); return; }
+      if (at + 1 < scenes.length) scene(at + 1); else close();
+    }
+    function onClick() { press(); }
+    function onKey(e) {
+      if (e.repeat) return;
+      if (e.key === 'Escape') close();
+      else if ((e.key === 'Enter' || e.key === ' ') && e.target !== go) press();
+    }
+    root.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
     document.body.classList.add('ist-edn-locked');
     root.classList.add('show');
-    countUp(root, l);
-    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add('ist-wk-on')));
-    return true;
+    scene(0);
   }
 
-  global.IstEditionNotice = { show, showWeek };
+  // Shows the week (or month) that ended, if this browser has not been
+  // told about it yet. Resolves true if it showed. One nobody played is
+  // marked said and shows nothing; a fetch that failed is NOT marked, so
+  // the next launch asks again. `force` shows it whatever has been said
+  // and records nothing (project.html?sonuclar=hafta / =ay).
+  async function showPeriod(kind, opts) {
+    const sb = opts && opts.sb, force = !!(opts && opts.force);
+    if (!sb || !global.IstScoreboard || !global.IstDate) return false;
+    const now = global.IstDate.now();
+    const start = kind === 'month' ? new Date(now.getFullYear(), now.getMonth(), 1) : global.IstScoreboard.weekCutoff();
+    const from = kind === 'month' ? new Date(start.getFullYear(), start.getMonth() - 1, 1)
+      : new Date(start.getFullYear(), start.getMonth(), start.getDate() - 7);
+    const to = new Date(start.getFullYear(), start.getMonth(), start.getDate() - 1);
+    const seenKey = kind === 'month' ? MONTH_SEEN_KEY : WEEK_SEEN_KEY;
+    const id = isoOf(start);
+    const mark = () => { if (!force) try { localStorage.setItem(seenKey, id); } catch (e) { /* ignore */ } };
+    let seen = null;
+    try { seen = localStorage.getItem(seenKey); } catch (e) { /* ignore */ }
+    if (seen === id && !force) return false;
+    // A browser that has never been told about a month, well into one
+    // (the release this arrived with, a new phone): last month is old news.
+    if (kind === 'month' && !seen && now.getDate() > 7 && !force) { mark(); return false; }
+    let w;
+    try { w = await results(sb, from, to); }
+    catch (err) { console.warn('results: could not read the last ' + kind, err); return false; }
+    if (!w || !w.districts.length) { mark(); return false; }
+    // Something else took the screen while we were fetching.
+    if (document.getElementById(ROOT_ID)?.classList.contains('show')) return false;
+    playScenes({ ...w, from, to }, kind, lang(), mark);
+    return true;
+  }
+  const showWeek = (opts) => showPeriod('week', opts);
+  const showMonth = (opts) => showPeriod('month', opts);
+
+  global.IstEditionNotice = { show, showWeek, showMonth };
 })(window);

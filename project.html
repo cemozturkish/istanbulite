@@ -34,12 +34,14 @@
   <link rel="stylesheet" href="frames.css?v=35">
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
-  <link rel="stylesheet" href="onboarding.css?v=21">
-  <script src="onboarding.js?v=34" defer></script>
+  <link rel="stylesheet" href="onboarding.css?v=22">
+  <script src="onboarding.js?v=35" defer></script>
+  <link rel="stylesheet" href="whats-new.css?v=1">
+  <script src="whats-new.js?v=1" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
-  <link rel="stylesheet" href="edition-notice.css?v=4">
-  <script src="edition-notice.js?v=7" defer></script>
+  <link rel="stylesheet" href="edition-notice.css?v=5">
+  <script src="edition-notice.js?v=8" defer></script>
 
   <style data-page="project">
     html, body {
@@ -14333,13 +14335,18 @@ function introFirst(key, still) {
 // an onboarded reader gets it every time they open the app in a new
 // edition (see edition-notice.js), which needs no session round trip at
 // all, only the sun.
+//
+// Before either of them: the first launch after an update says what
+// changed (whats-new.js). It has that launch to itself -- the week notice
+// is not marked said, so it comes on the next one, and iOS's push question
+// waits too.
 async function runOnboarding() {
   let onboardingRan = false;
-  let signedIn = false;
+  let signedIn = null;
   try {
     const { data } = await IstRouter.sb.auth.getUser();
     if (!data || !data.user) return;
-    signedIn = true;
+    signedIn = data.user;
     // Opened by a petek link: take that seat first, so the first card a
     // new member meets can say who called them (invite.js).
     const invited = await claimPendingInvite(true);
@@ -14350,9 +14357,36 @@ async function runOnboarding() {
   } catch (err) {
     console.error('onboarding did not run', err);
   } finally {
-    if (!onboardingRan && signedIn) showNotices();
-    if (signedIn) startPush(!onboardingRan);
+    const news = !!(signedIn && window.IstWhatsNew &&
+      await IstWhatsNew.maybeShow({ user: signedIn, firstLaunch: onboardingRan, go: walkApp }));
+    if (!onboardingRan && signedIn && !news) showNotices();
+    if (signedIn) startPush(!onboardingRan && !news);
   }
+}
+
+// ── THE WALK AFTER AN UPDATE ──
+// Takes the app to the place a what's-new step is about (whats-new.js's
+// `at`) by the app's own moves -- the reader sees the way there -- and
+// resolves once it stands there. null is the end of the walk: back to the
+// petek, where the app always opens. On a desktop every stop is already on
+// the screen and only the whole petek is a move.
+async function walkApp(at) {
+  const until = async (fn, max) => {
+    const t = performance.now();
+    while (!fn() && performance.now() - t < max) await new Promise(r => setTimeout(r, 40));
+  };
+  const pause = (ms) => new Promise(r => setTimeout(r, ms));
+  const whole = at === 'whole' || at === 'reset';
+  if (hiveWhole !== whole) {
+    if (whole && layersOn() && hl.pos !== 0) { layersGo(0); await until(() => hl.pos === 0, 2500); }
+    setHiveWhole(whole);
+    // The field fades in ring by ring; it leaves behind its own wash.
+    await pause(whole ? 1300 : HIVE_WASH_OUT_MS + 80);
+    await until(() => hiveWhole === whole, 1500);
+  }
+  if (whole || !layersOn()) return;
+  const stop = at === 'city' ? -1 : at && at.indexOf('games') === 0 ? 1 : 0;
+  if (hl.pos !== stop) { layersGo(stop); await until(() => hl.pos === stop, 2500); await pause(120); }
 }
 
 // ── THE PETEK INVITE LINK ──
@@ -14476,14 +14510,20 @@ document.addEventListener('ist-open-event', async (e) => {
   openHomeCard(ev._plan ? 'p' : 'c', ev.neighborhood || 'istanbul', ev.id);
 });
 
-// A new week's first launch says who won the week that ended (the week
-// notice in edition-notice.js); otherwise the edition notice, parked with
+// A new month's or a new week's first launch plays back the one that ended
+// (the results in edition-notice.js). Both due at once: the month now, the
+// week on the next launch. ?sonuclar=ay / =hafta plays one any time and
+// records nothing. Otherwise the edition notice, parked with
 // the sun. Never both: they are the same screen.
 async function showNotices() {
   if (!window.IstEditionNotice) return;
   let shown = false;
-  try { shown = await IstEditionNotice.showWeek({ sb: IstRouter.sb }); }
-  catch (err) { console.warn('week notice did not run', err); }
+  const ask = (/[?&]sonuclar=(ay|hafta)/.exec(location.search) || [])[1];
+  try {
+    const sb = IstRouter.sb;
+    if (ask) shown = await IstEditionNotice[ask === 'ay' ? 'showMonth' : 'showWeek']({ sb, force: true });
+    else shown = await IstEditionNotice.showMonth({ sb }) || await IstEditionNotice.showWeek({ sb });
+  } catch (err) { console.warn('the results did not run', err); }
   if (!shown) showEditionNotice();
 }
 
