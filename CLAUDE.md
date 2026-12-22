@@ -5558,7 +5558,9 @@ stickers any more: nothing is dragged onto the avatar.
 - A badge's rule is `badgeOpen`. **Hafta Birincisi** (`week`, a "1" on the house red, no drawing: `mark`)
   is for anybody who topped the city's board in a finished week — the band's own number
   (`IstScoreboard.memberRecord` → `weeksWon`, asked once per opening; the list says so while it is being
-  read). Galata Kulesi and Kız Kulesi are for members born in their `district`; a new drawn one is a drawing in `assets/` and a line in `BADGES` (`box` is where the drawing
+  read). **Bir Yıllık Üye** (`year`, "1 YIL" on ink) is for anybody whose first year as a member is over,
+  counted in İstanbul calendar days from `joined_at` (`memberYear`); it is the one locked badge that
+  answers a press: its line turns into how many months and days are left and the date. Galata Kulesi and Kız Kulesi are for members born in their `district`; a new drawn one is a drawing in `assets/` and a line in `BADGES` (`box` is where the drawing
   stands on its canvas). They are drawn in grays (a CSS filter). The rule is checked in the client only.
 
 ### Tags, prompts and the birth tag — `db/profile_prompts.sql`
