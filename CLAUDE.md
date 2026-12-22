@@ -1926,7 +1926,10 @@ of an evening's mark in the same district). Its words are read by pressing it.
   district are paged ‹ 1/2 ›.
 - **On a phone the same press turns the week's drawer over to the note's REPLIES** — and the map
   bumps up and fades a step exactly as it does for an evening's card (`layersFileTween` in
-  `showNoteFace`) — the agenda
+  `showNoteFace`). **Only the shore ACROSS from the note steps aside** (`VMAP_NOTE` /
+  `fileShores`): a note on Avrupa sends Anadolu to the right, one on Anadolu sends Avrupa to the
+  left, and the note's own shore never moves sideways, so its mark stays on the screen under the
+  window's tail. (An evening's card still moves both, `VMAP_FILE`.) The agenda
   goes down and the replies come up in its place, the way an evening's file does (`#fb-ntfile`,
   the drawer's third face: `hl.face` is `'list' | 'file' | 'note'`, `showNoteFace`). There is no
   separate window to open for them. Oldest first, a place to reply (`map_note_replies`, 1–500
