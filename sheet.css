@@ -65,6 +65,17 @@
   transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ist-sheet-dim.open .ist-sheet-backdrop { opacity: 1; }
+/* The two bars are never dimmed. On a phone such a sheet stands under
+   them anyway; where it is lifted over them (a desktop, a member's sheet
+   over a game) the tint stops at their edges: transparent borders as tall
+   as the bars (measured by IstSheet.position), with the ink kept to the
+   padding box. The borders still take the press that closes the sheet. */
+.ist-sheet-dim.ist-sheet-under-bars .ist-sheet-backdrop {
+  border: 0 solid transparent;
+  border-top-width: var(--ist-dim-top, 0px);
+  border-bottom-width: var(--ist-dim-bottom, 0px);
+  background-clip: padding-box;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .ist-sheet-dim .ist-sheet-backdrop { transition: none; }
