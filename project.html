@@ -7481,7 +7481,13 @@ function closeNotePop() {
 function showNoteFace(on) {
   if (!layersOn()) return;
   if (on) {
-    if (hl.face === 'note') { hl.fp = null; layersRender(); return; }
+    if (hl.face === 'note') {
+      hl.fp = null;
+      // Another note, on the other shore: the shores trade places.
+      if (hl.fileTo !== fileShores()) layersFileTween(1);
+      layersRender();
+      return;
+    }
     if (Math.round(hl.pos) !== -1 && !(notePop && notePop.arriving)) layersGo(-1);
     layersSwap('note');
     // The map bumps up for a note the way it does for an evening's card.
@@ -9036,6 +9042,18 @@ const VMAP_WHOLE = { w: [-760, -60], e: [760, 140] };
 // touch to the left, Anadolu well to the right, so its coast pulls off
 // the top of the guest list and the card has sea to stand in.
 const VMAP_FILE = { w: [-70, 0], e: [280, 0] };
+// And while a NOTE's window is open: only the shore ACROSS from the note
+// steps aside. The note's own shore never moves sideways (it still bumps up
+// with the map), or a mark near the screen's edge is carried off it and the
+// window's tail is left pointing at nothing.
+const VMAP_NOTE = {
+  w: { w: [0, 0], e: [280, 0] },    // the note stands on Avrupa
+  e: { w: [-280, 0], e: [0, 0] },   // ... on Anadolu
+};
+// Where the two shores should stand for whatever is open over the map.
+function fileShores() {
+  return notePop ? VMAP_NOTE[EAST_SHORE.has(notePop.district) ? 'e' : 'w'] : VMAP_FILE;
+}
 // ── THE DESKTOP'S drawing is the LANDSCAPE one ──
 // The phone's vectors are traced off the portrait drawing, which is the
 // city cropped to its middle; on a desktop window its two cut ends stood in
@@ -9770,6 +9788,8 @@ const hl = {
   anim: 0,             // the settling tween's token
   drag: null,
   file: 0,             // 0..1: the evening's file is open (the map steps back)
+  fileAt: { w: [0, 0], e: [0, 0] },   // where that has put each shore, in drawing pixels (layersFileTween)
+  fileTo: null,        // the pose the shores are at or on their way to (fileShores), null = home
   fileShown: false,    // a face other than the list is up (an evening's file or a note)
   face: 'list',        // which of the drawer's faces is up: 'list' | 'file' | 'note'
   petekFile: false,    // the petek is standing as the open evening's guest list
@@ -10026,8 +10046,8 @@ function layersRender() {
     const s = vmap.frame ? vmap.frame.s : 0;
     ['w', 'e'].forEach(side => {
       const [x0, y0] = VMAP_APART[side], [x1, y1] = VMAP_WHOLE[side];
-      const [xf, yf] = VMAP_FILE[side];
-      const x = lerp(x0 * a + xf * hl.file, x1, hl.whole), y = lerp(y0 * a + yf * hl.file, y1, hl.whole);
+      const [xf, yf] = hl.fileAt[side];
+      const x = lerp(x0 * a + xf, x1, hl.whole), y = lerp(y0 * a + yf, y1, hl.whole);
       vmap.at[side] = [x, y];
       if (s) vmap.shores[side].style.transform = 'translate3d(' + (x * s).toFixed(2) + 'px,' + (y * s).toFixed(2) + 'px,0)';
     });
@@ -10747,13 +10767,20 @@ function layersSwap(show, mid) {
     tween(250, k => { hl.drop = 1 - (1 - Math.pow(1 - k, 3)); }, () => { hl.drop = 0; layersRender(); });
   });
 }
+// The shores go from wherever they stand to the pose of what is open now,
+// so a note on the other shore opened over this one walks them across.
 function layersFileTween(to) {
+  const at = hl.fileAt, goal = to ? fileShores() : { w: [0, 0], e: [0, 0] };
+  hl.fileTo = to ? goal : null;
   const from = hl.file, t0 = performance.now(), id = ++hl.wholeAnim;
   const dur = 520;
   const step = (now) => {
     if (id !== hl.wholeAnim) return;
     const k = Math.min(1, (now - t0) / dur);
-    hl.file = from + (to - from) * (1 - Math.pow(1 - k, 3));
+    const e = 1 - Math.pow(1 - k, 3);
+    hl.file = from + (to - from) * e;
+    const mix = (side) => [0, 1].map(i => lerp(at[side][i], goal[side][i], e));
+    hl.fileAt = { w: mix('w'), e: mix('e') };
     layersRender();
     if (k < 1) requestAnimationFrame(step);
   };
@@ -11336,7 +11363,7 @@ function wireLayers() {
     hl.vvWired = true;
     visualViewport.addEventListener('resize', () => { if (layersOn() && !hiveWhole) layersLayout(); });
   }
-  hl.pos = 0; hl.file = 0; hl.drop = 0; hl.whole = 0; hl.agenda = 0; hl.shownLevel = null; hl.fileShown = false; hl.face = 'list'; hl.cardUp = false; hl.form = null; hl.formArriving = false; hl.petekFile = false;
+  hl.pos = 0; hl.file = 0; hl.fileAt = { w: [0, 0], e: [0, 0] }; hl.fileTo = null; hl.drop = 0; hl.whole = 0; hl.agenda = 0; hl.shownLevel = null; hl.fileShown = false; hl.face = 'list'; hl.cardUp = false; hl.form = null; hl.formArriving = false; hl.petekFile = false;
   hl.fp = null; hl.gamesOn = false; hl.shown.pos = 0; hl.drag = null; hl.warmAt = 0;
   syncLayers();
   // The games stop is one pull away: have its board ready before it is.
