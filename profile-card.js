@@ -5350,10 +5350,11 @@
   function settingsPageHTML(state) {
     const { I18N, user, profile, sponsoredList, kefilOfUser, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, customizing } = state;
     // Four faces, one at a time, so each stays short: the account
-    // (default: the line and the account's facts, never the prompts --
-    // those are for whoever opens this member's sheet), what others see
-    // (Kişiselleştir: avatar, tags, prompts), the kefil code + the people
-    // this member vouched for (Kefalet), and the app's colours (Ayarlar).
+    // (default: the line alone, never the prompts -- those are for whoever
+    // opens this member's sheet), what others see (Kişiselleştir: avatar,
+    // tags, prompts), the kefil code + the people this member vouched for
+    // (Kefalet), and the app's colours, the account's facts and the way
+    // out (Ayarlar).
     const face = state.face || (customizing ? 'customize' : 'account');
     const onAccount = face === 'account';
     const onKefalet = face === 'kefalet';
@@ -5411,12 +5412,7 @@
           <div class="ui-note ui-err po-msg" id="po-palette-msg" role="status"></div>
         </section>` : ''}
 
-        ${onKefalet ? kefaletFaceHTML(referralCode, sponsoredList, t) : ''}
-
-        ${!onAccount ? '' : `
-        ${show.line ? `<ol class="po-line" id="po-line">${ownLineHTML(state)}</ol>` : ''}
-
-        ${show.account ? `
+        ${face === 'settings' && show.account ? `
         <section class="po-sec">
           <div class="ui-label">${esc(t('profile.account'))}</div>
           <div class="ui-box ui-rows">
@@ -5433,6 +5429,11 @@
           <button type="button" class="ui-link po-delete" id="po-delete-account">${esc(t('profile.deleteaccount'))}</button>
           <div class="ui-note ui-err po-msg" id="po-save-msg" role="status"></div>
         </section>` : ''}
+
+        ${onKefalet ? kefaletFaceHTML(referralCode, sponsoredList, t) : ''}
+
+        ${!onAccount ? '' : `
+        ${show.line ? `<ol class="po-line" id="po-line">${ownLineHTML(state)}</ol>` : ''}
         `}
       </div>
       </div>

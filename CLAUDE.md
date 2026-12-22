@@ -5132,7 +5132,7 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
   letters; points are `IstScoreboard.totals` for that day, bonuses included), **one answer at a time**
   (another member's sheet only; ‹ 1 / 3 ›, every answer laid in one cell so turning moves nothing),
   **Son etkinlik**. The kefil is a row under the rail on another member's sheet (pressing the name
-  walks the chain) and in Hesap on your own.
+  walks the chain) and in Hesap (Ayarlar) on your own.
   Somebody who has never played reads "Daha oynamadı".
 - **Son etkinlik is the last evening whose day is OVER**, and only that one, never a history: one they said
   GİDİYORUM to, were kefil of, or their own plan (`fetchLastStop`). It is asked through the reader's own
@@ -5154,12 +5154,12 @@ behind a Kişiselleştir button on Kütüphane).
 one line under the cover (`.po-actions`): **Kişiselleştir · Kefalet · Ayarlar**. The open one stands
 pressed down and pressing it again folds back to the account; there is no "‹ Geri" link.
 
-- **account** (nothing pressed): the head, the band, the line and Hesap. **Never the prompts** —
+- **account** (nothing pressed): the head, the band and the line. **Never the prompts** —
   those are for whoever opens this member's sheet.
 - **customize** (Kişiselleştir): Avatar, then Etiketler, then Üç soru, in that order. **Everything on
   it is minimal until it is pressed** (see "Tags, prompts and the birth tag").
 - **kefalet** (`kefaletFaceHTML`): the kefil code with Kopyala, and everybody this member vouched for.
-- **settings** (Ayarlar): **Renk**, the two palette chips.
+- **settings** (Ayarlar): **Renk** (the two palette chips), then **Hesap**, Çıkış Yap and Hesabımı Sil.
 
 It is one column (`.po`, `settingsPageHTML`), every block the house's own — a red label over a box
 (see "One typeface and one set of components"):
@@ -5181,7 +5181,7 @@ It is one column (`.po`, `settingsPageHTML`), every block the house's own — a 
    and a page reload.
 4. **Kefalet** (its own face): the code in a box of its own with Kopyala, one line saying what it
    is for, and the people vouched for.
-5. **Hesap**: the facts as rows (e-posta, telefon, doğum yeri, kefil, etkinlik kefili; the
+5. **Hesap** (on the Ayarlar face): the facts as rows (e-posta, telefon, doğum yeri, kefil, etkinlik kefili; the
    Sözcü count is on the band), then **Çıkış Yap** as a button and **Hesabımı Sil** as the quiet
    red line under it: there, findable, and not what a thumb lands on.
 
