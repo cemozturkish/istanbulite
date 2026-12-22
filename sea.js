@@ -55,8 +55,8 @@
     visc: 130,         // how far the water beside a sliding coast is taken along
     vmax: 460,         // a shore never counts as faster than this
     smooth: 0.005,     // what takes the crumbs out from between the rings
-    crest: 0.35,       // the line along a wave's top: this share of the way up to white
-    trough: 0.87,      // ... and along its bottom: the sea's own colour, this much of it
+    crest: 0.2,        // the line along a wave's top: this share of the way up to white
+    trough: 0.93,      // ... and along its bottom: the sea's own colour, this much of it
     hush: 0.007,       // a height nobody can see any more: below it the sea is flat
   };
   const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -75,16 +75,16 @@
     const st = getComputedStyle(el);
     return hex(st.getPropertyValue(token)) || hex(st.backgroundColor);
   }
-  // The two inks are that colour's own: never white, never a brown or a black
-  // off another token, so a line reads as the water itself catching the light
-  // and not as a pen going over it. The crest goes a share of the way it still
-  // has to white, so on a pale sea there is hardly one and the troughs carry
-  // the picture. The trough is a step down and a little richer, or a warm sea
-  // would go gray in it.
+  // The two inks are that colour itself, a small step lighter and the same
+  // small step darker: pushed further, the lines beside a coast read as white
+  // and dark brown ones drawn round the land. The crest goes a share of the
+  // way it still has to white, so on a pale sea there is hardly one and the
+  // troughs carry the picture. The trough is a hair richer than the sea, or a
+  // warm sea goes gray in it; much richer and it goes orange.
   const crestOf = (c) => { const by = 1 + WATER.crest * (1 - Math.max(...c) / 255); return c.map((v) => v * by / 255); };
   const troughOf = (c) => {
     const g = (c[0] + c[1] + c[2]) / 3;
-    return c.map((v) => Math.max(0, Math.min(255, (g + (v - g) * 1.4) * WATER.trough)) / 255);
+    return c.map((v) => Math.max(0, Math.min(255, (g + (v - g) * 1.15) * WATER.trough)) / 255);
   };
 
   // ── The water ──

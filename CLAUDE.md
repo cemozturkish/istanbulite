@@ -2890,11 +2890,13 @@ they fade out by the petek stop so a mark never sits on a hexagon.
     and are gone within a few seconds.
   - **The water is DRAWN, not shaded**: a pale line along the top of every wave and a dark one along
     the bottom, as wide as the wave is high, in the map's own hand (like the water lines on an old
-    chart). **Both inks are the sea's OWN colour** (`crestOf` / `troughOf`): a step lighter, a step
-    darker and a little richer, never white and never a brown or a black off another token, which is
-    what they were first and read as a pen going over the water. So they follow the palette, the sun
-    and the admin's overrides, and on a pale sea the troughs carry the picture. `WATER.crest` /
-    `WATER.trough` are how far each steps.
+    chart). **Both inks are the sea's OWN colour** (`crestOf` / `troughOf`), one SMALL step lighter and
+    one small step darker (about 7% each way), never a colour off another token. The step is small on
+    purpose (the owner's call, twice): the waves are strongest beside a moving coast, and a bigger
+    one reads there as white and dark brown lines drawn round the land. The waves stay beside the
+    coast; it is only their colour that gives way. They follow the palette, the sun and the admin's
+    overrides, and on a pale sea the troughs carry the picture. `WATER.crest` / `WATER.trough` are
+    how far each steps.
   - **One rule makes the movement** (`Water`): a small grid of shallow water in which the flow under
     a shore IS that shore's own velocity. `project.html` hands it `seaLand()` (the drawing, its scale
     and where each shore stands now) and calls `stirSea()` wherever the shores are written
