@@ -300,8 +300,10 @@
   width: var(--ist-cover-frame-w);
 }
 .po-head .ist-pc-cover-avatar { --hexframe-stroke: var(--po-line-red); }
-/* The line's name: their district. */
+/* Under the name: the district, then how long they have been here. */
+.ist-pc-cover-since { margin-top: 2px; font-size: 0.66rem; font-weight: 700; letter-spacing: 0.08em; opacity: 0.75; }
 .ist-pc-cover-place {
+  margin-top: 5px;
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -459,8 +461,8 @@
   background: var(--ink-red, #B93631);
 }
 .po-stop-note::before { top: 0; }
-.po-stop-first { padding-bottom: 4px; }
-.po-stop-first::before { content: none; }
+.po-stop:last-child { padding-bottom: 4px; }
+.po-stop:last-child::before { content: none; }
 .po-node {
   position: absolute;
   left: 0;

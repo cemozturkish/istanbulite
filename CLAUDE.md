@@ -5113,27 +5113,32 @@ stays: its body-level overlay markup, and every listener its script ever bound t
 
 ### The line — what a profile looks like (`headHTML` / `bandHTML` / `.po-line`)
 
-Your own profile and anybody else's are one drawing: **a metro line, with the member's name on it**
+Your own profile and anybody else's are one drawing: an ink head, a red band, and a red rail
+with a few things on it
 (profile-card.js "THE LINE", profile-card.css "THE HEAD" / "THE LINE"). It replaced the centred cover
 over a weekly grid of squares; there is no weekly chart on a profile any more.
 
 - **The head**: an ink block across the sheet (a `<div>`, never a `<header>`: project.html pins every
   header to the bottom bar; the sheet's own top strip is the same ink,
-  `.po-sheet`), the hexagon with the line's red ring, "KADIKÖY HATTI", the name (set smaller for a long
-  word, `--w`, never broken) and the tags turned over onto the ink.
+  `.po-sheet`), the hexagon with a red ring, the name (set smaller for a long
+  word, `--w`, never broken), the **district under the name**, then how long they have been a member,
+  and the tags turned over onto the ink.
+- **The words never talk about metro lines or stops** (the owner's call): no "KADIKÖY HATTI", no
+  "durak". The rail is a drawing only.
 - **The band**: total points, weeks won, times Sözcü. A zero is not printed; with none of the three, or
   a board that could not be read, there is no band.
-- **The stops**, newest first, each a hexagon on a red rail and each left out when it has nothing to
+- **The rail**, newest first, each a hexagon on a red rail and each left out when it has nothing to
   say: **the last day they played** ("Dün · 31 puan": each game's score and its board as colours, never
   letters; points are `IstScoreboard.totals` for that day, bonuses included), **one answer at a time**
   (another member's sheet only; ‹ 1 / 3 ›, every answer laid in one cell so turning moves nothing),
-  **Son durak** and **İlk durak** (the month they joined, and their kefil, whose name walks the chain).
+  **Son etkinlik**. The kefil is a row under the rail on another member's sheet (pressing the name
+  walks the chain) and in Hesap on your own.
   Somebody who has never played reads "Daha oynamadı".
-- **Son durak is the last evening whose day is OVER**, and only that one, never a history: one they said
+- **Son etkinlik is the last evening whose day is OVER**, and only that one, never a history: one they said
   GİDİYORUM to, were kefil of, or their own plan (`fetchLastStop`). It is asked through the reader's own
   session, so a plan that does not reach the reader is not in it; a city evening must have been in a
   paper; a running range is not over. The app knows who said they were going, not who turned up.
-- **There is no "Sıradaki durak"**: where a member is going next was considered and left out, for now.
+- **There is no "next event"**: where a member is going next was considered and left out, for now.
   The evenings a member hosts still stand under the line on their sheet (`memberEventsHTML`).
 
 ### Your own profile — one page, three versions (`PROFILE_SECTIONS`)
@@ -5176,8 +5181,8 @@ It is one column (`.po`, `settingsPageHTML`), every block the house's own — a 
    and a page reload.
 4. **Kefalet** (its own face): the code in a box of its own with Kopyala, one line saying what it
    is for, and the people vouched for.
-5. **Hesap**: the facts as rows (e-posta, telefon, doğum yeri, etkinlik kefili; the kefil
-   is on the line's first stop and the Sözcü count on the band), then **Çıkış Yap** as a button and **Hesabımı Sil** as the quiet
+5. **Hesap**: the facts as rows (e-posta, telefon, doğum yeri, kefil, etkinlik kefili; the
+   Sözcü count is on the band), then **Çıkış Yap** as a button and **Hesabımı Sil** as the quiet
    red line under it: there, findable, and not what a thumb lands on.
 
 **It scrolls inside itself, like every other sheet.** It used to be forbidden to: every line was
