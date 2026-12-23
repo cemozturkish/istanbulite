@@ -5141,19 +5141,23 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
   milestones, in one date order. The kefil is a row under the rail (on another member's sheet
   pressing the name walks the chain). Somebody who has never played reads "Daha oynamadı".
 - **Each hexagon says what its stop is** (`LINE_ICONS`, `lineNodeHTML`): a gamepad for the games, a
-  calendar for a city evening, a pin for a plan of their own, a cup for a week won, a crown for a month,
-  a cake for a year as a member. A new kind of stop needs its own drawing there.
-- **Milestones** (`milestonesOf`, `milestoneAgo`, `addMilestones`; a FILLED hexagon): a finished week
-  or month they came first in İstanbul ("GEÇEN HAFTA · İstanbul birincisi oldu", "Ayın İstanbul
-  birincisi oldu") and the last year completed as a member. The label is how long ago it was, so the
-  same stop reads "3 ay önce" three months on. Four at most, newest first. The weeks and months are
-  `IstScoreboard.memberRecord`'s `weeks` / `months` (the band's own count; a tie is shared; a month
-  the record starts part way through, November 2026, is nobody's), so they land with the band.
+  calendar for an evening they put on, a cup for a week won, a crown for a month, a medal for second to
+  fifth, a cake for a year as a member. A new kind of stop needs its own drawing there.
+- **Milestones** (`milestonesOf`, `milestoneAgo`, `addMilestones`; a FILLED hexagon): where they finished
+  in each finished week and month, and the last year completed as a member. The city's first five are said
+  by place ("GEÇEN HAFTA · İstanbul ikincisi oldu", "Ayın İstanbul birincisi oldu"); somebody below those
+  who came first among their own district's players reads "Bakırköy birincisi oldu"; anybody else has none
+  for that period. The label is how long ago it was, so the same stop reads "3 ay önce" three months on.
+  They are `IstScoreboard.memberRecord`'s `weeks` / `months` (the city board's own points, the admin
+  counted; ties share a place; the band counts only İstanbul firsts; a month the record starts part way
+  through, November 2026, has none), so they land with the band.
+- **What is over shows eight deep** (`LINE_PAST_SHOWN`, `foldLine`), evenings and milestones together;
+  "N tane daha" at the foot of the line lets the rest in.
 - **The evenings they PUT ON are stops on the line, all of them** (`memberKefilEvents`,
   `eventStopsHTML`): the city evenings they are kefil of and their own plans. One ahead (or running)
   stands above the last day played and opens its card on the map; one that is over says how long ago it
-  was, like a milestone, and is not pressable. Five past ones show, "N etkinlik daha" at the foot of the
-  line lets the rest in. Asked through the reader's own session, so a plan that does not reach the reader
+  was, like a milestone, and is not pressable. The district is in capitals; a city evening adds
+  "etkinlik kefili", a plan of their own adds nothing. Asked through the reader's own session, so a plan that does not reach the reader
   is not in it; a city evening must have been in a paper; a running range is not over. **Which evenings a
   member goes to or went to is not on a profile** (the owner's call).
 

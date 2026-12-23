@@ -369,6 +369,7 @@
   // mid-week would make that first week a stub somebody could "win" with
   // a single day.
   const HISTORY_START = '2026-11-16';
+  const PLACES = 5;                       // how far down the city a place is kept
   let _history = null, _historyAt = 0;
   function history(sb) {
     if (_history && Date.now() - _historyAt < HISTORY_TTL) return _history;
@@ -384,8 +385,8 @@
     const today = isoOf(global.IstDate.now());
     const thisWeek = isoOf(weekCutoff());
     const thisMonth = today.slice(0, 7);
-    const weeks = new Map();              // week -> Map(uid -> score)
-    const months = new Map();             // 'YYYY-MM' -> Map(uid -> score)
+    const weeks = new Map();              // week -> Map(uid -> { score, nb, last })
+    const months = new Map();             // 'YYYY-MM' -> the same
     try {
       for (const game of ALL_GAMES) {
         const results = await readPages(() => sb
@@ -411,7 +412,15 @@
             const scores = scoreRows(game, rows, null, sozcuBy.get(k) || []);
             if (!into.has(k)) into.set(k, new Map());
             const at = into.get(k);
-            scores.forEach((v, uid) => at.set(uid, (at.get(uid) || 0) + v.score));
+            scores.forEach((v, uid) => {
+              const was = at.get(uid) || { score: 0, nb: null, last: null };
+              was.score += v.score;
+              // The district they last played from in the period, as the board has it.
+              if (v.neighborhood && (!was.last || (v.lastDate && v.lastDate >= was.last))) {
+                was.nb = v.neighborhood; was.last = v.lastDate;
+              }
+              at.set(uid, was);
+            });
           });
         };
         cut(iso => { const w = weekOf(iso); return w && w >= HISTORY_START ? w : null; }, weeks);
@@ -420,36 +429,44 @@
         cut(iso => { const m = String(iso || '').slice(0, 7); return m + '-01' >= HISTORY_START ? m : null; }, months);
       }
     } catch (e) {
-      return { totals: null, wins: null, monthWins: null, error: e };
+      return { totals: null, weekPlaces: null, monthPlaces: null, error: e };
     }
     const totals = new Map();
-    weeks.forEach(wk => wk.forEach((score, uid) => totals.set(uid, (totals.get(uid) || 0) + score)));
-    // uid -> the finished periods they came first in, newest first.
-    const firsts = (periods, now) => {
+    weeks.forEach(wk => wk.forEach((v, uid) => totals.set(uid, (totals.get(uid) || 0) + v.score)));
+    // uid -> where they finished in each finished period, newest first:
+    // { key, place } for the city's first PLACES, and { key, place: 1, nb }
+    // for somebody below those who came first in their own district. Ties
+    // share a place.
+    const places = (periods, now) => {
       const out = new Map();
       [...periods.keys()].sort().reverse().forEach(k => {
         if (k >= now) return;
-        const best = Math.max(0, ...periods.get(k).values());
-        if (best <= 0) return;
-        periods.get(k).forEach((score, uid) => {
-          if (score !== best) return;
+        const all = [...periods.get(k)].filter(([, v]) => v.score > 0);
+        all.forEach(([uid, v]) => {
+          const above = all.filter(([, o]) => o.score > v.score);
+          let at = null;
+          if (above.length < PLACES) at = { key: k, place: above.length + 1 };
+          else if (v.nb && !above.some(([, o]) => o.nb === v.nb)) at = { key: k, place: 1, nb: v.nb };
+          if (!at) return;
           if (!out.has(uid)) out.set(uid, []);
-          out.get(uid).push(k);
+          out.get(uid).push(at);
         });
       });
       return out;
     };
-    return { totals, wins: firsts(weeks, thisWeek), monthWins: firsts(months, thisMonth), error: null };
+    return { totals, weekPlaces: places(weeks, thisWeek), monthPlaces: places(months, thisMonth), error: null };
   }
 
   // One member's line of the history: { points, weeksWon, weeks, months }
-  // or null. `weeks` are the Mondays of the weeks they won, `months` the
-  // 'YYYY-MM' of the months, newest first.
+  // or null. `weeks` and `months` are their places (above), a week's key
+  // its Monday and a month's 'YYYY-MM'; `weeksWon` counts the weeks they
+  // came first in İstanbul.
   async function memberRecord(sb, uid) {
     const h = await history(sb);
     if (h.error) return null;
-    const weeks = h.wins.get(uid) || [];
-    return { points: h.totals.get(uid) || 0, weeksWon: weeks.length, weeks, months: h.monthWins.get(uid) || [] };
+    const weeks = h.weekPlaces.get(uid) || [];
+    return { points: h.totals.get(uid) || 0, weeksWon: weeks.filter(w => w.place === 1 && !w.nb).length,
+             weeks, months: h.monthPlaces.get(uid) || [] };
   }
 
   // Names the members on the board and cuts it to the top.
