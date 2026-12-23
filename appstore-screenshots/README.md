@@ -9,8 +9,15 @@ Drag each folder's files into App Store Connect in the order of their numbers (i
 ## Making them again
 
 The screens are the real app, running on an invented city (`kaynak/veri.cjs`): made-up members,
-evenings, notes and results. Nothing reads or writes the live database, so colours published
-from admin.html's Renkler are not in them. Needs Node with Playwright and its Chromium.
+evenings, notes and results. Nothing reads or writes the live database. The colours published
+from admin.html's Renkler are a copy in `kaynak/palet.json` (23 December 2026); take a fresh one first:
+
+```bash
+curl "https://fgxispjoiynnoqitwpks.supabase.co/rest/v1/site_palette?select=id,overrides" \
+  -H "apikey: <the public key in router.js>" -o appstore-screenshots/kaynak/palet.json
+```
+
+Needs Node with Playwright and its Chromium.
 
 ```bash
 cd appstore-screenshots/kaynak

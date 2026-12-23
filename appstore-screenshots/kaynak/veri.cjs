@@ -140,7 +140,7 @@ module.exports = function veri(now) {
     game_night_slots: [{ game_date: iso(0), slot: 0, game: 'sozcel' }, { game_date: iso(0), slot: 1, game: 'guncel' }],
     sozcel_used_answers: [{ used_on: iso(0), word, definition: 'Yolcu ve yük taşıyan, buhar gücüyle çalışan gemi.', syllables: ['va', 'pur'], sozcul_id: uid(4) }],
     sozcel_sozcul_assignments: [{ user_id: uid(4), game_date: iso(0) }, { user_id: uid(5), game_date: iso(-9) }, { user_id: uid(5), game_date: iso(-20) }],
-    site_palette: [], card_title_font_sizes: [], game_day_toggles: [],
+    site_palette: require('./palet.json'), card_title_font_sizes: [], game_day_toggles: [],
     app_settings: [{ key: 'onboarding_enabled', value: false }],
   };
   const ring = (c) => (Math.abs(c.q) + Math.abs(c.r) + Math.abs(c.q + c.r)) / 2;
