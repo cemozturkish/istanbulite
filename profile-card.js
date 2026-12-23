@@ -1700,9 +1700,9 @@
     addMilestones(root.querySelector('.po-line'), rec, profile, en);
     const n = (v) => v.toLocaleString(en ? 'en-US' : 'tr-TR');
     const out = [];
-    if (rec && rec.points) out.push([rec.points, en ? 'points' : 'puan']);
-    if (rec && rec.weeksWon) out.push([rec.weeksWon, en ? (rec.weeksWon === 1 ? 'week won' : 'weeks won') : 'hafta birinciliği']);
-    if (sozcu) out.push([sozcu, en ? 'Sözcü' : 'kez sözcü']);
+    if (rec && rec.points) out.push([rec.points, en ? 'POINTS' : 'PUAN']);
+    if (rec && rec.weeksWon) out.push([rec.weeksWon, en ? (rec.weeksWon === 1 ? 'WEEK WON' : 'WEEKS WON') : 'HAFTA BİRİNCİLİĞİ']);
+    if (sozcu) out.push([sozcu, en ? (sozcu === 1 ? 'TIME SÖZCÜ' : 'TIMES SÖZCÜ') : 'KEZ SÖZCÜ']);
     if (!out.length) { band.remove(); return; }
     band.firstElementChild.innerHTML = out.map(([v, w]) => `<span><b>${n(v)}</b> ${esc(w)}</span>`).join('');
   }
