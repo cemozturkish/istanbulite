@@ -5140,6 +5140,9 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
   (‹ 1 / 3 ›, every answer laid in one cell so turning moves nothing), then **the evenings they put on that are over** and the
   milestones, in one date order. The kefil is a row under the rail (on another member's sheet
   pressing the name walks the chain). Somebody who has never played reads "Daha oynamadı".
+- **Each hexagon says what its stop is** (`LINE_ICONS`, `lineNodeHTML`): a gamepad for the games, a
+  calendar for a city evening, a pin for a plan of their own, a cup for a week won, a crown for a month,
+  a cake for a year as a member. A new kind of stop needs its own drawing there.
 - **Milestones** (`milestonesOf`, `milestoneAgo`, `addMilestones`; a FILLED hexagon): a finished week
   or month they came first in İstanbul ("GEÇEN HAFTA · İstanbul birincisi oldu", "Ayın İstanbul
   birincisi oldu") and the last year completed as a member. The label is how long ago it was, so the

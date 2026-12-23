@@ -479,13 +479,16 @@
 .po-stop:last-child::before { content: none; }
 .po-node {
   position: absolute;
-  left: 0;
-  top: -5px;
-  width: 28px;
-  height: 32.3px;
+  left: -4px;
+  top: -9px;
+  width: 36px;
+  height: 41.6px;
   overflow: visible;
 }
-.po-node path { fill: var(--lit-hi, #fff); stroke: var(--ink-red, #B93631); stroke-width: 160; }
+.po-node-hex { fill: var(--lit-hi, #fff); stroke: var(--ink-red, #B93631); stroke-width: 100; }
+/* What the stop is (LINE_ICONS in profile-card.js). */
+.po-node-i { fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.po-stop-won .po-node-i { stroke: var(--lit-hi, #fff); }
 .po-stop-t { margin-top: 3px; font-size: 1.15rem; font-weight: 800; line-height: 1.25; overflow-wrap: anywhere; }
 .po-stop .ui-sub { margin-top: 1px; }
 .po-stop-h { display: flex; justify-content: space-between; gap: 12px; }
@@ -499,7 +502,7 @@
 :root[data-theme="dark"] .po .po-stop-p { color: var(--ink); }
 /* A milestone's hexagon is a filled one: the one stop on the line that
    was won rather than passed. */
-.po-stop-won .po-node path { fill: var(--lit-red, var(--ink-red, #B93631)); }
+.po-stop-won .po-node-hex { fill: var(--lit-red, var(--ink-red, #B93631)); }
 /* An evening they put on (eventStopsHTML). One still ahead is pressable
    and says so with the red arrow after its name. */
 .po-stop[hidden] { display: none; }
