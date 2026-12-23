@@ -1393,14 +1393,14 @@
   // rail with a few things on it, newest first --
   //   the last day they played, each game drawn in its own squares
   //   one of their answers at a time (another member's sheet only)
-  //   the milestones (milestonesOf)
+  //   the evenings they put on (eventStopsHTML) and the milestones
+  //   (milestonesOf), in date order
   // The rail is only drawn: the words never talk about lines or stops.
   // One implementation for your own sheet and anybody else's. One with
   // nothing to say is left out.
   //
   // Which evenings a member GOES to is not said anywhere on a profile: the
-  // ones they put on are, in a list of their own under the line
-  // (memberEventsHTML).
+  // ones they put on are.
 
   // Everything the line asks the database for, in one promise. Each part
   // fails on its own (null = could not look, which prints nothing).
@@ -1463,10 +1463,26 @@
 
   // One stop: a hexagon on the rail, and what stands beside it.
   // `on` (an İstanbul day) is what the milestones are put in order by.
-  function stopHTML(body, cls, on) {
+  // What a stop is, drawn in its hexagon. 24x24, line work, one idea each:
+  // the games, a city evening (a calendar leaf), a plan of their own (a
+  // pin), a week or a month won (a cup, a crown), a year as a member (a
+  // cake), and the evenings still folded away.
+  const LINE_ICONS = {
+    games: '<path d="M7 7h10a5 5 0 0 1 5 5.5c0 3-1 5.5-3 5.5-1.8 0-2.5-3-4-3H9c-1.5 0-2.2 3-4 3-2 0-3-2.5-3-5.5A5 5 0 0 1 7 7z"/><path d="M8 9.5v3.6M6.2 11.3h3.6M15.8 11.3h.01"/>',
+    event: '<path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7"/>',
+    plan: '<path d="M12 21.5C8 17 5.5 13.5 5.5 10a6.5 6.5 0 0 1 13 0c0 3.5-2.5 7-6.5 11.5z"/><path d="M12 10h.01"/>',
+    week: '<path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 6H4c0 3.5 1.2 5 3.8 5M16.5 6H20c0 3.5-1.2 5-3.8 5M12 14.5V19M8 20h8"/>',
+    month: '<path d="M4 18V7.5l4.5 4L12 5l3.5 6.5 4.5-4V18z"/>',
+    year: '<path d="M4 20v-8h16v8zM4 15.5c2.7 2 5.3 2 8 0 2.7 2 5.3 2 8 0M12 12V8M12 4.5h.01"/>',
+    more: '<path d="M6 12h.01M12 12h.01M18 12h.01"/>'
+  };
+  function lineNodeHTML(icon) {
+    return `<svg class="po-node" viewBox="${HIVE_FLAT_VB}" aria-hidden="true"><path class="po-node-hex" d="${HIVE_FLAT_PATH}"/><svg class="po-node-i" x="165" y="242.5" width="670" height="670" viewBox="0 0 24 24">${LINE_ICONS[icon]}</svg></svg>`;
+  }
+  function stopHTML(icon, body, cls, on, hidden) {
     return `
-          <li class="po-stop${cls ? ' ' + cls : ''}"${on ? ` data-on="${on}"` : ''}>
-            <svg class="po-node" viewBox="${HIVE_FLAT_VB}" aria-hidden="true"><path d="${HIVE_FLAT_PATH}"/></svg>
+          <li class="po-stop${cls ? ' ' + cls : ''}"${on ? ` data-on="${on}"` : ''}${hidden ? ' hidden' : ''}>
+            ${lineNodeHTML(icon)}
             ${body}
           </li>`;
   }
@@ -1509,11 +1525,11 @@
   function lineDayStopHTML(day, en) {
     if (!day) return '';
     if (!day.iso) {
-      return stopHTML(stopWordsHTML(en ? 'Games' : 'Oyunlar',
+      return stopHTML('games', stopWordsHTML(en ? 'Games' : 'Oyunlar',
         en ? 'Has not played yet' : 'Daha oynamadı'));
     }
     const pts = day.games.every(g => g.pts != null) ? day.games.reduce((n, g) => n + g.pts, 0) : null;
-    return stopHTML(`
+    return stopHTML('games', `
             <div class="ui-label po-stop-h"><span>${esc(lineDayText(day.iso, en))}</span>${pts == null ? '' : `<span class="po-stop-p">${pts} ${en ? 'points' : 'puan'}</span>`}</div>
             <div class="po-games">${day.games.map(g => lineGameHTML(g, en)).join('')}</div>`);
   }
@@ -1588,7 +1604,7 @@
       title = en ? `${m.years} year${m.years === 1 ? '' : 's'} an Istanbulite` : `Üyelikte ${m.years}. yılını doldurdu`;
       sub = fmt(m.on, Object.assign({ year: 'numeric' }, dm));
     }
-    return stopHTML(stopWordsHTML(milestoneAgo(m, en), esc(title), esc(sub)), 'po-stop-won', m.on);
+    return stopHTML(m.kind, stopWordsHTML(milestoneAgo(m, en), esc(title), esc(sub)), 'po-stop-won', m.on);
   }
   // Laid into a line that is already up (the board's history is the
   // slowest thing on the sheet), each before the first older stop.
@@ -1599,7 +1615,7 @@
       const box = document.createElement('ol');
       box.innerHTML = milestoneHTML(m, en);
       const older = Array.from(ol.querySelectorAll('[data-on]')).find(x => x.dataset.on < m.on);
-      ol.insertBefore(box.firstElementChild, older || null);
+      ol.insertBefore(box.firstElementChild, older || ol.querySelector('.po-stop-more'));
     });
   }
 
@@ -1713,10 +1729,16 @@
   // which is the whole point of that face.
   function publicBodyHTML({ line, profile, kefil, events, I18N }) {
     const en = profileIsEn(I18N);
+    // The line runs from the furthest thing ahead down to the oldest.
+    const ahead = (events || []).filter(e => !e.past).reverse();
+    const past = (events || []).filter(e => e.past);
     return `
           <ol class="po-line">
+            ${eventStopsHTML(ahead, en)}
             ${lineDayStopHTML(line.day, en)}
             ${linePromptsHTML(profile, I18N)}
+            ${eventStopsHTML(past, en)}
+            ${past.length > MEMBER_EVENTS_SHOWN ? `<li class="po-stop po-stop-more">${lineNodeHTML('more')}<button type="button" class="ui-btn ui-ghost ui-small po-ev-all">${en ? `${past.length - MEMBER_EVENTS_SHOWN} more events` : `${past.length - MEMBER_EVENTS_SHOWN} etkinlik daha`}</button></li>` : ''}
           </ol>
           ${kefil ? `
           <div class="ui-box ui-rows">
@@ -1724,8 +1746,7 @@
               <div class="ui-row-k">${esc(I18N.t('profile.kefil'))}</div>
               <div class="ui-row-v">${kefil}</div>
             </div>
-          </div>` : ''}
-          ${memberEventsHTML(events, I18N)}`;
+          </div>` : ''}`;
   }
 
   async function openMemberSheet(userId) {
@@ -1906,39 +1927,32 @@
     return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
   }
 
-  // How many stand before "Hepsini göster".
+  // The evenings they put on, as stops. One ahead is a button that opens
+  // its card on the map; one that is over has no card there, says how long
+  // ago it was the way a milestone does, and carries `on` so the milestones
+  // are laid among them in date order (addMilestones).
   const MEMBER_EVENTS_SHOWN = 5;
-  function memberEventsHTML(rows, I18N) {
-    if (!rows || !rows.length) return '';
-    const en = !!(I18N.isEnglish && I18N.isEnglish());
-    const today = IstDate.iso(0), tomorrow = IstDate.iso(1);
-    const when = (e) => {
+  function eventStopsHTML(rows, en) {
+    return rows.map((e, i) => {
       const p = IstDate.parts(new Date(e.event_date)), key = eventDayIso(e.event_date);
-      const say = (o) => new Date(key + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC', day: 'numeric', month: 'short' }, o));
-      // Over: the day alone, with its year once that is not this one.
-      if (e.past) return say(p.year === IstDate.parts().year ? {} : { year: 'numeric' });
-      const day = key === today ? (en ? 'Today' : 'Bugün')
-        : key === tomorrow ? (en ? 'Tomorrow' : 'Yarın') : say({ weekday: 'short' });
-      return `${day} · ${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
-    };
-    const items = rows.map((e, i) => {
-      const title = (en && e.title_en) ? e.title_en : (e.title || '');
-      const nb = e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul';
-      const kind = e.audience === 'petek' ? 'Plan' : (en ? 'Sponsor' : 'Kefil');
-      // One that is over has no card on the map to open, so it is not a button.
-      const tag = e.past ? 'div' : 'button';
-      return `
-        <${tag}${e.past ? '' : ` type="button" data-ev-id="${esc(e.id)}"`} class="ui-row po-ev${e.past ? ' po-ev-past' : ''}"${i < MEMBER_EVENTS_SHOWN ? '' : ' hidden'}>
-          <div class="ui-row-k">${esc(when(e))}</div>
-          <div class="ui-row-v"><span class="po-ev-t">${esc(title)}</span><span class="po-ev-m" lang="tr">${esc(nb.toLocaleUpperCase('tr-TR'))} · ${esc(kind.toLocaleUpperCase(en ? 'en' : 'tr-TR'))}</span></div>
-        </${tag}>`;
+      const say = (o) => new Date(key + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC', day: 'numeric', month: 'long' }, o));
+      const title = esc((en && e.title_en) || e.title || '');
+      const nb = `<span lang="tr">${esc(e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul')}</span>`;
+      const icon = e.audience === 'petek' ? 'plan' : 'event';
+      const who = icon === 'plan' ? (en ? 'their own plan' : 'kendi planı') : (en ? 'sponsored it' : 'etkinlik kefili');
+      if (e.past) {
+        const on = eventDayIso(e.end_date || e.event_date);
+        const day = say(p.year === IstDate.parts().year ? {} : { year: 'numeric' });
+        return stopHTML(icon, stopWordsHTML(milestoneAgo({ on }, en), title, `${esc(day)} · ${nb} · ${who}`),
+          'po-stop-ev', on, i >= MEMBER_EVENTS_SHOWN);
+      }
+      const day = key === IstDate.iso(0) ? (en ? 'Today' : 'Bugün')
+        : key === IstDate.iso(1) ? (en ? 'Tomorrow' : 'Yarın') : say({ weekday: 'long' });
+      const time = `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
+      return stopHTML(icon, `<button type="button" class="po-ev" data-ev-id="${esc(e.id)}">${
+        stopWordsHTML(`${day} · ${time}`, `${title} <span class="po-ev-go" aria-hidden="true">›</span>`, `${nb} · ${who}`)}
+            </button>`, 'po-stop-ev');
     }).join('');
-    return `
-        <section class="po-sec">
-          <div class="ui-label">${esc(en ? 'Events they put on' : 'Düzenlediği etkinlikler')} · ${rows.length}</div>
-          <div class="ui-box ui-rows">${items}</div>${rows.length > MEMBER_EVENTS_SHOWN ? `
-          <button type="button" class="ui-btn ui-ghost ui-small ui-block po-ev-all">${en ? 'Show all' : 'Hepsini göster'}</button>` : ''}
-        </section>`;
   }
 
   // Called once per page. The click delegation is registered on the
@@ -1954,8 +1968,8 @@
       // (project.html) opens that evening's card where it stands.
       const all = e.target.closest('.po-ev-all');
       if (all) {
-        all.parentNode.querySelectorAll('.po-ev[hidden]').forEach(x => { x.hidden = false; });
-        all.remove();
+        all.closest('.po-line').querySelectorAll('.po-stop[hidden]').forEach(x => { x.hidden = false; });
+        all.closest('.po-stop').remove();
         return;
       }
       const ev = e.target.closest(':is(#member-sheet, #profile-overlay) .po-ev[data-ev-id]');
@@ -5501,7 +5515,7 @@
   function ownPublicHTML(state) {
     const { I18N, line, profile, kefilOfUser: k } = state;
     if (!line) {
-      return `<ol class="po-line">${stopHTML(`<div class="ui-label">${profileIsEn(I18N) ? 'Games' : 'Oyunlar'}</div><div class="po-games-wait"></div>`)}</ol>`;
+      return `<ol class="po-line">${stopHTML('games', `<div class="ui-label">${profileIsEn(I18N) ? 'Games' : 'Oyunlar'}</div><div class="po-games-wait"></div>`)}</ol>`;
     }
     const kefil = k ? esc(capitalizeName(`${k.first_name || ''} ${k.last_name || ''}`.trim()) || I18N.t('profile.unnamed')) : '';
     return publicBodyHTML({ line, profile, kefil, events: state.ownEvents, I18N });
