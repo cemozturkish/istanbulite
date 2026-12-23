@@ -22,7 +22,7 @@ function harness(tables, {cap=2, at='2026-09-25T18:00:00Z', fail}={}) {
         return Promise.resolve({data:rows,error:null}).then(resolve,reject);
       }};return q;
   }};
-  return {weekly:opts=>c.IstScoreboard.weekly(sb,opts),calls};
+  return {weekly:opts=>c.IstScoreboard.weekly(sb,opts),record:uid=>c.IstScoreboard.memberRecord(sb,uid),calls};
 }
 const row=(id,uid,date,attempts=1,won=true,neighborhood='a',created_at='2026-09-25T18:00:00Z')=>({id,user_id:uid,date,attempts,won,neighborhood,created_at,game:'sozcel'});
 const profile=id=>({id,first_name:id,neighborhood:'a'});
@@ -57,3 +57,18 @@ test('mid-pagination and bonus query failures never return a partial leaderboard
   }
 });
 test('empty week returns an empty board',async()=>{const r=await harness({}).weekly();assert.equal(r.error,null);assert.equal(r.rows.length,0);});
+test('a finished week keeps the first five by place, and below them the first of each district',async()=>{
+  const day=(uid,n,nb)=>row(uid+n,uid,'2026-11-'+(16+n),6,true,nb);
+  // p1..p4 play 7, 6, 5, 4 days; p5 and p5b tie on 3; p6 and p8 play 1 (p6 first), p7 2.
+  const results=[['p1',7,'a'],['p2',6,'a'],['p3',5,'a'],['p4',4,'a'],['p5',3,'a'],['p5b',3,'a'],['p6',1,'b'],['p7',2,'a'],['p8',1,'b']]
+    .flatMap(([u,n,nb])=>Array.from({length:n},(_,i)=>day(u,i,nb)));
+  results.push(row('now','p8','2026-11-24',1,true,'b'));
+  const h=harness({game_results:results.map(r=>({...r,created_at:'2026-11-16T09:00:0'+r.user_id[1]+'Z'}))},{cap:50,at:'2026-11-25T12:00:00Z'});
+  const at=async u=>Array.from((await h.record(u)).weeks,w=>[w.key,w.place,w.nb||null].join());
+  assert.deepEqual(await at('p1'),['2026-11-16,1,']);assert.equal((await h.record('p1')).weeksWon,1);
+  assert.deepEqual(await at('p2'),['2026-11-16,2,']);assert.equal((await h.record('p2')).weeksWon,0);
+  assert.deepEqual(await at('p5'),['2026-11-16,5,']);assert.deepEqual(await at('p5b'),['2026-11-16,5,']);
+  assert.deepEqual(await at('p6'),['2026-11-16,1,b']);assert.equal((await h.record('p6')).weeksWon,0);
+  assert.deepEqual(await at('p7'),[]);assert.deepEqual(await at('p8'),[]);
+  assert.equal((await h.record('p1')).months.length,0);
+});

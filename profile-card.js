@@ -1464,15 +1464,15 @@
   // One stop: a hexagon on the rail, and what stands beside it.
   // `on` (an İstanbul day) is what the milestones are put in order by.
   // What a stop is, drawn in its hexagon. 24x24, line work, one idea each:
-  // the games, a city evening (a calendar leaf), a plan of their own (a
-  // pin), a week or a month won (a cup, a crown), a year as a member (a
+  // the games, an evening they put on (a calendar leaf), a week or a month
+  // won (a cup, a crown), second to fifth (a medal), a year as a member (a
   // cake), and the evenings still folded away.
   const LINE_ICONS = {
     games: '<path d="M7 7h10a5 5 0 0 1 5 5.5c0 3-1 5.5-3 5.5-1.8 0-2.5-3-4-3H9c-1.5 0-2.2 3-4 3-2 0-3-2.5-3-5.5A5 5 0 0 1 7 7z"/><path d="M8 9.5v3.6M6.2 11.3h3.6M15.8 11.3h.01"/>',
     event: '<path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7"/>',
-    plan: '<path d="M12 21.5C8 17 5.5 13.5 5.5 10a6.5 6.5 0 0 1 13 0c0 3.5-2.5 7-6.5 11.5z"/><path d="M12 10h.01"/>',
     week: '<path d="M7.5 4h9v6a4.5 4.5 0 0 1-9 0zM7.5 6H4c0 3.5 1.2 5 3.8 5M16.5 6H20c0 3.5-1.2 5-3.8 5M12 14.5V19M8 20h8"/>',
     month: '<path d="M4 18V7.5l4.5 4L12 5l3.5 6.5 4.5-4V18z"/>',
+    medal: '<path d="M7.5 3l3 6M16.5 3l-3 6M12 20.5a5.7 5.7 0 1 0 0-11.4 5.7 5.7 0 0 0 0 11.4z"/>',
     year: '<path d="M4 20v-8h16v8zM4 15.5c2.7 2 5.3 2 8 0 2.7 2 5.3 2 8 0M12 12V8M12 4.5h.01"/>',
     more: '<path d="M6 12h.01M12 12h.01M18 12h.01"/>'
   };
@@ -1535,23 +1535,22 @@
   }
 
   // ── Milestones ──
-  // What stays on a member's line once it has happened: a week or a month
-  // they finished first in İstanbul (IstScoreboard.memberRecord, the band's
-  // own numbers) and the last year they completed as a member. Each says
+  // What stays on a member's line once it has happened: where they
+  // finished in a week or a month (IstScoreboard.memberRecord: the city's
+  // first five, or first in their own district) and the last year they completed as a member. Each says
   // how long ago it was, so the same stop reads "Geçen hafta" now and
   // "3 ay önce" three months on. They stand among the past in date order,
-  // newest first, MILESTONES_MAX of them at most.
-  const MILESTONES_MAX = 4;
+  // newest first.
   function milestonesOf(rec, profile) {
     const out = [];
     const day = (ms) => new Date(ms).toISOString().slice(0, 10);
     ((rec && rec.weeks) || []).forEach(w => {
-      const from = Date.parse(w + 'T00:00:00Z');
-      out.push({ kind: 'week', from: w, on: day(from + 6 * 864e5) });
+      const from = Date.parse(w.key + 'T00:00:00Z');
+      out.push({ kind: 'week', from: w.key, on: day(from + 6 * 864e5), place: w.place, nb: w.nb });
     });
     ((rec && rec.months) || []).forEach(m => {
-      const [y, n] = m.split('-').map(Number);
-      out.push({ kind: 'month', month: m, on: day(Date.UTC(y, n, 0)) });
+      const [y, n] = m.key.split('-').map(Number);
+      out.push({ kind: 'month', on: day(Date.UTC(y, n, 0)), place: m.place, nb: m.nb });
     });
     const at = new Date((profile && profile.joined_at) || NaN);
     if (!isNaN(at)) {
@@ -1562,7 +1561,7 @@
         if (on <= today) { out.push({ kind: 'year', years: n, on }); break; }
       }
     }
-    return out.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0)).slice(0, MILESTONES_MAX);
+    return out.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
   }
   // Counted the way it is said: a week in weeks, a month in months, and
   // anything older in whole months, then years.
@@ -1574,17 +1573,18 @@
       const n = (t.year - y) * 12 + (t.month - mo);
       if (n < 12) return say(n, en ? 'Last month' : 'Geçen ay', 'ay', 'month');
     }
-    if (m.kind === 'week') {
-      const dow = new Date(today).getUTCDay();
-      const n = Math.round((today - (dow ? dow - 1 : 6) * 864e5 - Date.parse(m.from + 'T00:00:00Z')) / (7 * 864e5));
-      if (n <= 4) return say(n, en ? 'Last week' : 'Geçen hafta', 'hafta', 'week');
-    }
+    // Weeks are the calendar's (Monday), for a day as for a won week, so the
+    // labels down the line never run backwards.
+    const monday = (ms) => ms - (new Date(ms).getUTCDay() + 6) % 7 * 864e5;
+    const weeks = Math.round((monday(today) - monday(Date.UTC(y, mo - 1, d))) / (7 * 864e5));
+    const inWeeks = () => say(weeks, en ? 'Last week' : 'Geçen hafta', 'hafta', 'week');
+    if (m.kind === 'week' && weeks <= 4) return inWeeks();
     const days = Math.round((today - Date.UTC(y, mo - 1, d)) / 864e5);
     if (days === 0) return en ? 'Today' : 'Bugün';
     if (days === 1) return en ? 'Yesterday' : 'Dün';
     if (days < 7) return en ? `${days} days ago` : `${days} gün önce`;
     const months = (t.year - y) * 12 + (t.month - mo) - (t.day < d ? 1 : 0);
-    if (months < 1) { const n = Math.floor(days / 7); return en ? `${n} week${n === 1 ? '' : 's'} ago` : `${n} hafta önce`; }
+    if (months < 1) return inWeeks();
     if (months < 12) return en ? `${months} month${months === 1 ? '' : 's'} ago` : `${months} ay önce`;
     const years = Math.floor(months / 12);
     return en ? `${years} year${years === 1 ? '' : 's'} ago` : `${years} yıl önce`;
@@ -1593,18 +1593,22 @@
     const fmt = (iso, o) => new Date(iso + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC' }, o));
     const dm = { day: 'numeric', month: 'long' };
     let title, sub;
+    // "İstanbul ikincisi oldu", or the district they came first in.
+    const where = m.nb ? (NB_NAMES[m.nb] || m.nb) : 'İstanbul';
+    const nth = m.place && (en ? ['first', 'second', 'third', 'fourth', 'fifth']
+      : ['birincisi', 'ikincisi', 'üçüncüsü', 'dördüncüsü', 'beşincisi'])[m.place - 1];
     if (m.kind === 'week') {
-      title = en ? 'Came first in İstanbul' : 'İstanbul birincisi oldu';
+      title = en ? `Came ${nth} in ${where}` : `${where} ${nth} oldu`;
       const one = m.from.slice(0, 7) === m.on.slice(0, 7);
       sub = `${one ? Number(m.from.slice(8)) : fmt(m.from, dm)}${one ? '–' : ' – '}${fmt(m.on, dm)}`;
     } else if (m.kind === 'month') {
-      title = en ? 'Came first in İstanbul for the month' : 'Ayın İstanbul birincisi oldu';
+      title = en ? `Came ${nth} in ${where} for the month` : `Ayın ${where} ${nth} oldu`;
       sub = fmt(m.on, { month: 'long', year: 'numeric' });
     } else {
       title = en ? `${m.years} year${m.years === 1 ? '' : 's'} an Istanbulite` : `Üyelikte ${m.years}. yılını doldurdu`;
       sub = fmt(m.on, Object.assign({ year: 'numeric' }, dm));
     }
-    return stopHTML(m.kind, stopWordsHTML(milestoneAgo(m, en), esc(title), esc(sub)), 'po-stop-won', m.on);
+    return stopHTML(m.place > 1 ? 'medal' : m.kind, stopWordsHTML(milestoneAgo(m, en), esc(title), esc(sub)), 'po-stop-won', m.on);
   }
   // Laid into a line that is already up (the board's history is the
   // slowest thing on the sheet), each before the first older stop.
@@ -1617,6 +1621,21 @@
       const older = Array.from(ol.querySelectorAll('[data-on]')).find(x => x.dataset.on < m.on);
       ol.insertBefore(box.firstElementChild, older || ol.querySelector('.po-stop-more'));
     });
+    foldLine(ol, en);
+  }
+  // What is over shows LINE_PAST_SHOWN deep, evenings and places alike; the
+  // rest waits behind the button at the foot of the line.
+  const LINE_PAST_SHOWN = 8;
+  function foldLine(ol, en) {
+    if (ol.dataset.open) return;
+    const past = Array.from(ol.querySelectorAll(':scope > [data-on]'));
+    past.forEach((x, i) => { x.hidden = i >= LINE_PAST_SHOWN; });
+    const more = ol.querySelector('.po-stop-more');
+    if (more) more.remove();
+    ol.insertAdjacentHTML('beforeend', moreStopHTML(past.length - LINE_PAST_SHOWN, en));
+  }
+  function moreStopHTML(n, en) {
+    return n > 0 ? `<li class="po-stop po-stop-more">${lineNodeHTML('more')}<button type="button" class="ui-btn ui-ghost ui-small po-ev-all">${en ? `Show ${n} more` : `${n} tane daha`}</button></li>` : '';
   }
 
   // Their answers, one at a time, on the rail between two stops. All of
@@ -1738,7 +1757,7 @@
             ${lineDayStopHTML(line.day, en)}
             ${linePromptsHTML(profile, I18N)}
             ${eventStopsHTML(past, en)}
-            ${past.length > MEMBER_EVENTS_SHOWN ? `<li class="po-stop po-stop-more">${lineNodeHTML('more')}<button type="button" class="ui-btn ui-ghost ui-small po-ev-all">${en ? `${past.length - MEMBER_EVENTS_SHOWN} more events` : `${past.length - MEMBER_EVENTS_SHOWN} etkinlik daha`}</button></li>` : ''}
+            ${moreStopHTML(past.length - LINE_PAST_SHOWN, en)}
           </ol>
           ${kefil ? `
           <div class="ui-box ui-rows">
@@ -1803,7 +1822,7 @@
     // The kefil's name is how the chain is walked: pressing it re-fills
     // this same sheet.
     const kefil = kefilName
-      ? `<button type="button" class="kefil-link" data-user-id="${esc(kefilId)}">${esc(kefilName)}</button>` : '';
+      ? `<button type="button" class="kefil-link" data-user-id="${esc(kefilId)}">${esc(kefilName.toLocaleUpperCase('tr-TR'))}</button>` : '';
     body.innerHTML = `
       <div class="po-page" lang="${en ? 'en' : 'tr'}">
         ${headHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, place: nb, since: data.joined_at, I18N, badges: 'show', tags: true })}
@@ -1931,26 +1950,25 @@
   // its card on the map; one that is over has no card there, says how long
   // ago it was the way a milestone does, and carries `on` so the milestones
   // are laid among them in date order (addMilestones).
-  const MEMBER_EVENTS_SHOWN = 5;
   function eventStopsHTML(rows, en) {
     return rows.map((e, i) => {
       const p = IstDate.parts(new Date(e.event_date)), key = eventDayIso(e.event_date);
       const say = (o) => new Date(key + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC', day: 'numeric', month: 'long' }, o));
       const title = esc((en && e.title_en) || e.title || '');
-      const nb = `<span lang="tr">${esc(e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul')}</span>`;
-      const icon = e.audience === 'petek' ? 'plan' : 'event';
-      const who = icon === 'plan' ? (en ? 'their own plan' : 'kendi planı') : (en ? 'sponsored it' : 'etkinlik kefili');
+      const nb = `<span lang="tr">${esc((e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul').toLocaleUpperCase('tr-TR'))}</span>`;
+      // A plan of their own says nothing more; a city evening, that they vouched for it.
+      const who = e.audience === 'petek' ? '' : (en ? ' · sponsored it' : ' · etkinlik kefili');
       if (e.past) {
         const on = eventDayIso(e.end_date || e.event_date);
         const day = say(p.year === IstDate.parts().year ? {} : { year: 'numeric' });
-        return stopHTML(icon, stopWordsHTML(milestoneAgo({ on }, en), title, `${esc(day)} · ${nb} · ${who}`),
-          'po-stop-ev', on, i >= MEMBER_EVENTS_SHOWN);
+        return stopHTML('event', stopWordsHTML(milestoneAgo({ on }, en), title, `${esc(day)} · ${nb}${who}`),
+          'po-stop-ev', on, i >= LINE_PAST_SHOWN);
       }
       const day = key === IstDate.iso(0) ? (en ? 'Today' : 'Bugün')
         : key === IstDate.iso(1) ? (en ? 'Tomorrow' : 'Yarın') : say({ weekday: 'long' });
       const time = `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
-      return stopHTML(icon, `<button type="button" class="po-ev" data-ev-id="${esc(e.id)}">${
-        stopWordsHTML(`${day} · ${time}`, `${title} <span class="po-ev-go" aria-hidden="true">›</span>`, `${nb} · ${who}`)}
+      return stopHTML('event', `<button type="button" class="po-ev" data-ev-id="${esc(e.id)}">${
+        stopWordsHTML(`${day} · ${time}`, `${title} <span class="po-ev-go" aria-hidden="true">›</span>`, `${nb}${who}`)}
             </button>`, 'po-stop-ev');
     }).join('');
   }
@@ -1968,7 +1986,9 @@
       // (project.html) opens that evening's card where it stands.
       const all = e.target.closest('.po-ev-all');
       if (all) {
-        all.closest('.po-line').querySelectorAll('.po-stop[hidden]').forEach(x => { x.hidden = false; });
+        const ol = all.closest('.po-line');
+        ol.dataset.open = '1';
+        ol.querySelectorAll('.po-stop[hidden]').forEach(x => { x.hidden = false; });
         all.closest('.po-stop').remove();
         return;
       }
@@ -5492,7 +5512,7 @@
             ${row(t('profile.email'), esc(user.email))}
             ${phone ? row(t('profile.phone'), esc(phone)) : ''}
             ${row(t('profile.birthplace'), esc(dogumDisplay))}
-            ${kefilOfUser ? row(t('profile.kefil'), esc(capitalizeName(`${kefilOfUser.first_name || ''} ${kefilOfUser.last_name || ''}`.trim()) || t('profile.unnamed'))) : ''}
+            ${kefilOfUser ? row(t('profile.kefil'), esc((`${kefilOfUser.first_name || ''} ${kefilOfUser.last_name || ''}`.trim() || t('profile.unnamed')).toLocaleUpperCase('tr-TR'))) : ''}
             ${row(t('profile.eventkefilcount'), `${state.eventKefilCount ?? 0} ${esc(t('profile.times'))}`)}
           </div>
         </section>
@@ -5517,7 +5537,7 @@
     if (!line) {
       return `<ol class="po-line">${stopHTML('games', `<div class="ui-label">${profileIsEn(I18N) ? 'Games' : 'Oyunlar'}</div><div class="po-games-wait"></div>`)}</ol>`;
     }
-    const kefil = k ? esc(capitalizeName(`${k.first_name || ''} ${k.last_name || ''}`.trim()) || I18N.t('profile.unnamed')) : '';
+    const kefil = k ? esc((`${k.first_name || ''} ${k.last_name || ''}`.trim() || I18N.t('profile.unnamed')).toLocaleUpperCase('tr-TR')) : '';
     return publicBodyHTML({ line, profile, kefil, events: state.ownEvents, I18N });
   }
 
