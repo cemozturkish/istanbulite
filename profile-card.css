@@ -500,6 +500,12 @@
 /* A milestone's hexagon is a filled one: the one stop on the line that
    was won rather than passed. */
 .po-stop-won .po-node path { fill: var(--lit-red, var(--ink-red, #B93631)); }
+/* An evening they put on (eventStopsHTML). One still ahead is pressable
+   and says so with the red arrow after its name. */
+.po-stop[hidden] { display: none; }
+.po-ev { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.po-ev-go { color: var(--ink-red, #B93631); }
+.po-stop-more .po-ev-all { margin-top: -4px; }
 
 /* The day's games, side by side. */
 .po-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
@@ -2352,16 +2358,6 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
   .ist-hive-page .ist-hive-cell.ist-hive-poke-shake { animation: none; }
 }
 
-/* A member's evenings on their sheet (memberEventsHTML): a fact row that
-   is pressable -- when on the left, the evening and where under it. */
-.po-ev { width: 100%; text-align: left; background: none; border-left: 0; border-right: 0; border-bottom: 0; font: inherit; color: inherit; cursor: pointer; }
-.po-ev[hidden] { display: none; }
-.po-ev-past { cursor: default; }
-.po-ev-past .ui-row-v { color: var(--muted); }
-.po-ev-all { margin-top: 8px; }
-.po-ev .ui-row-v { display: grid; gap: 2px; text-align: right; min-width: 0; }
-.po-ev-t { font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
-.po-ev-m { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; color: var(--muted); }
 
 /* Şikayet et · Engelle at the foot of another member's profile
    (mountMemberFlag in profile-card.js): quiet, centred, asks once. */
