@@ -1653,6 +1653,13 @@ coordinates that say where each paper hangs.
 ### `tumcel.html` — Tümcel
 - Connections-style game where 16 sentence fragments must be regrouped into 4 quotes
 - Replaced the earlier Bağlantılar game; that file has been deleted
+- **The sentence bank** (`tumcel_bank`, `db/tumcel_bank.sql`; admin.html → Oyunlar → Tümcel →
+  "Tümcel Bankası"): sentences already cut into four, put into a puzzle by pressing 1–4, least
+  recently used first. Admin-only, reads included (they are future answers). **"Last used" is never
+  stored**: `admin_tumcel_bank()` reads it off `tumcel_puzzles`. A trigger there files every
+  sentence a saved puzzle carries into the bank and stamps its `bank_id` on the quote, so
+  hand-typed and member-offered ones are counted too.
+- `mistakes` in tumcel.html is the lives LEFT; a win stores exactly that in `attempts` (4 = clean)
 
 ### `bulmaca.html` — Crossword
 - Fully functional interactive crossword puzzle

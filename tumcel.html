@@ -1406,7 +1406,9 @@ async function checkGuess() {
       document.getElementById('submit-btn').disabled = true;
       document.getElementById('reset-info').textContent = getTimeUntilNextNight();
       gameOver = true;
-      await recordGameResult('tumcel', dailySeed, 4 - mistakes, true, userNeighborhood);
+      // `mistakes` is the lives LEFT (4 on a clean board), which is what
+      // IstScoreboard.pointsFor and the petek read `attempts` as.
+      await recordGameResult('tumcel', dailySeed, mistakes, true, userNeighborhood);
       await saveState();
       renderStats();
     } else {
