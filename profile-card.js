@@ -407,8 +407,8 @@
   // born in the one it names in `born`, or, for
   // `week`, having topped the city's board in a finished week, or, for
   // `year`, a full year as a member, or, for `sozcu`, that many nights as
-  // the Sözcü, or, for `points`, that many points in all. A badge with a `mark` has no drawing,
-  // the mark is set in type (`sub` is the small word under it). `art` is one of our own drawings (BADGE_ART).
+  // the Sözcü, or, for `points`, that many points in all.
+  // `art` is one of our own drawings (BADGE_ART).
   // A newly drawn badge is one more line here.
   // Our own drawings: flat blocks [tone, x, y, w, h] on a 28-wide grid, one
   // square of it being 2px at the badge's 56px (the house's own line). x is
@@ -433,7 +433,44 @@
     '..===...===...===..',
     '======..===....===.',
   ];
+  const ONE = [
+    '....====..',
+    '...=====..',
+    '..======..',
+    '.=======..',
+    '========..',
+    '===.====..',
+    '....====..',
+    '....====..',
+    '....====..',
+    '....====..',
+    '....====..',
+    '....====..',
+    '....====..',
+    '==========',
+    '==========',
+  ];
+  const DAYS_365 = [
+    '=====...=====.======',
+    '======.======.======',
+    '....==.==.....==....',
+    '....==.==.....==....',
+    '.=====.=====..=====.',
+    '.=====.======.======',
+    '....==.==..==.....==',
+    '....==.==..==.....==',
+    '....==.==..==.....==',
+    '======.======.======',
+    '=====...====..=====.',
+  ];
+  // A number, square by square, with its shadow in ink a square down and right.
+  const badgeText = (top, rows) => [
+    ...badgeRows(top + 1, rows.map(r => '..' + r.replace(/=/g, 'o'))),
+    ...badgeRows(top, rows),
+  ];
   const BADGE_ART = {
+    haftabirincisi: badgeText(8, ONE),
+    biryil: badgeText(11, DAYS_365),
     galata: [
       // the cone and its finial
       ['ink', -0.5, 4, 1, 1], ['ink', -1, 5, 2, 2], ['ink', -2, 7, 4, 2], ['ink', -3, 9, 6, 2],
@@ -596,8 +633,8 @@
   };
   const BADGE_PLACES = 4;
   const BADGES = [
-    { id: 'haftabirincisi', mark: '1', label: 'Hafta Birincisi', en: 'Week Winner', week: true },
-    { id: 'biryil', mark: '1', sub: ['YIL', 'YEAR'], label: 'Bir Yıllık Üye', en: 'One-Year Member', year: true },
+    { id: 'haftabirincisi', art: 'haftabirincisi', label: 'Hafta Birincisi', en: 'Week Winner', week: true },
+    { id: 'biryil', art: 'biryil', label: 'Bir Yıllık Üye', en: 'One-Year Member', year: true },
     { id: 'onsozcu',   art: 'sozcu', label: '10 Kez Sözcü', en: 'Sözcü 10 Times', sozcu: 10 },
     { id: 'binpuan',   art: 'binpuan', label: '1000 Puan', en: '1000 Points', points: 1000 },
     { id: 'galata',    art: 'galata', label: 'Galata Kulesi', lives: 'beyoglu' },
@@ -734,14 +771,13 @@
     return IstAvatar.html(null, avatarHair, avatarHat, avatarAccessory, avatarShirt) + (locked ? AVATAR_LOCK_SVG : '');
   }
 
-  // One badge in its hexagon; no badge is the dashed place with a +. A
-  // drawn one stands on the marks' red ground.
-  function badgeHexHTML(badge, en) {
-    const kind = !badge ? ' po-bdg-free' : ' po-bdg-mark' + (badge.sub ? ' po-bdg-year' : '');
+  // One badge in its hexagon, on the red ground; no badge is the dashed
+  // place with a +.
+  function badgeHexHTML(badge) {
+    const kind = !badge ? ' po-bdg-free' : ' po-bdg-mark';
     const inside = !badge ? '<b>+</b>'
-      : badge.art ? `<svg class="po-bdg-draw" viewBox="-14 0 28 32.02" shape-rendering="crispEdges">${
-          BADGE_ART[badge.art].map(([tone, x, y, w, h]) => `<rect class="${tone}" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</svg>`
-      : `<b>${esc(badge.mark)}${badge.sub ? `<i>${badge.sub[en ? 1 : 0]}</i>` : ''}</b>`;
+      : `<svg class="po-bdg-draw" viewBox="-14 0 28 32.02" shape-rendering="crispEdges">${
+          BADGE_ART[badge.art].map(([tone, x, y, w, h]) => `<rect class="${tone}" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</svg>`;
     return `
             <span class="po-bdg${kind}" aria-hidden="true">
               <svg class="po-bdg-hex" viewBox="-40 -40 1080 1235"><path d="${HIVE_FLAT_PATH}"/></svg>
@@ -757,12 +793,12 @@
     if (!editable) {
       const worn = places.filter(Boolean);
       return worn.length ? `
-          <ul class="po-badges">${worn.map(b => `<li title="${esc(badgeName(b, en))}">${badgeHexHTML(b, en)}<span class="po-sr"${en && b.en ? '' : ' lang="tr"'}>${esc(badgeName(b, en))}</span></li>`).join('')}</ul>` : '';
+          <ul class="po-badges">${worn.map(b => `<li title="${esc(badgeName(b, en))}">${badgeHexHTML(b)}<span class="po-sr"${en && b.en ? '' : ' lang="tr"'}>${esc(badgeName(b, en))}</span></li>`).join('')}</ul>` : '';
     }
     return `
           <div class="po-badges" id="po-badges" role="group" aria-label="${en ? 'Badges' : 'Rozetler'}">${places.map((b, i) => `
             <button type="button" data-badge-slot="${i}" aria-expanded="${openSlot === i}" aria-label="${
-              b ? esc(badgeName(b, en)) : (en ? 'Add a badge' : 'Rozet ekle')}">${badgeHexHTML(b, en)}</button>`).join('')}
+              b ? esc(badgeName(b, en)) : (en ? 'Add a badge' : 'Rozet ekle')}">${badgeHexHTML(b)}</button>`).join('')}
           </div>`;
   }
 
@@ -798,7 +834,7 @@
               : (en ? `Locked. For people living in ${nb}.` : `Kilitli. ${nb} ilçesinde yaşayanlar takabilir.`);
             return `
             <button type="button" class="po-badge-opt${on ? ' on' : open ? '' : ' locked'}" data-badge="${b.id}"${open || on || (b.year && year) ? '' : ' disabled'}>
-              ${badgeHexHTML(b, en)}
+              ${badgeHexHTML(b)}
               <span class="po-badge-w"><span class="ui-title"${en && b.en ? '' : ' lang="tr"'}>${esc(badgeName(b, en))}</span><span class="ui-sub">${say}</span></span>
               ${on ? '<span class="po-badge-m" aria-hidden="true">✓</span>' : open ? '<span class="po-badge-m" aria-hidden="true">+</span>' : `<span class="po-badge-m" aria-hidden="true">${AVATAR_LOCK_SVG}</span>`}
             </button>`;

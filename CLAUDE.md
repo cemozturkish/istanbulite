@@ -5584,15 +5584,15 @@ stickers any more: nothing is dragged onto the avatar.
 - **On anybody else's sheet, and your own Profil face,** only what they wear is drawn, and nothing at all when they wear none.
 - `profiles.cover_badges` holds `[{ id, slot }]` (`db/profile_badges.sql`, no new migration); an entry
   from the dragging days (`{ id, x, y }`) takes the first free place (`badgePlaces`).
-- A badge's rule is `badgeOpen`. **Hafta Birincisi** (`week`, a "1" on the house red, no drawing: `mark`)
+- A badge's rule is `badgeOpen`. **Hafta Birincisi** (`week`, a "1")
   is for anybody who topped the city's board in a finished week — the band's own number
   (`IstScoreboard.memberRecord` → `weeksWon`, asked once per opening; the list says so while it is being
-  read). **Bir Yıllık Üye** (`year`, "1 YIL" on ink) is for anybody whose first year as a member is over,
+  read). **Bir Yıllık Üye** (`year`, "365") is for anybody whose first year as a member is over,
   counted in İstanbul calendar days from `joined_at` (`memberYear`); it is the one locked badge that
   answers a press: its line turns into how many months and days are left and the date. **Galata Kulesi** is for members LIVING in Beyoğlu (`lives`), **Boğa Heykeli** Kadıköy, **Kartal Heykeli** Beşiktaş, **Ayasofya** Fatih; **Kız Kulesi** is for members BORN in Üsküdar and **Valens Kemeri** for those born in Fatih (`born`, `birth_neighborhood`). **10 Kez Sözcü** (`sozcu: 10`, a megaphone) counts the member's Sözcü days up to today, the band's own number; locked, it says how many they have. **1000 Puan** (`points: 1000`, "1K") reads the band's total (`memberRecord().points`), asked together with the weeks won. **Badges are our own drawings now** (`BADGE_ART`): flat, lightly stepped blocks on a grid of 2px
   squares, a tower coming up from the foot of the hexagon on the house red, in the sheet's own tokens so it
   follows both palettes and the night. A statue is drawn square by square in
-  ink (`badgeRows`). A new one is an entry in `BADGE_ART` and a line in `BADGES`. The rule is checked in the client only.
+  ink (`badgeRows`), a number in light squares with an ink shadow (`badgeText`). A new one is an entry in `BADGE_ART` and a line in `BADGES`. The rule is checked in the client only.
 
 ### Tags, prompts and the birth tag — `db/profile_prompts.sql`
 
