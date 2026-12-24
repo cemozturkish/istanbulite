@@ -841,6 +841,35 @@
       ]),
       ['on', -13, 28, 26, 5],
     ],
+    // the Atatürk Museum on Halaskargazi: the pink house (its walls are the
+    // middle tone, the trim light), a bay up the middle, a balcony over the door
+    ataturk: [
+      ...badgeRows(6, [
+        '......oooooo......',
+        '....oooooooooo....',
+        '..oooooooooooooo..',
+        '.================.',
+        '..++++======++++..',
+        '..+==+=o==o=+==+..',
+        '..+oo+=o==o=+oo+..',
+        '..+oo+=o==o=+oo+..',
+        '..+oo+=o==o=+oo+..',
+        '..++++======++++..',
+        '.================.',
+        '..++++======++++..',
+        '..+==+=o==o=+==+..',
+        '..+oo+=o==o=+oo+..',
+        '..+oo+=o==o=+oo+..',
+        '..+oo+=o==o=+oo+..',
+        '.=o=o=o=oo=o=o=o=.',
+        '.oooooooooooooooo.',
+        '..+==++====++==+..',
+        '..+oo++=oo=++oo+..',
+        '..+oo++=oo=++oo+..',
+        '..+oo++=oo=++oo+..',
+      ]),
+      ['on', -12, 28, 24, 5],
+    ],
     // the Valens aqueduct, two tiers running off both sides
     valens: [
       ...badgeRows(11, [
@@ -900,6 +929,7 @@
     { id: 'bogazici',  art: 'bogazici', label: 'Boğaziçi Üniversitesi', en: 'Boğaziçi University', lives: 'sariyer' },
     { id: 'ayasofya',  art: 'ayasofya', label: 'Ayasofya', lives: 'fatih' },
     { id: 'valens',    art: 'valens', label: 'Valens Kemeri', born: 'fatih' },
+    { id: 'ataturk',   art: 'ataturk', label: 'Atatürk Müzesi', en: 'Atatürk Museum', born: 'sisli' },
     { id: 'haydarpasa', art: 'haydarpasa', label: 'Haydarpaşa Garı', en: 'Haydarpaşa Station', born: 'istanbul_disi' },
     // No birthday is asked for anywhere: a member picks their own sign, one at a time.
     ...[
