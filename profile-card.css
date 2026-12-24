@@ -2031,7 +2031,7 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
   text-transform: uppercase;
   line-height: 1.02;
   color: var(--hive-on);
-  transition: opacity 260ms ease, transform 0.11s ease-out, color 0.25s ease;
+  transition: opacity 260ms ease, transform 0.11s ease-out, translate 0.11s ease-out, color 0.25s ease;
 }
 .ist-hive-page .ist-hive-name-in .ist-hive-name-sub,
 .ist-hive-page .ist-hive-name-in .ist-hive-name-ev,
@@ -2050,7 +2050,6 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
 :root[data-theme="dark"] .ist-hive-page .ist-hive-name-in .ist-hive-name-sub,
 :root[data-theme="dark"] .fb.fb-home-on .ist-hive-page .ist-hive-name-in .ist-hive-name-sub { opacity: 0.85; }
 .ist-hive-page .ist-hive-name-in .ist-hive-name-ev { font-weight: 800; opacity: 0.85; }
-button.ist-hive-cell-pressing .ist-hive-name-in { transform: translate(-50%, -50%) scale(0.955); }
 button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) scale(1.05); }
 
 /* A free side: the "+". */
@@ -2289,12 +2288,17 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
    the name rides down with it. Let go, it comes back up. A free seat does
    not press at all: it is not a key, it is the ground showing where one
    would stand (the JS never gives it the pressing class). */
-.ist-hive-page button.ist-hive-cell-pressing:not(.ist-hive-ghost) .ist-hive-hex {
+/* The doubled class outweighs the reader's own night rule above, or their
+   hexagon would go down with its foot still under it. */
+.ist-hive-page button.ist-hive-cell.ist-hive-cell-pressing:not(.ist-hive-ghost) .ist-hive-hex {
   transform: translateY(var(--hive-foot));
   filter: drop-shadow(0 0 0 var(--hive-edge));
 }
+/* `translate`, not `transform`: the home screen's own name rule
+   (.fb.fb-home-on ...) states the centring transform at a higher weight,
+   so a transform here lost to it and the name stood still. */
 .ist-hive-page button.ist-hive-cell-pressing .ist-hive-name-in {
-  transform: translate(-50%, calc(-50% + var(--hive-foot)));
+  translate: 0 var(--hive-foot);
 }
 
 /* ── Two games on one petek (paintHiveGamesStates) ──
@@ -2381,7 +2385,12 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
    of the members get the dimming's ease here. */
 .ist-hive-page .ist-hive-cell[data-member-id]:not([data-ring="1"]) { transition: opacity 320ms ease; }
 .ist-hive-page .ist-hive-cell[data-ring="1"] { transition: opacity 320ms ease, transform 320ms ease; }
-.ist-hive-page .ist-hive-cell[data-member-id] > :is(svg, .ist-hive-name-in) { transition: opacity 0.3s ease; }
+.ist-hive-page .ist-hive-cell[data-member-id] > :is(svg, .ist-hive-name-in) {
+  /* Everything these parts ease, in one list: this rule outweighs their
+     own, and naming opacity alone made the press jump. */
+  transition: opacity 0.3s ease, fill 0.25s ease, color 0.25s ease,
+              transform 0.11s ease-out, translate 0.11s ease-out, filter 0.11s ease-out;
+}
 .ist-hive-page.ist-hive-game2-on .ist-hive-cell .ist-hive-half { animation: istHiveFadeIn 0.3s ease; }
 @media (prefers-reduced-motion: reduce) {
   .ist-hive-page.ist-hive-txt-fresh .ist-hive-name-in:not(.ist-hive-name-old) > *,
