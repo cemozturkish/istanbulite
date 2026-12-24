@@ -5163,7 +5163,8 @@ their own subsets (cover only on Anahane and Mahalle, the line on Kahvehane, the
 behind a Kişiselleştir button on Kütüphane).
 
 **It has three faces** (`state.face`, re-rendered by `renderOverlayBody`), behind three buttons in one
-line (`.po-actions`, `data-face`): **Profil · Kişiselleştir · Ayarlar**. One is always up, its button
+line (`.po-actions`, `data-face`): **Profil · Kişiselleştir · Ayarlar**. They stand directly under the head and band, over
+everything else on the sheet (the list of badges too), and stay up while it scrolls (sticky). One is always up, its button
 inked and pressed down.
 
 - **Profil** (`'account'`, where it opens): the reader's page **as everybody else sees it**, and
@@ -5562,7 +5563,7 @@ A member wears up to four badges (`BADGE_PLACES`), in a row of hexagons under th
 stickers any more: nothing is dragged onto the avatar.
 
 - **On your own Kişiselleştir face** an empty place is a dashed hexagon with a
-  **+**, and every place is a button. Pressing one opens the list of badges under the band
+  **+**, and every place is a button. Pressing one opens the list of badges under the three buttons
   (`#po-badge-pick`): every badge there is, the ones this member may wear first, a locked one dimmed
   with a lock and a line saying who it is for. Pressing an open badge puts it in the pressed place
   (replacing what stood there); pressing one already worn takes it off. Saved at once.
