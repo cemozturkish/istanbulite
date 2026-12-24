@@ -39,7 +39,7 @@ kurarken yine de sırayla gerekir.
 
 | Aile | Sıra |
 |---|---|
-| Profil eklentileri | `avatar_hair` → `avatar_hair_v2`, `avatar_hat`, `avatar_accessory`, `avatar_shirt`, `profile_badges` |
+| Profil eklentileri | `avatar_hair` → `avatar_hair_v2`, `avatar_hat`, `avatar_accessory`, `avatar_shirt`, `profile_badges`, `member_birthdays` (burç rozeti için bir kez sorulan doğum günü; yalnız üyenin kendisi ve yönetici okur) |
 | Uygulama ayarları | `onboarding` → `onboarding_v2_intros`, `app_settings`, `admin_notifications` → `admin_notification_reads`; ayrıca **`site_palette`** (yöneticinin Renkler'de yayınladığı renkler — dört hâlin her biri için ayrı) |
 | İlçeler | `neighborhoods_v2_missing_districts` (kuruluş şeması dışında kalan 14 ilçeyi ekler) |
 | Mahalleler | `mahalles` |

@@ -1006,7 +1006,7 @@
     { id: 'biryil', art: 'biryil', label: 'Bir Yıllık Üye', en: 'One-Year Member', year: true },
     { id: 'onsozcu',   art: 'sozcu', label: '10 Kez Sözcü', en: 'Sözcü 10 Times', sozcu: 10 },
     { id: 'binpuan',   art: 'binpuan', label: '1000 Puan', en: '1000 Points', points: 1000 },
-    { id: 'galata',    art: 'galata', label: 'Galata Kulesi', lives: 'beyoglu' },
+    { id: 'galata',    art: 'galata', label: 'Galata Kulesi', born: 'beyoglu' },
     { id: 'kizkulesi', art: 'kizkulesi', label: 'Kız Kulesi', born: 'uskudar' },
     { id: 'boga',      art: 'boga', label: 'Boğa Heykeli', lives: 'kadikoy' },
     { id: 'kartal',    art: 'kartal', label: 'Kartal Heykeli', lives: 'besiktas' },
@@ -1018,7 +1018,8 @@
     { id: 'ataturk',   art: 'ataturk', label: 'Atatürk Müzesi', en: 'Atatürk Museum', born: 'sisli' },
     { id: 'fener',     art: 'fener', label: 'Yeşilköy Feneri', en: 'Yeşilköy Lighthouse', born: 'bakirkoy' },
     { id: 'haydarpasa', art: 'haydarpasa', label: 'Haydarpaşa Garı', en: 'Haydarpaşa Station', born: 'istanbul_disi' },
-    // No birthday is asked for anywhere: a member picks their own sign, one at a time.
+    // The one a member may wear comes from their birthday (signOf), asked
+    // the first time they press any of the twelve.
     ...[
       ['koc', 'Koç', 'Aries'],
       ['boga', 'Boğa', 'Taurus'],
@@ -1034,12 +1035,24 @@
       ['balik', 'Balık', 'Pisces'],
     ].map(([k, tr, en]) => ({ id: 'burc-' + k, art: 'burc-' + k, label: `${tr} Burcu`, en, short: [tr, en], sign: true })),
   ];
+  // The day each sign begins, by month: [first day, the sign from that day on].
+  // Before that day it is still the sign the month before began.
+  const SIGN_STARTS = [
+    [22, 'kova'], [20, 'balik'], [21, 'koc'], [21, 'boga'], [22, 'ikizler'], [23, 'yengec'],
+    [23, 'aslan'], [23, 'basak'], [23, 'terazi'], [23, 'akrep'], [22, 'yay'], [22, 'oglak'],
+  ];
+  function signOf(iso) {
+    const [, m, d] = String(iso).split('-').map(Number);
+    return 'burc-' + (d >= SIGN_STARTS[m - 1][0] ? SIGN_STARTS[m - 1] : SIGN_STARTS[(m + 10) % 12])[1];
+  }
   // Which heading of the list a badge stands under.
   const badgeKind = b => b.born ? 'born' : b.lives ? 'lives' : b.sign ? 'sign' : 'other';
   // `weeksWon` and `points` are numbers once the board has answered, null when it could
   // not be read, undefined while it is still being asked.
-  function badgeOpen(badge, { profile, user, weeksWon, points, sozcuCount }) {
-    if (badge.sign) return true;
+  // `birth` likewise: 'YYYY-MM-DD', null when none has been given yet, false when it
+  // could not be read, undefined while it is being asked.
+  function badgeOpen(badge, { profile, user, weeksWon, points, sozcuCount, birth }) {
+    if (badge.sign) return !!birth && signOf(birth) === badge.id;
     if (badge.points) return points >= badge.points;
     if (badge.sozcu) return (sozcuCount || 0) >= badge.sozcu;
     if (badge.week) return weeksWon > 0;
@@ -1213,9 +1226,11 @@
     // One kind at a time, or the list is a very long scroll.
     const tab = state.badgeTab || 'born';
     const shown = list.filter(x => badgeKind(x.b) === tab);
-    // The twelve signs, four across: nothing to say about any of them but its name.
-    const signOption = ({ b, on }) => `
-              <button type="button" class="po-sign${on ? ' on' : ''}" data-badge="${b.id}" aria-pressed="${on}">
+    // The twelve signs, four across: nothing to say about any of them but its
+    // name. Until the birthday is known any of them asks for it; after that
+    // only the member's own can be pressed and the rest stand faded.
+    const signOption = ({ b, open, on }) => `
+              <button type="button" class="po-sign${on ? ' on' : open || state.birth === null ? '' : ' locked'}" data-badge="${b.id}" aria-pressed="${on}"${on || open || state.birth === null ? '' : ' disabled'}>
                 ${badgeHexHTML(b)}
                 <span lang="${en ? 'en' : 'tr'}">${esc(en ? b.short[1] : b.short[0])}</span>
               </button>`;
@@ -1250,13 +1265,112 @@
           <div class="ui-chips po-badge-tabs" role="group" aria-label="${en ? 'Badge kinds' : 'Rozet türleri'}" lang="${en ? 'en' : 'tr'}">${groups.map(([key, label]) => `
             <button type="button" class="ui-chip" data-badge-tab="${key}" aria-pressed="${key === tab}">${label}</button>`).join('')}
           </div>
-          ${tab === 'sign' ? `
+          ${tab === 'sign' && state.birthFor ? birthFormHTML(state, en) : tab === 'sign' ? `
+          <div class="ui-sub po-sign-say">${signSay(state, en)}</div>
           <div class="ui-box po-sign-grid">${shown.map(signOption).join('')}</div>`
           : `
           <div class="ui-box po-badge-list">${shown
             .sort((x, y) => (y.open || y.on) - (x.open || x.on)).map(option).join('')}</div>`}
           <div class="ui-note ui-err po-msg" id="po-badge-msg" role="status"></div>
         </section>`;
+  }
+
+  // The line over the twelve signs.
+  function signSay(state, en) {
+    const { birth } = state;
+    if (birth === undefined) return en ? 'Checking…' : 'Bakılıyor…';
+    if (birth === false) return en ? 'Your birthday could not be read. Open your profile again.' : 'Doğum günün okunamadı. Profilini yeniden aç.';
+    if (birth === null) return en ? 'Press one: we will ask your birthday and open your own sign.' : 'Birine bas: doğum gününü soralım, kendi burcun açılsın.';
+    const [tr, name] = BADGES.find(b => b.id === signOf(birth)).short;
+    return en ? `You are ${name}. You can wear only your own sign.` : `Senin burcun ${tr}. Yalnız kendi burcunu takabilirsin.`;
+  }
+
+  const MONTHS_TR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const MONTHS_EN = ['Jan', 'Feb', 'March', 'April', 'May', 'June', 'July', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'];
+  const BIRTH_MIN_AGE = 13; // member_birthdays' insert policy says the same
+
+  // What is chosen in the form: { iso } once it is a real day somebody of
+  // BIRTH_MIN_AGE can have been born on, { bad } for one that is not, {} while
+  // something is still missing.
+  function birthPicked({ d, m, y } = {}) {
+    if (!d || !m || !y) return {};
+    const at = new Date(Date.UTC(+y, +m - 1, +d));
+    if (at.getUTCDate() !== +d) return { bad: 'day' };
+    const t = IstDate.parts();
+    if (Date.UTC(+y + BIRTH_MIN_AGE, +m - 1, +d) > Date.UTC(t.year, t.month - 1, t.day)) return { bad: 'young' };
+    return { iso: at.toISOString().slice(0, 10) };
+  }
+  function birthSay(state, en) {
+    const { iso, bad } = birthPicked(state.birthDraft);
+    if (bad === 'day') return en ? 'There is no such day.' : 'Böyle bir gün yok.';
+    if (bad) return en ? `You have to be at least ${BIRTH_MIN_AGE}.` : `En az ${BIRTH_MIN_AGE} yaşında olman gerekiyor.`;
+    const once = en ? 'You enter it once and cannot change it later.' : 'Bir kez girilir, sonra değiştirilemez.';
+    if (!iso) return once;
+    const [tr, name] = BADGES.find(b => b.id === signOf(iso)).short;
+    return `${en ? `Your sign: ${name}.` : `Burcun: ${tr}.`} ${once}`;
+  }
+  // Asked once, before the first sign is worn (db/member_birthdays.sql).
+  function birthFormHTML(state, en) {
+    const v = state.birthDraft || {};
+    const year = IstDate.parts().year - BIRTH_MIN_AGE;
+    const pick = (key, label, opts) => `
+              <select class="ui-field" data-birth="${key}" aria-label="${label}">
+                <option value="">${label}</option>${opts.map(([val, text]) => `<option value="${val}"${String(v[key]) === String(val) ? ' selected' : ''}>${text}</option>`).join('')}
+              </select>`;
+    const upTo = (n, from) => Array.from({ length: n }, (_, i) => [from(i), from(i)]);
+    return `
+          <form class="ui-box po-birth" id="po-birth" lang="${en ? 'en' : 'tr'}">
+            <div class="ui-title">${en ? 'When is your birthday?' : 'Doğum günün ne zaman?'}</div>
+            <div class="ui-sub">${en ? 'We need it to know your sign. Other members do not see the date.' : 'Burcunu bilmemiz için gerekiyor. Tarihi öbür üyeler görmez.'}</div>
+            <div class="po-birth-row">${
+              pick('d', en ? 'Day' : 'Gün', upTo(31, i => i + 1))}${
+              pick('m', en ? 'Month' : 'Ay', (en ? MONTHS_EN : MONTHS_TR).map((t, i) => [i + 1, t]))}${
+              pick('y', en ? 'Year' : 'Yıl', upTo(year - 1919, i => year - i))}
+            </div>
+            <div class="ui-note" id="po-birth-say" role="status">${birthSay(state, en)}</div>
+            <div class="po-birth-act">
+              <button type="submit" class="ui-btn ui-small"${birthPicked(v).iso ? '' : ' disabled'}>${en ? 'Save' : 'Kaydet'}</button>
+              <button type="button" class="ui-link" data-birth-cancel>${en ? 'Cancel' : 'Vazgeç'}</button>
+            </div>
+          </form>`;
+  }
+
+  // The member's birthday as recorded: the date, null for none, false when it
+  // could not be read (or the table is not there yet).
+  async function readBirth({ sb, user }) {
+    try {
+      const { data, error } = await sb.from('member_birthdays').select('birth_date').eq('user_id', user.id).maybeSingle();
+      return error ? false : data ? data.birth_date : null;
+    } catch (err) { return false; }
+  }
+
+  async function saveBirth(state) {
+    const { iso } = birthPicked(state.birthDraft);
+    if (!iso || state.badgeBusy) return;
+    state.badgeBusy = true;
+    let error = null;
+    try {
+      ({ error } = await state.sb.from('member_birthdays').insert({ user_id: state.user.id, birth_date: iso }));
+    } catch (err) { error = err; }
+    // Already given on another device: that one stands.
+    const birth = !error ? iso : error.code === '23505' ? await readBirth(state) : null;
+    state.badgeBusy = false;
+    if (!birth) {
+      const msg = document.getElementById('po-badge-msg');
+      if (msg) msg.textContent = profileIsEn(state.I18N) ? 'Could not save. Try again.' : 'Kaydedilemedi. Tekrar dene.';
+      return;
+    }
+    const pressed = state.birthFor, mine = signOf(birth);
+    state.birth = birth;
+    state.birthFor = state.birthDraft = null;
+    // A sign put on before birthdays were asked comes off if it is not theirs.
+    const places = badgePlaces(state.profile);
+    if (places.some(b => b && b.sign && b.id !== mine)) {
+      await saveBadges(places.map(b => (b && b.sign && b.id !== mine ? null : b)), state);
+    }
+    // Pressed their own: that press is what they came for.
+    if (pressed === mine && !badgePlaces(state.profile).some(b => b && b.id === mine)) await pressBadge(mine, state);
+    else paintBadges(state);
   }
 
   // Only the row and the list are redrawn, so nothing else on the sheet
@@ -1284,6 +1398,20 @@
           if (state.badgeSlot != null) paintBadges(state);
         });
     }
+    if (state.birth === undefined && !state.birthAsk) {
+      state.birthAsk = readBirth(state).then(birth => {
+        if (state.birth === undefined) state.birth = birth;
+        if (state.badgeSlot != null) paintBadges(state);
+      });
+    }
+    pick.addEventListener('change', (e) => {
+      const key = e.target.dataset.birth;
+      if (!key) return;
+      state.birthDraft = { ...state.birthDraft, [key]: e.target.value };
+      document.getElementById('po-birth-say').textContent = birthSay(state, profileIsEn(state.I18N));
+      pick.querySelector('#po-birth [type="submit"]').disabled = !birthPicked(state.birthDraft).iso;
+    });
+    pick.addEventListener('submit', (e) => { e.preventDefault(); saveBirth(state); });
     // On the head, not the row: the row is redrawn after every press.
     head.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-badge-slot]');
@@ -1300,6 +1428,7 @@
     });
     pick.addEventListener('click', (e) => {
       if (e.target.closest('[data-badge-shut]')) { state.badgeSlot = null; paintBadges(state); return; }
+      if (e.target.closest('[data-birth-cancel]')) { state.birthFor = null; paintBadges(state); return; }
       const tab = e.target.closest('[data-badge-tab]');
       if (tab) {
         state.badgeTab = tab.dataset.badgeTab;
@@ -1317,7 +1446,7 @@
   // in place of whatever stood there. Saved at once, like the avatar.
   // `state.profile` is mutated, never replaced: the bar holds the same object.
   async function pressBadge(id, state) {
-    const { sb, user, profile, I18N } = state;
+    const { profile } = state;
     const badge = BADGES.find(b => b.id === id);
     if (!badge || !profile || state.badgeBusy || state.badgeSlot == null) return;
     const places = badgePlaces(profile);
@@ -1327,6 +1456,13 @@
       // Nobody has two signs: a new one takes the old one off.
       if (badge.sign) places.forEach((b, i) => { if (b && b.sign) places[i] = null; });
       places[state.badgeSlot] = badge;
+    } else if (badge.sign) {
+      if (state.birth !== null) return;
+      state.birthFor = id;
+      paintBadges(state);
+      const first = document.querySelector('#po-birth select');
+      if (first) first.focus({ preventScroll: true });
+      return;
     } else {
       // A locked year badge answers a press with what is left of the year;
       // pressed again it says its rule.
@@ -1337,6 +1473,14 @@
       if (row) row.focus({ preventScroll: true });
       return;
     }
+    if (!await saveBadges(places, state)) return;
+    if (at < 0) state.badgeSlot = null;
+    paintBadges(state);
+  }
+
+  // Writes the four places; true once they are in the database.
+  async function saveBadges(places, state) {
+    const { sb, user, profile, I18N } = state;
     const next = places.map((b, slot) => b && { id: b.id, slot }).filter(Boolean);
     state.badgeBusy = true;
     let error = null, data = null;
@@ -1347,11 +1491,10 @@
     if (error || !data || !data.length) {
       const msg = document.getElementById('po-badge-msg');
       if (msg) msg.textContent = profileIsEn(I18N) ? 'Could not save. Try again.' : 'Kaydedilemedi. Tekrar dene.';
-      return;
+      return false;
     }
     profile.cover_badges = next;
-    if (at < 0) state.badgeSlot = null;
-    paintBadges(state);
+    return true;
   }
 
   function capitalizeName(s) {

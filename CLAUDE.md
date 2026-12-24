@@ -5564,14 +5564,17 @@ stickers any more: nothing is dragged onto the avatar.
   from the dragging days (`{ id, x, y }`) takes the first free place (`badgePlaces`).
 - The list has four buttons on one line (`data-badge-tab`, `state.badgeTab`) and shows one kind at a time (`badgeKind`): **Doğum Yeri** (`born`), **İkametgah** (`lives`), **Burç** (`sign`)
   and **Diğer**. It opens on the kind of the badge in the pressed place; in each, what the member may wear comes first. The twelve star signs are a grid of four across, not rows.
-- **Burç badges** (`sign`, `SIGN_ROWS`): the site asks nobody's birthday, so a member picks their own sign and any
-  member may wear one. One at a time: `pressBadge` takes the old sign off when a new one goes on.
+- **Burç badges** (`sign`, `SIGN_ROWS`): a member wears only their own sign, worked out from their birthday
+  (`signOf`, `SIGN_STARTS`). The first press on any of the twelve asks for it (`birthFormHTML` / `saveBirth`, day, month and
+  year, 13 or older); after that their own sign can be pressed and the other eleven stand faded. The date is written once to
+  `member_birthdays` (`db/member_birthdays.sql`), NOT to `profiles`, which every member can read: only its owner and the admin read
+  it, and only the admin can correct it. A sign worn from before that is not theirs comes off when the date is saved.
 - A badge's rule is `badgeOpen`. **Hafta Birincisi** (`week`, a "1")
   is for anybody who topped the city's board in a finished week — the band's own number
   (`IstScoreboard.memberRecord` → `weeksWon`, asked once per opening; the list says so while it is being
   read). **Bir Yıllık Üye** (`year`, "365") is for anybody whose first year as a member is over,
   counted in İstanbul calendar days from `joined_at` (`memberYear`); it is the one locked badge that
-  answers a press: its line turns into how many months and days are left and the date. **Galata Kulesi** is for members LIVING in Beyoğlu (`lives`), **Boğa Heykeli** Kadıköy, **Kartal Heykeli** Beşiktaş, **Boğaziçi Üniversitesi** Sarıyer, **Bomonti Fabrikası** Şişli, **Atatürk Havalimanı** Bakırköy, **Ayasofya** Fatih; **Kız Kulesi** is for members BORN in Üsküdar, **Valens Kemeri** for those born in Fatih, **Atatürk Müzesi** Şişli, **Yeşilköy Feneri** Bakırköy (`born`, `birth_neighborhood`); **Haydarpaşa Garı**, where people arrived in the city, is for members born outside İstanbul (`born: 'istanbul_disi'`). **10 Kez Sözcü** (`sozcu: 10`, a megaphone) counts the member's Sözcü days up to today, the band's own number; locked, it says how many they have. **1000 Puan** (`points: 1000`, "1K") reads the band's total (`memberRecord().points`), asked together with the weeks won. **Badges are our own drawings now** (`BADGE_ART`): flat, lightly stepped blocks on a grid of 2px
+  answers a press: its line turns into how many months and days are left and the date. **Boğa Heykeli** is for members LIVING in Kadıköy (`lives`), **Kartal Heykeli** Beşiktaş, **Boğaziçi Üniversitesi** Sarıyer, **Bomonti Fabrikası** Şişli, **Atatürk Havalimanı** Bakırköy, **Ayasofya** Fatih; **Kız Kulesi** is for members BORN in Üsküdar, **Galata Kulesi** Beyoğlu, **Valens Kemeri** for those born in Fatih, **Atatürk Müzesi** Şişli, **Yeşilköy Feneri** Bakırköy (`born`, `birth_neighborhood`); **Haydarpaşa Garı**, where people arrived in the city, is for members born outside İstanbul (`born: 'istanbul_disi'`). **10 Kez Sözcü** (`sozcu: 10`, a megaphone) counts the member's Sözcü days up to today, the band's own number; locked, it says how many they have. **1000 Puan** (`points: 1000`, "1K") reads the band's total (`memberRecord().points`), asked together with the weeks won. **Badges are our own drawings now** (`BADGE_ART`): flat, lightly stepped blocks on a grid of 2px
   squares, a tower coming up from the foot of the hexagon on the house red, in the sheet's own tokens so it
   follows both palettes and the night. A statue is drawn square by square in
   ink (`badgeRows`), a number in light squares with an ink shadow (`badgeText`). A new one is an entry in `BADGE_ART` and a line in `BADGES`. The rule is checked in the client only.
