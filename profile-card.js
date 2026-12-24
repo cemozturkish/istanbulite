@@ -846,9 +846,15 @@
       ]),
     ],
   };
+  // Each sign is centred on the hexagon by what is really drawn, its shadow
+  // included, and set a touch smaller than the grid.
+  const SIGN_SCALE = 0.95, HEX_MID_Y = 16.01;
   Object.keys(SIGN_ROWS).forEach(k => {
-    const rows = SIGN_ROWS[k];
-    BADGE_ART['burc-' + k] = badgeText(Math.floor((31 - rows.length) / 2), rows);
+    const art = badgeText(0, SIGN_ROWS[k]);
+    const mid = (at, size) => (Math.min(...art.map(b => b[at])) + Math.max(...art.map(b => b[at] + b[size]))) / 2;
+    const mx = mid(1, 3), my = mid(2, 4), n = v => +(v * SIGN_SCALE).toFixed(3);
+    BADGE_ART['burc-' + k] = art.map(([tone, x, y, w, h]) =>
+      [tone, n(x - mx), +(n(y - my) + HEX_MID_Y).toFixed(3), n(w), n(h)]);
   });
   const BADGE_PLACES = 4;
   const BADGES = [
