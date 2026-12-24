@@ -382,12 +382,9 @@
   // before profiles.avatar_hat existed — see db/avatar_hat.sql).
   const AVATAR_HAT_OPTIONS = [
     { value: null,    label: 'Yok', short: 'Yok', en: 'None' },
-    // 'crown' is parked, not deleted: assets/avatar/hat-crown.png was
-    // never actually drawn, so offering it let a member "unlock" a hat
-    // that then rendered as nothing (avatar.js's hat ? <img> : '' quietly
-    // skips a hat with no URL). Re-add the option once the art exists —
-    // avatar.js's HAT_URLS/hatUrl() and the reward count below are
-    // untouched, so that's the whole of turning it back on.
+    // 'crown' is parked, not deleted: it was never drawn, so offering it
+    // would let a member "unlock" a hat that shows as nothing. Draw it in
+    // avatar.js's HATS and put this line back to turn it on.
     // { value: 'crown', label: 'Sözcü Tacı', requiresSozcuCount: IstAvatar.SOZCU_REQUIRED_COUNT },
   ];
 
@@ -1068,6 +1065,9 @@
       ['sign', en ? 'Star Sign' : 'Burç'],
       ['other', en ? 'Other' : 'Diğer'],
     ];
+    // One kind at a time, or the list is a very long scroll.
+    const tab = state.badgeTab || 'born';
+    const shown = list.filter(x => badgeKind(x.b) === tab);
     // The twelve signs, four across: nothing to say about any of them but its name.
     const signOption = ({ b, on }) => `
               <button type="button" class="po-sign${on ? ' on' : ''}" data-badge="${b.id}" aria-pressed="${on}">
@@ -1102,15 +1102,14 @@
             <div class="ui-label">${en ? 'Badges' : 'Rozetler'} · ${worn.filter(Boolean).length}/${BADGE_PLACES}</div>
             <button type="button" class="ui-link" data-badge-shut>${en ? 'Close' : 'Kapat'}</button>
           </div>
-          ${groups.map(([key, label]) => `
-          <div class="po-badge-g">
-            <div class="ui-label ui-quiet">${label}</div>
-            ${key === 'sign' ? `
-            <div class="ui-box po-sign-grid">${list.filter(x => badgeKind(x.b) === key).map(signOption).join('')}</div>`
-            : `
-            <div class="ui-box po-badge-list">${list.filter(x => badgeKind(x.b) === key)
-              .sort((x, y) => (y.open || y.on) - (x.open || x.on)).map(option).join('')}</div>`}
-          </div>`).join('')}
+          <div class="ui-chips po-badge-tabs" role="group" aria-label="${en ? 'Badge kinds' : 'Rozet türleri'}" lang="${en ? 'en' : 'tr'}">${groups.map(([key, label]) => `
+            <button type="button" class="ui-chip" data-badge-tab="${key}" aria-pressed="${key === tab}">${label}</button>`).join('')}
+          </div>
+          ${tab === 'sign' ? `
+          <div class="ui-box po-sign-grid">${shown.map(signOption).join('')}</div>`
+          : `
+          <div class="ui-box po-badge-list">${shown
+            .sort((x, y) => (y.open || y.on) - (x.open || x.on)).map(option).join('')}</div>`}
           <div class="ui-note ui-err po-msg" id="po-badge-msg" role="status"></div>
         </section>`;
   }
@@ -1146,6 +1145,9 @@
       if (!btn) return;
       const slot = Number(btn.dataset.badgeSlot);
       state.badgeSlot = state.badgeSlot === slot ? null : slot;
+      // A place with a badge in it opens on that badge's own kind.
+      const there = badgePlaces(state.profile)[slot];
+      if (there) state.badgeTab = badgeKind(there);
       paintBadges(state);
       const again = document.querySelector(`#po-badges [data-badge-slot="${slot}"]`);
       if (again) again.focus({ preventScroll: true });
@@ -1153,6 +1155,14 @@
     });
     pick.addEventListener('click', (e) => {
       if (e.target.closest('[data-badge-shut]')) { state.badgeSlot = null; paintBadges(state); return; }
+      const tab = e.target.closest('[data-badge-tab]');
+      if (tab) {
+        state.badgeTab = tab.dataset.badgeTab;
+        paintBadges(state);
+        const again = pick.querySelector(`[data-badge-tab="${state.badgeTab}"]`);
+        if (again) again.focus({ preventScroll: true });
+        return;
+      }
       const opt = e.target.closest('[data-badge]');
       if (opt) pressBadge(opt.dataset.badge, state);
     });

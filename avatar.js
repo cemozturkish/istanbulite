@@ -1,97 +1,144 @@
-// Shared avatar rendering: a fixed bald base (assets/avatar/base.png)
-// with optional transparent overlays stacked on top, in this order: shirt
-// (assets/avatar/shirt-<value>.png), accessory
-// (assets/avatar/accessory-<value>.png), hair (assets/avatar/hair-<value>.png),
-// hat (assets/avatar/hat-<value>.png) — accessory sits *under* hair on
-// purpose (glasses temples should disappear behind long hair, not poke
-// through it) — profiles.avatar_shirt / avatar_hair / avatar_hat /
-// avatar_accessory each pick their own overlay independently,
-// so any combination can be worn together. Hair, hat and accessory default
-// to null/none (the plain bald look); the SHIRT does not — see
-// DEFAULT_SHIRT below. Both shirts are fully open to everyone — no lock,
-// just like the hair options. The
-// locked Sözcü reward is the 'crown' hat (previously a single full-image
-// override via profiles.avatar_url — that column is no longer written, but
-// html() still honors it if set, as a fallback for any row a migration
-// hasn't backfilled yet).
+// THE AVATAR, DRAWN SQUARE BY SQUARE.
 //
-// Deliberately tiny and dependency-free (no Supabase, no i18n) so pages that
-// only need a read-only avatar — the game pages' commenter-profile popups —
-// can load just this file instead of all of profile-card.js. profile-card.js
-// itself also uses these constants/helpers for the self-edit picker.
+// The same hand as the badges (BADGE_ART in profile-card.js): flat blocks
+// on a 32-wide grid, a few tones, a dark outline round the whole figure.
+// There are no picture files. A figure is a pile of layers, each a list of
+// blocks [tone, x, y, w, h] with x counted from the middle and y from the
+// top of the grid:
+//
+//     hair behind the head → head → shirt → accessory → hair → jail
+//
+// Later layers cover earlier ones, then everything drawn gets a one-square
+// outline (paint()), so any hair goes with any shirt. Glasses lie UNDER
+// the hair, whose sides hide the temples. A new hair, shirt or accessory is
+// one more entry below, its option in profile-card.js, and a value the
+// column's check constraint accepts (db/avatar_*.sql).
+//
+// The tones are fills in frames.css ("THE AVATAR IS DRAWN"), all mixed out
+// of --av-paper and --av-ink, so the figure follows both palettes and the
+// night by itself: on (skin, white shirt), shade, mid (the black shirt,
+// the shine on hair), ink.
+//
+// profiles.avatar_hair / avatar_shirt / avatar_accessory / avatar_hat hold
+// what is worn. avatar_url is an old whole-picture override nothing writes
+// any more; html() still honours it.
+//
+// Dependency-free (no Supabase, no i18n), so any page can load just this.
 (function (global) {
-  // Every layer shares the hexframe family's uncropped 1024x1536 canvas
-  // (see --hexframe-ratio in frames.css) and lives in assets/avatar/,
-  // grouped by kind like assets/map/ and assets/mascot/ — the folder
-  // already says "avatar", so the files inside it do not repeat it
-  // (base.png, hair-long.png, ...). The one avatar-family drawing that is
-  // NOT named here is background.png, the ground behind the figure: it is
-  // painted as the hexframe's own CSS background (palette.css, frames.css)
-  // rather than stacked as an <img>, for the reason map-ink.js's LADDERS
-  // note spells out. See assets/avatar/README.md for the full set.
-  const BASE_URL = 'assets/avatar/base.png';
-  const SHIRT_URLS = {
-    black: 'assets/avatar/shirt-black.png',
-    white: 'assets/avatar/shirt-white.png',
+  const GRID = '-16 -3.6 32 36.96';   // the hexagon's own 1000 : 1155
+
+  const HEAD = [
+    ['shade', -3, 20, 6, 5],
+    ['on', -5, 8, 10, 1], ['on', -6, 9, 12, 9], ['on', -5, 18, 10, 1], ['on', -4, 19, 8, 1], ['on', -3, 20, 6, 1],
+    ['on', -7, 13, 1, 3], ['shade', 6, 13, 1, 3],
+    ['shade', 4, 9, 2, 9], ['shade', 4, 18, 1, 1], ['shade', 3, 19, 1, 1],
+    // eyes, nose, a small smile
+    ['ink', -4, 13, 1, 2], ['ink', 3, 13, 1, 2], ['shade', -1, 15, 2, 1],
+    ['ink', -2, 18, 4, 1], ['ink', -3, 17, 1, 1], ['ink', 2, 17, 1, 1],
+  ];
+  // Hidden behind glasses, which would otherwise swallow the eyes.
+  const BROWS = [['ink', -5, 11, 3, 1], ['ink', 2, 11, 3, 1]];
+
+  // NOBODY IS BARE-CHESTED: a member with no shirt recorded (null) wears the
+  // white one. The picker stores white as null, so every row is dressed.
+  const DEFAULT_SHIRT = 'white';
+  const SHIRTS = {
+    white: [
+      ['on', -6, 24, 12, 1], ['on', -9, 25, 18, 1], ['on', -11, 26, 22, 9],
+      ['shade', 6, 25, 3, 1], ['shade', 7, 26, 4, 9],
+      ['shade', -3, 23, 6, 2], ['ink', -4, 24, 1, 1], ['ink', 3, 24, 1, 1], ['ink', -3, 25, 6, 1],
+    ],
+    black: [
+      ['mid', -6, 24, 12, 1], ['mid', -9, 25, 18, 1], ['mid', -11, 26, 22, 9],
+      ['ink', 6, 25, 3, 1], ['ink', 7, 26, 4, 9],
+      ['shade', -3, 23, 6, 2], ['ink', -4, 24, 1, 1], ['ink', 3, 24, 1, 1], ['ink', -3, 25, 6, 1],
+    ],
   };
-  // Three lengths and one texture. 'curly-long' rather than 'curly' so a
-  // curly short can be drawn later without renaming this one -- see
-  // db/avatar_hair_v3_curly_long.sql, which is also the migration a new
-  // hair value needs (avatar_hair carries a check constraint, exactly
-  // like the other three avatar columns).
-  const HAIR_URLS = {
-    buzz: 'assets/avatar/hair-buzz.png',
-    short: 'assets/avatar/hair-short.png',
-    long: 'assets/avatar/hair-long.png',
-    'curly-long': 'assets/avatar/hair-curly-long.png',
+
+  // `back` hangs behind the head, `front` lies over it. No entry is kel.
+  const HAIRS = {
+    buzz: { front: [
+      ['ink', -4, 6, 8, 1], ['ink', -6, 7, 12, 2], ['ink', -7, 9, 2, 2], ['ink', 5, 9, 2, 2],
+      ['ink', -7, 11, 1, 2], ['ink', 6, 11, 1, 2],
+    ] },
+    short: { front: [
+      ['ink', -4, 4, 9, 1], ['ink', -6, 5, 13, 1], ['ink', -7, 6, 14, 3], ['ink', -7, 9, 5, 1], ['ink', 1, 9, 6, 1],
+      ['ink', -7, 10, 2, 1], ['ink', 4, 10, 3, 1], ['ink', -7, 11, 1, 2], ['ink', 6, 11, 1, 2],
+      ['mid', -4, 6, 4, 1], ['mid', -5, 7, 1, 1],
+    ] },
+    long: {
+      back: [['ink', -8, 8, 16, 17], ['ink', -9, 12, 18, 13]],
+      front: [
+        ['ink', -4, 4, 8, 1], ['ink', -6, 5, 12, 1], ['ink', -7, 6, 14, 3], ['ink', -8, 8, 3, 3], ['ink', -7, 9, 5, 1],
+        ['ink', 1, 9, 6, 1], ['ink', 4, 10, 4, 1], ['ink', -8, 11, 2, 14], ['ink', 6, 11, 2, 14],
+        ['ink', -9, 14, 2, 12], ['ink', 7, 14, 2, 12],
+        ['mid', -4, 6, 4, 1], ['mid', -5, 7, 1, 1], ['mid', -8, 13, 1, 7], ['mid', 7, 15, 1, 6],
+      ],
+    },
+    'curly-long': {
+      back: [['ink', -8, 8, 16, 15]],
+      front: [
+        ['ink', -3, 3, 6, 1], ['ink', -6, 4, 13, 1], ['ink', -7, 5, 14, 3], ['ink', -9, 7, 18, 2],
+        ['ink', -8, 9, 4, 1], ['ink', -2, 9, 3, 1], ['ink', 3, 9, 6, 1],
+        ['ink', -10, 10, 4, 3], ['ink', 6, 10, 4, 3], ['ink', -9, 13, 3, 1], ['ink', 6, 13, 3, 1],
+        ['ink', -10, 14, 4, 3], ['ink', 6, 14, 4, 3], ['ink', -9, 17, 3, 1], ['ink', 6, 17, 3, 1],
+        ['ink', -10, 18, 5, 3], ['ink', 5, 18, 5, 3], ['ink', -9, 21, 4, 3], ['ink', 5, 21, 4, 3],
+        ['mid', -4, 5, 2, 1], ['mid', -5, 6, 1, 1], ['mid', 1, 6, 2, 1], ['mid', 3, 7, 1, 1],
+        ['mid', -8, 11, 1, 1], ['mid', -9, 15, 2, 1], ['mid', -8, 19, 2, 1],
+        ['mid', 7, 11, 2, 1], ['mid', 8, 15, 1, 1], ['mid', 6, 19, 2, 1],
+      ],
+    },
   };
-  // 'crown' (the locked Sözcü reward hat) is parked here too -- see
-  // AVATAR_HAT_OPTIONS in profile-card.js for why. Leaving it out of this
-  // map means hatUrl('crown') falls through to null (below) and the hat
-  // layer is skipped entirely for any row that already has avatar_hat =
-  // 'crown' set, rather than rendering a 404'd <img>.
-  const HAT_URLS = {};
-  const ACCESSORY_URLS = { glasses: 'assets/avatar/accessory-glasses.png' };
-  // Not a pickable option -- admin-only, set per-politician (public.
-  // politicians.in_jail) from admin.html's Kişiler tab, never something a
-  // regular user can put on their own avatar. Always the topmost layer,
-  // over hat included, regardless of what else is worn.
-  const JAIL_URL = 'assets/avatar/jail.png';
+
+  const ACCESSORIES = {
+    glasses: [
+      ['ink', -6, 12, 5, 1], ['ink', -6, 15, 5, 1], ['ink', -6, 12, 1, 4], ['ink', -2, 12, 1, 4],
+      ['ink', 1, 12, 5, 1], ['ink', 1, 15, 5, 1], ['ink', 1, 12, 1, 4], ['ink', 5, 12, 1, 4],
+      ['ink', -1, 13, 2, 1], ['ink', -7, 13, 1, 1], ['ink', 6, 13, 1, 1],
+    ],
+  };
+
+  // The Sözcü's crown (avatar_hat = 'crown') is parked in profile-card.js
+  // and not drawn, so a hat draws nothing yet.
+  const HATS = {};
   const SOZCU_REQUIRED_COUNT = 10;
 
-  // NOBODY IS BARE-CHESTED BY DEFAULT, AND THAT IS WHY null MEANS WHITE.
-  // The shirt is the one layer of the four with no "none": hair can be kel
-  // and a hat can be absent, but a member with no shirt recorded is not
-  // making a choice, they are a row that predates the choice existing.
-  //
-  // Reading null as the default shirt rather than as bare does the whole
-  // job with no migration and no window: every member and every politician
-  // already in the database is dressed the moment this ships, and a fresh
-  // signup is dressed before `handle_new_user` has written anything to this
-  // column. A backfill plus a column default would reach the same place,
-  // but only once the SQL had actually been run by hand — and GitHub Pages
-  // redeploys on push, so there is always a gap in which every reader would
-  // be looking at a stripped city.
-  //
-  // It also means the picker never has to WRITE 'white': choosing it stores
-  // null, so this does not wait on db/avatar_shirt_v2_white.sql either. An
-  // explicit 'white' is still honoured, since rows may carry one.
-  const DEFAULT_SHIRT = 'white';
+  // Admin-only (politicians.in_jail), never something a member can wear.
+  // Over everything, and outside the outline.
+  const JAIL = [-12, -7, -1, 5, 10].map(x => ['jail', x, -4, 2, 38]);
 
-  function shirtUrl(shirt) {
-    return SHIRT_URLS[shirt] || SHIRT_URLS[DEFAULT_SHIRT] || null;
+  // The layers flattened onto the grid, outlined, and written as one path
+  // per tone. The same few figures are drawn over and over, so they are kept.
+  const drawn = {};
+  function paint(key, layers, bars) {
+    if (drawn[key]) return drawn[key];
+    const at = new Map();
+    layers.forEach(([tone, x, y, w, h]) => {
+      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) at.set(i + ',' + j, tone);
+    });
+    [...at.keys()].forEach(k => {
+      const [x, y] = k.split(',').map(Number);
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => {
+        const n = (x + i) + ',' + (y + j);
+        if (!at.has(n)) at.set(n, 'ink');
+      });
+    });
+    const paths = {};
+    for (let y = -4; y < 37; y++) {
+      for (let x = -16; x < 16;) {
+        const tone = at.get(x + ',' + y);
+        let w = 1;
+        while (x + w < 16 && at.get((x + w) + ',' + y) === tone) w++;
+        if (tone) paths[tone] = (paths[tone] || '') + `M${x} ${y}h${w}v1h-${w}z`;
+        x += w;
+      }
+    }
+    const body = Object.keys(paths).map(t => `<path class="av-${t}" d="${paths[t]}"/>`).join('')
+      + bars.map(([t, x, y, w, h]) => `<path class="av-${t}" d="M${x} ${y}h${w}v${h}h-${w}z"/>`).join('');
+    return (drawn[key] = svg(body));
   }
-
-  function hairUrl(hair) {
-    return HAIR_URLS[hair] || null;
-  }
-
-  function hatUrl(hat) {
-    return HAT_URLS[hat] || null;
-  }
-
-  function accessoryUrl(accessory) {
-    return ACCESSORY_URLS[accessory] || null;
+  function svg(body) {
+    return `<svg class="ist-avatar-px" viewBox="${GRID}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">${body}</svg>`;
   }
 
   function esc(s) {
@@ -100,39 +147,26 @@
     }[c]));
   }
 
-  // Renders the avatar markup for a profile's (avatar_url, avatar_hair,
-  // avatar_hat, avatar_accessory, avatar_shirt) set, plus an optional
-  // trailing `inJail` flag (politicians only — see JAIL_URL above).
-  // avatarUrl is only ever a leftover legacy full-image override at this
-  // point (see comment above) — a fresh pick never sets it anymore, so
-  // the common path is the base + shirt + accessory + hair + hat stack.
-  // No earth/mono color variants for these layers yet (only the legacy
-  // avatarUrl path goes through Palette.avatarSrc) — those are plain line
-  // art for now.
+  // The markup for what a member (or, with `inJail`, a politician) wears.
+  // A value nobody has drawn is simply not drawn; an unknown shirt is the
+  // white one.
   function html(avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, inJail) {
-    const jail = inJail ? `<img src="${esc(JAIL_URL)}" alt="">` : '';
+    const own = (map, k) => (k && Object.prototype.hasOwnProperty.call(map, k) ? k : '');
+    const bars = inJail ? JAIL : [];
     if (avatarUrl) {
       const src = (global.Palette && global.Palette.avatarSrc) ? global.Palette.avatarSrc(avatarUrl) : avatarUrl;
-      if (!jail) return `<img src="${esc(src)}" alt="">`;
-      return `<span class="ist-avatar-stack"><img src="${esc(src)}" alt="">${jail}</span>`;
+      const img = `<img src="${esc(src)}" alt="">`;
+      return inJail ? `<span class="ist-avatar-stack">${img}${paint('|jail', [], bars)}</span>` : img;
     }
-    const shirt = shirtUrl(avatarShirt);
-    const hair = hairUrl(avatarHair);
-    const hat = hatUrl(avatarHat);
-    const accessory = accessoryUrl(avatarAccessory);
-    return `<span class="ist-avatar-stack">`
-      + `<img src="${esc(BASE_URL)}" alt="">`
-      + (shirt ? `<img src="${esc(shirt)}" alt="">` : '')
-      + (accessory ? `<img src="${esc(accessory)}" alt="">` : '')
-      + (hair ? `<img src="${esc(hair)}" alt="">` : '')
-      + (hat ? `<img src="${esc(hat)}" alt="">` : '')
-      + jail
-      + `</span>`;
+    const hair = own(HAIRS, avatarHair), hat = own(HATS, avatarHat);
+    const acc = own(ACCESSORIES, avatarAccessory), shirt = own(SHIRTS, avatarShirt) || DEFAULT_SHIRT;
+    const h = HAIRS[hair] || {};
+    const layers = [
+      ...(h.back || []), ...HEAD, ...(acc === 'glasses' ? [] : BROWS), ...SHIRTS[shirt],
+      ...(ACCESSORIES[acc] || []), ...(h.front || []), ...(HATS[hat] || []),
+    ];
+    return `<span class="ist-avatar-stack">${paint([hair, hat, acc, shirt, inJail ? 1 : 0].join('|'), layers, bars)}</span>`;
   }
 
-  global.IstAvatar = {
-    BASE_URL, SHIRT_URLS, HAIR_URLS, HAT_URLS, ACCESSORY_URLS, JAIL_URL, SOZCU_REQUIRED_COUNT,
-    DEFAULT_SHIRT,
-    shirtUrl, hairUrl, hatUrl, accessoryUrl, html,
-  };
+  global.IstAvatar = { SOZCU_REQUIRED_COUNT, DEFAULT_SHIRT, html };
 })(window);

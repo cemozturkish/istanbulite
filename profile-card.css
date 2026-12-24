@@ -430,7 +430,16 @@
 #po-badge-pick:empty { display: none; }
 .po-badge-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .po-badge-list { padding: 0; }
-.po-badge-g { display: grid; gap: 6px; margin-top: 14px; }
+/* The four kinds on one line, at any width. */
+.po-badge-tabs { flex-wrap: nowrap; margin: 2px 0 10px; }
+.po-badge-tabs .ui-chip {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 11px 4px 10px;
+  font-size: min(0.7rem, 2.75vw);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
 .po-sign-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px; padding: 14px 6px; }
 .po-sign {
   display: grid;

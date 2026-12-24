@@ -763,10 +763,6 @@ main,
    inset mask cuts the ring's own outer sliver clean off, leaving
    whatever sits behind (the background paint below) reading as if
    it were standing in front of the frame instead of behind it.
-   assets/avatar/background.png is a DIFFERENT, deliberately smaller
-   shape — the painted ground behind the avatar art, not the box's
-   own silhouette — see "Image-bearing avatars" below for why the
-   two must not be confused.
    Avatar boxes adopt the drawing's aspect ratio (height stays,
    width follows) and the avatar art anchors to the BOTTOM of the
    frame; letters in Sözcel tiles/keys stay centered.
@@ -888,30 +884,6 @@ main,
 .tbmm-detail-avatar img {
   object-fit: contain !important;
   object-position: center bottom !important;
-}
-
-/* Image-bearing avatars: the hand-drawn avatar-background.png (same
-   uncropped canvas as the frame/avatar art, see --hexframe-ratio above)
-   paints behind the avatar layers, standing in for the old flat
-   #f5f5f5 fill — it's inset slightly from the frame's drawn stroke on
-   purpose (well inside frame-fill.png's own silhouette above), so the
-   stroke (painted on top via ::after) covers the seam between the two.
-   A DIFFERENT file from the box's own mask, deliberately: the mask has
-   to reach the ring's outer edge or it clips the ring itself (see "HEX
-   FRAME" above), while this is the smaller painted shape the ring's
-   stroke is meant to cover the seam of. #f5f5f5 stays as the
-   background-color fallback in case the image fails to load.
-   Initials-only avatars (e.g. the "+N" counters) keep their page-set
-   colors. */
-.hexframe:has(img),
-.ist-pc-cover-avatar:has(img),
-.library-card .avatar:has(img),
-.avatar:has(img),
-.poll-voter-avatar:has(img),
-.ev-attendee-avatar:has(img),
-.politician-detail-avatar:has(img),
-.tbmm-detail-avatar:has(img) {
-  background: #f5f5f5 url("assets/avatar/background.png") center / contain no-repeat !important;
 }
 
 /* Sözcel tiles keep their grid-set width and take their height
@@ -1203,14 +1175,6 @@ html, body { overscroll-behavior-x: contain; }
    same shape on their profile as on the honeycomb, and the frame is
    shorter for the same width.
 
-   The art is still drawn on the 1024×1536 canvas, so the stack is laid
-   OVER the box rather than into it: the canvas window that becomes the
-   box is x 123–899 (the drawn hexagon's own width, kept) by y 453–1349
-   (the drawn hexagon's foot, kept, and the regular height above it —
-   the tallest hair starts at 526, so nothing is cut). In box terms that
-   is the stack at 131.96% of the width, 171.42% of the height, left
-   -15.85%, top -50.56%.
-
    The ring is a flat outline in --hexframe-stroke (no bevel: the petek
    has none either). Specificity, not order: html:root beats every
    frames.css / palette.css rule it replaces, the map-ink ones included.
@@ -1227,10 +1191,6 @@ html:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
   mask: var(--avatar-hex-fill);
 }
 html:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
-  .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar, .tbmm-detail-avatar):has(img) {
-  background: var(--av-ground, #f2f2f2) !important;
-}
-html:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
   .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar, .tbmm-detail-avatar)::after,
 html.ist-map-ink:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
   .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar, .tbmm-detail-avatar)::after {
@@ -1240,44 +1200,26 @@ html.ist-map-ink:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar
   -webkit-mask: var(--avatar-hex-ring);
   mask: var(--avatar-hex-ring);
 }
-/* The ground fills the whole hexagon (the ring covers its edge). */
-html.ist-map-ink:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
-  .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar, .tbmm-detail-avatar):has(img)::before {
-  -webkit-mask: none;
-  mask: none;
+/* THE AVATAR IS DRAWN (avatar.js): one svg on the hexagon's own grid, so
+   it fills the box, and the box's mask cuts it to the hexagon. The ground
+   is --av-backdrop, the tones are mixed from the figure's paper and ink. */
+html:root:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
+  .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar, .tbmm-detail-avatar):has(.ist-avatar-stack) {
+  background: var(--av-backdrop, #cfcfcf) !important;
 }
 html:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
   .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar, .tbmm-detail-avatar) .ist-avatar-stack {
   position: absolute;
-  inset: auto;
-  left: -15.85%;
-  top: -34%;
-  width: 131.96%;
-  height: 171.42%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
-/* The figure runs all the way to the ring: no inner mask, so the
-   shoulders fill the foot of the hexagon and no strip of ground is left
-   under them. It stands 16.56% of the box LOWER than the window above
-   says (top -34%, not -50.56%), which puts the head on the hexagon's
-   middle instead of up under its tip. */
-html:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
-  .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar, .tbmm-detail-avatar) .ist-avatar-stack {
-  top: -34%;
-  -webkit-mask: none;
-  mask: none;
-}
-/* THE GROUND IS THE CARDS' OWN PAPER: --lit-hi, the same token every
-   .ui-box is filled with, so the hexagon and the cards under it are one
-   colour in all four palette/theme states. Painted flat on the box
-   itself; the old gradient ::before is switched off. */
-html:root:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
-  .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar, .tbmm-detail-avatar):has(img) {
-  background: var(--lit-hi, #f2f2f2) !important;
-}
-html:root:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
-  .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar, .tbmm-detail-avatar):has(img)::before {
-  content: none !important;
-}
+.ist-avatar-px { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.ist-avatar-px .av-on { fill: var(--av-paper, #f9f9f9); }
+.ist-avatar-px .av-shade { fill: var(--av-ground, #b9b9b9); fill: color-mix(in srgb, var(--av-paper) 70%, var(--av-ink)); }
+.ist-avatar-px .av-mid { fill: var(--av-jail, #5b5b5b); fill: color-mix(in srgb, var(--av-paper) 26%, var(--av-ink)); }
+.ist-avatar-px .av-ink { fill: var(--av-ink, #181818); }
+.ist-avatar-px .av-jail { fill: var(--av-jail, #5b5b5b); }
 /* A photograph (a politician's) fills the hexagon instead of standing
    at the foot of a tall canvas it was never drawn on. */
 html:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,

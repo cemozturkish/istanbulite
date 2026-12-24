@@ -150,20 +150,17 @@ html.ist-map-ink :is(
 }
 
 /* ══════════════════════════════════════════════════════════════
-   THE AVATAR READS THE PALETTE TOO — the second ladder
+   THE AVATAR READS THE PALETTE TOO
    ──────────────────────────────────────────────────────────────
-   Same measurement, same mechanism (map-ink.js). The avatar family is
-   even cleaner than the maps: four flat grays and nothing else, already
-   transparent, already registered on one 1024x1536 canvas.
+   avatar.js draws the figure square by square and frames.css fills it
+   out of these:
 
-       #f9f9f9  the figure's own paper        --av-paper
-       #dcdbdb  the ground behind it          --av-ground
-                (avatar-background.png)
-       #5b5b5b  the jail stripes              --av-jail
-       #181818  the ink -- the outline, the   --av-ink
-                hair, the glasses, the shirt
+       --av-paper     the skin and the white shirt
+       --av-ink       the outline, the hair, the glasses
+       --av-jail      the bars (politicians only)
+       --av-backdrop  the hexagon behind the figure, from --av-ground
 
-   **This ladder does not follow the theme the way the page does, and
+   **These do not follow the theme the way the page does, and
    that is measured rather than preferred.** An avatar is a stamp: a
    figure printed on its own paper. Its ink sits 13.2:1 off that paper by
    day, and the night page's paper is dark enough that even pure black
@@ -179,25 +176,8 @@ html.ist-map-ink :is(
   --av-jail:   #8a7160;
   --av-ink:    #2a1e15;
 
-  /* THE GROUND BEHIND THE FIGURE IS ITS OWN TONE, LEVEL WITH THE SKIN.
-     It used to be --av-ground itself, which put the hexagon's inside
-     (~219/255 in mono by day) just ABOVE the face (188) and the white
-     shirt (201) and just under the page (247): four things within ~60
-     levels, so nothing read against anything. This takes it 15% of the
-     way to the ink (190 in mono by day), level with the skin rather than
-     above it, so the hexagon reads as a ground and not as page.
-     That is the face's own gray, and it still reads because the gradient
-     (below) lightens the top of the ground where the face sits and the
-     drawn outline carries the rest. Going lighter puts the ground back
-     above the face; going darker (70% is ~160) is the other way to part
-     them.
-     It has to be a token of its own and never a new --av-ground value:
-     --av-ground is also an anchor of the avatar's ladder (map-ink.js),
-     and the skin is interpolated off it, so darkening that token darkens
-     every face along with the ground behind it. Declared once here: each
-     palette/theme block redeclares --av-ground and --av-ink on :root, and
-     this resolves against whichever of them wins, so all four states
-     follow by the same rule. */
+  /* The ground behind the figure, between the skin and the ink so both
+     read on it. Declared once: it follows whichever block below wins. */
   --av-backdrop: color-mix(in srgb, var(--av-ground) 85%, var(--av-ink));
 }
 
@@ -226,80 +206,6 @@ html.ist-map-ink :is(
   --av-ground: #b8b8b8;
   --av-jail:   #4a4a4a;
   --av-ink:    #141414;
-}
-
-/* The drawn avatar layers, and nothing else on the site that happens to
-   be an <img> — a politician's photograph is not a four-tone drawing and
-   must not go through a four-tone lookup. avatar.js always wraps the
-   stack, so the stack is the fence. */
-html.ist-map-ink .ist-avatar-stack img {
-  filter: url(#ist-avatar-ink);
-}
-
-/* A SHADOW BETWEEN THE FIGURE AND THE GROUND. The shadow is cast by the
-   whole stack (base + shirt + hair + ...) as ONE silhouette, so it sits on
-   the stack and not on each layer, and it lands on the ground painted under
-   it (the frame's ::before). It is mixed out of --av-ink so it follows all
-   four palette/theme states, and it is a soft offset down and to the right,
-   the side frame.png's own bevel falls to. Raise the 38% to deepen it. */
-.ist-avatar-stack {
-  filter: drop-shadow(1.5px 2.5px 2px color-mix(in srgb, var(--av-ink, #181818) 38%, transparent));
-}
-
-/* The ground behind the figure is one flat tone across its whole
-   silhouette, so it is a MASK rather than a picture: all of its shape is
-   in its alpha already. It cannot simply be filtered with the layers
-   above, because it is painted as the frame's own background and the
-   drawn ring (::after) is that same element's child — one filter on the
-   box would push the ring, which already follows --hexframe-stroke,
-   through the ladder a second time.
-   ::before rather than the box itself for the same reason, and it lands
-   under the <img> layers by tree order while the ring keeps its z-index
-   10 above them. !important because the rule it replaces (frames.css,
-   "Image-bearing avatars") carries one. */
-html.ist-map-ink :is(
-  .hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
-  .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar,
-  .tbmm-detail-avatar
-):has(img) {
-  background: transparent !important;
-}
-html.ist-map-ink :is(
-  .hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
-  .poll-voter-avatar, .ev-attendee-avatar, .politician-detail-avatar,
-  .tbmm-detail-avatar
-):has(img)::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  /* THE GROUND IS A GRADIENT, AND IT COSTS NO ARTWORK.
-     background.png supplies the SHAPE only -- it is a mask, so what is
-     painted inside the silhouette is whatever this background is. That is
-     what makes a gradient a CSS change rather than a redraw, and it is why
-     it follows all four palette/theme states for free: both ends are mixed
-     out of --av-backdrop (itself mixed from --av-ground and --av-ink), so
-     nothing here names a colour.
-     Light at the top falling to dark at the foot -- the same direction
-     frame.png's own bevel is lit from, so the ground and the ring it sits
-     inside agree about where the light is.
-     The two percentages below are the whole of the strength: 22% toward
-     paper at the head, 18% toward ink at the foot. Raise both to deepen
-     it, drop both to flatten it; keep the foot a touch under the head or
-     the figure's own shoulders stop reading against it.
-     The flat fill is declared FIRST as a real fallback, not for tidiness:
-     a browser without color-mix() drops the whole second declaration and
-     keeps exactly the ground it had before this existed -- the same
-     degradation the petek's own ring ladder relies on. */
-  background: var(--av-ground);
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--av-backdrop) 78%, var(--av-paper)) 0%,
-    var(--av-backdrop) 52%,
-    color-mix(in srgb, var(--av-backdrop) 82%, var(--av-ink)) 100%
-  );
-  -webkit-mask: url("assets/avatar/background.png") center / contain no-repeat;
-  mask: url("assets/avatar/background.png") center / contain no-repeat;
 }
 
 /* ══════════════════════════════════════════════════════════════
