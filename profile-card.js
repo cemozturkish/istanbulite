@@ -407,7 +407,7 @@
   // born in the one it names in `born`, or, for
   // `week`, having topped the city's board in a finished week, or, for
   // `year`, a full year as a member, or, for `sozcu`, that many nights as
-  // the Sözcü. A badge with a `mark` has no drawing,
+  // the Sözcü, or, for `points`, that many points in all. A badge with a `mark` has no drawing,
   // the mark is set in type (`sub` is the small word under it). `art` is one of our own drawings (BADGE_ART).
   // A newly drawn badge is one more line here.
   // Our own drawings: flat blocks [tone, x, y, w, h] on a 28-wide grid, one
@@ -420,6 +420,19 @@
   const badgeRows = (top, rows) => rows.flatMap((row, i) =>
     [...row.matchAll(/o+|=+|\++/g)].map(m =>
       [{ o: 'ink', '=': 'on', '+': 'shade' }[m[0][0]], m.index - row.length / 2, top + i, m[0].length, 1]));
+  const ONE_K = [
+    '..===...===....===.',
+    '.====...===...===..',
+    '=====...===..===...',
+    '..===...===.===....',
+    '..===...======.....',
+    '..===...=====......',
+    '..===...======.....',
+    '..===...===.===....',
+    '..===...===..===...',
+    '..===...===...===..',
+    '======..===....===.',
+  ];
   const BADGE_ART = {
     galata: [
       // the cone and its finial
@@ -477,6 +490,12 @@
         '.==..==..==',
         '====..====.',
       ]),
+    ],
+    // a thousand points: the figure, on its own shadow, a square down
+    // and across (each dot in front moves a row half a square)
+    binpuan: [
+      ...badgeRows(12, ONE_K.map(r => '...' + r.replace(/=/g, 'o'))),
+      ...badgeRows(11, ONE_K.map(r => '.' + r)),
     ],
     // Kadıköy's bull from the side: head down, one foreleg raised
     boga: [
@@ -580,6 +599,7 @@
     { id: 'haftabirincisi', mark: '1', label: 'Hafta Birincisi', en: 'Week Winner', week: true },
     { id: 'biryil', mark: '1', sub: ['YIL', 'YEAR'], label: 'Bir Yıllık Üye', en: 'One-Year Member', year: true },
     { id: 'onsozcu',   art: 'sozcu', label: '10 Kez Sözcü', en: 'Sözcü 10 Times', sozcu: 10 },
+    { id: 'binpuan',   art: 'binpuan', label: '1000 Puan', en: '1000 Points', points: 1000 },
     { id: 'galata',    art: 'galata', label: 'Galata Kulesi', lives: 'beyoglu' },
     { id: 'kizkulesi', art: 'kizkulesi', label: 'Kız Kulesi', lives: 'uskudar' },
     { id: 'boga',      art: 'boga', label: 'Boğa Heykeli', lives: 'kadikoy' },
@@ -587,9 +607,10 @@
     { id: 'ayasofya',  art: 'ayasofya', label: 'Ayasofya', lives: 'fatih' },
     { id: 'valens',    art: 'valens', label: 'Valens Kemeri', born: 'fatih' },
   ];
-  // `weeksWon` is a number once the board has answered, null when it could
+  // `weeksWon` and `points` are numbers once the board has answered, null when it could
   // not be read, undefined while it is still being asked.
-  function badgeOpen(badge, { profile, user, weeksWon, sozcuCount }) {
+  function badgeOpen(badge, { profile, user, weeksWon, points, sozcuCount }) {
+    if (badge.points) return points >= badge.points;
     if (badge.sozcu) return (sozcuCount || 0) >= badge.sozcu;
     if (badge.week) return weeksWon > 0;
     if (badge.year) { const y = memberYear(profile, user); return !!y && y.done; }
@@ -765,9 +786,10 @@
             const nb = `<span lang="tr">${esc(NB_NAMES[b.lives || b.born] || b.lives || b.born)}</span>`;
             const say = on ? (en ? 'On your profile. Press to take it off.' : 'Profilinde. Çıkarmak için bas.')
               : open ? (en ? 'Press to add it.' : 'Eklemek için bas.')
-              : b.week && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
-              : b.week && state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
+              : (b.week || b.points) && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
+              : (b.week || b.points) && state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
               : b.week ? (en ? 'Locked. For those who finished a week first.' : 'Kilitli. Bir haftayı birinci bitirenler takabilir.')
+              : b.points ? (en ? `Locked. For those with ${b.points} points in all. You: ${state.points}.` : `Kilitli. Toplam ${b.points} puana ulaşanlar takabilir. Senin puanın: ${state.points}.`)
               : b.sozcu ? (en ? `Locked. For those who have been the Sözcü ${b.sozcu} times. You: ${state.sozcuCount || 0}.` : `Kilitli. ${b.sozcu} kez Sözcü olanlar takabilir. Sen ${state.sozcuCount || 0} kez oldun.`)
               : b.year && year && state.badgeTell === b.id ? yearLeftText(year, en)
               : b.year ? (en ? 'Locked. For members of at least 1 year.' : 'Kilitli. En az 1 yıldır üye olanlar takabilir.')
@@ -807,6 +829,7 @@
         .catch(() => null)
         .then(rec => {
           state.weeksWon = rec ? rec.weeksWon : null;
+          state.points = rec ? rec.points : null;
           if (state.badgeSlot != null) paintBadges(state);
         });
     }

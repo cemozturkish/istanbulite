@@ -54,9 +54,9 @@
         {
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
-          title: { tr: '10 kez Sözcü rozeti', en: 'The 10-time Sözcü badge' },
-          body:  { tr: 'On gece Sözcel’in Sözcü’sü olduysan megafon senin. Kaçta kaldığın listede yazıyor.',
-                   en: 'If you have been Sözcel’s Sözcü on ten nights, the megaphone is yours. The list says how many you have.' },
+          title: { tr: 'Megafon ve 1K rozetleri', en: 'The megaphone and 1K badges' },
+          body:  { tr: 'Megafon 10 kez Sözcü olanların, 1K toplam 1000 puana ulaşanların. Kaçta kaldığın listede yazıyor.',
+                   en: 'The megaphone is for being Sözcel’s Sözcü 10 times, 1K for reaching 1000 points in all. The list says how far along you are.' },
         },
       ],
     },
