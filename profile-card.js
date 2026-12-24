@@ -2627,10 +2627,10 @@
         .maybeSingle(),
       fetchLineData(sb, userId),
       memberKefilEvents(sb, userId),
-      // Tags, prompts and the birth tag are asked for on their own, so a
+      // Tags and prompts are asked for on their own, so a
       // database without db/profile_prompts.sql still opens the sheet.
       sb.from('profiles')
-        .select('profile_tags, profile_prompts, show_birthplace, birth_place')
+        .select('profile_tags, profile_prompts')
         .eq('id', userId)
         .maybeSingle()
         .then(r => (r.error ? null : r.data), () => null),
@@ -2893,7 +2893,7 @@
             </div>
           </div>
           ${badges ? badgesRowHTML(profile, I18N, badges === 'edit', null) : ''}
-          ${tags ? profileTagsHTML(profile, I18N) : ''}
+          ${tags ? profileTagsHTML(profile) : ''}
         </div>
       </div>
     `;
@@ -5929,11 +5929,10 @@
   }
 
   // ══════════════════════════════════════════════════════════════
-  // TAGS, PROMPTS AND WHERE THEY WERE BORN (db/profile_prompts.sql)
+  // TAGS AND PROMPTS (db/profile_prompts.sql)
   //
   // A profile reads like a card you could walk up to somebody about:
-  // up to eight short tags, an optional "ÜSKÜDAR DOĞUMLU" tag the app
-  // writes itself from birth_place, and three prompts -- a
+  // up to eight short tags and three prompts -- a
   // question from the list below, answered in the member's own words.
   // The prompts are interleaved with the sheet's other blocks, one card
   // at a time, so a profile is read rather than scanned.
@@ -5987,28 +5986,13 @@
   }
   function profileIsEn(I18N) { return !!(I18N && I18N.isEnglish && I18N.isEnglish()); }
 
-  // "ÜSKÜDAR DOĞUMLU" / "BORN IN ÜSKÜDAR", and "UZAKTA DOĞMA" / "BORN
-  // AWAY" for somebody born outside the city. Null when it is switched
-  // off or there is nothing recorded. Uppercased here, never by CSS: a
-  // district is Turkish whatever language the sheet is in.
-  function birthTagText(profile, en) {
-    if (!profile || !profile.show_birthplace || !profile.birth_place) return null;
-    const id = profile.birth_place;
-    if (id === 'istanbul_disi') return en ? 'BORN AWAY' : 'UZAKTA DOĞMA';
-    const nb = String(NB_NAMES[id] || id).toLocaleUpperCase('tr-TR');
-    return en ? `BORN IN ${nb}` : `${nb} DOĞUMLU`;
-  }
-
-  // The tag row under the cover. The birth tag leads and is inked: it
-  // is a fact the app vouches for, the others are what the member says.
-  function profileTagsHTML(profile, I18N) {
+  // The tag row under the cover. Where they were born is a badge's to say.
+  function profileTagsHTML(profile) {
     if (!profileExtrasOn(profile)) return '';
-    const birth = birthTagText(profile, profileIsEn(I18N));
     const tags = profileTags(profile);
-    if (!birth && !tags.length) return '';
+    if (!tags.length) return '';
     return `
           <ul class="po-tags">
-            ${birth ? `<li class="po-tag po-tag-birth" lang="tr">${esc(birth)}</li>` : ''}
             ${tags.map(t => `<li class="po-tag">${esc(t)}</li>`).join('')}
           </ul>`;
   }
@@ -6026,14 +6010,11 @@
     const lower = tags.map(t => t.toLocaleLowerCase('tr-TR'));
     const sugg = PROFILE_TAG_SUGGEST.filter(s => !lower.includes(s)).slice(0, 10);
     const full = tags.length >= PROFILE_TAG_MAX;
-    // The birth tag as it would read if it were on.
-    const birth = birthTagText(Object.assign({}, profile, { show_birthplace: true }), en);
-    const birthOn = !!profile.show_birthplace;
     // A tag in the row: pressing it at rest opens the editor, where each
     // one carries its own × to take it off.
-    const tag = (text, cls, attr, lang) => open
-      ? `<li class="po-tag ${cls}"${lang}>${esc(text)}<button type="button" class="po-tag-x" ${attr} aria-label="${esc((en ? 'Remove: ' : 'Kaldır: ') + text)}">×</button></li>`
-      : `<li><button type="button" class="po-tag ${cls}" data-tags-open${lang}>${esc(text)}</button></li>`;
+    const tag = (text, attr) => open
+      ? `<li class="po-tag">${esc(text)}<button type="button" class="po-tag-x" ${attr} aria-label="${esc((en ? 'Remove: ' : 'Kaldır: ') + text)}">×</button></li>`
+      : `<li><button type="button" class="po-tag" data-tags-open>${esc(text)}</button></li>`;
     return `
         <section class="po-sec" id="po-tags-ed">
           <div class="po-ed-head">
@@ -6041,9 +6022,7 @@
             ${open ? `<button type="button" class="ui-link" data-tags-close>${esc(en ? 'Done' : 'Bitti')}</button>` : ''}
           </div>
           <ul class="po-tags po-tags-ed">
-            ${birth && birthOn ? tag(birth, 'po-tag-birth', 'data-birth="off"', ' lang="tr"') : ''}
-            ${tags.map((t, i) => tag(t, '', `data-tag-del="${i}"`, '')).join('')}
-            ${birth && !birthOn ? `<li><button type="button" class="po-tag po-tag-birth po-tag-off" data-birth="on" lang="tr">+ ${esc(birth)}</button></li>` : ''}
+            ${tags.map((t, i) => tag(t, `data-tag-del="${i}"`)).join('')}
             ${!open && !full ? `<li><button type="button" class="po-tag po-tag-off" data-tags-open="add">+ ${esc(en ? 'Add a tag' : 'Etiket ekle')}</button></li>` : ''}
           </ul>
           ${!open ? '' : full ? `<p class="ui-note">${esc(en ? 'Eight is the most. Remove one to add another.' : 'En fazla sekiz. Yenisini eklemek için birini kaldır.')}</p>` : `
@@ -6176,8 +6155,6 @@
         return;
       }
       if (e.target.closest('[data-tags-close]')) { state.tagsOpen = false; rerender(false); return; }
-      const birth = e.target.closest('[data-birth]');
-      if (birth) { commit({ show_birthplace: birth.dataset.birth === 'on' }, false); return; }
       const del = e.target.closest('[data-tag-del]');
       if (del) {
         const tags = profileTags(state.profile).slice();
