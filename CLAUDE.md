@@ -5171,8 +5171,8 @@ inked and pressed down.
   nothing on it can be changed. It prints `publicBodyHTML`, the same function another member's sheet
   prints, so the two cannot drift.
 - **Kişiselleştir** (`'customize'`): what others see and you choose — the badges (in the head),
-  Avatar, Etiketler, Üç soru. **Everything on it is minimal until it is pressed** (see "Tags, prompts
-  and the birth tag").
+  Avatar, Etiketler, Üç soru. **Everything on it is minimal until it is pressed** (see "Tags and
+  prompts").
 - **Ayarlar** (`'settings'`): yours alone — **Renk**, the kefil code and the people vouched for
   (`kefaletHTML`), **Hesap**, Çıkış Yap and Hesabımı Sil.
 
@@ -5587,13 +5587,12 @@ stickers any more: nothing is dragged onto the avatar.
   follows both palettes and the night. A statue is drawn square by square in
   ink (`badgeRows`), a number in light squares with an ink shadow (`badgeText`). A new one is an entry in `BADGE_ART` and a line in `BADGES`. The rule is checked in the client only.
 
-### Tags, prompts and the birth tag — `db/profile_prompts.sql`
+### Tags and prompts — `db/profile_prompts.sql`
 
 A profile reads like a card you could walk up to somebody about. Under the name stands a row of
-**tags** (up to 8, 1–24 characters each, set in the member's own case, never CSS-uppercased), led
-by an optional inked **birth tag** the app writes itself from `birth_place`: "ÜSKÜDAR
-DOĞUMLU" / "BORN IN ÜSKÜDAR", or "UZAKTA DOĞMA" / "BORN AWAY" for `istanbul_disi`
-(`show_birthplace`, off by default). Then **three prompts**, each a question from
+**tags** (up to 8, 1–24 characters each, set in the member's own case, never CSS-uppercased). Where somebody was
+born is a badge now, not a tag (`show_birthplace` stays in the database and nothing reads it). Then
+**three prompts**, each a question from
 `PROFILE_PROMPTS` in profile-card.js answered in the member's own words (≤160 characters), laid
 one at a time on the line between two stops (question small and quiet, answer large). Every
 question points outward — a place, an evening, something to teach or argue about.
@@ -5606,13 +5605,12 @@ question points outward — a place, an evening, something to teach or argue abo
   (`linePromptsHTML`), your own Profil face included.
 - Edited on the Kişiselleştir face, which **at rest is not a form**. The tags stand as the row they
   are, with a dashed "+ Etiket ekle"; pressing it or any tag opens the editor (`state.tagsOpen`: a ×
-  on each tag, the field, the suggestions, Bitti). The birth tag is one of them — dashed
-  "+ ÜSKÜDAR DOĞUMLU" while it is off, one press adds it. Each prompt is one line
+  on each tag, the field, the suggestions, Bitti). Each prompt is one line
   (`state.promptOpen`), and pressing one opens that one alone: question, answer, Kaydet / Vazgeç /
   Kaldır. Tags commit as they are pressed, a prompt when it is saved; an answer typed and not saved
   is kept while the sheet is open and its line says "Kaydedilmedi" (`promptDrafts`).
 - Gated on the database: a row without `profile_prompts` draws nothing and offers no editor; the
-  member sheet asks for the four columns in a separate query so it still opens without them.
+  member sheet asks for the two columns in a separate query so it still opens without them.
 - Reported like the rest of a member, from Şikayet et at the foot of their sheet.
 
 ### Another member's profile — `IstProfileCard.initMemberSheet({ sb, I18N })`
