@@ -29,6 +29,15 @@
    latin-ext only when the text actually calls for it.
    ══════════════════════════════════════════════════════════════ */
 
+/* NOBODY RECOLOURS THIS SITE BUT THIS SITE. Safari 27.3's Adaptive Dark Mode
+   darkens any page that declares no colour scheme, which turned the palette
+   inside out. The night here is the sun's (data-theme, palette.js), never the
+   phone's, so the page says "only light" -- WebKit's own opt-out -- in all four
+   states. Every page's head says the same in a <meta name="color-scheme">, so
+   it holds before this file has loaded. Not "light dark": that would hand the
+   form controls and scrollbars to the phone's setting. */
+:root { color-scheme: only light; }
+
 :root {
   --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
