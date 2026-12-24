@@ -870,6 +870,34 @@
       ]),
       ['on', -12, 28, 24, 5],
     ],
+    // the old Bomonti factory: a gabled hall, a low wing and the tall chimney
+    bomonti: [
+      ...badgeRows(6, [
+        '.............oooo.....',
+        '............oooooo....',
+        '.............==++.....',
+        '.............oooo.....',
+        '.............==++.....',
+        '....ooo......==++.....',
+        '...ooooo.....==++.....',
+        '..ooooooo....==++.....',
+        'ooooooooooo..==++.....',
+        '.=========+..==++.....',
+        '.===ooo===+..==++.....',
+        '.==ooooo==+oooooooooo.',
+        '.==o=o=o==+oooooooooo.',
+        '.==ooooo==+========++.',
+        '.==o=o=o==+=oo=oo==++.',
+        '.==ooooo==+=oo=oo==++.',
+        '.=========+=oo=oo==++.',
+        'oooooooooooooooooooooo',
+        '.==oo=oo==+========++.',
+        '.==oo=oo==+==oooo==++.',
+        '.==oo=oo==+==oooo==++.',
+        '.==oo=oo==+==oooo==++.',
+      ]),
+      ['on', -12, 28, 24, 5],
+    ],
     // the Valens aqueduct, two tiers running off both sides
     valens: [
       ...badgeRows(11, [
@@ -927,6 +955,7 @@
     { id: 'boga',      art: 'boga', label: 'Boğa Heykeli', lives: 'kadikoy' },
     { id: 'kartal',    art: 'kartal', label: 'Kartal Heykeli', lives: 'besiktas' },
     { id: 'bogazici',  art: 'bogazici', label: 'Boğaziçi Üniversitesi', en: 'Boğaziçi University', lives: 'sariyer' },
+    { id: 'bomonti',   art: 'bomonti', label: 'Bomonti Fabrikası', en: 'Bomonti Factory', lives: 'sisli' },
     { id: 'ayasofya',  art: 'ayasofya', label: 'Ayasofya', lives: 'fatih' },
     { id: 'valens',    art: 'valens', label: 'Valens Kemeri', born: 'fatih' },
     { id: 'ataturk',   art: 'ataturk', label: 'Atatürk Müzesi', en: 'Atatürk Museum', born: 'sisli' },
