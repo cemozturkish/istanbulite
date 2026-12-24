@@ -1087,7 +1087,7 @@
     if (badge.week) return weeksWon > 0;
     if (badge.year) { const y = memberYear(profile, user); return !!y && y.done; }
     if (!profile) return false;
-    return badge.born ? profile.birth_neighborhood === badge.born : profile.neighborhood === badge.lives;
+    return badge.born ? profile.birth_place === badge.born : profile.neighborhood === badge.lives;
   }
   // Where a member stands on their first year, in İstanbul calendar days:
   // { done, on, months, days }, the last two what is left until `on` (the
@@ -2630,7 +2630,7 @@
       // Tags, prompts and the birth tag are asked for on their own, so a
       // database without db/profile_prompts.sql still opens the sheet.
       sb.from('profiles')
-        .select('profile_tags, profile_prompts, show_birthplace, birth_neighborhood')
+        .select('profile_tags, profile_prompts, show_birthplace, birth_place')
         .eq('id', userId)
         .maybeSingle()
         .then(r => (r.error ? null : r.data), () => null),
@@ -5933,7 +5933,7 @@
   //
   // A profile reads like a card you could walk up to somebody about:
   // up to eight short tags, an optional "ÜSKÜDAR DOĞUMLU" tag the app
-  // writes itself from birth_neighborhood, and three prompts -- a
+  // writes itself from birth_place, and three prompts -- a
   // question from the list below, answered in the member's own words.
   // The prompts are interleaved with the sheet's other blocks, one card
   // at a time, so a profile is read rather than scanned.
@@ -5992,8 +5992,8 @@
   // off or there is nothing recorded. Uppercased here, never by CSS: a
   // district is Turkish whatever language the sheet is in.
   function birthTagText(profile, en) {
-    if (!profile || !profile.show_birthplace || !profile.birth_neighborhood) return null;
-    const id = profile.birth_neighborhood;
+    if (!profile || !profile.show_birthplace || !profile.birth_place) return null;
+    const id = profile.birth_place;
     if (id === 'istanbul_disi') return en ? 'BORN AWAY' : 'UZAKTA DOĞMA';
     const nb = String(NB_NAMES[id] || id).toLocaleUpperCase('tr-TR');
     return en ? `BORN IN ${nb}` : `${nb} DOĞUMLU`;
