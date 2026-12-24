@@ -403,7 +403,8 @@
   // ── ROZETLER ──
   // A member wears up to four, each in a place of its own in the head of
   // their profile. Which ones they may wear is the badge's own rule
-  // (badgeOpen): living in the district it names in `lives`, or, for
+  // (badgeOpen): living in the district it names in `lives`, being
+  // born in the one it names in `born`, or, for
   // `week`, having topped the city's board in a finished week, or, for
   // `year`, a full year as a member. A badge with a `mark` has no drawing,
   // the mark is set in type (`sub` is the small word under it). `art` is one of our own drawings (BADGE_ART).
@@ -450,49 +451,101 @@
       ['shade', -10, 25, 20, 1], ['ink', -14, 26, 28, 6],
       ['on', -4, 27, 3, 1], ['on', 1, 27, 3, 1], ['on', -1, 28, 2, 1],
     ],
-    // Kadıköy's bull, bronze on its stone
+    // Kadıköy's bull from the side: head down, one foreleg raised
     boga: [
-      ...badgeRows(7, [
-        '.................oo...',
-        '................o..o..',
-        '................o.....',
-        '......ooooo.....o.....',
-        '=...=oooooooo..oo.....',
-        '=...=ooooooooooooooo..',
-        '==.==ooo+oooooooooooo.',
-        '.===ooooo+ooooooooooo.',
-        '.oooooooo+ooooooo+ooo.',
-        '.o=oooooo+oooooo+oooo.',
-        'oooooooo+ooooooo+oooo.',
-        'ooooo..oooooo+++ooooo.',
-        'ooo....ooooo....ooooo.',
-        '.......oo.oo....oo.oo.',
-        '.......oo.oo...oo..oo.',
-        '.......oo.oo...oo..oo.',
-        '......ooo.oo..ooo.ooo.',
+      ...badgeRows(8, [
+        '..ooo.......oooo......',
+        '.o..oo...oooooooooo...',
+        'o...ooooooooooo+oooo..',
+        'o..oooooooooooo+oooo..',
+        'oo.ooooooooooooo+oooo.',
+        '.ooooo+ooooooooo+ooo.=',
+        '..oooo+oooooooooo+oo==',
+        '..ooooo+ooooooooo+===.',
+        '..ooooo+oooooooo+ooooo',
+        '..oooo+o++++oooooo=ooo',
+        '..ooo.ooo...oooo.ooooo',
+        '.ooo..ooo.ooo.oo.ooooo',
+        '.oo....oo.oo...oo.ooo.',
+        '.oo....oo.o....oo.oo..',
+        '.oo....oo.......oo....',
+        '.ooo...ooo......ooo...',
       ]),
-      ['on', -9, 24, 18, 1], ['ink', -8, 25, 16, 1], ['on', -8, 26, 16, 6], ['shade', 3, 26, 5, 6],
+      ['on', -10, 24, 20, 1], ['ink', -9, 25, 18, 1], ['on', -9, 26, 18, 6],
+      ['shade', 3, 26, 6, 6],
     ],
-    // Beşiktaş's eagle, wings up on its plinth
+    // Beşiktaş's eagle from the side: the beak, the sheer breast, the wing's corner
     kartal: [
-      ...badgeRows(6, [
-        '..........ooo.........',
-        '.........oo=o==.......',
-        '.oo......ooooo=....oo.',
-        'oooo.....oooo.....oooo',
-        'ooooo...oooooo...ooooo',
-        'oo+ooo..oooooo..ooo+oo',
-        'ooo+oooooooooooooo+ooo',
-        'oooo+oooooooooooo+oooo',
-        'oooo+oooooooooooo+oooo',
-        'o.ooo+oooooooooo+ooo.o',
-        'o.oo.o+oooooooo+o.oo.o',
-        '..oo...oooooooo...oo..',
-        '........oooooo........',
-        '.........oooo.........',
-        '........==..==........',
+      ...badgeRows(7, [
+        '....oooooooo........',
+        '..ooo=ooooooo.......',
+        'oooooooooooooo......',
+        'o.....oooooooo......',
+        '......+oooooooo.....',
+        '......+ooooooooo....',
+        '......+ooooooooooo..',
+        '......+oooo+++++ooo.',
+        '......+ooooooooooooo',
+        '......+ooooo+++++ooo',
+        '......+oooooooooooo.',
+        '......+oooooo+++ooo.',
+        '......+ooooooooooo..',
+        '......+ooooooooooo..',
+        '......+ooooooo.==...',
+        '......+oooooo=.==...',
+        '......+ooooo==.==...',
+        '......+ooooo=.==....',
+        '......+oooo==.==....',
+        '....ooooooo=.==.....',
       ]),
-      ['on', -6, 21, 12, 1], ['ink', -5, 22, 10, 1], ['on', -5, 23, 10, 9], ['shade', 2, 23, 3, 9],
+      ['on', -9, 27, 18, 5],
+    ],
+    // Ayasofya: the low dome, the great arch, a minaret either side
+    ayasofya: [
+      ['ink', -0.5, 4, 1, 2], ['ink', -2.5, 6, 5, 1], ['ink', -4.5, 7, 9, 1],
+      ['ink', -5.5, 8, 11, 1], ['ink', -6.5, 9, 13, 1], ['on', -6.5, 10, 13, 2],
+      ['shade', 4.5, 10, 2, 2], ['ink', -5.5, 10, 1, 2], ['ink', -3.5, 10, 1, 2],
+      ['ink', -1.5, 10, 1, 2], ['ink', 0.5, 10, 1, 2], ['ink', 2.5, 10, 1, 2],
+      ['ink', 4.5, 10, 1, 2], ['ink', -7.5, 12, 15, 1], ['on', -8.5, 13, 17, 7],
+      ['shade', 5.5, 13, 3, 7], ['ink', -2.5, 14, 5, 1], ['ink', -3.5, 15, 7, 1],
+      ['ink', -4.5, 16, 9, 4], ['on', -1.5, 16, 1, 1], ['on', 0.5, 16, 1, 1],
+      ['on', -3.5, 18, 1, 1], ['on', -1.5, 18, 1, 1], ['on', 0.5, 18, 1, 1],
+      ['on', 2.5, 18, 1, 1], ['ink', -9.5, 20, 19, 1], ['on', -9.5, 21, 19, 11],
+      ['shade', 5.5, 21, 4, 11], ['ink', -6.5, 22, 1, 2], ['ink', -4.5, 22, 1, 2],
+      ['ink', 3.5, 22, 1, 2], ['ink', 5.5, 22, 1, 2], ['ink', -0.5, 22, 1, 1],
+      ['ink', -1.5, 23, 3, 9], ['ink', -11, 8, 1, 2], ['ink', -11.5, 10, 2, 2],
+      ['on', -11.5, 12, 2, 14], ['on', -12, 15, 3, 1], ['ink', -11.5, 16, 2, 1],
+      ['shade', -10.5, 12, 1, 3], ['shade', -10.5, 17, 1, 9], ['ink', 10, 8, 1, 2],
+      ['ink', 9.5, 10, 2, 2], ['on', 9.5, 12, 2, 14], ['on', 9, 15, 3, 1], ['ink', 9.5, 16, 2, 1],
+      ['shade', 10.5, 12, 1, 3], ['shade', 10.5, 17, 1, 9],
+    ],
+    // the Valens aqueduct, two tiers running off both sides
+    valens: [
+      ...badgeRows(9, [
+        '============================',
+        'oooooooooooooooooooooooooooo',
+        '============================',
+        '=..====..====..====..====..=',
+        '+...==+...==+...==+...==+...',
+        '+...==+...==+...==+...==+...',
+        '+...==+...==+...==+...==+...',
+        '============================',
+        'oooooooooooooooooooooooooooo',
+        '============================',
+        '=..====..====..====..====..=',
+        '+...==+...==+...==+...==+...',
+        '+...==+...==+...==+...==+...',
+        '+...==+...==+...==+...==+...',
+        '+...==+...==+...==+...==+...',
+        '+...==+...==+...==+...==+...',
+        '+...==+...==+...==+...==+...',
+        '+...==+...==+...==+...==+...',
+        '+...==+...==+...==+...==+...',
+        '+...==+...==+...==+...==+...',
+        'oooooooooooooooooooooooooooo',
+        'oooooooooooooooooooooooooooo',
+        'oooooooooooooooooooooooooooo',
+      ]),
     ],
   };
   const BADGE_PLACES = 4;
@@ -503,13 +556,16 @@
     { id: 'kizkulesi', art: 'kizkulesi', label: 'Kız Kulesi', lives: 'uskudar' },
     { id: 'boga',      art: 'boga', label: 'Boğa Heykeli', lives: 'kadikoy' },
     { id: 'kartal',    art: 'kartal', label: 'Kartal Heykeli', lives: 'besiktas' },
+    { id: 'ayasofya',  art: 'ayasofya', label: 'Ayasofya', lives: 'fatih' },
+    { id: 'valens',    art: 'valens', label: 'Valens Kemeri', born: 'fatih' },
   ];
   // `weeksWon` is a number once the board has answered, null when it could
   // not be read, undefined while it is still being asked.
   function badgeOpen(badge, { profile, user, weeksWon }) {
     if (badge.week) return weeksWon > 0;
     if (badge.year) { const y = memberYear(profile, user); return !!y && y.done; }
-    return !!profile && !!badge.lives && profile.neighborhood === badge.lives;
+    if (!profile) return false;
+    return badge.born ? profile.birth_neighborhood === badge.born : profile.neighborhood === badge.lives;
   }
   // Where a member stands on their first year, in İstanbul calendar days:
   // { done, on, months, days }, the last two what is left until `on` (the
@@ -677,7 +733,7 @@
             <button type="button" class="ui-link" data-badge-shut>${en ? 'Close' : 'Kapat'}</button>
           </div>
           <div class="ui-box po-badge-list">${list.map(({ b, open, on }) => {
-            const nb = `<span lang="tr">${esc(NB_NAMES[b.lives] || b.lives)}</span>`;
+            const nb = `<span lang="tr">${esc(NB_NAMES[b.lives || b.born] || b.lives || b.born)}</span>`;
             const say = on ? (en ? 'On your profile. Press to take it off.' : 'Profilinde. Çıkarmak için bas.')
               : open ? (en ? 'Press to add it.' : 'Eklemek için bas.')
               : b.week && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
@@ -686,6 +742,7 @@
               : b.year && year && state.badgeTell === b.id ? yearLeftText(year, en)
               : b.year ? (en ? 'Locked. For members of at least 1 year.' : 'Kilitli. En az 1 yıldır üye olanlar takabilir.')
                 + (year ? (en ? ' Press to see how long you have left.' : ' Ne kadar kaldığını görmek için bas.') : '')
+              : b.born ? (en ? `Locked. For people born in ${nb}.` : `Kilitli. ${nb} doğumlular takabilir.`)
               : (en ? `Locked. For people living in ${nb}.` : `Kilitli. ${nb} ilçesinde yaşayanlar takabilir.`);
             return `
             <button type="button" class="po-badge-opt${on ? ' on' : open ? '' : ' locked'}" data-badge="${b.id}"${open || on || (b.year && year) ? '' : ' disabled'}>
