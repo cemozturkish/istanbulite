@@ -404,7 +404,8 @@
   // born in the one it names in `born`, or, for
   // `week`, having topped the city's board in a finished week, or, for
   // `year`, a full year as a member, or, for `sozcu`, that many nights as
-  // the Sözcü, or, for `points`, that many points in all.
+  // the Sözcü, or, for `points`, that many points in all, or, for `kefil`,
+  // that many members vouched for.
   // `art` is one of our own drawings (BADGE_ART).
   // A newly drawn badge is one more line here.
   // Our own drawings: flat blocks [tone, x, y, w, h] on a 28-wide grid, one
@@ -954,6 +955,32 @@
       ]),
       ['on', -13, 27, 26, 1], ['ink', -13, 28, 26, 5], ['on', -4, 29, 3, 1], ['on', 1, 29, 3, 1],
     ],
+    // vouched for ten: a kefil, the people they brought in behind them, and how many
+    kefil: [
+      ...badgeRows(6, [
+        '......oooooo......',
+        '.....oo====oo.....',
+        '.....o====++o.....',
+        '.+++.o====++o.+++.',
+        '+++++o====++o+++++',
+        '+++++oo==++oo+++++',
+        '+++++.oooooo.+++++',
+        '.+++.oo====oo.+++.',
+        '....oo=====+oo....',
+        '.+++o======++o+++.',
+        '++++o======++o++++',
+        '++++o======++o++++',
+      ]),
+      ...badgeRows(20, [
+        '.==...====.',
+        '===..==..==',
+        '.==..==..==',
+        '.==..==..==',
+        '.==..==..==',
+        '.==..==..==',
+        '====..====.',
+      ]),
+    ],
     // the Valens aqueduct, two tiers running off both sides
     valens: [
       ...badgeRows(11, [
@@ -1005,6 +1032,7 @@
     { id: 'haftabirincisi', art: 'haftabirincisi', label: 'Hafta Birincisi', en: 'Week Winner', week: true },
     { id: 'biryil', art: 'biryil', label: 'Bir Yıllık Üye', en: 'One-Year Member', year: true },
     { id: 'onsozcu',   art: 'sozcu', label: '10 Kez Sözcü', en: 'Sözcü 10 Times', sozcu: 10 },
+    { id: 'onkefil',   art: 'kefil', label: '10 Kişiye Kefil', en: 'Vouched for 10', kefil: 10 },
     { id: 'binpuan',   art: 'binpuan', label: '1000 Puan', en: '1000 Points', points: 1000 },
     { id: 'galata',    art: 'galata', label: 'Galata Kulesi', born: 'beyoglu' },
     { id: 'kizkulesi', art: 'kizkulesi', label: 'Kız Kulesi', born: 'uskudar' },
@@ -1051,10 +1079,11 @@
   // not be read, undefined while it is still being asked.
   // `birth` likewise: 'YYYY-MM-DD', null when none has been given yet, false when it
   // could not be read, undefined while it is being asked.
-  function badgeOpen(badge, { profile, user, weeksWon, points, sozcuCount, birth }) {
+  function badgeOpen(badge, { profile, user, weeksWon, points, sozcuCount, kefaletCount, birth }) {
     if (badge.sign) return !!birth && signOf(birth) === badge.id;
     if (badge.points) return points >= badge.points;
     if (badge.sozcu) return (sozcuCount || 0) >= badge.sozcu;
+    if (badge.kefil) return (kefaletCount || 0) >= badge.kefil;
     if (badge.week) return weeksWon > 0;
     if (badge.year) { const y = memberYear(profile, user); return !!y && y.done; }
     if (!profile) return false;
@@ -1243,6 +1272,7 @@
         : b.week ? (en ? 'For those who finished a week first.' : 'Bir haftayı birinci bitirenler takabilir.')
         : b.points ? (en ? `For those with ${b.points} points in all. You: ${state.points}.` : `Toplam ${b.points} puana ulaşanlar takabilir. Senin puanın: ${state.points}.`)
         : b.sozcu ? (en ? `For those who have been the Sözcü ${b.sozcu} times. You: ${state.sozcuCount || 0}.` : `${b.sozcu} kez Sözcü olanlar takabilir. Sen ${state.sozcuCount || 0} kez oldun.`)
+        : b.kefil ? (en ? `For those who have vouched for at least ${b.kefil} people. You: ${state.kefaletCount || 0}.` : `En az ${b.kefil} kişiye kefil olanlar takabilir. Sen ${state.kefaletCount || 0} kişiye kefilsin.`)
         : b.year && year && state.badgeTell === b.id ? yearLeftText(year, en)
         : b.year ? (en ? 'For members of at least 1 year.' : 'En az 1 yıldır üye olanlar takabilir.')
           + (year ? (en ? ' Press to see how long you have left.' : ' Ne kadar kaldığını görmek için bas.') : '')
