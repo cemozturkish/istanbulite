@@ -41,6 +41,19 @@
 
   const RELEASES = [
     {
+      build: 17,
+      version: '1.10',
+      items: [
+        {
+          at: 'me',
+          k:     { tr: 'Rozet', en: 'Badge' },
+          title: { tr: 'Galata Kulesi rozeti yenilendi', en: 'A new Galata Tower badge' },
+          body:  { tr: 'Artık Beyoğlu’nda yaşayanların. Adına bas, Kişiselleştir’den tak.',
+                   en: 'It now belongs to people living in Beyoğlu. Press your name, then add it under Customize.' },
+        },
+      ],
+    },
+    {
       build: 16,
       version: '1.09',
       items: [
