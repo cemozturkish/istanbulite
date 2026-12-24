@@ -2381,6 +2381,13 @@ things about it:
   handed to same-origin child frames (`window.__istPalettePreview`) so a game opened in the preview
   is in the same state. `Palette.current` / `currentTheme` report what is on screen, pinned or not.
 
+### The browser never recolours the site — `color-scheme: only light`
+
+Safari 27.3's Adaptive Dark Mode darkens any page that declares no colour scheme, and it turned the
+palette inside out. Every page's head carries `<meta name="color-scheme" content="only light">` and
+palette.css says the same on `:root`: that is the opt-out. Night is the sun's (`data-theme`), never
+the phone's, so it stays `only light` at night too. **A new page needs the meta tag.**
+
 ### Gece is the lights coming ON — the lit tier in `frames.css`
 
 The night palette turns the **paper** down and leaves the ink where it is (see the `data-theme="dark"`
