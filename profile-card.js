@@ -601,7 +601,7 @@
     { id: 'onsozcu',   art: 'sozcu', label: '10 Kez Sözcü', en: 'Sözcü 10 Times', sozcu: 10 },
     { id: 'binpuan',   art: 'binpuan', label: '1000 Puan', en: '1000 Points', points: 1000 },
     { id: 'galata',    art: 'galata', label: 'Galata Kulesi', lives: 'beyoglu' },
-    { id: 'kizkulesi', art: 'kizkulesi', label: 'Kız Kulesi', lives: 'uskudar' },
+    { id: 'kizkulesi', art: 'kizkulesi', label: 'Kız Kulesi', born: 'uskudar' },
     { id: 'boga',      art: 'boga', label: 'Boğa Heykeli', lives: 'kadikoy' },
     { id: 'kartal',    art: 'kartal', label: 'Kartal Heykeli', lives: 'besiktas' },
     { id: 'ayasofya',  art: 'ayasofya', label: 'Ayasofya', lives: 'fatih' },
