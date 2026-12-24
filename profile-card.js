@@ -1894,13 +1894,18 @@
         avatarAccessory: state.avatarAccessory,
         avatarShirt: state.avatarShirt,
         // The bar prints no portrait (see the row's markup above), so a new
-        // avatar has nothing to repaint here -- it is only recorded, for the
-        // next time this sheet is opened.
+        // avatar is recorded for the next time this sheet is opened, and
+        // repainted on the reader's own hexagon.
         onAvatarChange(hair, hat, accessory, shirt) {
           state.avatarHair = hair;
           state.avatarHat = hat;
           state.avatarAccessory = accessory;
           state.avatarShirt = shirt;
+          if (_hive) {
+            Object.assign(_hive, { avatarHair: hair, avatarHat: hat, avatarAccessory: accessory, avatarShirt: shirt });
+            const face = document.querySelector('#po-hive-mount .ist-hive-me .ist-hive-face');
+            if (face) face.outerHTML = hiveFaceHTML(_hive.avatarUrl, hair, hat, accessory, shirt);
+          }
         },
       });
     };
@@ -3622,6 +3627,16 @@
       </span>`;
   }
 
+  // THE FACE, on the whole petek only (the logo; .ist-hive-whole): the
+  // member's own drawn avatar, in place of their name. It is in every
+  // cell from the start and only faded in there, so opening the whole
+  // petek builds nothing in the press frame (see "THE FACES" in
+  // profile-card.css). At rest a hexagon is a name.
+  function hiveFaceHTML(url, hair, hat, accessory, shirt) {
+    return window.IstAvatar
+      ? `<span class="ist-hive-face" aria-hidden="true">${IstAvatar.html(url, hair, hat, accessory, shirt)}</span>` : '';
+  }
+
   // A member on the grid. Pressing one **names them on the bar** — their
   // name takes the place your own name holds at the top of the screen —
   // and pressing that name opens their profile (see setBarMember). The
@@ -3643,6 +3658,7 @@
               data-member-id="${esc(member.member_id)}" aria-pressed="${picked ? 'true' : 'false'}"
               title="${esc(name)}" aria-label="${esc(name)}">
         ${hiveHexSVG('ist-hive-frame')}
+        ${hiveFaceHTML(member.avatar_url, member.avatar_hair, member.avatar_hat, member.avatar_accessory, member.avatar_shirt)}
         ${hiveNameHTML(member, nameSide, status, t, poke)}
       </button>
     `;
@@ -3727,6 +3743,7 @@
       <button type="button" class="ist-hive-cell ist-hive-me" ${meta}
               data-me="1" aria-haspopup="dialog" title="${esc(displayName)}">
         ${hiveHexSVG('ist-hive-frame')}
+        ${hiveFaceHTML(opts.avatarUrl, opts.avatarHair, opts.avatarHat, opts.avatarAccessory, opts.avatarShirt)}
         <span class="ist-hive-name ist-hive-name-in"><span class="ist-hive-name-label">${hiveNameLinesHTML(hexName)}</span><span class="ist-hive-name-ev"></span></span>
       </button>
     `;

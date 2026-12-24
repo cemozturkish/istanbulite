@@ -5215,8 +5215,10 @@ stated against one unit (`--po-u`) that was stepped down until the whole page fi
 > (`--hive-t1..6`, times `--hive-k` for kind), so the petek fades out into its ground. **At
 > night the ground is black and the reader glows white**; by day it is turned over (paper
 > ground, ink reader). Red (`--hive-red` = `--map-red`) still means named on the bar or going.
-> The logo's whole petek stands on that same ground (`.fb-whole-scrim` in project.html). The
-> avatar is parked, not deleted — the profile sheet still draws it. Wherever the text below
+> The logo's whole petek stands on that same ground (`.fb-whole-scrim` in project.html), and
+> **there every member is their avatar** (`hiveFaceHTML`, "THE FACES" in profile-card.css): the
+> figure fills the hexagon as on a profile, on the hexagon's own tone, with no name on it; pressing
+> one names them on the bar. At rest, on a guest list and on a game's board the hexagons are names. Wherever the text below
 > talks about frames, rings, avatars on the petek or names beside a hexagon, it is history.
 
 The petek (`hiveGridHTML`) is **one shared honeycomb**, drawn from where the reader is standing in

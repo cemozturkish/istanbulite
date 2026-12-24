@@ -2389,6 +2389,34 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
   .ist-hive-page.ist-hive-game2-on .ist-hive-cell .ist-hive-half { animation: none; }
 }
 
+/* ── THE FACES (hiveFaceHTML) ──
+   On the whole petek every member IS their avatar, filling the hexagon
+   exactly as it does on a profile, with no name on it (pressing one
+   names them on the bar). At rest it is the other way round: names, no
+   faces. The ground behind the figure is the hexagon's own tone, so how
+   far somebody stands, and the red of the one that is pressed, still
+   read. Cut by the inside of the ink line (half of its 34 units).
+   Past ring 1 a member's face is simply there, since their whole hexagon
+   comes and goes with its ring; on the reader's own seven it fades. */
+.ist-hive-face {
+  position: absolute;
+  inset: 1.7%;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease, transform 0.11s ease-out;
+}
+.ist-hive-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ist-hive-page.ist-hive-whole .ist-hive-face,
+.ist-hive-page.ist-hive-whole-out .ist-hive-cell:not([data-ring="0"]):not([data-ring="1"]) .ist-hive-face { opacity: 1; }
+.ist-hive-page.ist-hive-whole .ist-hive-cell .ist-hive-name.ist-hive-name-in,
+.ist-hive-page.ist-hive-whole-out .ist-hive-cell:not([data-ring="0"]):not([data-ring="1"]) .ist-hive-name.ist-hive-name-in { opacity: 0; }
+.ist-hive-page.ist-hive-whole-out .ist-hive-name.ist-hive-name-in { transition-delay: 0s; }
+.ist-hive-page button.ist-hive-cell-pressing .ist-hive-face { transform: translateY(var(--hive-foot)); }
+@media (prefers-reduced-motion: reduce) {
+  .ist-hive-face { transition: none; }
+}
+
 /* ── DÜRT: a member who poked you today (db/hive_pokes.sql) ──
    The word under their name says so in red, and their hexagon gives one
    short shake the first time it is drawn with the poke -- a nudge drawn
