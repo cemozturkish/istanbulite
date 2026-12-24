@@ -2458,7 +2458,7 @@
     const en = profileIsEn(I18N);
     return `
           <li class="po-stop po-stop-note">
-            <div class="po-asks">
+            <div class="ui-box ui-foot po-asks">
               <div class="po-asks-in" aria-live="polite">${list.map((p, i) => {
                 const q = profilePromptById(p.q);
                 return `<div class="po-ask${i ? '' : ' on'}"><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`;
