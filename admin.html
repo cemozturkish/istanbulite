@@ -1001,6 +1001,24 @@
       border-top: 1px solid var(--rule);
       flex-wrap: wrap;
     }
+    /* Tümcel's sentence bank */
+    .tcb-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+    .tcb-filters select, .tcb-filters input[type="search"] { width: auto; margin: 0; }
+    .tcb-filters input[type="search"] { flex: 1 1 160px; min-width: 0; }
+    .tcb-check { display: flex; align-items: center; gap: 6px; margin: 0; }
+    .tcb-check input { width: auto; margin: 0; }
+    #tcb-form { border: 2px solid var(--ink); padding: 12px 14px; margin-bottom: 12px; }
+    #tcb-list { max-height: 460px; overflow-y: auto; }
+    .tcb-row { padding: 12px 0; border-top: 1px solid var(--rule); }
+    .tcb-row.set { background: var(--paper-card); }
+    .tcb-body { font-weight: 700; line-height: 1.4; }
+    .tcb-meta, .tcb-note { font-size: 0.78rem; color: var(--muted); line-height: 1.45; margin-top: 3px; }
+    .tcb-note { color: var(--ink-red); }
+    .tcb-used { font-weight: 700; color: var(--ink); }
+    .tcb-acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 0.78rem; }
+    .tcb-acts button { font: inherit; font-weight: 700; min-width: 32px; padding: 5px 9px; border: 1px solid var(--ink); background: none; color: var(--ink); cursor: pointer; }
+    .tcb-acts button.on { background: var(--ink); color: var(--paper); }
+    .tcb-acts .tcb-end { margin-left: auto; }
     .games-subtab {
       padding: 6px 14px;
       background: transparent;
@@ -2958,7 +2976,49 @@
 
       <!-- TÜMCEL -->
       <div class="games-subpanel" id="games-tumcel-panel" style="display:none;">
-        <div class="panel-title" id="tc-form-mode-label">New Tümcel Puzzle</div>
+        <!-- The sentence bank (db/tumcel_bank.sql): pick four, and see
+             when each was last played. -->
+        <details class="sources-block" id="tcb" open>
+          <summary class="sources-label">Tümcel Bankası <span id="tcb-count"></span></summary>
+          <div class="tcb-filters">
+            <select id="tcb-cat" aria-label="Tür">
+              <option value="">Tüm türler</option>
+              <option value="cat1">Sözlü</option>
+              <option value="cat2">Ezgi</option>
+              <option value="cat3">Yazılı</option>
+              <option value="cat4">Halk Ağzı</option>
+            </select>
+            <input type="search" id="tcb-q" placeholder="Söz ya da kaynak ara"/>
+            <label class="tcb-check"><input type="checkbox" id="tcb-unused"/> Hiç kullanılmamış</label>
+            <button type="button" class="btn btn-secondary" id="tcb-new">+ Yeni söz</button>
+          </div>
+          <div id="tcb-form" hidden>
+            <input type="hidden" id="tcb-id"/>
+            <label>Tür</label>
+            <select id="tcb-f-cat">
+              <option value="cat1">Sözlü</option>
+              <option value="cat2">Ezgi</option>
+              <option value="cat3">Yazılı</option>
+              <option value="cat4">Halk Ağzı</option>
+            </select>
+            <label>Kaynak</label>
+            <input type="text" id="tcb-f-source" placeholder="örn. Orhan Pamuk — Kar, 2002"/>
+            <label>Dört parça, araya / koyarak</label>
+            <input type="text" id="tcb-f-frags" placeholder="gülü / seven / dikenine / katlanır"/>
+            <label>Tam söz (boşsa parçalar birleştirilir)</label>
+            <textarea id="tcb-f-body" rows="2"></textarea>
+            <label>Not (yalnızca burada görünür)</label>
+            <input type="text" id="tcb-f-note"/>
+            <div class="btn-row" style="margin-top:12px;">
+              <button type="button" class="btn btn-primary" id="tcb-save">Bankaya kaydet</button>
+              <button type="button" class="btn btn-secondary" id="tcb-cancel">Vazgeç</button>
+            </div>
+          </div>
+          <div class="status-msg" id="tcb-status"></div>
+          <div id="tcb-list"></div>
+        </details>
+
+        <div class="panel-title" id="tc-form-mode-label" style="margin-top:28px;">New Tümcel Puzzle</div>
 
       <label>Puzzle Date</label>
       <input type="date" id="tc-date"/>
@@ -10346,8 +10406,150 @@ function onTumcelPickChange(i) {
   }
 }
 
+// ── The sentence bank (db/tumcel_bank.sql) ──
+// `used_on` comes off tumcel_puzzles itself, so nothing here records a use:
+// saving a puzzle is what marks its four sentences.
+let _tcBank = [];
+const TCB_CATS = { cat1: 'Sözlü', cat2: 'Ezgi', cat3: 'Yazılı', cat4: 'Halk Ağzı' };
+const tcbEl = (id) => document.getElementById('tcb-' + id);
+// The same fold as the database's tumcel_norm().
+const tcbNorm = (s) => String(s || '').toLocaleLowerCase('tr-TR')
+  .replace(/â/g, 'a').replace(/î/g, 'i').replace(/û/g, 'u').replace(/[^a-z0-9ığüşöç]/g, '');
+
+function tcbStatus(msg, bad) {
+  tcbEl('status').textContent = msg || '';
+  tcbEl('status').className = 'status-msg' + (msg ? (bad ? ' err' : ' ok') : '');
+}
+
+async function loadTumcelBank() {
+  const { data, error } = await sb.rpc('admin_tumcel_bank');
+  if (error) {
+    _tcBank = [];
+    tcbEl('count').textContent = '';
+    tcbEl('list').innerHTML = '<div class="empty-state">' + (error.code === 'PGRST202'
+      ? 'Banka henüz kurulmadı: db/tumcel_bank.sql dosyasını Supabase\'de çalıştır.'
+      : 'Yüklenemedi: ' + escapeHtml(error.message)) + '</div>';
+    return;
+  }
+  _tcBank = data || [];
+  renderTumcelBank();
+}
+
+// "Son: 3 Kasım 2026 · 2 kez", or the day it is already set for.
+function tcbUsedText(b) {
+  const days = b.used_on || [];
+  if (!days.length) return 'Hiç kullanılmadı';
+  const say = (iso) => new Date(iso + 'T12:00:00Z')
+    .toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const today = IstDate.iso();
+  const next = days.filter(d => d > today).pop();
+  const past = days.filter(d => d <= today);
+  return [
+    next ? 'Sırada: ' + say(next) : '',
+    past.length ? 'Son: ' + say(past[0]) + ' · ' + past.length + ' kez' : '',
+  ].filter(Boolean).join(' · ');
+}
+
+function renderTumcelBank() {
+  const cat = tcbEl('cat').value;
+  const q = tcbNorm(tcbEl('q').value);
+  const unused = tcbEl('unused').checked;
+  const rows = _tcBank.filter(b => (!cat || b.category === cat) &&
+    (!unused || !(b.used_on || []).length) &&
+    (!q || tcbNorm(b.body).includes(q) || tcbNorm(b.source).includes(q)));
+  tcbEl('count').textContent = `(${rows.length}/${_tcBank.length})`;
+  const inForm = [1, 2, 3, 4].map(i => tcbNorm(document.getElementById(`tc-fullquote-${i}`).value));
+  tcbEl('list').innerHTML = rows.map(b => {
+    const slot = inForm.indexOf(tcbNorm(b.body)) + 1;
+    return `
+      <div class="tcb-row${slot ? ' set' : ''}" data-id="${escapeHtml(b.id)}">
+        <div class="tcb-body">${escapeHtml(b.body)}</div>
+        <div class="tcb-meta">${escapeHtml(TCB_CATS[b.category] || '')} · ${escapeHtml(b.source)}</div>
+        <div class="tcb-meta">${b.fragments.map(escapeHtml).join(' / ')}</div>
+        <div class="tcb-meta tcb-used">${escapeHtml(tcbUsedText(b))}</div>
+        ${b.note ? `<div class="tcb-note">${escapeHtml(b.note)}</div>` : ''}
+        <div class="tcb-acts"><span>Alıntıya koy:</span>
+          ${[1, 2, 3, 4].map(i => `<button type="button" data-tcb-slot="${i}"${slot === i ? ' class="on"' : ''}>${i}</button>`).join('')}
+          <button type="button" class="tcb-end" data-tcb-edit>Düzenle</button>
+          <button type="button" data-tcb-del>Sil</button>
+        </div>
+      </div>`;
+  }).join('') || '<div class="empty-state">Uyan söz yok.</div>';
+}
+
+function tcbPick(b, i) {
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  set(`tc-pick-${i}`, b.tumcul_id ? 'member:' + b.tumcul_id : '');
+  // A bank sentence is not a pending suggestion: clear whatever this
+  // place was holding, keeping the member it is credited to.
+  set(`tc-suggestion-id-${i}`, '');
+  set(`tc-tumcul-id-${i}`, b.tumcul_id || '');
+  const helper = document.getElementById(`tc-suggested-body-${i}`);
+  if (helper) { helper.style.display = 'none'; helper.textContent = ''; }
+  set(`tc-color-${i}`, b.category);
+  set(`tc-source-${i}`, b.source);
+  b.fragments.forEach((f, j) => set(`tc-frag-${i}-${j + 1}`, f));
+  set(`tc-fullquote-${i}`, b.body);
+  renderTumcelBank();
+  tcbStatus(`Alıntı ${i}: ${b.body}`);
+}
+
+function tcbOpenForm(b) {
+  tcbEl('id').value = b ? b.id : '';
+  tcbEl('f-cat').value = b ? b.category : (tcbEl('cat').value || 'cat3');
+  tcbEl('f-source').value = b ? b.source : '';
+  tcbEl('f-frags').value = b ? b.fragments.join(' / ') : '';
+  tcbEl('f-body').value = b ? b.body : '';
+  tcbEl('f-note').value = b ? (b.note || '') : '';
+  tcbEl('form').hidden = false;
+  tcbStatus('');
+  tcbEl('form').scrollIntoView({ block: 'nearest' });
+}
+
+async function tcbSave() {
+  const fragments = tcbEl('f-frags').value.split('/').map(f => f.trim()).filter(Boolean);
+  const source = tcbEl('f-source').value.trim();
+  if (fragments.length !== 4) { tcbStatus(`Dört parça gerekiyor, ${fragments.length} var.`, true); return; }
+  if (!source) { tcbStatus('Kaynağı yaz.', true); return; }
+  const id = tcbEl('id').value;
+  const row = {
+    category: tcbEl('f-cat').value, source, fragments,
+    body: tcbEl('f-body').value.trim() || fragments.join(' '),
+    note: tcbEl('f-note').value.trim() || null,
+  };
+  const btn = tcbEl('save');
+  btn.disabled = true;
+  const { error } = id
+    ? await sb.from('tumcel_bank').update(row).eq('id', id)
+    : await sb.from('tumcel_bank').insert([row]);
+  btn.disabled = false;
+  if (error) { tcbStatus(error.code === '23505' ? 'Bu söz bankada zaten var.' : error.message, true); return; }
+  tcbEl('form').hidden = true;
+  await loadTumcelBank();
+  tcbStatus('Kaydedildi!');
+}
+
+['cat', 'unused'].forEach(id => tcbEl(id).addEventListener('change', renderTumcelBank));
+tcbEl('q').addEventListener('input', renderTumcelBank);
+tcbEl('new').addEventListener('click', () => tcbOpenForm(null));
+tcbEl('cancel').addEventListener('click', () => { tcbEl('form').hidden = true; tcbStatus(''); });
+tcbEl('save').addEventListener('click', tcbSave);
+tcbEl('list').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button');
+  const rowEl = e.target.closest('.tcb-row');
+  const b = btn && rowEl && _tcBank.find(x => x.id === rowEl.dataset.id);
+  if (!b) return;
+  if (btn.dataset.tcbSlot) { tcbPick(b, +btn.dataset.tcbSlot); return; }
+  if ('tcbEdit' in btn.dataset) { tcbOpenForm(b); return; }
+  if (!confirm(`“${b.body}” bankadan silinsin mi? Kullanım geçmişi de gider.`)) return;
+  const { error } = await sb.from('tumcel_bank').delete().eq('id', b.id);
+  if (error) { tcbStatus(error.message, true); return; }
+  loadTumcelBank();
+});
+
 async function loadTumcelPuzzles() {
   await loadTumcelSuggestionPickers();
+  loadTumcelBank();
   const listEl = document.getElementById('tc-list');
   listEl.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
   const { data, error } = await sb
