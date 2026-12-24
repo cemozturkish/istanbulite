@@ -404,7 +404,8 @@
 /* ── ROZETLER (badgesRowHTML / badgePickerHTML in profile-card.js) ──
    Four hexagons under the name. An empty one is dashed with a +, on the
    member's own sheet only; pressed, the list of badges opens under the
-   band. The drawing is kept in grays: the palette is the sheet's. */
+   band. A photo badge is kept in grays; our own drawings take the sheet's
+   colours. */
 .po-badges { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .po-badges > button {
   margin: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit;
@@ -414,7 +415,11 @@
 .po-bdg svg { position: absolute; display: block; }
 .po-bdg-hex { inset: 0; width: 100%; height: 100%; }
 .po-bdg-hex path { fill: var(--lit-hi, #fff); stroke: var(--ink); stroke-width: 50; }
-.po-bdg-art { left: 16%; top: 12%; width: 68%; height: 76%; filter: grayscale(1); }
+/* Our own drawings (BADGE_ART), cut by the inside of the hexagon's line. */
+.po-bdg-draw { inset: 0; width: 100%; height: 100%; clip-path: polygon(50% 5.3%, 94.2% 27.6%, 94.2% 72.4%, 50% 94.7%, 5.8% 72.4%, 5.8% 27.6%); }
+.po-bdg-draw .on { fill: var(--po-on); }
+.po-bdg-draw .ink { fill: var(--ink); }
+.po-bdg-draw .shade { fill: var(--accent-2); fill: color-mix(in srgb, var(--po-on) 66%, var(--ink)); }
 .po-bdg-free .po-bdg-hex path { fill: transparent; stroke: currentColor; stroke-dasharray: 130 90; }
 .po-bdg-free b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.5rem; font-weight: 800; line-height: 1; }
 .po-badges [aria-expanded="true"] .po-bdg-hex path { stroke: var(--po-line-red); stroke-width: 80; stroke-dasharray: none; }

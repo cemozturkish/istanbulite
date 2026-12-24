@@ -41,6 +41,26 @@
 
   const RELEASES = [
     {
+      build: 17,
+      version: '1.10',
+      items: [
+        {
+          at: 'me',
+          k:     { tr: 'Rozetler', en: 'Badges' },
+          title: { tr: 'İlçenin rozeti', en: 'Your district’s badge' },
+          body:  { tr: 'Beyoğlu, Üsküdar, Kadıköy, Beşiktaş ve Fatih’in kendi rozetleri var. Sana açık olanı görmek için adına bas, Kişiselleştir’den tak.',
+                   en: 'Beyoğlu, Üsküdar, Kadıköy, Beşiktaş and Fatih have badges of their own. Press your name and see which is yours under Customize.' },
+        },
+        {
+          at: 'me',
+          k:     { tr: 'Rozetler', en: 'Badges' },
+          title: { tr: 'Megafon ve 1K rozetleri', en: 'The megaphone and 1K badges' },
+          body:  { tr: 'Megafon 10 kez Sözcü olanların, 1K toplam 1000 puana ulaşanların. Kaçta kaldığın listede yazıyor.',
+                   en: 'The megaphone is for being Sözcel’s Sözcü 10 times, 1K for reaching 1000 points in all. The list says how far along you are.' },
+        },
+      ],
+    },
+    {
       build: 16,
       version: '1.09',
       items: [
