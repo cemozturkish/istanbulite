@@ -406,7 +406,8 @@
   // (badgeOpen): living in the district it names in `lives`, being
   // born in the one it names in `born`, or, for
   // `week`, having topped the city's board in a finished week, or, for
-  // `year`, a full year as a member. A badge with a `mark` has no drawing,
+  // `year`, a full year as a member, or, for `sozcu`, that many nights as
+  // the Sözcü. A badge with a `mark` has no drawing,
   // the mark is set in type (`sub` is the small word under it). `art` is one of our own drawings (BADGE_ART).
   // A newly drawn badge is one more line here.
   // Our own drawings: flat blocks [tone, x, y, w, h] on a 28-wide grid, one
@@ -450,6 +451,32 @@
       // the rock, and the sea it stands in
       ['shade', -10, 25, 20, 1], ['ink', -14, 26, 28, 6],
       ['on', -4, 27, 3, 1], ['on', 1, 27, 3, 1], ['on', -1, 28, 2, 1],
+    ],
+    // ten nights as the Sözcü: the megaphone, and how many
+    sozcu: [
+      ...badgeRows(6, [
+        '............oo......',
+        '..........oooo...=..',
+        '.......===oooo..=...',
+        '....======oooo......',
+        'ooo=======oooo.===..',
+        'ooo=======oooo......',
+        'ooo=======oooo.===..',
+        'ooo+++++++oooo......',
+        '...+++++++oooo..=...',
+        '...oo..+++oooo...=..',
+        '...oo.....oooo......',
+        '...ooo......oo......',
+      ]),
+      ...badgeRows(19, [
+        '.==...====.',
+        '===..==..==',
+        '.==..==..==',
+        '.==..==..==',
+        '.==..==..==',
+        '.==..==..==',
+        '====..====.',
+      ]),
     ],
     // Kadıköy's bull from the side: head down, one foreleg raised
     boga: [
@@ -552,6 +579,7 @@
   const BADGES = [
     { id: 'haftabirincisi', mark: '1', label: 'Hafta Birincisi', en: 'Week Winner', week: true },
     { id: 'biryil', mark: '1', sub: ['YIL', 'YEAR'], label: 'Bir Yıllık Üye', en: 'One-Year Member', year: true },
+    { id: 'onsozcu',   art: 'sozcu', label: '10 Kez Sözcü', en: 'Sözcü 10 Times', sozcu: 10 },
     { id: 'galata',    art: 'galata', label: 'Galata Kulesi', lives: 'beyoglu' },
     { id: 'kizkulesi', art: 'kizkulesi', label: 'Kız Kulesi', lives: 'uskudar' },
     { id: 'boga',      art: 'boga', label: 'Boğa Heykeli', lives: 'kadikoy' },
@@ -561,7 +589,8 @@
   ];
   // `weeksWon` is a number once the board has answered, null when it could
   // not be read, undefined while it is still being asked.
-  function badgeOpen(badge, { profile, user, weeksWon }) {
+  function badgeOpen(badge, { profile, user, weeksWon, sozcuCount }) {
+    if (badge.sozcu) return (sozcuCount || 0) >= badge.sozcu;
     if (badge.week) return weeksWon > 0;
     if (badge.year) { const y = memberYear(profile, user); return !!y && y.done; }
     if (!profile) return false;
@@ -739,6 +768,7 @@
               : b.week && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
               : b.week && state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
               : b.week ? (en ? 'Locked. For those who finished a week first.' : 'Kilitli. Bir haftayı birinci bitirenler takabilir.')
+              : b.sozcu ? (en ? `Locked. For those who have been the Sözcü ${b.sozcu} times. You: ${state.sozcuCount || 0}.` : `Kilitli. ${b.sozcu} kez Sözcü olanlar takabilir. Sen ${state.sozcuCount || 0} kez oldun.`)
               : b.year && year && state.badgeTell === b.id ? yearLeftText(year, en)
               : b.year ? (en ? 'Locked. For members of at least 1 year.' : 'Kilitli. En az 1 yıldır üye olanlar takabilir.')
                 + (year ? (en ? ' Press to see how long you have left.' : ' Ne kadar kaldığını görmek için bas.') : '')

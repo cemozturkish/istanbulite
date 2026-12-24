@@ -51,6 +51,13 @@
           body:  { tr: 'Beyoğlu, Üsküdar, Kadıköy, Beşiktaş ve Fatih’in kendi rozetleri var. Sana açık olanı görmek için adına bas, Kişiselleştir’den tak.',
                    en: 'Beyoğlu, Üsküdar, Kadıköy, Beşiktaş and Fatih have badges of their own. Press your name and see which is yours under Customize.' },
         },
+        {
+          at: 'me',
+          k:     { tr: 'Rozetler', en: 'Badges' },
+          title: { tr: '10 kez Sözcü rozeti', en: 'The 10-time Sözcü badge' },
+          body:  { tr: 'On gece Sözcel’in Sözcü’sü olduysan megafon senin. Kaçta kaldığın listede yazıyor.',
+                   en: 'If you have been Sözcel’s Sözcü on ten nights, the megaphone is yours. The list says how many you have.' },
+        },
       ],
     },
     {
