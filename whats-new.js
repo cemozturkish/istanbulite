@@ -61,9 +61,9 @@
         {
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
-          title: { tr: 'İlçenin rozeti', en: 'Your district’s badge' },
-          body:  { tr: 'Bakırköy, Beşiktaş, Beyoğlu, Fatih, Kadıköy, Sarıyer, Şişli ve Üsküdar’ın kendi rozetleri var, İstanbul dışında doğanlarınki Haydarpaşa Garı. Sana açık olanı görmek için adına bas, Kişiselleştir’den tak.',
-                   en: 'Bakırköy, Beşiktaş, Beyoğlu, Fatih, Kadıköy, Sarıyer, Şişli and Üsküdar have badges of their own, and Haydarpaşa Station is for those born outside İstanbul. Press your name and see which is yours under Customize.' },
+          title: { tr: 'Yeni rozetler', en: 'New badges' },
+          body:  { tr: 'Sekiz ilçenin ve İstanbul dışında doğanların kendi rozeti var. 10 kez Sözcü olmanın, 10 kişiye kefil olmanın ve 1000 puanın da. Adına bas, Kişiselleştir’den tak.',
+                   en: 'Eight districts and those born outside İstanbul have badges of their own. So do being the Sözcü 10 times, vouching for 10 people and 1000 points. Press your name and wear yours under Customize.' },
         },
         {
           at: 'me',
@@ -74,10 +74,10 @@
         },
         {
           at: 'me',
-          k:     { tr: 'Rozetler', en: 'Badges' },
-          title: { tr: 'Megafon, kefil ve 1K rozetleri', en: 'The megaphone, kefil and 1K badges' },
-          body:  { tr: 'Megafon 10 kez Sözcü olanların, üç kişili rozet en az 10 kişiye kefil olanların, 1K toplam 1000 puana ulaşanların. Kaçta kaldığın listede yazıyor. Hafta birincisi (1) ve bir yıllık üye (365) rozetleri de yeniden çizildi.',
-                   en: 'The megaphone is for being Sözcel’s Sözcü 10 times, the three figures for vouching for at least 10 people, 1K for reaching 1000 points in all. The list says how far along you are. The week winner (1) and one-year member (365) badges are redrawn too.' },
+          k:     { tr: 'Profil', en: 'Profile' },
+          title: { tr: 'Üç cevap, üç kart', en: 'Three answers, three cards' },
+          body:  { tr: 'Profildeki cevaplar üst üste duran kartlar oldu. Üsttekini yana kaydır, sıradaki gelsin.',
+                   en: 'The answers on a profile are now a stack of cards. Swipe the top one aside and the next comes up.' },
         },
       ],
     },

@@ -5129,7 +5129,7 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
 - **The rail**, latest first, each a hexagon on a red rail and each left out when it has nothing to
   say: **the evenings they put on that are still ahead**, **the last day they played** ("Dün · 31 puan": each game's score and its board as colours, never
   letters; points are `IstScoreboard.totals` for that day, bonuses included), **one answer at a time**
-  (‹ 1 / 3 ›, every answer laid in one cell so turning moves nothing), then **the evenings they put on that are over** and the
+  (a stack of cards, `wireLinePrompts`: the feet of the others show under the top one, a sideways throw or ‹ 1 / 3 › sends it to the back; all as tall as the longest, so turning moves nothing), then **the evenings they put on that are over** and the
   milestones, in one date order. The kefil is a row under the rail (on another member's sheet
   pressing the name walks the chain). Somebody who has never played reads "Daha oynamadı".
 - **Each hexagon says what its stop is** (`LINE_ICONS`, `lineNodeHTML`): a gamepad for the games, a
