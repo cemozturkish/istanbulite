@@ -62,8 +62,8 @@
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
           title: { tr: 'Burcunu tak', en: 'Wear your star sign' },
-          body:  { tr: 'On iki burcun rozeti de listede. Kendininkini seç, aynı anda bir tane takabilirsin.',
-                   en: 'All twelve signs are in the list. Pick yours; you can wear one at a time.' },
+          body:  { tr: 'Rozetlerde BURÇ’a gir, birine bas ve doğum gününü yaz. Kendi burcun açılır. Tarihi öbür üyeler görmez.',
+                   en: 'Open Star Sign under the badges, press one and enter your birthday. Your own sign opens. Other members do not see the date.' },
         },
         {
           at: 'me',
