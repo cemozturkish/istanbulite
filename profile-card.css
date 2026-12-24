@@ -309,7 +309,21 @@
 /* Kişiselleştir, Kefalet, Ayarlar, in one line. Flex rather than equal
    columns: "KİŞİSELLEŞTİR" is nearly twice the other two, so each button
    is as wide as its word plus an even share of what is left. */
-.po-actions { display: flex; gap: 8px; }
+/* The three buttons say which page of the profile this is, so they stand
+   over everything on it (the list of badges too) and stay up while it
+   scrolls: once the head has gone they hold under the sheet's top strip,
+   on a band of the sheet's own paper. `top: 0` is that line, because a
+   sticky box holds inside its scroller's padding. */
+.po-actions {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  margin: -10px -16px;
+  padding: 10px 16px;
+  background: var(--frame-bg);
+}
 .po-actions .ui-btn {
   flex: 1 1 auto;
   width: auto;
@@ -404,7 +418,7 @@
 /* ── ROZETLER (badgesRowHTML / badgePickerHTML in profile-card.js) ──
    Four hexagons under the name. An empty one is dashed with a +, on the
    member's own sheet only; pressed, the list of badges opens under the
-   band. A photo badge is kept in grays; our own drawings take the sheet's
+   three buttons. A photo badge is kept in grays; our own drawings take the sheet's
    colours. */
 .po-badges { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .po-badges > button {
@@ -428,6 +442,7 @@
 .po-badges [aria-expanded="true"] .po-bdg-mark .po-bdg-hex path { stroke: var(--po-on); stroke-width: 130; }
 .po-badge-opt.locked:not(:disabled) { cursor: pointer; }
 #po-badge-pick:empty { display: none; }
+#po-badge-pick { scroll-margin-top: 72px; }   /* clear of .po-actions */
 .po-badge-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .po-badge-list { padding: 0; }
 /* The four kinds on one line, at any width. */

@@ -6323,12 +6323,12 @@
         ${headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, badges: customizing ? 'edit' : onAccount ? 'show' : '', tags: onAccount, editable: true, customizing })}
         ${onAccount && show.line ? bandHTML(user.id) : ''}
       <div class="po">
-        <div id="po-badge-pick"></div>
         ${(show.settings || show.account) ? `
         <div class="po-actions">
           ${[['account', 'profile.tab.profil', true], ['customize', 'profile.customize', show.settings], ['settings', 'profile.tab.ayarlar', true]]
             .filter(x => x[2]).map(([k, label]) => `<button type="button" class="ui-btn ui-ghost ui-block" id="po-${k}" data-face="${k}" aria-pressed="${face === k}">${esc(t(label))}</button>`).join('')}
         </div>` : ''}
+        <div id="po-badge-pick"></div>
 
         ${customizing ? avatarStepsHTML(state) : ''}
 
