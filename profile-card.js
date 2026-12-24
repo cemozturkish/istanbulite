@@ -598,6 +598,32 @@
       ['ink', 9.5, 12, 2, 2], ['on', 9.5, 14, 2, 14], ['on', 9, 17, 3, 1], ['ink', 9.5, 18, 2, 1],
       ['shade', 10.5, 14, 1, 3], ['shade', 10.5, 19, 1, 9],
     ],
+    // Haydarpaşa station from the sea: gable and clock, a turret either side, the quay
+    haydarpasa: [
+      ...badgeRows(6, [
+        '..........oo..........',
+        '.........oooo.........',
+        '.........oooo.........',
+        '...o....======....o...',
+        '..ooo...==oo==...ooo..',
+        '..ooo..o=oooo=o..ooo..',
+        '.ooooooo=oooo=ooooooo.',
+        '.oooooooo=oo=oooooooo.',
+        'ooooooooo====ooooooooo',
+        'ooooo============ooooo',
+        '===++===============++',
+        '=o=++=oo=oooo=oo==o=++',
+        '=o=++=oo=oooo=oo==o=++',
+        '===++===============++',
+        'oooooooooooooooooooooo',
+        '===++===============++',
+        '=o=++=oo==oo==oo==o=++',
+        '=o=++=oo=oooo=oo==o=++',
+        '=o=++=oo=oooo=oo==o=++',
+        '===++====oooo=======++',
+      ]),
+      ['on', -12, 26, 24, 1], ['ink', -13, 27, 26, 1], ['on', -14, 28, 28, 5],
+    ],
     // the Valens aqueduct, two tiers running off both sides
     valens: [
       ...badgeRows(11, [
@@ -639,6 +665,7 @@
     { id: 'kartal',    art: 'kartal', label: 'Kartal Heykeli', lives: 'besiktas' },
     { id: 'ayasofya',  art: 'ayasofya', label: 'Ayasofya', lives: 'fatih' },
     { id: 'valens',    art: 'valens', label: 'Valens Kemeri', born: 'fatih' },
+    { id: 'haydarpasa', art: 'haydarpasa', label: 'Haydarpaşa Garı', en: 'Haydarpaşa Station', born: 'istanbul_disi' },
   ];
   // `weeksWon` and `points` are numbers once the board has answered, null when it could
   // not be read, undefined while it is still being asked.
@@ -820,18 +847,19 @@
               : open ? (en ? 'Press to add it.' : 'Eklemek için bas.')
               : (b.week || b.points) && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
               : (b.week || b.points) && state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
-              : b.week ? (en ? 'Locked. For those who finished a week first.' : 'Kilitli. Bir haftayı birinci bitirenler takabilir.')
-              : b.points ? (en ? `Locked. For those with ${b.points} points in all. You: ${state.points}.` : `Kilitli. Toplam ${b.points} puana ulaşanlar takabilir. Senin puanın: ${state.points}.`)
-              : b.sozcu ? (en ? `Locked. For those who have been the Sözcü ${b.sozcu} times. You: ${state.sozcuCount || 0}.` : `Kilitli. ${b.sozcu} kez Sözcü olanlar takabilir. Sen ${state.sozcuCount || 0} kez oldun.`)
+              : b.week ? (en ? 'For those who finished a week first.' : 'Bir haftayı birinci bitirenler takabilir.')
+              : b.points ? (en ? `For those with ${b.points} points in all. You: ${state.points}.` : `Toplam ${b.points} puana ulaşanlar takabilir. Senin puanın: ${state.points}.`)
+              : b.sozcu ? (en ? `For those who have been the Sözcü ${b.sozcu} times. You: ${state.sozcuCount || 0}.` : `${b.sozcu} kez Sözcü olanlar takabilir. Sen ${state.sozcuCount || 0} kez oldun.`)
               : b.year && year && state.badgeTell === b.id ? yearLeftText(year, en)
-              : b.year ? (en ? 'Locked. For members of at least 1 year.' : 'Kilitli. En az 1 yıldır üye olanlar takabilir.')
+              : b.year ? (en ? 'For members of at least 1 year.' : 'En az 1 yıldır üye olanlar takabilir.')
                 + (year ? (en ? ' Press to see how long you have left.' : ' Ne kadar kaldığını görmek için bas.') : '')
-              : b.born ? (en ? `Locked. For people born in ${nb}.` : `Kilitli. ${nb} doğumlular takabilir.`)
-              : (en ? `Locked. For people living in ${nb}.` : `Kilitli. ${nb} ilçesinde yaşayanlar takabilir.`);
+              : b.born === 'istanbul_disi' ? (en ? 'For people born outside İstanbul.' : 'İstanbul dışında doğanlar takabilir.')
+              : b.born ? (en ? `For people born in ${nb}.` : `${nb} doğumlular takabilir.`)
+              : (en ? `For people living in ${nb}.` : `${nb} ilçesinde yaşayanlar takabilir.`);
             return `
             <button type="button" class="po-badge-opt${on ? ' on' : open ? '' : ' locked'}" data-badge="${b.id}"${open || on || (b.year && year) ? '' : ' disabled'}>
               ${badgeHexHTML(b)}
-              <span class="po-badge-w"><span class="ui-title"${en && b.en ? '' : ' lang="tr"'}>${esc(badgeName(b, en))}</span><span class="ui-sub">${say}</span></span>
+              <span class="po-badge-w"><span class="ui-title" lang="${en && b.en ? 'en' : 'tr'}">${esc(badgeName(b, en))}</span><span class="ui-sub">${say}</span></span>
               ${on ? '<span class="po-badge-m" aria-hidden="true">✓</span>' : open ? '<span class="po-badge-m" aria-hidden="true">+</span>' : `<span class="po-badge-m" aria-hidden="true">${AVATAR_LOCK_SVG}</span>`}
             </button>`;
           }).join('')}

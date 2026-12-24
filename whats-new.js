@@ -48,8 +48,8 @@
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
           title: { tr: 'İlçenin rozeti', en: 'Your district’s badge' },
-          body:  { tr: 'Beyoğlu, Üsküdar, Kadıköy, Beşiktaş ve Fatih’in kendi rozetleri var. Sana açık olanı görmek için adına bas, Kişiselleştir’den tak.',
-                   en: 'Beyoğlu, Üsküdar, Kadıköy, Beşiktaş and Fatih have badges of their own. Press your name and see which is yours under Customize.' },
+          body:  { tr: 'Beyoğlu, Üsküdar, Kadıköy, Beşiktaş ve Fatih’in kendi rozetleri var, İstanbul dışında doğanlarınki Haydarpaşa Garı. Sana açık olanı görmek için adına bas, Kişiselleştir’den tak.',
+                   en: 'Beyoğlu, Üsküdar, Kadıköy, Beşiktaş and Fatih have badges of their own, and Haydarpaşa Station is for those born outside İstanbul. Press your name and see which is yours under Customize.' },
         },
         {
           at: 'me',
