@@ -814,6 +814,33 @@
       ]),
       ['on', -12, 26, 24, 1], ['ink', -13, 27, 26, 1], ['on', -14, 28, 28, 5],
     ],
+    // Boğaziçi's south campus: the stone hall and its clock tower, on the lawn
+    bogazici: [
+      ...badgeRows(7, [
+        '.....ooo................',
+        '.....ooo................',
+        '....ooooo...............',
+        '...ooooooo..............',
+        '..ooooooooo.............',
+        '...=====++.......o......',
+        '...=ooo=++......ooo.....',
+        '...=o=o=++.....ooooo....',
+        '...=ooo=++....ooooooo...',
+        '...=====++ooooooooooooo.',
+        '..ooooooooooooooooooooo.',
+        '...=====++===========++.',
+        '...==o==++=oo=oo=oo==++.',
+        '...==o==++=oo=oo=oo==++.',
+        '...==o==++===========++.',
+        '...=====++===========++.',
+        '..ooooooooooooooooooooo.',
+        '...=====++==o==o==o==++.',
+        '...==o==++=oo=oo=oo==++.',
+        '...=ooo=++=oo=oo=oo==++.',
+        '...=ooo=++=oo=oo=oo==++.',
+      ]),
+      ['on', -13, 28, 26, 5],
+    ],
     // the Valens aqueduct, two tiers running off both sides
     valens: [
       ...badgeRows(11, [
@@ -870,6 +897,7 @@
     { id: 'kizkulesi', art: 'kizkulesi', label: 'Kız Kulesi', born: 'uskudar' },
     { id: 'boga',      art: 'boga', label: 'Boğa Heykeli', lives: 'kadikoy' },
     { id: 'kartal',    art: 'kartal', label: 'Kartal Heykeli', lives: 'besiktas' },
+    { id: 'bogazici',  art: 'bogazici', label: 'Boğaziçi Üniversitesi', en: 'Boğaziçi University', lives: 'sariyer' },
     { id: 'ayasofya',  art: 'ayasofya', label: 'Ayasofya', lives: 'fatih' },
     { id: 'valens',    art: 'valens', label: 'Valens Kemeri', born: 'fatih' },
     { id: 'haydarpasa', art: 'haydarpasa', label: 'Haydarpaşa Garı', en: 'Haydarpaşa Station', born: 'istanbul_disi' },
