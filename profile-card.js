@@ -464,6 +464,199 @@
     ...badgeRows(top + 1, rows.map(r => '..' + r.replace(/=/g, 'o'))),
     ...badgeRows(top, rows),
   ];
+  // The twelve signs, each its own symbol.
+  const SIGN_ROWS = {
+    koc: [
+      '..=====....=====..',
+      '.=======..=======.',
+      '.==...======...==.',
+      '.==....====....==.',
+      '.==.....==.....==.',
+      '.===....==....===.',
+      '..==....==....==..',
+      '........==........',
+      '........==........',
+      '........==........',
+      '........==........',
+      '........==........',
+      '........==........',
+      '........==........',
+    ],
+    boga: [
+      '..==..........==..',
+      '..==..........==..',
+      '..===........===..',
+      '...===......===...',
+      '....==========....',
+      '.....========.....',
+      '.....========.....',
+      '....===....===....',
+      '....==......==....',
+      '....==......==....',
+      '....==......==....',
+      '....===....===....',
+      '.....===..===.....',
+      '......======......',
+      '........==........',
+    ],
+    ikizler: [
+      '..=====....=====..',
+      '..==============..',
+      '.....========.....',
+      '.....==....==.....',
+      '.....==....==.....',
+      '.....==....==.....',
+      '.....==....==.....',
+      '.....==....==.....',
+      '.....==....==.....',
+      '.....==....==.....',
+      '.....==....==.....',
+      '.....========.....',
+      '..==============..',
+      '..=====....=====..',
+    ],
+    yengec: [
+      '....===========...',
+      '..==============..',
+      '.======.......===.',
+      '.==..==...........',
+      '.==..==...........',
+      '.======...........',
+      '..====......====..',
+      '...........======.',
+      '...........==..==.',
+      '...........==..==.',
+      '.===.......======.',
+      '..==============..',
+      '...===========....',
+    ],
+    aslan: [
+      '......======......',
+      '....==========....',
+      '....==......==....',
+      '....==......==....',
+      '....===.....==....',
+      '.....==....===....',
+      '.======....==.....',
+      '.==..==....==.....',
+      '.==..==...===.....',
+      '.==..==...==......',
+      '.======...==...==.',
+      '..====....=======.',
+      '...........=====..',
+    ],
+    basak: [
+      '.======.===.......',
+      '.===========......',
+      '..==..===.===.....',
+      '..==..==...=====..',
+      '..==..==...==.===.',
+      '..==..==...==..==.',
+      '..==..==...==..==.',
+      '..==..==...==.===.',
+      '..==..==...==.==..',
+      '..==..==...=====..',
+      '..==..==...====...',
+      '..==..==...===....',
+      '..........=====...',
+      '.........=======..',
+      '........==...===..',
+    ],
+    terazi: [
+      '.....========.....',
+      '....==========....',
+      '...===......===...',
+      '...==........==...',
+      '...==........==...',
+      '...==........==...',
+      '...===......===...',
+      '.======....======.',
+      '.======....======.',
+      '..................',
+      '..................',
+      '.================.',
+      '.================.',
+    ],
+    akrep: [
+      '.======.===.......',
+      '.===========......',
+      '..==..===.===.....',
+      '..==..==...==.....',
+      '..==..==...==.....',
+      '..==..==...==.....',
+      '..==..==...==.....',
+      '..==..==...==.....',
+      '..==..==...==.....',
+      '..==..==...==.=...',
+      '..==..==...==.==..',
+      '..==..==...==..==.',
+      '...........=======',
+      '............======',
+      '...............==.',
+      '..............==..',
+    ],
+    yay: [
+      '........=========.',
+      '........=========.',
+      '.............====.',
+      '............=====.',
+      '...........===.==.',
+      '..........===..==.',
+      '...==....===...==.',
+      '...===..===....==.',
+      '....======.....==.',
+      '.....====.........',
+      '....======........',
+      '...===.===........',
+      '..===...==........',
+      '..==..............',
+    ],
+    oglak: [
+      '.==..===..........',
+      '.========.........',
+      '..====.===........',
+      '...==...==........',
+      '...==...==........',
+      '...==...======....',
+      '...==...========..',
+      '...==...===...==..',
+      '...==...==....==..',
+      '...==...===...==..',
+      '...==...===...==..',
+      '........========..',
+      '.......=======....',
+      '.....====.........',
+      '.....===..........',
+    ],
+    kova: [
+      '...===...===...==.',
+      '..=====.=====.===.',
+      '.===.=====.=====..',
+      '.==...===...===...',
+      '..................',
+      '..................',
+      '...===...===...==.',
+      '..=====.=====.===.',
+      '.===.=====.=====..',
+      '.==...===...===...',
+    ],
+    balik: [
+      '...==........==...',
+      '...===......===...',
+      '....==......==....',
+      '.....==....==.....',
+      '.....==....==.....',
+      '.....==....==.....',
+      '..==============..',
+      '..==============..',
+      '.....==....==.....',
+      '.....==....==.....',
+      '.....==....==.....',
+      '....==......==....',
+      '...===......===...',
+      '...==........==...',
+    ],
+  };
   const BADGE_ART = {
     haftabirincisi: badgeText(9, ONE),
     biryil: badgeText(11, DAYS_365),
@@ -653,6 +846,10 @@
       ]),
     ],
   };
+  Object.keys(SIGN_ROWS).forEach(k => {
+    const rows = SIGN_ROWS[k];
+    BADGE_ART['burc-' + k] = badgeText(Math.floor((31 - rows.length) / 2), rows);
+  });
   const BADGE_PLACES = 4;
   const BADGES = [
     { id: 'haftabirincisi', art: 'haftabirincisi', label: 'Hafta Birincisi', en: 'Week Winner', week: true },
@@ -666,10 +863,28 @@
     { id: 'ayasofya',  art: 'ayasofya', label: 'Ayasofya', lives: 'fatih' },
     { id: 'valens',    art: 'valens', label: 'Valens Kemeri', born: 'fatih' },
     { id: 'haydarpasa', art: 'haydarpasa', label: 'Haydarpaşa Garı', en: 'Haydarpaşa Station', born: 'istanbul_disi' },
+    // No birthday is asked for anywhere: a member picks their own sign, one at a time.
+    ...[
+      ['koc', 'Koç', 'Aries'],
+      ['boga', 'Boğa', 'Taurus'],
+      ['ikizler', 'İkizler', 'Gemini'],
+      ['yengec', 'Yengeç', 'Cancer'],
+      ['aslan', 'Aslan', 'Leo'],
+      ['basak', 'Başak', 'Virgo'],
+      ['terazi', 'Terazi', 'Libra'],
+      ['akrep', 'Akrep', 'Scorpio'],
+      ['yay', 'Yay', 'Sagittarius'],
+      ['oglak', 'Oğlak', 'Capricorn'],
+      ['kova', 'Kova', 'Aquarius'],
+      ['balik', 'Balık', 'Pisces'],
+    ].map(([k, tr, en]) => ({ id: 'burc-' + k, art: 'burc-' + k, label: `${tr} Burcu`, en, short: [tr, en], sign: true })),
   ];
+  // Which heading of the list a badge stands under.
+  const badgeKind = b => b.born ? 'born' : b.lives ? 'lives' : b.sign ? 'sign' : 'other';
   // `weeksWon` and `points` are numbers once the board has answered, null when it could
   // not be read, undefined while it is still being asked.
   function badgeOpen(badge, { profile, user, weeksWon, points, sozcuCount }) {
+    if (badge.sign) return true;
     if (badge.points) return points >= badge.points;
     if (badge.sozcu) return (sozcuCount || 0) >= badge.sozcu;
     if (badge.week) return weeksWon > 0;
@@ -833,37 +1048,56 @@
     const en = profileIsEn(I18N);
     const worn = badgePlaces(profile);
     const year = memberYear(profile, state.user);
-    const list = BADGES.map(b => ({ b, open: badgeOpen(b, state), on: worn.includes(b) }))
-      .sort((x, y) => (y.open || y.on) - (x.open || x.on));
+    const list = BADGES.map(b => ({ b, open: badgeOpen(b, state), on: worn.includes(b) }));
+    const groups = [
+      ['born', en ? 'Birthplace' : 'Doğum Yeri'],
+      ['lives', en ? 'Residence' : 'İkametgah'],
+      ['sign', en ? 'Star Sign' : 'Burç'],
+      ['other', en ? 'Other' : 'Diğer'],
+    ];
+    // The twelve signs, four across: nothing to say about any of them but its name.
+    const signOption = ({ b, on }) => `
+              <button type="button" class="po-sign${on ? ' on' : ''}" data-badge="${b.id}" aria-pressed="${on}">
+                ${badgeHexHTML(b)}
+                <span lang="${en ? 'en' : 'tr'}">${esc(en ? b.short[1] : b.short[0])}</span>
+              </button>`;
+    const option = ({ b, open, on }) => {
+      const nb = `<span lang="tr">${esc(NB_NAMES[b.lives || b.born] || b.lives || b.born)}</span>`;
+      const say = on ? (en ? 'On your profile. Press to take it off.' : 'Profilinde. Çıkarmak için bas.')
+        : open ? (en ? 'Press to add it.' : 'Eklemek için bas.')
+        : (b.week || b.points) && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
+        : (b.week || b.points) && state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
+        : b.week ? (en ? 'For those who finished a week first.' : 'Bir haftayı birinci bitirenler takabilir.')
+        : b.points ? (en ? `For those with ${b.points} points in all. You: ${state.points}.` : `Toplam ${b.points} puana ulaşanlar takabilir. Senin puanın: ${state.points}.`)
+        : b.sozcu ? (en ? `For those who have been the Sözcü ${b.sozcu} times. You: ${state.sozcuCount || 0}.` : `${b.sozcu} kez Sözcü olanlar takabilir. Sen ${state.sozcuCount || 0} kez oldun.`)
+        : b.year && year && state.badgeTell === b.id ? yearLeftText(year, en)
+        : b.year ? (en ? 'For members of at least 1 year.' : 'En az 1 yıldır üye olanlar takabilir.')
+          + (year ? (en ? ' Press to see how long you have left.' : ' Ne kadar kaldığını görmek için bas.') : '')
+        : b.born === 'istanbul_disi' ? (en ? 'For people born outside İstanbul.' : 'İstanbul dışında doğanlar takabilir.')
+        : b.born ? (en ? `For people born in ${nb}.` : `${nb} doğumlular takabilir.`)
+        : (en ? `For people living in ${nb}.` : `${nb} ilçesinde yaşayanlar takabilir.`);
+      return `
+      <button type="button" class="po-badge-opt${on ? ' on' : open ? '' : ' locked'}" data-badge="${b.id}"${open || on || (b.year && year) ? '' : ' disabled'}>
+        ${badgeHexHTML(b)}
+        <span class="po-badge-w"><span class="ui-title" lang="${en && b.en ? 'en' : 'tr'}">${esc(badgeName(b, en))}</span><span class="ui-sub">${say}</span></span>
+        ${on ? '<span class="po-badge-m" aria-hidden="true">✓</span>' : open ? '<span class="po-badge-m" aria-hidden="true">+</span>' : `<span class="po-badge-m" aria-hidden="true">${AVATAR_LOCK_SVG}</span>`}
+      </button>`;
+    };
     return `
         <section class="po-sec">
           <div class="po-badge-h">
             <div class="ui-label">${en ? 'Badges' : 'Rozetler'} · ${worn.filter(Boolean).length}/${BADGE_PLACES}</div>
             <button type="button" class="ui-link" data-badge-shut>${en ? 'Close' : 'Kapat'}</button>
           </div>
-          <div class="ui-box po-badge-list">${list.map(({ b, open, on }) => {
-            const nb = `<span lang="tr">${esc(NB_NAMES[b.lives || b.born] || b.lives || b.born)}</span>`;
-            const say = on ? (en ? 'On your profile. Press to take it off.' : 'Profilinde. Çıkarmak için bas.')
-              : open ? (en ? 'Press to add it.' : 'Eklemek için bas.')
-              : (b.week || b.points) && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
-              : (b.week || b.points) && state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
-              : b.week ? (en ? 'For those who finished a week first.' : 'Bir haftayı birinci bitirenler takabilir.')
-              : b.points ? (en ? `For those with ${b.points} points in all. You: ${state.points}.` : `Toplam ${b.points} puana ulaşanlar takabilir. Senin puanın: ${state.points}.`)
-              : b.sozcu ? (en ? `For those who have been the Sözcü ${b.sozcu} times. You: ${state.sozcuCount || 0}.` : `${b.sozcu} kez Sözcü olanlar takabilir. Sen ${state.sozcuCount || 0} kez oldun.`)
-              : b.year && year && state.badgeTell === b.id ? yearLeftText(year, en)
-              : b.year ? (en ? 'For members of at least 1 year.' : 'En az 1 yıldır üye olanlar takabilir.')
-                + (year ? (en ? ' Press to see how long you have left.' : ' Ne kadar kaldığını görmek için bas.') : '')
-              : b.born === 'istanbul_disi' ? (en ? 'For people born outside İstanbul.' : 'İstanbul dışında doğanlar takabilir.')
-              : b.born ? (en ? `For people born in ${nb}.` : `${nb} doğumlular takabilir.`)
-              : (en ? `For people living in ${nb}.` : `${nb} ilçesinde yaşayanlar takabilir.`);
-            return `
-            <button type="button" class="po-badge-opt${on ? ' on' : open ? '' : ' locked'}" data-badge="${b.id}"${open || on || (b.year && year) ? '' : ' disabled'}>
-              ${badgeHexHTML(b)}
-              <span class="po-badge-w"><span class="ui-title" lang="${en && b.en ? 'en' : 'tr'}">${esc(badgeName(b, en))}</span><span class="ui-sub">${say}</span></span>
-              ${on ? '<span class="po-badge-m" aria-hidden="true">✓</span>' : open ? '<span class="po-badge-m" aria-hidden="true">+</span>' : `<span class="po-badge-m" aria-hidden="true">${AVATAR_LOCK_SVG}</span>`}
-            </button>`;
-          }).join('')}
-          </div>
+          ${groups.map(([key, label]) => `
+          <div class="po-badge-g">
+            <div class="ui-label ui-quiet">${label}</div>
+            ${key === 'sign' ? `
+            <div class="ui-box po-sign-grid">${list.filter(x => badgeKind(x.b) === key).map(signOption).join('')}</div>`
+            : `
+            <div class="ui-box po-badge-list">${list.filter(x => badgeKind(x.b) === key)
+              .sort((x, y) => (y.open || y.on) - (x.open || x.on)).map(option).join('')}</div>`}
+          </div>`).join('')}
           <div class="ui-note ui-err po-msg" id="po-badge-msg" role="status"></div>
         </section>`;
   }
@@ -921,8 +1155,11 @@
     const places = badgePlaces(profile);
     const at = places.indexOf(badge);
     if (at >= 0) places[at] = null;
-    else if (badgeOpen(badge, state)) places[state.badgeSlot] = badge;
-    else {
+    else if (badgeOpen(badge, state)) {
+      // Nobody has two signs: a new one takes the old one off.
+      if (badge.sign) places.forEach((b, i) => { if (b && b.sign) places[i] = null; });
+      places[state.badgeSlot] = badge;
+    } else {
       // A locked year badge answers a press with what is left of the year;
       // pressed again it says its rule.
       if (!badge.year) return;

@@ -5584,6 +5584,10 @@ stickers any more: nothing is dragged onto the avatar.
 - **On anybody else's sheet, and your own Profil face,** only what they wear is drawn, and nothing at all when they wear none.
 - `profiles.cover_badges` holds `[{ id, slot }]` (`db/profile_badges.sql`, no new migration); an entry
   from the dragging days (`{ id, x, y }`) takes the first free place (`badgePlaces`).
+- The list stands under four headings (`badgeKind`): **Doğum Yeri** (`born`), **İkametgah** (`lives`), **Burç** (`sign`)
+  and **Diğer**; under each, what the member may wear comes first. The twelve star signs are a grid of four across, not rows.
+- **Burç badges** (`sign`, `SIGN_ROWS`): the site asks nobody's birthday, so a member picks their own sign and any
+  member may wear one. One at a time: `pressBadge` takes the old sign off when a new one goes on.
 - A badge's rule is `badgeOpen`. **Hafta Birincisi** (`week`, a "1")
   is for anybody who topped the city's board in a finished week — the band's own number
   (`IstScoreboard.memberRecord` → `weeksWon`, asked once per opening; the list says so while it is being

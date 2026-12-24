@@ -54,6 +54,13 @@
         {
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
+          title: { tr: 'Burcunu tak', en: 'Wear your star sign' },
+          body:  { tr: 'On iki burcun rozeti de listede. Kendininkini seç, aynı anda bir tane takabilirsin.',
+                   en: 'All twelve signs are in the list. Pick yours; you can wear one at a time.' },
+        },
+        {
+          at: 'me',
+          k:     { tr: 'Rozetler', en: 'Badges' },
           title: { tr: 'Megafon ve 1K rozetleri', en: 'The megaphone and 1K badges' },
           body:  { tr: 'Megafon 10 kez Sözcü olanların, 1K toplam 1000 puana ulaşanların. Kaçta kaldığın listede yazıyor. Hafta birincisi (1) ve bir yıllık üye (365) rozetleri de yeniden çizildi.',
                    en: 'The megaphone is for being Sözcel’s Sözcü 10 times, 1K for reaching 1000 points in all. The list says how far along you are. The week winner (1) and one-year member (365) badges are redrawn too.' },

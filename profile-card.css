@@ -430,6 +430,27 @@
 #po-badge-pick:empty { display: none; }
 .po-badge-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .po-badge-list { padding: 0; }
+.po-badge-g { display: grid; gap: 6px; margin-top: 14px; }
+.po-sign-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px; padding: 14px 6px; }
+.po-sign {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 800 min(0.66rem, 2.6vw) / 1.2 var(--font-ui);
+  text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.po-sign .po-bdg { width: 48px; }
+.po-sign .po-bdg-mark .po-bdg-hex path { stroke: var(--ink); }
+.po-sign.on { color: var(--lit-red, var(--ink-red)); }
+.po-sign.on > span:last-child::before { content: '✓ '; }
 .po-badge-opt {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
