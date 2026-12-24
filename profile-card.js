@@ -413,6 +413,11 @@
   // counted from the badge's middle, y from its top. Tones are the sheet's
   // (.po-bdg-draw in profile-card.css): on, shade, ink. The drawing comes up
   // from the foot of the hexagon, which cuts it.
+  // A figure too irregular for blocks is drawn square by square (badgeRows):
+  // o ink, = on, + shade, a dot nothing, each row centred on the middle.
+  const badgeRows = (top, rows) => rows.flatMap((row, i) =>
+    [...row.matchAll(/o+|=+|\++/g)].map(m =>
+      [{ o: 'ink', '=': 'on', '+': 'shade' }[m[0][0]], m.index - row.length / 2, top + i, m[0].length, 1]));
   const BADGE_ART = {
     galata: [
       // the cone and its finial
@@ -445,6 +450,50 @@
       ['shade', -10, 25, 20, 1], ['ink', -14, 26, 28, 6],
       ['on', -4, 27, 3, 1], ['on', 1, 27, 3, 1], ['on', -1, 28, 2, 1],
     ],
+    // Kadıköy's bull, bronze on its stone
+    boga: [
+      ...badgeRows(7, [
+        '.................oo...',
+        '................o..o..',
+        '................o.....',
+        '......ooooo.....o.....',
+        '=...=oooooooo..oo.....',
+        '=...=ooooooooooooooo..',
+        '==.==ooo+oooooooooooo.',
+        '.===ooooo+ooooooooooo.',
+        '.oooooooo+ooooooo+ooo.',
+        '.o=oooooo+oooooo+oooo.',
+        'oooooooo+ooooooo+oooo.',
+        'ooooo..oooooo+++ooooo.',
+        'ooo....ooooo....ooooo.',
+        '.......oo.oo....oo.oo.',
+        '.......oo.oo...oo..oo.',
+        '.......oo.oo...oo..oo.',
+        '......ooo.oo..ooo.ooo.',
+      ]),
+      ['on', -9, 24, 18, 1], ['ink', -8, 25, 16, 1], ['on', -8, 26, 16, 6], ['shade', 3, 26, 5, 6],
+    ],
+    // Beşiktaş's eagle, wings up on its plinth
+    kartal: [
+      ...badgeRows(6, [
+        '..........ooo.........',
+        '.........oo=o==.......',
+        '.oo......ooooo=....oo.',
+        'oooo.....oooo.....oooo',
+        'ooooo...oooooo...ooooo',
+        'oo+ooo..oooooo..ooo+oo',
+        'ooo+oooooooooooooo+ooo',
+        'oooo+oooooooooooo+oooo',
+        'oooo+oooooooooooo+oooo',
+        'o.ooo+oooooooooo+ooo.o',
+        'o.oo.o+oooooooo+o.oo.o',
+        '..oo...oooooooo...oo..',
+        '........oooooo........',
+        '.........oooo.........',
+        '........==..==........',
+      ]),
+      ['on', -6, 21, 12, 1], ['ink', -5, 22, 10, 1], ['on', -5, 23, 10, 9], ['shade', 2, 23, 3, 9],
+    ],
   };
   const BADGE_PLACES = 4;
   const BADGES = [
@@ -452,6 +501,8 @@
     { id: 'biryil', mark: '1', sub: ['YIL', 'YEAR'], label: 'Bir Yıllık Üye', en: 'One-Year Member', year: true },
     { id: 'galata',    art: 'galata', label: 'Galata Kulesi', lives: 'beyoglu' },
     { id: 'kizkulesi', art: 'kizkulesi', label: 'Kız Kulesi', lives: 'uskudar' },
+    { id: 'boga',      art: 'boga', label: 'Boğa Heykeli', lives: 'kadikoy' },
+    { id: 'kartal',    art: 'kartal', label: 'Kartal Heykeli', lives: 'besiktas' },
   ];
   // `weeksWon` is a number once the board has answered, null when it could
   // not be read, undefined while it is still being asked.

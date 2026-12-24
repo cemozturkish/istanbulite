@@ -5582,9 +5582,10 @@ stickers any more: nothing is dragged onto the avatar.
   (`IstScoreboard.memberRecord` → `weeksWon`, asked once per opening; the list says so while it is being
   read). **Bir Yıllık Üye** (`year`, "1 YIL" on ink) is for anybody whose first year as a member is over,
   counted in İstanbul calendar days from `joined_at` (`memberYear`); it is the one locked badge that
-  answers a press: its line turns into how many months and days are left and the date. **Galata Kulesi** is for members LIVING in Beyoğlu (`lives`), **Kız Kulesi** for those living in Üsküdar. **Badges are our own drawings now** (`BADGE_ART`): flat, lightly stepped blocks on a grid of 2px
+  answers a press: its line turns into how many months and days are left and the date. **Galata Kulesi** is for members LIVING in Beyoğlu (`lives`), **Kız Kulesi** for those living in Üsküdar, **Boğa Heykeli** Kadıköy, **Kartal Heykeli** Beşiktaş. **Badges are our own drawings now** (`BADGE_ART`): flat, lightly stepped blocks on a grid of 2px
   squares, a tower coming up from the foot of the hexagon on the house red, in the sheet's own tokens so it
-  follows both palettes and the night. A new one is an entry in `BADGE_ART` and a line in `BADGES`. The rule is checked in the client only.
+  follows both palettes and the night. A statue is drawn square by square in
+  ink (`badgeRows`). A new one is an entry in `BADGE_ART` and a line in `BADGES`. The rule is checked in the client only.
 
 ### Tags, prompts and the birth tag — `db/profile_prompts.sql`
 

@@ -47,9 +47,9 @@
         {
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
-          title: { tr: 'Galata ve Kız Kulesi rozetleri yenilendi', en: 'New Galata and Maiden’s Tower badges' },
-          body:  { tr: 'Biri Beyoğlu’nda, öbürü Üsküdar’da yaşayanların. Adına bas, Kişiselleştir’den tak.',
-                   en: 'One is for people living in Beyoğlu, the other for Üsküdar. Press your name, then add yours under Customize.' },
+          title: { tr: 'İlçenin rozeti', en: 'Your district’s badge' },
+          body:  { tr: 'Beyoğlu’na Galata, Üsküdar’a Kız Kulesi, Kadıköy’e boğa, Beşiktaş’a kartal. Orada yaşıyorsan adına bas, Kişiselleştir’den tak.',
+                   en: 'Galata for Beyoğlu, the Maiden’s Tower for Üsküdar, the bull for Kadıköy, the eagle for Beşiktaş. If you live there, press your name and add it under Customize.' },
         },
       ],
     },
