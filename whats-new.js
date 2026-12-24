@@ -46,10 +46,10 @@
       items: [
         {
           at: 'me',
-          k:     { tr: 'Rozet', en: 'Badge' },
-          title: { tr: 'Galata Kulesi rozeti yenilendi', en: 'A new Galata Tower badge' },
-          body:  { tr: 'Artık Beyoğlu’nda yaşayanların. Adına bas, Kişiselleştir’den tak.',
-                   en: 'It now belongs to people living in Beyoğlu. Press your name, then add it under Customize.' },
+          k:     { tr: 'Rozetler', en: 'Badges' },
+          title: { tr: 'Galata ve Kız Kulesi rozetleri yenilendi', en: 'New Galata and Maiden’s Tower badges' },
+          body:  { tr: 'Biri Beyoğlu’nda, öbürü Üsküdar’da yaşayanların. Adına bas, Kişiselleştir’den tak.',
+                   en: 'One is for people living in Beyoğlu, the other for Üsküdar. Press your name, then add yours under Customize.' },
         },
       ],
     },

@@ -403,13 +403,10 @@
   // ── ROZETLER ──
   // A member wears up to four, each in a place of its own in the head of
   // their profile. Which ones they may wear is the badge's own rule
-  // (badgeOpen): living in the district it names in `lives`, born in its
-  // `district`, or, for `week`, having topped the
-  // city's board in a finished week, or, for `year`, a full year as a
-  // member. `box` is where the drawing stands on
-  // its 300×450 canvas (x, y, w, h), so each one fills its hexagon; a badge
-  // with a `mark` has no drawing, the mark is set in type (`sub` is the
-  // small word under it). `art` is one of our own drawings (BADGE_ART).
+  // (badgeOpen): living in the district it names in `lives`, or, for
+  // `week`, having topped the city's board in a finished week, or, for
+  // `year`, a full year as a member. A badge with a `mark` has no drawing,
+  // the mark is set in type (`sub` is the small word under it). `art` is one of our own drawings (BADGE_ART).
   // A newly drawn badge is one more line here.
   // Our own drawings: flat blocks [tone, x, y, w, h] on a 28-wide grid, one
   // square of it being 2px at the badge's 56px (the house's own line). x is
@@ -432,22 +429,36 @@
       ['on', -4, 21, 8, 11], ['shade', 2, 21, 2, 11],
       ['ink', -2, 22, 1, 2], ['ink', 0, 25, 1, 2],
     ],
+    kizkulesi: [
+      // the pole and the dome
+      ['ink', -0.5, 4, 1, 3], ['ink', -1, 7, 2, 1], ['ink', -2, 8, 4, 1], ['ink', -3, 9, 6, 1],
+      // the lantern and its balcony
+      ['on', -2, 10, 4, 3], ['shade', 1, 10, 1, 3], ['ink', -1, 11, 1, 2],
+      ['on', -4, 13, 8, 1], ['shade', 2, 13, 2, 1], ['ink', -3, 14, 6, 1],
+      // the tower
+      ['on', -3, 15, 6, 6], ['shade', 1, 15, 2, 6], ['ink', -1, 16, 1, 2],
+      // the low house around its foot
+      ['ink', -8, 19, 5, 1], ['ink', 3, 19, 5, 1], ['ink', -9, 20, 18, 1],
+      ['on', -8, 21, 16, 4], ['shade', 5, 21, 3, 4],
+      ['ink', -6, 22, 1, 2], ['ink', -3, 22, 1, 2], ['ink', 0, 22, 1, 2], ['ink', 3, 22, 1, 2],
+      // the rock, and the sea it stands in
+      ['shade', -10, 25, 20, 1], ['ink', -14, 26, 28, 6],
+      ['on', -4, 27, 3, 1], ['on', 1, 27, 3, 1], ['on', -1, 28, 2, 1],
+    ],
   };
   const BADGE_PLACES = 4;
   const BADGES = [
     { id: 'haftabirincisi', mark: '1', label: 'Hafta Birincisi', en: 'Week Winner', week: true },
     { id: 'biryil', mark: '1', sub: ['YIL', 'YEAR'], label: 'Bir Yıllık Üye', en: 'One-Year Member', year: true },
     { id: 'galata',    art: 'galata', label: 'Galata Kulesi', lives: 'beyoglu' },
-    { id: 'kizkulesi', src: 'assets/kizkulesisticker.png',    label: 'Kız Kulesi',    district: 'uskudar', box: [9, 50, 282, 286] },
+    { id: 'kizkulesi', art: 'kizkulesi', label: 'Kız Kulesi', lives: 'uskudar' },
   ];
   // `weeksWon` is a number once the board has answered, null when it could
   // not be read, undefined while it is still being asked.
   function badgeOpen(badge, { profile, user, weeksWon }) {
     if (badge.week) return weeksWon > 0;
     if (badge.year) { const y = memberYear(profile, user); return !!y && y.done; }
-    if (badge.lives) return !!profile && profile.neighborhood === badge.lives;
-    const born = (profile && (profile.birth_place || profile.birth_neighborhood)) || '';
-    return !!born && badge.district === born;
+    return !!profile && !!badge.lives && profile.neighborhood === badge.lives;
   }
   // Where a member stands on their first year, in İstanbul calendar days:
   // { done, on, months, days }, the last two what is left until `on` (the
@@ -569,13 +580,11 @@
   // One badge in its hexagon; no badge is the dashed place with a +. A
   // drawn one stands on the marks' red ground.
   function badgeHexHTML(badge, en) {
-    const kind = !badge ? ' po-bdg-free' : badge.art ? ' po-bdg-mark'
-      : badge.mark ? ' po-bdg-mark' + (badge.sub ? ' po-bdg-year' : '') : '';
+    const kind = !badge ? ' po-bdg-free' : ' po-bdg-mark' + (badge.sub ? ' po-bdg-year' : '');
     const inside = !badge ? '<b>+</b>'
       : badge.art ? `<svg class="po-bdg-draw" viewBox="-14 0 28 32.02" shape-rendering="crispEdges">${
           BADGE_ART[badge.art].map(([tone, x, y, w, h]) => `<rect class="${tone}" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</svg>`
-      : badge.mark ? `<b>${esc(badge.mark)}${badge.sub ? `<i>${badge.sub[en ? 1 : 0]}</i>` : ''}</b>`
-      : `<svg class="po-bdg-art" viewBox="${badge.box.join(' ')}"><image href="${badge.src}" width="300" height="450"/></svg>`;
+      : `<b>${esc(badge.mark)}${badge.sub ? `<i>${badge.sub[en ? 1 : 0]}</i>` : ''}</b>`;
     return `
             <span class="po-bdg${kind}" aria-hidden="true">
               <svg class="po-bdg-hex" viewBox="-40 -40 1080 1235"><path d="${HIVE_FLAT_PATH}"/></svg>
@@ -617,7 +626,7 @@
             <button type="button" class="ui-link" data-badge-shut>${en ? 'Close' : 'Kapat'}</button>
           </div>
           <div class="ui-box po-badge-list">${list.map(({ b, open, on }) => {
-            const nb = `<span lang="tr">${esc(NB_NAMES[b.lives || b.district] || b.lives || b.district)}</span>`;
+            const nb = `<span lang="tr">${esc(NB_NAMES[b.lives] || b.lives)}</span>`;
             const say = on ? (en ? 'On your profile. Press to take it off.' : 'Profilinde. Çıkarmak için bas.')
               : open ? (en ? 'Press to add it.' : 'Eklemek için bas.')
               : b.week && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
@@ -626,8 +635,7 @@
               : b.year && year && state.badgeTell === b.id ? yearLeftText(year, en)
               : b.year ? (en ? 'Locked. For members of at least 1 year.' : 'Kilitli. En az 1 yıldır üye olanlar takabilir.')
                 + (year ? (en ? ' Press to see how long you have left.' : ' Ne kadar kaldığını görmek için bas.') : '')
-              : b.lives ? (en ? `Locked. For people living in ${nb}.` : `Kilitli. ${nb} ilçesinde yaşayanlar takabilir.`)
-              : (en ? `Locked. For people born in ${nb}.` : `Kilitli. ${nb} doğumlular takabilir.`);
+              : (en ? `Locked. For people living in ${nb}.` : `Kilitli. ${nb} ilçesinde yaşayanlar takabilir.`);
             return `
             <button type="button" class="po-badge-opt${on ? ' on' : open ? '' : ' locked'}" data-badge="${b.id}"${open || on || (b.year && year) ? '' : ' disabled'}>
               ${badgeHexHTML(b, en)}
