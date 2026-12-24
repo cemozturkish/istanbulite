@@ -46,6 +46,13 @@
       items: [
         {
           at: 'me',
+          k:     { tr: 'Avatar', en: 'Avatar' },
+          title: { tr: 'Avatarın yeniden çizildi', en: 'Your avatar is redrawn' },
+          body:  { tr: 'Saçın ve tişörtün aynı, çizimi artık rozetlerle aynı elden. Kişiselleştir’den değiştirebilirsin.',
+                   en: 'Same hair, same shirt, now drawn by the same hand as the badges. Change it under Customize.' },
+        },
+        {
+          at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
           title: { tr: 'İlçenin rozeti', en: 'Your district’s badge' },
           body:  { tr: 'Beyoğlu, Üsküdar, Kadıköy, Beşiktaş ve Fatih’in kendi rozetleri var, İstanbul dışında doğanlarınki Haydarpaşa Garı. Sana açık olanı görmek için adına bas, Kişiselleştir’den tak.',

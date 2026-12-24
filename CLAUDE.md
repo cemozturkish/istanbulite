@@ -2508,47 +2508,25 @@ page it is drawn on in the same frame. The selector list deliberately does not c
 `.olay-draw image` — the olaylar drawings are hand-coloured per olay and are the one thing over
 these maps that is not gray.
 
-**And the maps are not the only drawn grays, so there are two ladders** (`LADDERS` in map-ink.js).
-The avatar family — `assets/avatar/*.png`, the stacked layers plus `background.png` — is the same measurement
-again and even cleaner: four flat tones, already transparent, already registered on the one
-1024×1536 hexframe canvas. `#f9f9f9` the figure's own paper (`--av-paper`), `#dcdbdb` the ground
-behind it (`--av-ground`), `#5b5b5b` the jail stripes (`--av-jail`), `#181818` the ink that draws
-the outline, the hair, the glasses and the shirt alike (`--av-ink`). Adding a third drawn family is
-a row in that table.
+**The maps are not the only drawn grays**: `LADDERS` in map-ink.js holds one row per drawn family,
+and adding another is a row in that table. The avatar used to be one of them and is not any more
+(next paragraph). **The alpha row of `feColorMatrix` must PASS ALPHA THROUGH** (`0 0 0 1 0`): forced
+opaque, a transparent drawing floods with the darkest tone on its ladder.
 
-**Nobody is bare-chested, so the shirt is the one layer with no "none"**
-(`DEFAULT_SHIRT` in avatar.js). Hair can be kel and a hat can be absent, but a member with no
-shirt recorded is not making a choice — they are a row that predates the choice existing. So
-`shirtUrl()` falls back to white rather than to null, and the picker offers Beyaz and Siyah and
-nothing else. Beyaz is stored as **`null`**, which is the whole reason this needed no migration and
-has no window: every member and every politician already in the database is dressed the moment it
-ships, a fresh signup is dressed before `handle_new_user` writes anything to that column, and the
-picker never has to write `'white'` (so it does not wait on `db/avatar_shirt_v2_white.sql` either).
-An explicit `'white'` row is still honoured and still lands on the Beyaz option.
+**The avatar is drawn square by square** (`avatar.js`), in the badges' own hand: flat blocks on a
+32-wide grid, facing you, on a plain ground, with a one-square dark outline round the whole figure.
+There are no picture files. A figure is a pile of layers (hair behind, head, shirt, accessory, hair
+in front, a politician's jail bars), each a list of `[tone, x, y, w, h]`; `paint()` lays them on the
+grid, outlines them and writes one path per tone, so any hair goes with any shirt. The tones are
+fills in frames.css ("THE AVATAR IS DRAWN"), all mixed from `--av-paper` and `--av-ink`, and the
+ground is `--av-backdrop`, so it follows both palettes and the night by itself. A new hair, shirt or
+accessory is an entry in avatar.js, its option in profile-card.js, and a value the column's check
+constraint accepts (`db/avatar_*.sql`). The avatar steps down only a little at night: dimmed with
+the page, nobody could read it.
 
-Four things about that second ladder:
-
-- **It does not follow the theme the way the page does, and that is measured rather than
-  preferred.** An avatar is a stamp — a figure printed on its own paper — and its ink sits 13.2:1
-  off that paper by day, while the night page's paper is dark enough that even pure black reaches
-  3.9:1. An avatar dimmed with the page is an avatar nobody can read, so it steps down a little at
-  night and stays firmly its own light sheet.
-- **The alpha row of `feColorMatrix` must PASS ALPHA THROUGH** (`0 0 0 1 0`). Forcing it opaque
-  (`0 0 0 0 1`) is harmless on the maps, which fill their box with no transparency at all, and it
-  destroys the avatars: every pixel outside the drawing becomes opaque, and since transparent black
-  has luminance 0 the whole canvas floods with the darkest tone on the ladder. What you get is a
-  solid ink-coloured hexagon with the figure knocked out of it — which reads as a deliberate
-  inversion rather than as a bug, which is exactly why it is worth stating.
-- **Only `.ist-avatar-stack img` is filtered**, never every `<img>` on the site: a politician's
-  photograph is not a four-tone drawing and must not go through a four-tone lookup. `avatar.js`
-  always wraps the stack, so the stack is the fence.
-- **The ground behind the figure is a MASK, not a filtered picture.** It is one flat tone across
-  its whole silhouette, so all of its shape is in its alpha already — and it cannot be filtered
-  with the layers above it, because it is painted as the frame's own background and the drawn ring
-  (`::after`) is that same element's child: one filter on the box would push the ring, which
-  already follows `--hexframe-stroke`, through the ladder a second time. It goes on `::before`,
-  which lands under the `<img>` layers by tree order while the ring keeps its `z-index: 10` above
-  them.
+**Nobody is bare-chested, so the shirt is the one layer with no "none"** (`DEFAULT_SHIRT` in
+avatar.js). A member with no shirt recorded wears the white one, and picking Beyaz stores **`null`**;
+an explicit `'white'` row is still honoured.
 
 **And the loading screen is the third ladder.** The sea rising in the logo is ten JPEG frames and
 the same measurement once more: pure gray, three flat tones — `255` the letterforms
@@ -5195,7 +5173,7 @@ It is one column (`.po`, `settingsPageHTML`), every block the house's own — a 
 
 1. **The head** (`headHTML`, see "The line"): the hexagon — the petek's own regular hexagon now, not frame.png's
    tall one ("THE AVATAR FRAME IS THE PETEK'S HEXAGON" at the end of frames.css: an SVG mask and a
-   flat outline ring, the 1024×1536 art stack laid over the box so the figure keeps its place) —
+   flat outline ring, the drawn figure filling the box) —
    beside the district's line and the name. Another member's sheet opens on the same block. The tags
    are in it on the Profil face only. The band, the three buttons and the line follow it.
 2. **Avatar** (`avatarStepsHTML`, `AVATAR_STEPS`): one labelled row per part that has something
@@ -5774,7 +5752,7 @@ Edit the form submission and Supabase call handlers in `admin.html`.
 
 ## Assets
 
-`assets/` is grouped into subfolders by kind: `assets/avatar/` (every layer of the stacked avatar — base, shirt, hair, accessory, hat, jail — plus the ground behind the figure; the folder already says "avatar", so the files inside it do not repeat it, and `assets/avatar/README.md` is the list of what is drawn and what is still missing), `assets/mascot/` (onboarding/notification cat mascot), `assets/map/` (Istanbul/Turkey map images and the SVG source of truth), `assets/olaylar/`, `assets/loading/`, `assets/project/`, `assets/sound/`. Ungrouped one-offs (favicon, close icon, badge drawings, `frame.png`) stay directly in `assets/`.
+`assets/` is grouped into subfolders by kind: `assets/mascot/` (onboarding/notification cat mascot), `assets/map/` (Istanbul/Turkey map images and the SVG source of truth), `assets/olaylar/`, `assets/loading/`, `assets/project/`, `assets/sound/`. Ungrouped one-offs (favicon, close icon, badge drawings, `frame.png`) stay directly in `assets/`.
 
 | Asset | Path | Notes |
 |-------|------|-------|

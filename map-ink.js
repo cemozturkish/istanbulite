@@ -48,21 +48,10 @@
 // table lookup, one entry per 8-bit gray, so every anchor above lands
 // exactly on a sample and the output is the token to the last bit.
 //
-// ── Two ladders, one mechanism ──
-// The maps are not the only hand-drawn grays on the site. The avatar
-// family (assets/avatar/*.png, including background.png) is the same thing
-// again, measured the same way and even cleaner: four flat tones and
-// nothing else — #f9f9f9 the figure's own paper, #dcdbdb the ground it
-// stands on, #5b5b5b the jail stripes, #181818 the ink that draws the
-// outline, the hair, the glasses and the shirt alike. So LADDERS below
-// carries both, and adding a third drawn family is a row in that table.
-//
-// The avatar's ladder is deliberately NOT the page's. It is a stamp: a
-// figure printed on its own paper, and that paper stays light at night
-// while the page around it goes dark. Measured, that is not a taste —
-// the avatar's ink sits 13.2:1 off its own paper by day, and on a night
-// page even pure black reaches 3.9:1, so an avatar dimmed with the page
-// is an avatar nobody can read.
+// ── One table, several drawings ──
+// The maps are not the only hand-drawn grays on the site: LADDERS below
+// holds one row per drawn family, so adding another is a row. (The avatar
+// used to be one of them; avatar.js draws it in the palette's own tokens.)
 //
 // The red is CHROMATIC and would be flattened onto that ramp, so it is
 // lifted out first and merged back on top. Its mask has to be something
@@ -125,12 +114,6 @@
       vars: ['--map-page', '--map-sea', '--map-land',
              '--map-turkiye', '--map-edge', '--map-ink'],
       red: '--map-red',
-    },
-    {
-      id: 'ist-avatar-ink',
-      tones: [249, 220, 91, 24],
-      vars: ['--av-paper', '--av-ground', '--av-jail', '--av-ink'],
-      red: null,
     },
     // The loading screen: the sea rising in the logo. Three tones and
     // nothing else -- the ground it is drawn on, the sea itself, and the
@@ -226,9 +209,9 @@
     // The alpha row PASSES ALPHA THROUGH ('0 0 0 1 0'), and that is not a
     // formality. Forcing it opaque ('0 0 0 0 1') is harmless on the maps,
     // which fill their box with no transparency at all -- and it destroys
-    // the avatars, which are transparent PNGs: every pixel outside the
+    // a transparent drawing: every pixel outside the
     // drawing becomes opaque, and since transparent black has luminance 0
-    // the whole 1024x1536 canvas floods with the darkest tone on the
+    // the whole canvas floods with the darkest tone on the
     // ladder. What you get is a solid ink-coloured hexagon with the
     // figure knocked out of it, which reads as a deliberate inversion
     // rather than as a bug -- so it is worth stating.

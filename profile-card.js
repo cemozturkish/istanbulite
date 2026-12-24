@@ -382,12 +382,9 @@
   // before profiles.avatar_hat existed — see db/avatar_hat.sql).
   const AVATAR_HAT_OPTIONS = [
     { value: null,    label: 'Yok', short: 'Yok', en: 'None' },
-    // 'crown' is parked, not deleted: assets/avatar/hat-crown.png was
-    // never actually drawn, so offering it let a member "unlock" a hat
-    // that then rendered as nothing (avatar.js's hat ? <img> : '' quietly
-    // skips a hat with no URL). Re-add the option once the art exists —
-    // avatar.js's HAT_URLS/hatUrl() and the reward count below are
-    // untouched, so that's the whole of turning it back on.
+    // 'crown' is parked, not deleted: it was never drawn, so offering it
+    // would let a member "unlock" a hat that shows as nothing. Draw it in
+    // avatar.js's HATS and put this line back to turn it on.
     // { value: 'crown', label: 'Sözcü Tacı', requiresSozcuCount: IstAvatar.SOZCU_REQUIRED_COUNT },
   ];
 
