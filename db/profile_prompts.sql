@@ -9,7 +9,7 @@
 --
 --   profile_tags     text[]  at most 8, each 1-24 characters
 --   show_birthplace  boolean the one tag the app writes itself, from
---                            birth_neighborhood: "ÜSKÜDAR DOĞUMLU" /
+--                            birth_place: "ÜSKÜDAR DOĞUMLU" /
 --                            "BORN IN ÜSKÜDAR", or "UZAKTA DOĞMA" /
 --                            "BORN AWAY" for istanbul_disi. Off by
 --                            default; the member turns it on.
