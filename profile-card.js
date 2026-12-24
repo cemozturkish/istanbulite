@@ -846,12 +846,19 @@
       ]),
     ],
   };
-  // Each sign is centred on the hexagon by what is really drawn, its shadow
-  // included, and set a touch smaller than the grid.
+  // Each sign is centred on the hexagon by its light squares alone, never the
+  // shadow: half way between the middle of its edges and where its weight
+  // lies, or a top-heavy one (Koç) looks too high. Set a touch smaller than the grid.
   const SIGN_SCALE = 0.95, HEX_MID_Y = 16.01;
   Object.keys(SIGN_ROWS).forEach(k => {
     const art = badgeText(0, SIGN_ROWS[k]);
-    const mid = (at, size) => (Math.min(...art.map(b => b[at])) + Math.max(...art.map(b => b[at] + b[size]))) / 2;
+    const lit = art.filter(b => b[0] === 'on');
+    const area = lit.reduce((sum, b) => sum + b[3] * b[4], 0);
+    const mid = (at, size) => {
+      const edges = (Math.min(...lit.map(b => b[at])) + Math.max(...lit.map(b => b[at] + b[size]))) / 2;
+      const weight = lit.reduce((sum, b) => sum + (b[at] + b[size] / 2) * b[3] * b[4], 0) / area;
+      return (edges + weight) / 2;
+    };
     const mx = mid(1, 3), my = mid(2, 4), n = v => +(v * SIGN_SCALE).toFixed(3);
     BADGE_ART['burc-' + k] = art.map(([tone, x, y, w, h]) =>
       [tone, n(x - mx), +(n(y - my) + HEX_MID_Y).toFixed(3), n(w), n(h)]);
