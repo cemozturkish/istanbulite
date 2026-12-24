@@ -45,6 +45,13 @@
       version: '1.10',
       items: [
         {
+          at: 'whole',
+          k:     { tr: 'Petek', en: 'The petek' },
+          title: { tr: 'Büyük petekte avatarlar', en: 'Avatars on the whole petek' },
+          body:  { tr: 'Logoya bas, herkesi avatarıyla gör. Birine basınca adı yukarıda yazar.',
+                   en: 'Press the logo to see everybody as their avatar. Press one and their name stands at the top.' },
+        },
+        {
           at: 'me',
           k:     { tr: 'Avatar', en: 'Avatar' },
           title: { tr: 'Avatarın yeniden çizildi', en: 'Your avatar is redrawn' },
