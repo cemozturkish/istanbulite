@@ -256,7 +256,12 @@ with checks(sira, dosya, aranan, var) as (
     -- ── Aralık: Güncel'in haber bankası ──
     (60, 'db/guncel_bank.sql',                        'guncel_bank tablosu + admin_guncel_bank() (haber bankası)',
          to_regclass('public.guncel_bank') is not null
-         and to_regprocedure('public.admin_guncel_bank()') is not null)
+         and to_regprocedure('public.admin_guncel_bank()') is not null),
+
+    -- ── Aralık: bütün peteklerin tarihli kopyaları ──
+    (61, 'db/hive_snapshots.sql',                     'hive_snapshots tabloları + silmeden önce kopya alan tetikleyici',
+         to_regclass('public.hive_snapshot_cells') is not null
+         and exists (select 1 from pg_trigger where tgname = 'hive_snapshot_before_delete'))
 )
 select
   case when var then '✓ VAR' else '✗ EKSİK' end as durum,

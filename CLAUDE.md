@@ -553,6 +553,11 @@ supersede the six-slot `hive_slots` and the weekly `hive_codes` of `db/hive_slot
 - RLS: **no client policies at all** on either table. The grid is read only through `hive_map()`,
   which hands back the one map the caller is standing on, relative to them — it is not a directory
   to be enumerated, and every write has to resolve a code the caller is not allowed to read.
+- **Every petek is copied** (`hive_snapshots` + `hive_snapshot_cells` / `_bonds`, `db/hive_snapshots.sql`):
+  every map, who stood in it and where, each night at 23:50 İstanbul and just before anything is
+  deleted from `hive_cells` (so the monthly clear cannot lose it). Skipped when nobody moved. No
+  client policies; the admin reads through `admin_hive_snapshots()` / `admin_hive_snapshot_cells(id)`.
+  Nothing in the app draws them yet.
 - Functions: `hive_map()` (SECURITY DEFINER; the caller's map with the caller at `(0,0)`, each row
   carrying `bonded` and `locked` for the caller's own attachments), `hive_offer_slot(dir)`
   (SECURITY DEFINER; mints that seat's code and returns it with its expiry — one live offer per
