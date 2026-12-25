@@ -92,6 +92,11 @@ Or `npm run cap:open` to also relaunch Xcode.
 4. **Only once the App Store is really serving it**, raise `ios.min_build` in `app-version.json` to that
    build and merge. That makes the update required (`app-update.js`) and shows the page on the website too.
 
+The store's pictures are `appstore-screenshots/` (1290×2796, the 6.9" iPhone slot). They are real screens
+of the app over a made-up city, retaken from the current code with
+`node scripts/simulasyon/build.cjs <dir> && node scripts/appstore/build.cjs <dir>` (needs Playwright);
+the copy is at the top of `scripts/appstore/build.cjs`.
+
 ### Project layout
 
 - Root `.html`/`.css`/`.js` files — the actual site source (same as the website).

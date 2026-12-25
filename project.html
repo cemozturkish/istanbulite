@@ -22,7 +22,7 @@
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="palette.css?v=23">
   <link rel="stylesheet" href="ui.css?v=3">
-  <link rel="stylesheet" href="profile-card.css?v=132">
+  <link rel="stylesheet" href="profile-card.css?v=133">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=6" defer></script>
   <script src="profile-card.js?v=146" defer></script>
@@ -4240,14 +4240,16 @@
       .fb.fb-layers #fb-evdrawer.fbl-agenda-on .fbl-week { pointer-events: auto; overflow-y: auto; }
       .fb.fb-layers #fb-evdrawer.fbl-agenda-on .fbl-rows { visibility: hidden; }
       .fb.fb-layers #fb-evdrawer :is(.fbl-grip, .fbl-head) { cursor: grab; }
-      .fbl-head-l { display: flex; gap: 10px; align-items: baseline; min-width: 0; overflow: hidden; }
+      .fbl-head-l { display: flex; gap: 10px; align-items: baseline; min-width: 0; overflow: hidden; padding-top: 3px; margin-top: -3px; }
       /* The head is one line at any width: on a 320px screen "HAFTALIK
          AJANDA" and "+ YENİ PLAN" each broke onto two lines. The words
          keep their line, the tracking gives way, and the count beside
          the title is what is cut short if anything has to be. */
       .fbl-head { gap: 10px; }
       .fbl-head b, .fbl-add { white-space: nowrap; flex: none; }
-      .fbl-head-l span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      /* The 3px is room for the dot of an İ: a one-line box that hides what
+         runs out of it cut it off, and ETKİNLİK read ETKINLIK. */
+      .fbl-head-l span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 3px; margin-top: -3px; }
       @media (max-width: 360px) {
         .fbl-head b, .fbl-head span, .fbl-add { letter-spacing: 0.08em; }
       }
@@ -4262,7 +4264,7 @@
         font: 800 0.6rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--muted);
       }
       .fbl-dh b { color: var(--ink); font-weight: 900; }
-      .fbl-day:first-child .fbl-dh { margin-top: 0; }
+      .fbl-day:first-child .fbl-dh { margin-top: 0; padding-top: 3px; }
       .fbl-row .k.tm { grid-row: span 2; font-size: 0.8rem; letter-spacing: 0.04em; width: 3.4em; }
       /* The agenda button's place is the drawer itself now. */
       .fb.fb-layers #fb-planbtn { display: none !important; }

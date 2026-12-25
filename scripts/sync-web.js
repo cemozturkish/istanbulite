@@ -22,6 +22,7 @@ const EXCLUDE = new Set([
   'db',
   'supabase',
   'scripts',
+  'appstore-screenshots', // for the store page, not for the app
   'brand',     // logo colourways kept for the team (brand/ist-logo), not app assets
   'CLAUDE.md',
   'README.md',

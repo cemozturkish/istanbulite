@@ -2350,6 +2350,9 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
   --hive-tone: var(--hive-red);
   --hive-on: #ffffff;
 }
+/* The hexagon in the middle too: its own ink rule outranks the one above,
+   so the kefil's name stood black on the red. */
+.ist-hive-page .ist-hive-cell[data-ring="0"]:is([data-ev="kefil"], [data-ev="go"]) { --hive-on: #ffffff; }
 /* Three answers, three looks: going is RED, said no is BLACK (a real
    answer, so drawn at full strength, not faded), and no answer yet is the
    plain hexagon faded further back than before -- "hasn't answered" and
