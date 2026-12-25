@@ -14415,6 +14415,10 @@ let resolveLoading = function () {};
 const deferredRan = window.__istVirtualNavInjecting || document.readyState === 'complete'
   ? Promise.resolve()
   : new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
+// And once the loading screen has started to lift: it plays its own rise out
+// after the drawings are in, and a card or the week's results shown before
+// that stood on top of the curtain.
+let curtainLifted = Promise.resolve();
 
 async function load() {
   // Whichever way this ends -- including a page torn down mid-fetch --
@@ -14424,7 +14428,7 @@ async function load() {
   // The frames were appended after the tracing; put it back on top of
   // them so the home screen's lit districts are not under the drawing.
   if (HOME_SCREEN && box) { paintHomeDistricts(); placeHomePetek(); renderHomeDots(); }
-  await deferredRan;
+  await Promise.all([deferredRan, curtainLifted]);
   // The first-time intros (onboarding.js) start once the book can be
   // touched. Awaited by nothing: the app is usable the moment the frames
   // are in, and an intro is only ever a card over it.
@@ -16376,7 +16380,9 @@ if (!window.__istVirtualNavInjecting) {
   // way here -- and what is being waited for on THIS page is not entry,
   // it is the app itself. A page injected by a virtual navigation has no
   // loading screen in it and none of this runs there.
-  if (window.LoadingScreen) resolveLoading = LoadingScreen.start(() => {}, { force: true });
+  if (window.LoadingScreen) {
+    curtainLifted = new Promise(lifted => { resolveLoading = LoadingScreen.start(lifted, { force: true }); });
+  }
   // Nobody signed in (a session that expired, or a bookmarked link opened
   // in a fresh browser): the login screen, not this page. Without it every
   // signed-in-only fetch here comes back empty and the reader is left on a

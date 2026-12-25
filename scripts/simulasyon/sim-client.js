@@ -52,6 +52,10 @@
       },
     });
   }
+  // A phone draws no scrollbar track down its side; a desktop browser does.
+  const bare = document.createElement('style');
+  bare.textContent = 'html, body { scrollbar-width: none !important; } ::-webkit-scrollbar { display: none; }';
+  document.documentElement.appendChild(bare);
   window.addEventListener('error', (e) => host.log && host.log(e.message));
   if (/project\.html/.test(location.pathname) || document.currentScript.dataset.page === 'project') {
     window.addEventListener('load', () => host.appLoaded(window));
