@@ -317,8 +317,8 @@ under project.html).
 │                         (site_palette) and the admin phone's preview pin. palette.css also
 │                         declares the one typeface (Inter, assets/fonts/) and --font-ui / --font-mono
 ├── map-parallax.js       # The map drifts behind the page as the phone tilts (mobile only)
-├── sea.js                # The home screen's water: a flat sea that whatever moves on it (the shores, a page
-│                         rising, a card, the petek) pushes and pulls, drawn as lines
+├── sea.js                # The home screen's water: still until whatever moves on it (the shores, a page
+│                         rising, a card, the petek) pushes and pulls it; one lit tile of small waves
 ├── home-map.js           # Swaps in the hand-painted map for the member's own district
 ├── avatar.js, mahalle-picker.js, map-zoom.js, person-mentions.js, politician-card.js,
 │   tbmm.js, sozcu-mascot.js, admin-notification.js, loading-screen.js/.css,
@@ -2900,22 +2900,30 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   clock by at most `LAYER_FRAME_MAX` per frame, so a frozen frame delays a move instead of eating it.
   The PNG, its tracing and the `.fb-side` copies are hidden (`.fb.fb-layers`), not removed: a
   desktop still uses them.
-- **The sea is ONE FLAT COLOUR, and the LAND moves the water** (`sea.js`, `IstSea.mount(box, seaLand, seaThings)`
-  / `stir()` / `unmount()`). It was covered in painted brush strokes, which was the owner's call to
-  drop: at rest the sea is the plain `--map-sea` of the box's own background and nothing else.
-  - **Nothing happens until a shore moves**: a pull between the stops, an evening's card or a note
+- **The sea is WATER SEEN FROM ABOVE in the palette's own sea colour, and the LAND moves it** (`sea.js`,
+  `IstSea.mount(box, seaLand, seaThings)` / `stir()` / `unmount()`). It was painted brush strokes, then
+  one flat colour with lines drawn along the waves; the owner asked for each step, and for this one
+  because the flat sea did not look real. Do not bring the strokes or the lines back.
+  - **It lies still until something moves**: a pull between the stops, an evening's card or a note
     sending a shore aside, the logo. Then the land raises a swell in front of it, leaves a hollow
     behind it, squeezes the strait until it spills out of both ends, and rings run outward, thin out
     and are gone within a few seconds.
-  - **The water is DRAWN, not shaded**: a pale line along the top of every wave and a dark one along
-    the bottom, as wide as the wave is high, in the map's own hand (like the water lines on an old
-    chart). **Both inks are the sea's OWN colour** (`crestOf` / `troughOf`), one SMALL step lighter and
-    one small step darker (about 7% each way), never a colour off another token. The step is small on
-    purpose (the owner's call, twice): the waves are strongest beside a moving coast, and a bigger
-    one reads there as white and dark brown lines drawn round the land. The waves stay beside the
-    coast; it is only their colour that gives way. They follow the palette, the sun and the admin's
-    overrides, and on a pale sea the troughs carry the picture. `WATER.crest` / `WATER.trough` are
-    how far each steps.
+  - **The texture is one tile of a wind sea** (`seaTile`: a wind's spectrum put together by an inverse
+    FFT, the crests pinched, made once when the map mounts, no image file), laid twice at two sizes. **The long
+    crests all lie one way, and that is what makes it water**: waves running every way read as
+    crumpled paper or plaster, a net of light as the floor of a pool. The small waves drift along with
+    the water under them and run on only while it moves; carried further than `WATER.reach` they bend
+    like the grain in wood.
+  - **It is LIT, not drawn**: swell and small waves share one light from the top left, and the canvas
+    holds only the light and the shade over the box's own `--map-sea`. **Both are the sea's OWN
+    colour** (`lightOf` / `shadeOf`), a step lighter and a step darker (about 11% at most, a pale sea
+    lit less), never a colour off another token. The step is small on purpose (the owner's call,
+    twice): the waves are strongest beside a moving coast, and a bigger one reads there as white and
+    dark brown lines drawn round the land. They follow the palette, the sun and the admin's overrides
+    (`watch` draws the still picture again when the colour changes). `LOOK` at the top of the file is
+    how it looks: `light` / `shade`, `swell` (how much the pushed-up water stands out), `run`, `wind`.
+  - **There is no water under the land** (`uLand`, the shores as the water's own grid holds them): the
+    map is see-through at the petek, and the waves used to show inside the districts.
   - **One rule makes the movement** (`Water`): a small grid of shallow water in which the flow under
     a shore IS that shore's own velocity. `project.html` hands it `seaLand()` (the drawing, its scale
     and where each shore stands now) and calls `stirSea()` wherever the shores are written
@@ -2936,11 +2944,11 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   - **`stir()` means "look", not "run"**: it keeps an eye on the sea for a moment, and the water is only
     stepped once something has really moved. A page standing over nearly all of the sea (`N.hid`) lets
     it die down at once.
-  - **At rest it asks for no frame at all**, and the canvas (`.fb-sea`, the book's first child at
-    z-index 0, one WebGL2 quad) is clear. No WebGL2 or reduced motion is simply the flat colour; a
-    phone under ~24fps (`PACE_MS`, set below the 30 that Low Power Mode holds an iPhone to) gets half
-    the resolution, then the flat colour. A game played on the home screen or a band page over
-    it stops it.
+  - **At rest it asks for no frame at all**: the last picture stands on the canvas (`.fb-sea`, the
+    book's first child at z-index 0, one WebGL2 quad). Reduced motion is the same sea, always still;
+    no WebGL2 is simply the flat colour; a phone under ~24fps (`PACE_MS`, set below the 30 that Low
+    Power Mode holds an iPhone to) gets half the resolution, then the still sea. A game played on the
+    home screen or a band page over it stops it.
     `?deniz=0` turns it off (remembered), `?deniz=1` back on.
   - **The whole petek's ground** (`#fb-whole-scrim`, plain `--hive-bg`) carries a second canvas over
     the SAME water, so the rings the leaving shores raise run on across it.
