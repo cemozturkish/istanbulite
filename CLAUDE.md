@@ -1772,7 +1772,9 @@ coordinates that say where each paper hangs.
   press. Where it was played is **never stored**: `admin_guncel_bank()` reads it off
   `guncel_puzzles`. A changed card updates its bank row, an untouched one only fills blanks, a
   different story typed over it makes a new row. Themed boards are left out (no dates). Admin-only,
-  reads included.
+  reads included. Five tags are the desk's own (`GNB_REGIONS`: İSTANBUL, TÜRKİYE, AVRUPA, ORTA DOĞU,
+  DÜNYA): buttons on every row, saved as pressed, several allowed, and a filter with "Etiketsiz".
+  They are stored in `guncel_bank.tags` beside any free tag, and no member sees them.
 - **"Nasıl oynanır" is one page for all four games** (`game-help.js`, loaded on each game page as
   `<script src="game-help.js?v=7" data-game="…" defer>`). The game being played is described first
   and in full; the other three follow in a sentence or two each, so a member meets every game by

@@ -3211,6 +3211,7 @@
               <option value="ans">Bu tahtada cevap olur</option>
               <option value="old">Bu tahtada geçmiş haber olur</option>
             </select>
+            <select id="gnb-region" aria-label="Etiket"></select>
             <select id="gnb-sort" aria-label="Sıralama">
               <option value="new">Önce en yeni haber</option>
               <option value="old">Önce en eski haber</option>
@@ -3228,7 +3229,9 @@
             <input type="text" id="gnb-f-body-en" maxlength="90"/>
             <label>Gerçekten olduğu gün</label>
             <input type="date" id="gnb-f-date"/>
-            <label>Etiketler, virgülle</label>
+            <label>Etiketler (birden çok seçilebilir)</label>
+            <div class="tcb-acts" id="gnb-f-regions"></div>
+            <label>Başka etiketler, virgülle (isteğe bağlı)</label>
             <input type="text" id="gnb-f-tags" placeholder="ekonomi, ulaşım, kadıköy"/>
             <div id="gnb-extra"></div>
             <label>Not (yalnızca burada görünür)</label>
@@ -3239,8 +3242,8 @@
             </div>
           </div>
           <div id="gnb-bulk-box" hidden>
-            <label style="margin-top:0;">Her satıra bir haber: YYYY-AA-GG | Haber | English (isteğe bağlı) | https://kaynak (isteğe bağlı, birden çok olabilir)</label>
-            <textarea id="gnb-bulk" rows="6" placeholder="2026-11-15 | Galata Köprüsü'nde ... | https://..."></textarea>
+            <label style="margin-top:0;">Her satıra bir haber: YYYY-AA-GG | Haber | English (isteğe bağlı) | https://kaynak (isteğe bağlı, birden çok olabilir) | #TÜRKİYE #AVRUPA (etiketler, isteğe bağlı)</label>
+            <textarea id="gnb-bulk" rows="6" placeholder="2026-11-15 | Galata Köprüsü'nde ... | https://... | #İSTANBUL"></textarea>
             <div class="btn-row" style="margin-top:12px;">
               <button type="button" class="btn btn-primary" id="gnb-bulk-save">Hepsini bankaya ekle</button>
               <button type="button" class="btn btn-secondary" id="gnb-bulk-cancel">Vazgeç</button>
@@ -11588,6 +11591,27 @@ const gnbDay = (iso) => new Date(iso + 'T12:00:00Z')
   .toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 const gnbUrl = (u) => /^https?:\/\//i.test(String(u || ''));
 
+// The desk's five tags. They live in guncel_bank.tags beside any free
+// ones, spelled exactly like this; an item may carry several.
+const GNB_REGIONS = ['İSTANBUL', 'TÜRKİYE', 'AVRUPA', 'ORTA DOĞU', 'DÜNYA'];
+const gnbRegionOf = (t) => GNB_REGIONS.find(r => tcbNorm(r) === tcbNorm(t));
+const gnbTags = (list) => [...new Set(list.map(t => t.trim()).filter(Boolean).map(t => gnbRegionOf(t) || t))];
+const gnbRegionBtns = (tags) => GNB_REGIONS.map(r => {
+  const on = (tags || []).includes(r);
+  return `<button type="button" data-gnb-region="${r}" aria-pressed="${on}"${on ? ' class="on"' : ''}>${r}</button>`;
+}).join('');
+function gnbPaintRegion(btn, on) {
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-pressed', String(on));
+}
+gnbEl('region').innerHTML = '<option value="">Bütün etiketler</option>'
+  + GNB_REGIONS.map(r => `<option>${r}</option>`).join('') + '<option value="-">Etiketsiz</option>';
+
+// What a search reads: the words, the tags, the sources and the date.
+const gnbFind = (b) => tcbNorm([b.body, b.body_en, b.more, b.note,
+  (b.tags || []).join(' '), (b.sources || []).map(s => (s.label || '') + ' ' + (s.url || '')).join(' '),
+  b.event_date, gnbDay(b.event_date)].join(' '));
+
 function gnbStatus(msg, bad) {
   gnbEl('status').textContent = msg || '';
   gnbEl('status').className = 'status-msg' + (msg ? (bad ? ' err' : ' ok') : '');
@@ -11603,10 +11627,7 @@ async function loadGuncelBank() {
       : 'Yüklenemedi: ' + escapeHtml(error.message)) + '</div>';
     return;
   }
-  // What a search reads: the words, the tags, the sources and the date.
-  _gnBank = (data || []).map(b => ({ ...b, _find: tcbNorm([b.body, b.body_en, b.more, b.note,
-    (b.tags || []).join(' '), (b.sources || []).map(s => (s.label || '') + ' ' + (s.url || '')).join(' '),
-    b.event_date, gnbDay(b.event_date)].join(' ')) }));
+  _gnBank = (data || []).map(b => ({ ...b, _find: gnbFind(b) }));
   renderGuncelBank();
 }
 
@@ -11634,12 +11655,14 @@ function renderGuncelBank() {
   const words = gnbEl('q').value.split(/\s+/).map(tcbNorm).filter(Boolean);
   const fit = gnbEl('fit').value;
   const unused = gnbEl('unused').checked;
+  const region = gnbEl('region').value;
   const sort = gnbEl('sort').value;
   const form = gnFormRow();
   const tema = gnIsTema();
   const rows = _gnBank.map(b => ({ b, w: tema ? null : gnWhen(form, b.event_date) })).filter(({ b, w }) =>
     words.every(q => b._find.includes(q)) &&
     (!unused || !(b.uses || []).length) &&
+    (!region || (region === '-' ? !(b.tags || []).some(t => GNB_REGIONS.includes(t)) : (b.tags || []).includes(region))) &&
     (!fit || (w && !w.bad && w.answer === (fit === 'ans'))));
   // The bank arrives newest event first.
   if (sort === 'old') rows.reverse();
@@ -11651,13 +11674,15 @@ function renderGuncelBank() {
   const needDate = fit && !tema && !form.puzzle_date;
   gnbEl('list').innerHTML = rows.slice(0, gnbShown).map(({ b, w }) => {
     const at = gnbInForm(b) + 1;
+    const free = (b.tags || []).filter(t => !GNB_REGIONS.includes(t));
     const src = (b.sources || []).filter(s => gnbUrl(s.url)).map(s =>
       `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.label || s.url.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0])}</a>`);
     return `
       <div class="tcb-row${at ? ' set' : ''}" data-id="${escapeHtml(b.id)}">
         <div class="tcb-body">${escapeHtml(b.body)}</div>
         <div class="tcb-meta">${escapeHtml(gnbDay(b.event_date))}${w ? ` · <span class="gnb-when${w.answer ? ' ans' : ''}">bu tahtada: ${escapeHtml(w.label)}</span>` : ''}${b.body_en ? '' : ' · EN yok'}</div>
-        ${(b.tags || []).length ? `<div class="tcb-meta">${b.tags.map(escapeHtml).join(', ')}</div>` : ''}
+        <div class="tcb-acts">${gnbRegionBtns(b.tags)}</div>
+        ${free.length ? `<div class="tcb-meta">${free.map(escapeHtml).join(', ')}</div>` : ''}
         <div class="tcb-meta">${src.length ? 'Kaynak: ' + src.join(' · ') : 'Kaynak yok'}</div>
         <div class="tcb-meta tcb-used">${escapeHtml(gnbUsedText(b))}</div>
         ${b.note ? `<div class="tcb-note">${escapeHtml(b.note)}</div>` : ''}
@@ -11688,12 +11713,34 @@ function gnbPut(b) {
   gnbStatus(`${i + 1}. satır: ${b.body}`);
 }
 
+// A tag pressed on a row is saved at once. The list is not redrawn, so a
+// row being tagged under "Etiketsiz" stays put for its second tag.
+async function gnbToggleRegion(b, btn) {
+  const r = btn.dataset.gnbRegion;
+  const set = (on) => {
+    b.tags = (b.tags || []).filter(t => t !== r).concat(on ? [r] : []);
+    b._find = gnbFind(b);
+    gnbPaintRegion(btn, on);
+    // The same item open in the form must not save the old tags back.
+    if (!gnbEl('form').hidden && gnbEl('id').value === b.id) {
+      gnbPaintRegion(gnbEl('f-regions').querySelector(`[data-gnb-region="${r}"]`), on);
+    }
+  };
+  const on = !(b.tags || []).includes(r);
+  set(on);
+  btn.disabled = true;
+  const { error } = await sb.from('guncel_bank').update({ tags: b.tags }).eq('id', b.id);
+  btn.disabled = false;
+  if (error) { set(!on); gnbStatus(gnbError(error), true); }
+}
+
 function gnbOpenForm(b) {
   gnbEl('id').value = b ? b.id : '';
   gnbEl('f-body').value = b ? b.body : '';
   gnbEl('f-body-en').value = b ? (b.body_en || '') : '';
   gnbEl('f-date').value = b ? b.event_date : '';
-  gnbEl('f-tags').value = b ? (b.tags || []).join(', ') : '';
+  gnbEl('f-tags').value = b ? (b.tags || []).filter(t => !GNB_REGIONS.includes(t)).join(', ') : '';
+  gnbEl('f-regions').innerHTML = gnbRegionBtns(b && b.tags);
   gnbEl('f-note').value = b ? (b.note || '') : '';
   gnbEl('extra').innerHTML = gnExtraHTML(gnExtraIn(b || {}), 'bank');
   gnbEl('extra').querySelector('details').open = true;
@@ -11726,7 +11773,7 @@ async function gnbSave() {
     body_en: gnbEl('f-body-en').value.trim() || null,
     more: extra.more || null, more_en: extra.more_en || null,
     sources: extra.sources || [], poll: extra.poll || null,
-    tags: [...new Set(gnbEl('f-tags').value.split(',').map(t => t.trim()).filter(Boolean))],
+    tags: gnbTags([...gnbEl('f-regions').querySelectorAll('.on')].map(el => el.dataset.gnbRegion).concat(gnbEl('f-tags').value.split(','))),
     note: gnbEl('f-note').value.trim() || null,
   };
   const btn = gnbEl('save');
@@ -11748,7 +11795,7 @@ async function gnbSave() {
   gnbStatus('Kaydedildi!');
 }
 
-// "YYYY-MM-DD | haber | english | https://…", one per line. Lines that
+// "YYYY-MM-DD | haber | english | https://… | #TÜRKİYE #AVRUPA", one per line. Lines that
 // could not be read stay in the box; ones already in the bank are skipped.
 async function gnbBulkSave() {
   if (!_gnBank) { gnbStatus('Banka yüklenmedi.', true); return; }
@@ -11756,8 +11803,10 @@ async function gnbBulkSave() {
   const rows = [], bad = [];
   let dup = 0;
   gnbEl('bulk').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
-    const p = line.split('|').map(s => s.trim());
-    const date = p.shift();
+    const all = line.split('|').map(s => s.trim());
+    const date = all.shift();
+    const tags = gnbTags(all.filter(s => s.startsWith('#')).join(' ').split('#'));
+    const p = all.filter(s => !s.startsWith('#'));
     const urls = p.filter(gnbUrl);
     const text = p.filter(s => s && !gnbUrl(s));
     const real = /^\d{4}-\d{2}-\d{2}$/.test(date) && !isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
@@ -11765,7 +11814,7 @@ async function gnbBulkSave() {
     const key = gnbKey(text[0], date);
     if (have.has(key)) { dup++; return; }
     have.add(key);
-    rows.push({ body: text[0], body_en: text[1] || null, event_date: date, sources: urls.map(url => ({ label: null, url })) });
+    rows.push({ body: text[0], body_en: text[1] || null, event_date: date, tags, sources: urls.map(url => ({ label: null, url })) });
   });
   if (rows.length) {
     const btn = gnbEl('bulk-save');
@@ -11781,8 +11830,12 @@ async function gnbBulkSave() {
     bad.length ? `${bad.length} satır okunamadı, kutuda duruyor.` : ''].filter(Boolean).join(' '), !!bad.length);
 }
 
-['fit', 'sort', 'unused'].forEach(id => gnbEl(id).addEventListener('change', () => { gnbShown = GNB_PAGE; renderGuncelBank(); }));
+['fit', 'region', 'sort', 'unused'].forEach(id => gnbEl(id).addEventListener('change', () => { gnbShown = GNB_PAGE; renderGuncelBank(); }));
 gnbEl('q').addEventListener('input', () => { gnbShown = GNB_PAGE; renderGuncelBank(); });
+gnbEl('f-regions').addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (btn) gnbPaintRegion(btn, !btn.classList.contains('on'));
+});
 gnbEl('new').addEventListener('click', () => gnbOpenForm(null));
 gnbEl('cancel').addEventListener('click', () => { gnbEl('form').hidden = true; gnbStatus(''); });
 gnbEl('save').addEventListener('click', gnbSave);
@@ -11796,6 +11849,7 @@ gnbEl('list').addEventListener('click', async (e) => {
   const rowEl = btn.closest('.tcb-row');
   const b = rowEl && (_gnBank || []).find(x => x.id === rowEl.dataset.id);
   if (!b) return;
+  if ('gnbRegion' in btn.dataset) { gnbToggleRegion(b, btn); return; }
   if ('gnbPut' in btn.dataset) { gnbPut(b); return; }
   if ('gnbEdit' in btn.dataset) { gnbOpenForm(b); return; }
   if (!confirm(`“${b.body}” bankadan silinsin mi? Oynanmış tahtalar değişmez.`)) return;
