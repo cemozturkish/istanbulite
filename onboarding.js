@@ -67,9 +67,11 @@
       tr: 'Burası senin sayfan. Avatarını buradan giydirirsin; şapkalar ve rozetler dışarıda, etkinliklere giderek kazanılır — satın alınamaz.\n\nKefalet kodun Ayarlar’da. Gerçekten kefil olabileceğin birine ver: yanlış davranırsa sorumluluk sende.',
       en: 'This is your page. Dress your avatar here; hats and badges are earned outside, by going to evenings — they cannot be bought.\n\nYour kefil code is under Settings. Give it to somebody you would really vouch for: if they misbehave, it is on you.',
     },
+    // Only what the map is. The agenda and who sees what are said when they
+    // are reached (going, note, plan), not all at once here.
     city: {
-      tr: 'Burası şehir. Haritadaki işaretler bu haftanın akşamları; kırmızı olanlara daha bakmadın. Birine bas: ne, nerede, kim gidiyor.\n\nAltta ajandan duruyor: gideceğini söylediğin akşamlar — yukarı çekersen bütün hafta açılır.',
-      en: 'This is the city. The marks on the map are this week’s evenings; the red ones you have not looked at yet. Press one: what, where, who is going.\n\nYour agenda sits at the bottom: the evenings you said you are going to — pull it up for the whole week.',
+      tr: 'Burası senin İstanbul’un. Paylaşılan notlar ve etkinlikler haritada görünür; birine bas, aç.\n\nSol üstten not, sağ üstten etkinlik paylaşırsın.',
+      en: 'This is your İstanbul. The notes and events people share show on the map; press one to open it.\n\nShare a note from the top left, an event from the top right.',
     },
     games: {
       tr: 'Burası oyunlar. Her gece yarısı yenileri gelir; bugün {games} var.\n\nPeteğindekilerin sonuçları altıgenlerinde görünür. Günün skorları da İstanbulite’in Instagram hesabından paylaşılıyor.',
@@ -95,13 +97,23 @@
       tr: 'Bu bir akşam: ne, nerede, ne zaman ve kim kefil. GİDİYORUM dersen peteğindekiler görür.\n\nKart açıkken petek bu akşamın misafir listesidir: gidenlerin altıgeni kırmızı.',
       en: 'This is an evening: what, where, when, and who vouches for it. Say GOING and your petek sees it.\n\nWhile the card is open, the petek is its guest list: the hexagons of those going turn red.',
     },
+    // The first evening said yes to, once its card is put away and the
+    // agenda has come back up with it.
+    going: {
+      tr: 'Ajandana eklendi. Gideceğin her etkinlik burada durur, takibini senin için biz yaparız.\n\nYukarı kaydırırsan bütün haftan açılır.',
+      en: 'Added to your agenda. Every event you are going to stays here; we keep track of it for you.\n\nSwipe it up for your whole week.',
+    },
     agenda: {
-      tr: 'Haftalık ajandan: gideceğini söylediğin her akşam ve kendi planların, gün gün. Bir güne basarsan o gün için plan kurarsın.',
-      en: 'Your weekly agenda: every evening you said you are going to and your own plans, day by day. Press a day to make a plan for it.',
+      tr: 'Haftan, gün gün: gideceğin etkinlikler ve kendi paylaştıkların. Bir güne basarsan o güne etkinlik eklersin.',
+      en: 'Your week, day by day: the events you are going to and the ones you shared. Press a day to add an event to it.',
+    },
+    note: {
+      tr: 'Haritaya kısa bir not bırak. Kendi ilçende görünür, 24 saat sonra kalkar.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da İstanbul, yani bütün petek.',
+      en: 'Leave a short note on the map. It shows in your own district and comes down after 24 hours.\n\nYou set who sees it below: my petek, my petek’s petek, or İstanbul, which is the whole petek.',
     },
     plan: {
-      tr: 'Bir yere mi gidiyorsun? Ne, nerede, ne zaman. Kimin göreceğini sen seçersin: peteğin, peteğinin peteği ya da peteğindeki bütün İstanbul.',
-      en: 'Going somewhere? What, where, when. You choose who sees it: your petek, your petek’s petek, or all of İstanbul on your petek.',
+      tr: 'Nereye, ne zaman gidiyorsun? Yaz, haritada görünsün.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da İstanbul, yani bütün petek.',
+      en: 'Where are you going, and when? Write it and it shows on the map.\n\nYou set who sees it below: my petek, my petek’s petek, or İstanbul, which is the whole petek.',
     },
   };
   // The first card a new account meets carries a welcome over it.
@@ -137,10 +149,12 @@
     whole:   () => [...hexes().filter(c => !c.dataset.dir), $('#fb-reset'), $('#fb-logo-btn')],
     member:  () => [{ words: $('#ist-pc-me') }, $('#fb-petek .ist-hive-picked')],
     profile: () => [sheetOf('profile-overlay')],
-    city:    () => [...marks(), $('#fb-evdrawer'), ...adds()],
+    city:    () => [...marks(), ...adds()],
+    going:   () => [$('#fb-evdrawer')],
     games:   () => [...$$(GAME_BTNS), ...hexes()],
     event:   () => [...hexes(), $('#fb-evcard:not([hidden])') || $('#fb-evdrawer')],
     agenda:  () => [sheetOf('fb-plan-overlay') || $('#fb-evdrawer')],
+    note:    () => [sheetOf('fb-note-overlay') || $('#fb-evdrawer'), ...adds()],
     plan:    () => [sheetOf('fb-plan-overlay') || $('#fb-evdrawer'), ...adds()],
   };
   // What a step of a walk (whats-new.js) can be about, beyond the cards'

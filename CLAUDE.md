@@ -4992,9 +4992,14 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `whole` | the logo is first pressed (`setHiveWhole(true)`) | everybody joined to everybody; press again to come back; **hold** the logo for the language |
 | `member` | a member is first named on the bar (`ist-hive-pick`) | press the name for their profile; nobody messages anybody |
 | `profile` | the reader's own profile sheet first opens | the avatar is earned outside, never bought; the kefil code and its responsibility |
-| `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the agenda drawer / the games, results on the petek, scores on Instagram |
+| `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the notes and evenings on the map and the two buttons that share one / the games, results on the petek, scores on Instagram |
 | `game.<key>` | that game is first opened (`openInlineGame`, `openGameOverlay`) | how it is played |
-| `event` / `agenda` / `plan` | an evening's card / the whole week / the plan form first opens | the card and the guest list / the week / who sees a plan |
+| `event` / `agenda` | an evening's card / the whole week first opens | the card and the guest list / the week |
+| `going` | the first GİDİYORUM, once its card is put away (`closeHomeCard`, phones) | it is in the agenda; pull it up for the week |
+| `note` / `plan` | the note / plan form first opens | what it is, and who sees it |
+
+The city's card says only what the map is: the agenda and who sees what are told at the moment they
+matter. Do not fold them back into one card.
 
 - **project.html only says what was reached**: `introFirst(key, still)` → `IstOnboarding.first`.
   `still` is asked again when the card would show, so a card queued behind another is **dropped

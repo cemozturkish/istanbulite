@@ -36,7 +36,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=23">
-  <script src="onboarding.js?v=38" defer></script>
+  <script src="onboarding.js?v=39" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
   <script src="whats-new.js?v=18" defer></script>
   <script src="invite.js?v=2" defer></script>
@@ -6803,6 +6803,10 @@ function closeHomeCard() {
   paintHomeDistricts();
   if (!(layersOn() && hl.petekFile) && window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
   markHomeDots();
+  // The agenda comes back up with what they just said yes to in it.
+  if (layersOn() && homeJustWent && homeData.going.has(homeJustWent)) {
+    introFirst('going', () => layersOn() && !homeOpen && !notePop && !hl.form && hl.face === 'list' && Math.round(hl.pos) === -1);
+  }
 }
 
 // `paint` repaints the district and asks the petek for the guest list --
@@ -7234,6 +7238,7 @@ async function answerHomeEvent(ev, going) {
   else { homeData.going.delete(ev.id); homeData.answered.set(ev.id, 'no'); }
   if (window.IstProfileCard && IstProfileCard.setHiveEventMine) IstProfileCard.setHiveEventMine(going ? 'go' : 'no');
   _homeAnswers++;
+  homeJustWent = going ? ev.id : null;
   renderHomeCard(false);
   // GİDİYORUM puts it in the agenda (the drawer), GİTMİYORUM takes it out.
   if (layersOn()) layersRenderList();
@@ -7241,6 +7246,8 @@ async function answerHomeEvent(ev, going) {
 }
 // How many answers the reader has given on this page, for the tour.
 let _homeAnswers = 0;
+// The last evening said yes to on this page, for the agenda's intro card.
+let homeJustWent = null;
 
 // Re-reads the evenings and the plans and redraws the markers, without
 // touching the games beside them.
@@ -7861,6 +7868,7 @@ function openNoteForm() {
   if (!overlay || !body || !homeNotes.open) return;
   if (homeOpen) closeHomeCard();
   if (notePop) closeNotePop();
+  introFirst('note', () => hl.form === 'note' || IstSheet.isOpen('fb-note-overlay'));
   const d = noteDraft || {};
   const reach = Number.isInteger(d.reach) ? Math.max(0, Math.min(d.reach, PLAN_REACH.length - 1)) : 0;
   const reachNames = PLAN_REACH.map(r => tEv('plan.reach.' + r));
