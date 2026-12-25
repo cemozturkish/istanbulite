@@ -30,12 +30,17 @@
     { key: 'game.sozcel.none', t: 'Sözcel: hiçbiri yok', s: 'KUTUP yazdı, hiçbiri tutmadı' },
     { key: 'game.guncel', t: 'Güncel', s: 'OYNA’ya basınca' },
     { key: 'game.guncel.throw', t: 'Güncel: geçmek', s: 'İlk kart atılınca' },
+    { key: 'game.guncel.early', t: 'Güncel: erken bitti', s: 'Kartlar bitmeden dördünü sağa atınca' },
+    { key: 'game.guncel.rest', t: 'Güncel: kalanlar cevap', s: 'Beş kartı sola atınca, dört kart kaldı' },
     { key: 'game.tumcel', t: 'Tümcel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'tumcel'] },
     { key: 'game.bulmaca', t: 'Çengel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'bulmaca'] },
     { key: 'alone', t: 'Peteğinde kimse yok', s: 'Bir oyun bitirip çıkınca, hâlâ yalnızsa', petek: 'empty', played: true },
     { key: 'whole', t: 'Bütün petek', s: 'Logoya ilk basışta' },
     { key: 'member', t: 'Başka bir üye', s: 'Bir altıgene ilk basışta' },
     { key: 'profile', t: 'Kendi sayfan', s: 'Kendi adına ilk basışta' },
+    { key: 'customize', t: 'Kişiselleştir', s: 'Kişiselleştir’e ilk basışta' },
+    { key: 'badges', t: 'Rozetler', s: 'Adının altındaki bir yere ilk basışta' },
+    { key: 'settings', t: 'Ayarlar', s: 'Ayarlar’a ilk basışta' },
   ].map(x => Object.assign({ petek: 'friends' }, x, { id: x.key, tab: 'ilk', card: true }));
   const WEEK = { at: '2026-12-28T09:30:00+03:00', night: '2026-12-28T21:00:00+03:00', from: '2026-12-21', to: '2026-12-27' };
   const MONTH = { at: '2027-01-01T11:00:00+03:00', night: '2027-01-01T21:00:00+03:00', from: '2026-12-01', to: '2026-12-31' };
@@ -111,6 +116,9 @@
     games: async () => win.__fb.homeStop(1),
     whole: async () => win.__fb.openPetek(),
     profile: async () => tap(await until(() => q('#ist-pc-me'))),
+    customize: async () => { await DRIVE.profile(); (await until(() => q('.po-actions [data-face="customize"]'))).click(); },
+    settings: async () => { await DRIVE.profile(); (await until(() => q('.po-actions [data-face="settings"]'))).click(); },
+    badges: async () => { await DRIVE.customize(); await wait(700); (await until(() => q('#po-badges [data-badge-slot]'))).click(); },
     member: async () => tap(await until(() => q('#fb-petek .ist-hive-cell[data-member-id]'))),
     event: async () => { win.__fb.homeStop(-1); await settled(); await until(() => win.__fb.homeHasEvents); win.__fb.openFirstHomeEvent(); },
     going: async () => { await DRIVE.event(); tap(await until(() => q('#fb-evcard [data-rsvp="yes"]'))); await wait(1500); tap(await until(() => q('#fb-evcard .fb-evcard-x'))); },
@@ -126,6 +134,8 @@
       g(front[1]).click();
       await until(() => !g(front[2])); await wait(1300);
       if (moment === 'throw') g('#gn-yes').click();
+      if (moment === 'rest') for (let i = 0; i < 5; i++) { g('#gn-no').click(); await wait(700); if (q('#ist-intro.show')) { q('#ist-intro').click(); await wait(900); } }
+      if (moment === 'early') for (let i = 0; i < 4; i++) { g('#gn-yes').click(); await wait(700); }
 // A letter already in its place is on the board and is not typed again.
       const word = async (w) => {
         const boxes = q('#fb-inline-frame').contentDocument.querySelectorAll('#syl-board .letter-box');

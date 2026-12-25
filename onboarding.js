@@ -63,9 +63,23 @@
       tr: 'Adı yukarıda, çubukta. Ada basarsan profilini görürsün.\n\nİstanbulite’te kimseye mesaj yazılmaz — ama onu dışarıda bulabilirsin.',
       en: 'Their name is up on the bar. Press it to see their profile.\n\nNobody messages anybody on Istanbulite — but you can find them outside.',
     },
+    // The profile sheet: a card for each of its faces and one for the list of
+    // badges, each the first time it is opened.
     profile: {
-      tr: 'Burası senin sayfan. Avatarını buradan giydirirsin; şapkalar ve rozetler dışarıda, etkinliklere giderek kazanılır — satın alınamaz.\n\nKefalet kodun Ayarlar’da. Gerçekten kefil olabileceğin birine ver: yanlış davranırsa sorumluluk sende.',
-      en: 'This is your page. Dress your avatar here; hats and badges are earned outside, by going to evenings — they cannot be bought.\n\nYour kefil code is under Settings. Give it to somebody you would really vouch for: if they misbehave, it is on you.',
+      tr: 'Burası senin sayfan. Adına basan herkes bunu görür.\n\nOynadığın oyunlar, kefil olduğun etkinlikler ve birinciliklerin kendiliğinden buraya yazılır. Gerisini sen kurarsın: Kişiselleştir’e bas.',
+      en: 'This is your page. Anybody who presses your name sees it.\n\nThe games you play, the evenings you vouch for and the weeks you win are written here by themselves. The rest is yours to make: press Customize.',
+    },
+    customize: {
+      tr: 'Başkalarının gördüğü sayfayı burada kurarsın.\n\nAvatarını giydir, adının altındaki + yerlerine rozet tak. Aşağıda etiketlerin ve üç soru var: seninle karşılaşan biri söze nereden başlayacağını bilsin.',
+      en: 'This is where you make the page others see.\n\nDress your avatar and put badges in the + places under your name. Further down are your tags and three questions, so somebody who meets you knows where to start.',
+    },
+    badges: {
+      tr: 'Rozetler seni anlatır: nerede doğduğun, nerede oturduğun, burcun, oyunlarda yaptıkların. Dört tanesini takabilirsin.\n\nSoluk olanlar henüz sana açık değil. Kimin takabileceği altında yazar.',
+      en: 'Badges say who you are: where you were born, where you live, your star sign, what you did in the games. You can wear four.\n\nThe faded ones are not open to you yet. Under each it says who can wear it.',
+    },
+    settings: {
+      tr: 'Burayı yalnızca sen görürsün.\n\nUygulamanın rengini buradan değiştir: siyah-beyaz ya da kahverengi. Bastığın an her yer değişir. Kefalet kodun ve hesabın da burada.',
+      en: 'Only you see this part.\n\nChange the app’s colours here: black and white, or brown. Everything changes the moment you press. Your sponsor code and your account are here too.',
     },
     // Only what the map is. The agenda and who sees what are said when they
     // are reached (going, note, plan), not all at once here.
@@ -117,6 +131,16 @@
     'game.guncel': {
       tr: 'Kart sorunun cevabıysa sağa, değilse sola at. Dört kart seçince oyun biter.',
       en: 'Throw the card right if it answers the question, left if not. The game ends when you have picked four.',
+    },
+    // The fourth pick with cards still in the deck; {kalan} is how many.
+    'game.guncel.early': {
+      tr: 'Dört kart seçtin, oyun bitti.\n\nDestede bakmadığın {kalan} kart daha vardı. Sağa attığın her kart bir seçim: emin değilsen aşağı kaydır, önce öbürlerini gör.',
+      en: 'You have picked four cards, so the game is over.\n\nThere were {kalan} more in the deck you never saw. Every card thrown right is a pick: when you are not sure, swipe it down and see the others first.',
+    },
+    // As many cards left as picks to make, so they are the picks: {kalan}.
+    'game.guncel.rest': {
+      tr: 'Destede {kalan} kart kaldı, senin de {kalan} seçimin vardı.\n\nÖbürlerini sola atıp elediğin için kalanlar cevabın olmak zorunda. Oyun da burada biter. Emin olmadığın kartı sola atma, aşağı kaydır: destede kalır.',
+      en: 'Cards left in the deck: {kalan}. Picks you had left: {kalan}.\n\nYou threw the others left, so the ones that remain have to be your answers, and the game ends here. When you are not sure, do not throw a card left: swipe it down and it stays in the deck.',
     },
     'game.guncel.throw': {
       tr: 'Emin olmadığın bir kart gelirse aşağı kaydır: destenin altına girer, sonra yine gelir.',
@@ -177,7 +201,10 @@
     alone:   () => hexes(),
     whole:   () => [...hexes().filter(c => !c.dataset.dir), $('#fb-reset'), $('#fb-logo-btn')],
     member:  () => [{ words: $('#ist-pc-me') }, $('#fb-petek .ist-hive-picked')],
-    profile: () => [sheetOf('profile-overlay')],
+    profile: () => $$('.po-actions [data-face]'),
+    customize: () => [$('#po-avatar-preview'), ...$$('#po-badges [data-badge-slot]')],
+    badges:  () => [...$$('.po-badge-tabs > *'), ...$$('.po-badge-opt').slice(0, 2)],
+    settings: () => $$('#po-palette > *'),
     city:    () => [...marks(), ...adds()],
     going:   () => [$('#fb-evdrawer')],
     games:   () => [...$$(GAME_BTNS), ...hexes()],
@@ -219,6 +246,8 @@
       const room = top && acts[0] ? acts[0].getBoundingClientRect().top - top.getBoundingClientRect().bottom : 0;
       return [top, ...(room > 136 ? acts : []), ...clear(g('.gn-head'))];
     },
+    'game.guncel.early': (g) => [...g('#gn-hud'), ...clear(g('.gn-dcard:not(.gone)'))],
+    'game.guncel.rest':  (g) => g('#gn-hud'),
     'game.guncel.throw': (g) => [...g('.gn-dcard.d0'), ...g('#gn-pass'), ...clear(g('.gn-head'))],
     'game.tumcel':       (g) => [...g('.word-card'), ...g('#submit-btn'), ...clear(g('.play-area'))],
     'game.bulmaca':      (g) => g('#crossword-grid, #clue-bar'),
@@ -894,6 +923,7 @@
     return l === 'en' ? 'But the same letter can come up once more in the word.' : 'Ama aynı harf kelimede bir kez daha geçebilir.';
   }
   function fillVars(text, l, about, key) {
+    text = text.replace(/\{kalan\}/g, () => String((about && (about.unseen || about.left)) || ''));
     text = text.replace(/\{ipucu\}/g, () => hintLine(about, l));
     text = text.replace(/\{adim\}/g, () => nextLines(about, l));
     text = text.replace(/\{tekrar\}/g, () => twiceLine(about, l));
@@ -944,6 +974,8 @@
 
   // ── What is noticed here rather than in project.html ──
   // The bar's own name.
+  const onFace = (face) => !!(global.IstSheet && IstSheet.isOpen && IstSheet.isOpen('profile-overlay') &&
+    $('.po-actions [data-face="' + face + '"][aria-pressed="true"]'));
   function wireNotices() {
     document.addEventListener('ist-whatsnew-closed', pump);
     document.addEventListener('click', (e) => {
@@ -953,10 +985,16 @@
       if (e.target.closest('#ist-pc-me')) {
         setTimeout(() => {
           if (global.IstSheet && IstSheet.isOpen && IstSheet.isOpen('profile-overlay')) {
-            first('profile', { still: () => IstSheet.isOpen('profile-overlay') });
+            first('profile', { still: () => onFace('account') });
           }
         }, 450);
       }
+      // Inside that sheet: its other two faces, and the list of badges a
+      // place under the name opens.
+      const face = e.target.closest('.po-actions [data-face]');
+      const slot = e.target.closest('#po-badges [data-badge-slot]');
+      if (face && face.dataset.face !== 'account') first(face.dataset.face, { still: () => onFace(face.dataset.face) });
+      if (slot) first('badges', { still: () => onFace('customize') && !!$('#po-badge-pick > *') });
     }, true);
     // A member pressed on the petek and named on the bar.
     document.addEventListener('ist-hive-pick', (e) => {
