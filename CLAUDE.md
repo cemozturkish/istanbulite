@@ -2917,9 +2917,9 @@ they fade out by the petek stop so a mark never sits on a hexagon.
     with small pen-drawn waves lying on it, and the owner had those taken out ("sadece o efektler").
   - **It is drawn in flat steps with hard edges**, no gradient, no texture, no line: high water is a patch
     a step lighter, and lighter again where it stands higher; low water the same darker (`LOOK.high`, the
-    two heights). **Both are the sea's OWN colour** (`lightOf` / `shadeOf`, about 11% at most, a pale sea
+    two heights). **Both are the sea's OWN colour** (`lightOf` / `shadeOf`, 5% at most, a pale sea
     lit less), never a colour off another token. The step is small on purpose (the owner's call,
-    twice): the waves are strongest beside a moving coast, and a bigger one reads there as white and
+    three times; it was 11%): the waves are strongest beside a moving coast, and a bigger one reads there as white and
     dark brown lines drawn round the land. They are read off the token on every frame that is drawn, so
     they follow the palette, the sun and the admin's overrides.
   - **There is no water under the land**, or under anything else standing on the sea (`pack`): the map is
