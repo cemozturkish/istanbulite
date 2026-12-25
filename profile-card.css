@@ -413,10 +413,13 @@
    three buttons. A photo badge is kept in grays; our own drawings take the sheet's
    colours. */
 .po-badges { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.po-badges > button {
+.po-badges button {
   margin: 0; padding: 0; border: 0; background: none; color: inherit; font-family: inherit;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
+/* A worn badge, pressed: its name and what it says about them. */
+.po-badge-say:not(:empty) { margin-top: 12px; }
+.po-badge-say .ui-title, .po-badge-say .ui-body { color: var(--po-on); }
 .po-bdg { position: relative; display: block; flex: none; width: 56px; aspect-ratio: 1080 / 1235; }
 .po-bdg svg { position: absolute; display: block; }
 .po-bdg-hex { inset: 0; width: 100%; height: 100%; }
@@ -578,13 +581,32 @@
 .po-gg i.c { background: var(--ink); }
 .po-gg i.p { background: var(--lit-red, var(--ink-red, #B93631)); }
 
-/* Their answers, one at a time. Every answer lies in the same cell, so
-   the box is as tall as the longest and turning one moves nothing. */
-.po-asks { padding: 12px 14px; }
-.po-asks-in { display: grid; grid-template-columns: minmax(0, 1fr); }
-.po-ask { grid-area: 1 / 1; display: grid; gap: 4px; align-content: start; visibility: hidden; }
-.po-ask.on { visibility: visible; }
-.po-asks-nav { display: flex; align-items: center; justify-content: flex-end; margin: 0 -10px -12px 0; font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+/* Their answers, a stack of cards (wireLinePrompts): the top one whole,
+   the feet of those behind it showing under it. Every card lies in the
+   same cell, so all are as tall as the longest and turning them moves
+   nothing. A thrown card runs past the sheet's edge, so the page clips. */
+.po-page { overflow-x: clip; }
+.po-asks { --peek: 9px; }
+.po-asks-in { display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: calc(var(--peek) * 2); }
+.po-asks[data-n="1"] .po-asks-in { padding-bottom: 0; }
+.po-asks[data-n="2"] .po-asks-in { padding-bottom: var(--peek); }
+.po-ask {
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 12px 14px;
+  z-index: 3;
+  transform-origin: 50% 100%;
+  transition: transform 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.12);
+}
+.po-asks:not([data-n="1"]) .po-ask { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.po-ask[data-at="1"] { z-index: 2; transform: translateY(var(--peek)) scale(0.95); }
+.po-ask[data-at="2"] { z-index: 1; transform: translateY(calc(var(--peek) * 2)) scale(0.9); }
+.po-asks .po-ask.dragging { transition: none; cursor: grabbing; }
+@media (prefers-reduced-motion: reduce) { .po-ask { transition: none; } }
+.po-asks-nav { display: flex; align-items: center; justify-content: flex-end; margin: 0 0 -12px; font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .po-asks-nav b { font-weight: inherit; }
 .po-asks-nav button {
   width: 44px;
