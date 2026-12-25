@@ -45,6 +45,13 @@
       version: '1.10',
       items: [
         {
+          at: 'seats',
+          k:     { tr: 'Petek', en: 'The petek' },
+          title: { tr: 'Birini çağırmak artık gözünün önünde', en: 'Calling somebody, right before your eyes' },
+          body:  { tr: 'Boş bir + yerine bas, küçük film ne olacağını göstersin. Gelen kişi yanındakilerle birlikte gelir.',
+                   en: 'Press an empty + place and a short film shows what happens. Whoever comes brings everybody beside them.' },
+        },
+        {
           at: 'whole',
           k:     { tr: 'Petek', en: 'The petek' },
           title: { tr: 'Büyük petekte avatarlar', en: 'Avatars on the whole petek' },
@@ -61,9 +68,9 @@
         {
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
-          title: { tr: 'İlçenin rozeti', en: 'Your district’s badge' },
-          body:  { tr: 'Bakırköy, Beşiktaş, Beyoğlu, Fatih, Kadıköy, Sarıyer, Şişli ve Üsküdar’ın kendi rozetleri var, İstanbul dışında doğanlarınki Haydarpaşa Garı. Sana açık olanı görmek için adına bas, Kişiselleştir’den tak.',
-                   en: 'Bakırköy, Beşiktaş, Beyoğlu, Fatih, Kadıköy, Sarıyer, Şişli and Üsküdar have badges of their own, and Haydarpaşa Station is for those born outside İstanbul. Press your name and see which is yours under Customize.' },
+          title: { tr: 'Yeni rozetler', en: 'New badges' },
+          body:  { tr: 'İlçelerin, 10 kez Sözcü olanın, 10 kişiye kefil olanın ve 1000 puanın rozeti var. Adına bas, Kişiselleştir’den tak.',
+                   en: 'For districts, 10 times Sözcü, vouching for 10 people and 1000 points. Press your name, wear yours under Customize.' },
         },
         {
           at: 'me',
@@ -71,13 +78,6 @@
           title: { tr: 'Burcunu tak', en: 'Wear your star sign' },
           body:  { tr: 'Rozetlerde BURÇ’a gir, birine bas ve doğum gününü yaz. Kendi burcun açılır. Tarihi öbür üyeler görmez.',
                    en: 'Open Star Sign under the badges, press one and enter your birthday. Your own sign opens. Other members do not see the date.' },
-        },
-        {
-          at: 'me',
-          k:     { tr: 'Rozetler', en: 'Badges' },
-          title: { tr: 'Megafon, kefil ve 1K rozetleri', en: 'The megaphone, kefil and 1K badges' },
-          body:  { tr: 'Megafon 10 kez Sözcü olanların, üç kişili rozet en az 10 kişiye kefil olanların, 1K toplam 1000 puana ulaşanların. Kaçta kaldığın listede yazıyor. Hafta birincisi (1) ve bir yıllık üye (365) rozetleri de yeniden çizildi.',
-                   en: 'The megaphone is for being Sözcel’s Sözcü 10 times, the three figures for vouching for at least 10 people, 1K for reaching 1000 points in all. The list says how far along you are. The week winner (1) and one-year member (365) badges are redrawn too.' },
         },
       ],
     },

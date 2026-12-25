@@ -5600,40 +5600,52 @@
   // ══════════════════════════════════════════════════════════════
   // THE CALL — how two members come to stand side by side
   //
-  // One sheet with BOTH halves of it: "you call them" (this place's link,
-  // and its code for when the link will not open) and "they called you"
-  // (a field that takes either). A "+" opens it, and so does your own
-  // hexagon. The two used to be in two places -- the code printed in the
-  // seat, the field hidden inside your own hexagon -- and a member who had
-  // just sent somebody a code could not tell where that code was typed,
-  // or that either of the two could do the calling.
+  // A free "+" (or your own hexagon) opens a CARD at the foot of the
+  // screen, and the petek stays above it: it moves a little closer and
+  // slides AWAY from the pressed side (press the lower right, it goes up
+  // and to the left), so the place being given and the room round it are
+  // what the reader is looking at. The map steps back behind it all.
   //
-  // The sheet also says when it worked: while it is open (and on the way
-  // back into the app after a link was sent) it asks whether the seat has
-  // been taken, and prints the name of whoever landed there. Without that
-  // the sender's own screen never changed.
+  // The card carries a short film of what is about to happen: the link
+  // goes out, they press it, and they land -- WITH everybody beside them.
+  // Every other run the film shows the one thing that stops it: no room
+  // for you around them. Nobody is ever left behind (hive_claim_slot
+  // carries a petek over whole or not at all).
+  //
+  // Then the same movement for real. While the card is open it asks
+  // whether the seat has been taken, and whoever took it arrives on the
+  // stage with their own neighbours, a step fainter than yours. The other
+  // half -- "they called me, I have a code" -- is one press on the card.
+  //
+  // THE STAGE is its own SVG over the petek, drawn from the same cells and
+  // started exactly on the real one, which is hidden while it is up. The
+  // real petek's window is cut to the coast and fitted by fitHive, and
+  // nothing here has to argue with either.
   // ══════════════════════════════════════════════════════════════
   const HIVE_CALL_ID = 'hive-call-overlay';
   const HIVE_CALL_POLL_MS = 4000;
-  let _call = null;       // the sheet that is open: { sb, dir, offer, error, sent, claiming }
+  let _call = null;       // the card that is open: { sb, dir, offer, error, sent, claiming, stage }
   let _callSent = null;   // { sb, code } of a link sent and not yet answered
   let _callTimer = 0;
   let _callChecking = false;
 
   function callT(k) { return (global.I18N && I18N.t) ? I18N.t(k) : k; }
+  function callStill() { return global.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function callWait(ms) { return new Promise(r => setTimeout(r, ms)); }
 
   function ensureHiveCall() {
     let el = document.getElementById(HIVE_CALL_ID);
     if (el) return el;
     el = document.createElement('div');
-    el.className = 'ist-sheet-overlay ist-sheet-under-bars';
+    el.className = 'ist-sheet-overlay ist-sheet-under-bars hc-overlay';
     el.id = HIVE_CALL_ID;
     el.hidden = true;
     el.innerHTML = `
       <div class="ist-sheet-backdrop"></div>
-      <div class="ist-sheet ist-sheet-head" role="dialog" aria-modal="true" aria-labelledby="hive-call-title">
+      <svg class="hc-stage" id="hc-stage" aria-hidden="true" focusable="false"></svg>
+      <div class="ist-sheet hc-card" role="dialog" aria-modal="true" aria-labelledby="hive-call-title">
         <button type="button" class="ist-sheet-close" aria-label="Kapat" title="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
-        <div class="ist-sheet-body profile-overlay-body" id="hive-call-body"></div>
+        <div class="ist-sheet-body hc-body" id="hive-call-body"></div>
       </div>
     `;
     document.body.appendChild(el);
@@ -5647,23 +5659,200 @@
       e.stopPropagation();
       closeHiveCall();
     }, true);
+    global.addEventListener('resize', () => { if (_call) poseCallStage(_call); });
     // Back from the share sheet, or from the chat the link was sent in.
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkHiveCall(); });
     return el;
   }
 
-  // The two hexagons at the head of the sheet: you, and the place beside
-  // you -- empty while it is being offered, named once somebody is in it.
-  function hiveCallPairHTML(name) {
+  // ── The stage ──
+  // Drawn in units of a hexagon 100 wide; the camera (.hc-cam) is one
+  // transform, so a move is the compositor's and never a redraw.
+  const CALL_CARD_GAP = 22;    // .hc-card's own gap over the bar: the logo stands out of it
+  const CALL_STEP_X = 109;
+  const CALL_STEP_Y = 99.1;    // the flat petek's own packing (--ist-hive-step-y)
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  function callXY(q, r) { return [(q + r / 2) * CALL_STEP_X, r * CALL_STEP_Y]; }
+  function svgEl(name, attrs, parent) {
+    const n = document.createElementNS(SVG_NS, name);
+    Object.keys(attrs || {}).forEach(k => n.setAttribute(k, attrs[k]));
+    if (parent) parent.appendChild(n);
+    return n;
+  }
+  // One hexagon. The outer <g> holds its place, the inner one is what moves.
+  function callHex(parent, x, y, label, cls, w, sub) {
+    w = w || 100;
+    const at = svgEl('g', { class: 'hc-h ' + cls }, parent);
+    at.style.transform = `translate(${x}px, ${y}px)`;
+    const g = svgEl('g', {}, at);
+    const pts = [[0, -0.5774], [0.5, -0.2887], [0.5, 0.2887], [0, 0.5774], [-0.5, 0.2887], [-0.5, -0.2887]]
+      .map(p => p.map(v => (v * w).toFixed(2)).join(',')).join(' ');
+    svgEl('polygon', { points: pts, class: 'hc-foot', transform: `translate(0 ${w * 0.047})` }, g);
+    const face = svgEl('polygon', { points: pts, class: 'hc-face' }, g);
+    const text = svgEl('text', { y: w * 0.06, class: 'hc-name' }, g);
+    const h = { at, g, face, text, x, y, w };
+    if (sub) {
+      const t = svgEl('text', { y: 15, class: 'hc-name hc-sub' }, g);
+      t.textContent = sub.toLocaleUpperCase('tr-TR');
+      t.style.fontSize = Math.min(9.5, 80 / (sub.length * 0.78)).toFixed(2) + 'px';
+      text.setAttribute('y', 0);
+    }
+    callLabel(h, label);
+    return h;
+  }
+  function callLabel(h, label) {
+    // A name is set in capitals, as it is on the petek itself.
+    label = String(label || '').toLocaleUpperCase('tr-TR');
+    h.text.textContent = label;
+    h.text.style.fontSize = (Math.min(0.17, 0.8 / (Math.max(1, label.length) * 0.7)) * h.w).toFixed(2) + 'px';
+  }
+  function callAnim(node, frames, ms, easing) {
+    const a = node.animate(frames, { duration: callStill() ? 1 : ms, easing: easing || 'cubic-bezier(.2,.8,.25,1)', fill: 'forwards' });
+    return a.finished.catch(() => {});
+  }
+  function callMove(x, y, s) { return `translate(${x}px, ${y}px) scale(${s == null ? 1 : s})`; }
+
+  // Where the real petek's own hexagon stands right now.
+  function callHome() {
+    const me = document.querySelector('#po-hive-plane .ist-hive-me');
+    const r = me && me.getBoundingClientRect();
+    if (!r || !r.width) return { x: global.innerWidth / 2, y: global.innerHeight * 0.6, w: 80 };
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
+  }
+
+  function buildCallStage(call) {
+    const svg = document.getElementById('hc-stage');
+    svg.innerHTML = '';
+    const cam = svgEl('g', { class: 'hc-cam' }, svg);
+    const stage = call.stage = { svg, cam, known: new Map(), seats: [], hot: null };
     const p = (_hive && _hive.profile) || {};
-    const me = capitalizeName(String(p.first_name || '').trim()) || callT('profile.hive.level.self');
-    const hex = (cls, label) => `
-      <span class="hc-hex ${cls}">
-        <svg viewBox="-40 -40 1080 1235" aria-hidden="true" focusable="false"><path d="${HIVE_FLAT_PATH}"/></svg>
-        <span${label.length > 7 ? ` style="font-size: ${(0.95 * 7 / label.length).toFixed(2)}rem"` : ''}>${esc(label)}</span>
-      </span>`;
-    return `<div class="hc-pair" aria-hidden="true">${hex('hc-me', me)}${
-      name ? hex('hc-them', name) : hex('hc-free', '+')}</div>`;
+    const taken = new Set();
+    const put = (q, r, label, cls, sub) => { const [x, y] = callXY(q, r); return callHex(cam, x, y, label, cls, 100, sub); };
+    ((_hive && _hive.hive && _hive.hive.hidden) || []).forEach(c => {
+      if (hiveRing(c.q, c.r) !== 1) return;
+      taken.add(c.q + ',' + c.r);
+      put(c.q, c.r, '', 'hc-hid');
+    });
+    hiveCellsNow().forEach(c => {
+      if (hiveRing(c.q, c.r) !== 1) return;
+      taken.add(c.q + ',' + c.r);
+      stage.known.set(String(c.member_id), put(c.q, c.r, hiveMemberFirstName(c), 'hc-near', hiveMemberDistrict(c)));
+    });
+    HIVE_DIRS.forEach(([q, r], d) => {
+      if (taken.has(q + ',' + r)) return;
+      const h = put(q, r, '', 'hc-seat');
+      callLabel(h, '+');
+      h.text.style.fontSize = '22px';
+      h.text.setAttribute('y', 12);
+      h.key = q + ',' + r;
+      stage.seats.push(h);
+      if (d === call.dir) h.at.classList.add('hc-given');
+    });
+    stage.me = put(0, 0, capitalizeName(String(p.first_name || '').trim()) || callT('profile.hive.level.self'), 'hc-me');
+    if (call.dir != null) {
+      const [q, r] = HIVE_DIRS[call.dir];
+      stage.u = callXY(q, r);
+      stage.hot = put(q, r, '?', 'hc-hot');
+      if (!callStill()) callAnim(stage.hot.g, [{ transform: 'scale(.2)' }, { transform: 'scale(1)' }], 520, 'cubic-bezier(.3,1.5,.5,1)');
+    }
+    // On the real petek first, then the camera moves: no hand-over to see.
+    const home = callHome();
+    cam.style.transition = 'none';
+    cam.style.transform = callMove(home.x, home.y, home.w / 100);
+    stage.home = home;
+    svg.classList.remove('hc-open');
+    void cam.getBoundingClientRect();
+    cam.style.transition = '';
+    svg.classList.add('hc-open');
+    document.documentElement.classList.add('ist-hive-calling');
+  }
+
+  // The camera, and the room the card and the two bars leave it.
+  function poseCallStage(call) {
+    const el = document.getElementById(HIVE_CALL_ID);
+    const st = call.stage;
+    if (!el || !st) return;
+    const top = document.getElementById('ist-pc-mount');
+    const foot = document.querySelector('.section-rule > header');
+    const topH = top && top.offsetHeight ? Math.max(0, top.getBoundingClientRect().bottom) : 0;
+    const footH = foot && foot.offsetHeight && getComputedStyle(foot).position === 'fixed'
+      ? Math.max(0, global.innerHeight - foot.getBoundingClientRect().top) : 0;
+    el.style.setProperty('--hc-top', topH + 'px');
+    el.style.setProperty('--hc-foot', footH + 'px');
+    const card = el.querySelector('.hc-card');
+    const wide = global.matchMedia('(min-width: 769px)').matches;
+    const cx = wide ? st.home.x : global.innerWidth / 2;
+    el.style.setProperty('--hc-x', cx + 'px');
+    const floor = global.innerHeight - footH - CALL_CARD_GAP - card.offsetHeight;
+    const room = Math.max(90, floor - topH);
+    const w = Math.max(38, Math.min(st.home.w * 1.14, room / 3.2, global.innerWidth * 0.3));
+    const u = st.u || [0, 0], k = 0.62 * w / 100;
+    st.cam.style.transform = callMove(cx - u[0] * k, topH + room / 2 - u[1] * k, w / 100);
+  }
+
+  // ── The film ── two peteks at the size of the card. `turn` counts the
+  // runs: they come, then they cannot, then they come.
+  const FILM_W = 42, FILM_X = 100, FILM_Y = 66, FILM_FAR = 104;
+  function filmStep(i) {
+    document.querySelectorAll('#hc-steps > span').forEach((s, j) => s.classList.toggle('on', i === j));
+  }
+  function drawFilm(svg, full) {
+    svg.innerHTML = '';
+    const m = FILM_W * 1.09, y = FILM_W * 0.991;
+    callHex(svg, FILM_X - m, FILM_Y, '', 'hc-near', FILM_W);
+    callHex(svg, FILM_X + m, FILM_Y, '', 'hc-seat', FILM_W);
+    const me = callHex(svg, FILM_X, FILM_Y, callT('profile.hive.level.self'), 'hc-me', FILM_W);
+    const them = svgEl('g', {}, svg);
+    const spots = [[1, 0], [0.5, -1], [0.5, 1]].concat(full ? [[-0.5, -1], [-0.5, 1], [-1, 0]] : []);
+    const cells = spots.map(([a, b]) => callHex(them, FILM_X + m + a * m, FILM_Y + b * y, '', 'hc-far', FILM_W));
+    const o = callHex(them, FILM_X + m, FILM_Y, callT('profile.hive.call.they'), 'hc-near', FILM_W);
+    [me, o].forEach(h => { h.text.style.fontSize = '12px'; h.text.setAttribute('y', 4); });
+    return { me, them, o, block: cells[5] };
+  }
+  async function runFilm(call) {
+    const svg = document.getElementById('hc-film');
+    const line = document.getElementById('hc-line');
+    if (!svg || !line) return;
+    if (callStill()) { drawFilm(svg, false); return; }
+    // Played only while this card is the one on the screen and still
+    // showing its film; every wait asks again.
+    const on = () => _call === call && !call.sent && svg.isConnected;
+    const slide = (x) => ({ transform: `translate(${x}px, 0)` });
+    for (let turn = 0; on(); turn++) {
+      const full = turn % 2 === 1;
+      const f = drawFilm(svg, full);
+      line.textContent = callT(full ? 'profile.hive.call.film.full' : 'profile.hive.call.film.with');
+      f.them.style.transform = slide(FILM_FAR).transform;
+      filmStep(0);
+      await callWait(500); if (!on()) return;
+      const mail = svgEl('g', { class: 'hc-mail' }, svg);
+      svgEl('rect', { x: -14, y: -10, width: 28, height: 20 }, mail);
+      svgEl('path', { d: 'M-14-10L0 3L14-10' }, mail);
+      const to = FILM_X + FILM_W * 1.09 + FILM_FAR;
+      await callAnim(mail, [{ transform: callMove(FILM_X, FILM_Y - 14, 0.4) },
+        { transform: callMove((FILM_X + to) / 2, 16, 1.1) }, { transform: callMove(to, FILM_Y - 8, 0.9) }], 900, 'ease-in-out');
+      mail.remove(); if (!on()) return;
+      filmStep(1);
+      f.o.at.classList.add('hc-hot');
+      await callWait(500); if (!on()) return;
+      if (full) {
+        await callAnim(f.them, [slide(FILM_FAR), slide(24)], 480, 'cubic-bezier(.5,0,.9,.5)'); if (!on()) return;
+        f.block.at.classList.add('hc-hot');
+        f.block.text.textContent = '✕';
+        f.block.text.style.fontSize = '24px';
+        f.block.text.setAttribute('y', 8);
+        f.them.appendChild(f.block.at);
+        f.me.at.classList.add('hc-hit');
+        await callAnim(f.them, [24, 31, 24, 31, 24].map(slide), 380, 'linear');
+        await callWait(1100); if (!on()) return;
+        await callAnim(f.them, [Object.assign({ opacity: 1 }, slide(24)), Object.assign({ opacity: 0 }, slide(150))], 520, 'ease-in');
+        await callWait(300);
+      } else {
+        await callAnim(f.them, [slide(FILM_FAR), slide(-4), slide(0)], 650); if (!on()) return;
+        filmStep(2);
+        await callWait(1500);
+      }
+    }
   }
 
   function openHiveCall(state, dir) {
@@ -5678,37 +5867,11 @@
     }
     const cell = dir == null ? null : mount && mount.querySelector(`.ist-hive-cell[data-dir="${dir}"]`);
     setHiveOpen(state, dir == null ? null : { dir }, cell);
-    _call = { sb: state.sb, dir, offer: null, error: '', sent: '', claiming: false };
-
-    const body = document.getElementById('hive-call-body');
-    body.scrollTop = 0;
-    body.innerHTML = `
-      <div class="po hc" lang="${(global.I18N && I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr'}">
-        ${hiveCallPairHTML('')}
-        <div class="hc-top">
-          <h2 class="ui-h" id="hive-call-title">${esc(callT('profile.hive.call.title'))}</h2>
-          <p class="ui-body">${esc(callT('profile.hive.call.lead'))}</p>
-        </div>
-        <section class="po-sec">
-          <div class="ui-label">${esc(callT('profile.hive.call.give'))}</div>
-          <div class="ui-box hc-box" id="hc-give"></div>
-        </section>
-        <section class="po-sec">
-          <div class="ui-label">${esc(callT('profile.hive.call.take'))}</div>
-          <form class="ui-box hc-box" id="hc-take" novalidate>
-            <p class="ui-body">${esc(callT('profile.hive.call.take.how'))}</p>
-            <input class="ui-field" id="hc-code" type="text" autocomplete="off" autocapitalize="characters"
-                   autocorrect="off" spellcheck="false" enterkeyhint="go"
-                   placeholder="${esc(callT('profile.hive.call.take.field'))}"
-                   aria-label="${esc(callT('profile.hive.call.take.field'))}">
-            <p class="ui-note ui-err" id="hc-take-err" role="alert" hidden></p>
-            <button type="submit" class="ui-btn ui-ghost ui-block" id="hc-take-btn">${esc(callT('profile.hive.call.take.do'))}</button>
-          </form>
-        </section>
-      </div>`;
-    document.getElementById('hc-take').addEventListener('submit', (e) => { e.preventDefault(); claimHiveCall(); });
-    paintHiveCallGive();
+    const call = _call = { sb: state.sb, dir, offer: null, error: '', sent: '', claiming: false, coding: dir == null };
+    paintHiveCall();
     IstSheet.open(el);
+    buildCallStage(call);
+    poseCallStage(call);
     clearInterval(_callTimer);
     _callTimer = setInterval(checkHiveCall, HIVE_CALL_POLL_MS);
     if (dir != null) mintHiveCall();
@@ -5716,42 +5879,102 @@
 
   function closeHiveCall() {
     if (!_call) return;
+    const st = _call.stage;
     _call = null;
     clearInterval(_callTimer);
     const el = document.getElementById(HIVE_CALL_ID);
     const active = document.activeElement;
     if (el && active && el.contains(active)) active.blur();
-    if (el) IstSheet.close(el);
     if (_hive && _hive.hiveOpen) setHiveOpen(_hive, null, null);
+    // Back onto the real petek, wherever it now stands (somebody may have
+    // arrived, which re-fits it), and the two change places there.
+    if (st) {
+      const home = callHome();
+      st.cam.style.transform = callMove(home.x, home.y, home.w / 100);
+      st.svg.classList.remove('hc-open');
+      if (st.hot) st.hot.at.classList.add('hc-gone');
+      // The petek at rest draws one ring, so the rest leave on the way.
+      (st.past || []).forEach(h => h.at.classList.add('hc-gone'));
+    }
+    const done = () => {
+      if (_call) return;
+      document.documentElement.classList.remove('ist-hive-calling');
+      const svg = document.getElementById('hc-stage');
+      if (svg) svg.innerHTML = '';
+    };
+    if (el) IstSheet.close(el, done); else done();
   }
 
-  // The "you call them" box: its button waits for the place's code, and
-  // the line under it says what became of the link.
-  function paintHiveCallGive() {
-    const box = document.getElementById('hc-give');
-    if (!box || !_call) return;
-    if (_call.dir == null) {
-      box.innerHTML = `<p class="ui-body">${esc(callT('profile.hive.call.full'))}</p>`;
-      return;
-    }
-    const said = {
-      shared: callT('profile.hive.link.sent'),
-      copied: callT('profile.hive.link.copied'),
-    }[_call.sent] || '';
-    // Only a page that loads invite.js can send a link; the code is
-    // enough everywhere else.
-    box.innerHTML = `
-      ${global.IstInvite ? `
-        <p class="ui-body">${esc(callT('profile.hive.call.give.how'))}</p>
-        <button type="button" class="ui-btn ui-block" id="hc-send" ${_call.offer || _call.error ? '' : 'disabled'}>${esc(callT('profile.hive.call.give.do'))}</button>` : ''}
-      ${_call.error ? `<p class="ui-note ui-err" role="alert">${esc(_call.error)}</p>` : ''}
-      ${said ? `<p class="ui-note" role="status"><b>${esc(said)}</b></p>` : ''}
+  // What the card says. Three faces: the call (film, button), the link on
+  // its way, and the field for somebody who was called themselves.
+  function paintHiveCall() {
+    const call = _call;
+    const body = document.getElementById('hive-call-body');
+    if (!call || !body) return;
+    const en = !!(global.I18N && I18N.isEnglish && I18N.isEnglish());
+    const T = (k) => esc(callT('profile.hive.call.' + k));
+    const card = body.closest('.hc-card');
+    card.classList.toggle('hc-coding', !!call.coding);
+    const steps = `<div class="hc-steps" id="hc-steps"><span>${T('step1')}</span><span>${T('step2')}</span><span>${T('step3')}</span></div>`;
+    const err = call.error ? `<p class="ui-note ui-err" role="alert">${esc(call.error)}</p>` : '';
+    const code = `
       <div class="hc-code">
-        <p class="ui-note">${esc(callT('profile.hive.call.give.code'))}</p>
-        <span class="ui-code">${_call.offer ? esc(_call.offer.code) : '••••••'}</span>
+        <p class="ui-note">${T('code')}</p>
+        <span class="ui-code">${call.offer ? esc(call.offer.code) : '••••••'}</span>
       </div>`;
-    const send = document.getElementById('hc-send');
-    if (send) send.addEventListener('click', sendHiveCall);
+    let html;
+    if (call.coding) {
+      html = `
+        <h2 class="ui-h" id="hive-call-title">${T('take')}</h2>
+        ${call.dir == null ? `<p class="ui-body">${T('full')}</p>` : ''}
+        <form class="hc-form" id="hc-take" novalidate>
+          <p class="ui-body">${T('take.how')}</p>
+          <input class="ui-field" id="hc-code" type="text" autocomplete="off" autocapitalize="characters"
+                 autocorrect="off" spellcheck="false" enterkeyhint="go"
+                 placeholder="${T('take.field')}" aria-label="${T('take.field')}">
+          <p class="ui-note ui-err" id="hc-take-err" role="alert" hidden></p>
+          <button type="submit" class="ui-btn ui-block" id="hc-take-btn">${T('take.do')}</button>
+        </form>
+        ${call.dir == null ? '' : `<button type="button" class="ui-link" id="hc-swap">${T('back')}</button>`}`;
+    } else if (call.sent) {
+      html = `
+        <h2 class="ui-h" id="hive-call-title">${esc(callT(call.sent === 'copied' ? 'profile.hive.link.copied' : 'profile.hive.call.way'))}</h2>
+        ${steps}
+        <p class="ui-body" role="status">${T('way.how')}</p>
+        ${err}${code}
+        <button type="button" class="ui-btn ui-ghost ui-block" id="hc-send">${T('again')}</button>`;
+    } else {
+      // Only a page that loads invite.js can send a link; the code is
+      // enough everywhere else.
+      html = `
+        <h2 class="ui-h" id="hive-call-title">${T('title')}</h2>
+        <svg class="hc-film" id="hc-film" viewBox="0 0 330 134" aria-hidden="true" focusable="false"></svg>
+        ${steps}
+        <p class="ui-body" id="hc-line">${T('film.with')}</p>
+        ${err}
+        ${global.IstInvite ? `<button type="button" class="ui-btn ui-block" id="hc-send" ${call.offer || call.error ? '' : 'disabled'}>${T('give.do')}</button>` : code}
+        <button type="button" class="ui-link" id="hc-swap">${T('have')}</button>`;
+    }
+    body.scrollTop = 0;
+    body.innerHTML = `<div class="hc" lang="${en ? 'en' : 'tr'}">${html}</div>`;
+    const by = (id) => document.getElementById(id);
+    if (by('hc-send')) by('hc-send').addEventListener('click', sendHiveCall);
+    if (by('hc-swap')) by('hc-swap').addEventListener('click', () => {
+      call.coding = !call.coding;
+      paintHiveCall();
+      if (call.coding) by('hc-code').focus();
+    });
+    if (by('hc-take')) by('hc-take').addEventListener('submit', (e) => { e.preventDefault(); claimHiveCall(); });
+    if (by('hc-film')) runFilm(call);
+    if (call.sent) filmStep(1);
+    if (call.stage) {
+      const hot = call.stage.hot;
+      if (hot) {
+        callLabel(hot, call.sent ? callT('profile.hive.call.onway') : '?');
+        hot.at.classList.toggle('hc-waiting', !!call.sent);
+      }
+      poseCallStage(call);
+    }
   }
 
   // The place's own code. It stands until somebody takes the place
@@ -5768,7 +5991,11 @@
     if (_call !== call) return;
     call.offer = row && row.code ? row : null;
     call.error = call.offer ? '' : callT('profile.hive.err.failed');
-    paintHiveCallGive();
+    // Under a film that is playing, or a code being typed, only the button
+    // wakes up: a repaint would restart the one and empty the other.
+    const send = document.getElementById('hc-send');
+    if (call.offer && !call.sent && (call.coding || send)) { if (send) send.disabled = false; return; }
+    if (!call.coding) paintHiveCall();
   }
 
   // The link, through the phone's own share sheet (invite.js). The code is
@@ -5778,19 +6005,21 @@
     const call = _call;
     if (!call) return;
     if (!call.offer || new Date(call.offer.expires_at).getTime() <= Date.now()) {
-      call.offer = null; call.error = '';
-      paintHiveCallGive();
+      call.offer = null; call.error = ''; call.sent = '';
+      paintHiveCall();
       mintHiveCall();
       return;
     }
     const code = call.offer.code;
     const p = (_hive && _hive.profile) || {};
     const res = await IstInvite.share(code, p.first_name || '');
-    if (res === 'shared' || res === 'copied') _callSent = { sb: call.sb, code };
+    const went = res === 'shared' || res === 'copied';
+    if (went) _callSent = { sb: call.sb, code };
     if (_call !== call) return;
-    call.sent = res;
-    call.error = (res === 'failed' || res === 'gesture') ? callT('profile.hive.err.failed') : '';
-    paintHiveCallGive();
+    if (res === 'cancelled') return;
+    if (went) call.sent = res;
+    call.error = went ? '' : callT('profile.hive.err.failed');
+    paintHiveCall();
   }
 
   // What was typed or pasted: a bare code, the link, or the whole message
@@ -5832,11 +6061,13 @@
     // because taking this seat may have carried an entire petek over to
     // meet another -- everybody's coordinates can have changed.
     const st = _hive;
+    const before = hiveCellIds();
     if (st) { st.hivePan = { x: 0, y: 0 }; await reloadHiveMap(st); }
     const them = hiveCellsNow().find(c => String(c.member_id) === String(memberId));
-    hiveCallDone(them ? hiveMemberFirstName(them) : '', call);
+    hiveCallDone(them, before, call);
   }
 
+  function hiveCellIds() { return new Set(hiveCellsNow().map(c => String(c.member_id))); }
   function hiveCellsNow() { return (_hive && _hive.hive && _hive.hive.cells) || []; }
 
   // Has somebody taken the place yet? Asked about the open sheet's code,
@@ -5850,19 +6081,23 @@
       const who = await IstInvite.info(ask.sb, ask.code);
       if (!who || who.status !== 'spent' || !_hive || _call !== call) return;
       if (_callSent && _callSent.code === ask.code) _callSent = null;
-      // Whoever is on the map now and was not before is the one who came.
-      const before = new Set(hiveCellsNow().map(c => String(c.member_id)));
+      const before = hiveCellIds();
       await reloadHiveMap(_hive);
+      // Whoever is beside the reader now and was not before. Their own
+      // neighbours can land beside the reader too, so the one standing in
+      // the place that was given is the one who came.
       const near = hiveCellsNow().filter(c => !before.has(String(c.member_id)) && hiveRing(c.q, c.r) === 1);
-      hiveCallDone(near.length === 1 ? hiveMemberFirstName(near[0]) : '', call);
+      const [q, r] = (call && HIVE_DIRS[call.dir]) || [];
+      hiveCallDone(near.find(c => c.q === q && c.r === r) || (near.length === 1 ? near[0] : null), before, call);
     } finally {
       _callChecking = false;
     }
   }
 
-  // Side by side. Said in the sheet where one is open, and by the page
-  // (ist-hive-joined) where the reader has already put it away.
-  function hiveCallDone(name, call) {
+  // Side by side. Played on the stage where the card is open, and said by
+  // the page (ist-hive-joined) where the reader has already put it away.
+  async function hiveCallDone(them, before, call) {
+    const name = them ? hiveMemberFirstName(them) : '';
     if (!call) {
       try { document.dispatchEvent(new CustomEvent('ist-hive-joined', { detail: { name } })); } catch (e) {}
       return;
@@ -5870,20 +6105,79 @@
     if (_call !== call) return;
     clearInterval(_callTimer);
     call.offer = null;
+    call.sent = call.sent || 'shared';
     if (_hive && _hive.hiveOpen) setHiveOpen(_hive, null, null);
     const active = document.activeElement;
     if (active && active.id === 'hc-code') active.blur();
+    const came = hiveCellsNow().filter(c => !before.has(String(c.member_id)) && c !== them);
+    const names = came.slice().sort((a, b) => hiveRing(a.q, a.r) - hiveRing(b.q, b.r)).map(hiveMemberFirstName);
+    const card = document.querySelector('#' + HIVE_CALL_ID + ' .hc-card');
+    card.classList.remove('hc-coding');
     const body = document.getElementById('hive-call-body');
+    const T = (k) => esc(callT('profile.hive.call.' + k));
     body.scrollTop = 0;
     body.querySelector('.hc').innerHTML = `
-      ${hiveCallPairHTML(name || '✓')}
-      <div class="hc-top" role="status">
-        <h2 class="ui-h" id="hive-call-title">${esc(name
-          ? callT('invite.joined').replace('{name}', name) : callT('profile.hive.call.joined'))}</h2>
-        <p class="ui-body">${esc(callT('profile.hive.call.done'))}</p>
-      </div>
-      <button type="button" class="ui-btn ui-block" id="hc-ok">${esc(callT('profile.hive.call.ok'))}</button>`;
+      <h2 class="ui-h" id="hive-call-title" role="status">${esc(name
+        ? callT('invite.joined').replace('{name}', name) : callT('profile.hive.call.joined'))}</h2>
+      <div class="hc-steps" id="hc-steps"><span>${T('step1')}</span><span>${T('step2')}</span><span>${T('step3')}</span></div>
+      <p class="ui-body">${names.length
+        ? esc(callT('profile.hive.call.came').replace('{names}', callNames(names))) : T('done')}</p>
+      <button type="button" class="ui-btn ui-block" id="hc-ok">${T('ok')}</button>`;
     document.getElementById('hc-ok').addEventListener('click', closeHiveCall);
+    filmStep(1);
+    poseCallStage(call);
+    await callArrive(call, them, before);
+    if (_call === call) filmStep(2);
+  }
+
+  // "Ali, Deniz ve Can" -- at most three by name, the rest counted: a
+  // petek of forty can land beside somebody at once.
+  function callNames(names) {
+    const and = ' ' + callT('profile.hive.call.and') + ' ';
+    if (names.length > 4) return names.slice(0, 3).join(', ') + and + callT('profile.hive.call.more').replace('{n}', names.length - 3);
+    return names.length > 1 ? names.slice(0, -1).join(', ') + and + names[names.length - 1] : names[0];
+  }
+
+  // They land, and everybody beside them with them. Drawn from the map as
+  // it now stands: members already here glide to wherever they are now
+  // (the smaller petek is the one that turns when two meet, and that can
+  // be the reader's own), the new ones come in as one piece from outside.
+  async function callArrive(call, them, before) {
+    const st = call.stage;
+    if (!st) return;
+    const cells = hiveCellsNow();
+    st.known.forEach((h, id) => {
+      const c = cells.find(x => String(x.member_id) === id);
+      if (!c) { h.at.classList.add('hc-gone'); return; }
+      [h.x, h.y] = callXY(c.q, c.r);
+      h.at.style.transform = `translate(${h.x}px, ${h.y}px)`;
+    });
+    const now = new Set(cells.map(c => c.q + ',' + c.r));
+    st.seats.forEach(h => { h.at.classList.remove('hc-given'); if (now.has(h.key)) h.at.classList.add('hc-gone'); });
+    if (st.hot) st.hot.at.classList.add('hc-gone');
+    if (them) { st.u = callXY(them.q, them.r); poseCallStage(call); }
+    const u = st.u || [0, CALL_STEP_Y];
+    const g = svgEl('g', {}, st.cam);
+    st.past = [];
+    ((_hive && _hive.hive && _hive.hive.hidden) || []).forEach(c => {
+      if (hiveRing(c.q, c.r) > 1 && hiveRing(c.q, c.r) < 4) st.past.push(callHex(g, ...callXY(c.q, c.r), '', 'hc-hid'));
+    });
+    cells.filter(c => !before.has(String(c.member_id)) && c !== them && hiveRing(c.q, c.r) < 4)
+      .forEach(c => {
+        const h = callHex(g, ...callXY(c.q, c.r), hiveMemberFirstName(c), 'hc-far', 100, hiveMemberDistrict(c));
+        if (hiveRing(c.q, c.r) > 1) st.past.push(h);
+      });
+    if (them) callHex(g, u[0], u[1], hiveMemberFirstName(them), 'hc-near', 100, hiveMemberDistrict(them));
+    const at = (f) => `translate(${u[0] * f}px, ${u[1] * f}px)`;
+    await callAnim(g, [{ transform: at(2.4), opacity: 0 }, { transform: at(1.9), opacity: 1, offset: 0.25 }, { transform: at(0.7), opacity: 1 }], 1100);
+    await callWait(callStill() ? 0 : 350);
+    if (_call !== call) return;
+    await callAnim(g, [{ transform: at(0.7) }, { transform: at(-0.06) }, { transform: at(0) }], 520, 'cubic-bezier(.5,0,.4,1)');
+    if (_call !== call || callStill()) return;
+    const rip = callHex(st.cam, u[0], u[1], '', 'hc-ripple');
+    callAnim(rip.g, [{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.4)', opacity: 0 }], 800).then(() => rip.at.remove());
+    [st.me, ...st.known.values()].forEach(h => callAnim(h.g, [{ transform: 'translate(0, 0)' },
+      { transform: `translate(${-u[0] * 0.07}px, ${-u[1] * 0.07}px)` }, { transform: 'translate(0, 0)' }], 420));
   }
 
   // Çıkar — detaching from a member — is parked, not deleted: the panel

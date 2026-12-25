@@ -2043,22 +2043,36 @@ don't retain" names as an anti-goal.
 
 ## The petek invite link — `invite.js` + `p/index.html` + `db/hive_invite_links.sql`
 
-**Attaching has ONE sheet with both halves on it** (`openHiveCall` in profile-card.js, "THE CALL",
-`#hive-call-overlay`, `.hc-*` in profile-card.css). A free "+" opens it, and so does your own
-hexagon. **Sen çağır**: LİNKİ GÖNDER opens the phone's share sheet with "Cem seni peteğine
-çağırıyor! https://istanbulite.net/p/?K7M2QX" (`sendHiveCall` → `IstInvite.share`:
-`@capacitor/share` in the app, `navigator.share` on the web, the clipboard last), and under it the
-seat's code for when the link will not open. **O seni çağırdıysa**: one field that takes a code,
-the link, or the whole pasted message (`readHiveCode`). It used to be two places — the code printed
-inside the "+", the field hidden inside the reader's own hexagon — and members who had just sent a
-code did not know where it was typed, or that either of the two can do the calling. Never split
-the two halves again.
+**Attaching is ONE card at the foot of the screen, and the petek stays above it** (`openHiveCall` in
+profile-card.js, "THE CALL", `#hive-call-overlay`, `.hc-*` in profile-card.css). A free "+" opens it,
+and so does your own hexagon. It used to be a full sheet over the petek with both halves printed on
+it, and members did not follow what was about to happen.
 
-- **The sheet says when it worked.** While it is open it asks every few seconds whether the seat
-  was taken (`checkHiveCall`, `hive_offer_info` → `spent`), then re-reads the petek and shows the
-  two hexagons side by side with "Fatma ile artık yan yanasınız." If it was closed after a link was
+- **The camera**: the petek comes a little closer and slides AWAY from the pressed side
+  (`poseCallStage`), the given place turns red ("?"), the other free places step back, and the map's
+  own sea is laid over the map at 0.72, so the city goes faint without leaving.
+- **The stage is an SVG of its own** (`#hc-stage`, `buildCallStage`), drawn from the same cells,
+  started exactly on the real petek and brought back onto it on closing; `html.ist-hive-calling`
+  hides the real one meanwhile. Nothing in `fitHive` or the layered home knows about it. Its
+  hexagons restate the flat petek's look, so a change to one is a change to both.
+- **The film** (`runFilm`) plays on the card over three steps (Linki gönder · O bassın · Yan
+  yanasınız): the link goes out, they press it, they land with everybody beside them. Every other
+  run it shows the one refusal, no room for you around them, with a ✕. It says nothing about the
+  smaller petek being TURNED to fit (hive_claim_slot does that); the owner wants it left unsaid.
+- **LİNKİ GÖNDER** opens the phone's share sheet with "Cem seni peteğine çağırıyor!
+  https://istanbulite.net/p/?K7M2QX" (`sendHiveCall` → `IstInvite.share`: `@capacitor/share` in the
+  app, `navigator.share` on the web, the clipboard last). Sent, the red place reads YOLDA and the card
+  gives the seat's code for when the link will not open.
+- **"O beni çağırdı, kodum var"** turns the same card over to the field, which takes a code, the link,
+  or the whole pasted message (`readHiveCode`). It stands at the TOP there, clear of the keyboard.
+  Never move that half to another surface.
+- **The card says when it worked.** While it is open it asks every few seconds whether the seat was
+  taken (`checkHiveCall`, `hive_offer_info` → `spent`), re-reads the petek, and whoever came arrives on
+  the stage with their own neighbours a step fainter (`callArrive`). If it was closed after a link was
   sent, the same question is asked on the way back into the app and the page says it in one line
-  (`ist-hive-joined` → `sayInvite`). Taking a seat by code ends on the same screen.
+  (`ist-hive-joined` → `sayInvite`). Taking a seat by code ends the same way.
+- A refusal (`no_room`) is only ever told to whoever pressed the link; the caller's seat stays open
+  and their phone hears nothing.
 - Your own hexagon does not open it on a game's board or at a stop with no free seats drawn
   (`.ist-hive-game-on`, `.fbl-seats-off`). With no free place left, the sheet says so and still
   takes a code.
@@ -5524,7 +5538,7 @@ it back in their deck and back into their count), and the deck itself is still d
 later stamp winning. RLS lets a member read only their own rows: the petek says somebody has three
 stories left, never which three.
 
-**Both halves of the exchange are on one sheet** (`openHiveCall`; see "The petek invite link"). They
+**Both halves of the exchange are on one card** (`openHiveCall`; see "The petek invite link"). They
 used to be printed inside the hexagons — the seat's code in the seat, the field that takes one
 inside your own — and members could not find the second half. The seat being offered stays inked
 while the sheet is up.
