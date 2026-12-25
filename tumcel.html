@@ -1782,6 +1782,10 @@ async function markPlayedGames() {
   loadScoreboard();
   markPlayedGames();
   renderTumcelSuggestionPanel();
+  if (!gameOver && window.self !== window.top) {
+    // The board is up: its first-time card may come (project.html, wireGameMoments).
+    parent.postMessage({ type: 'ist-game-moment', game: 'tumcel', moment: 'begun' }, '*');
+  }
   if (typeof applyGameLocks === 'function') applyGameLocks(sb);
 })();
 

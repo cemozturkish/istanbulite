@@ -1,9 +1,9 @@
 /* Onboarding — the first-time intro card (onboarding.js).
    Everything on the screen is dimmed except the card and what the card is
-   about, which shows through a hole cut in the wash (an even-odd SVG path
-   the script redraws every frame while the card stands, so the hole
-   follows a moving target). One press anywhere puts it away. Built from
-   the house components (ui.css: .ui-box .ui-foot, .ui-label, .ui-body). */
+   about, each thing lit in its own shape: the wash is a canvas the script
+   rubs them out of, following them while they move. One press anywhere
+   puts it away. Built from the house components (ui.css: .ui-box .ui-foot,
+   .ui-label, .ui-body). */
 
 #ist-intro {
   position: fixed;
@@ -28,12 +28,10 @@
   opacity: 0;
   transition: opacity 0.2s ease;
 }
-.ist-intro-wash path {
-  /* The same black at noon and at night: night keeps its ink near-black
-     and turns the paper down, so a wash of ink would vanish into it. */
-  fill: rgba(0, 0, 0, 0.62);
-}
-#ist-intro.show .ist-intro-wash { opacity: 1; }
+/* The lines that stay lit on the bar (onboarding.js, litWords). */
+.ist-intro-words { opacity: 0; transition: opacity 0.2s ease; }
+.ist-intro-words span { position: absolute; white-space: pre; }
+#ist-intro.show :is(.ist-intro-wash, .ist-intro-words) { opacity: 1; }
 
 /* Its top is set by the script: under the top bar, at the foot or in the
    middle, whichever covers least of what is being shown. */
@@ -57,10 +55,11 @@
 .ist-intro-lead { margin: 0 0 8px; }
 .ist-intro-body p { margin: 0 0 10px; line-height: 1.42; }
 .ist-intro-body p:last-child { margin-bottom: 0; }
-.ist-intro-tap { margin-top: 14px; text-align: right; }
+/* One line on any phone: it gives up size and tracking before it wraps. */
+.ist-intro-tap { margin-top: 14px; text-align: right; font-size: min(0.66rem, 2.6vw); letter-spacing: min(0.14em, 0.33vw); white-space: nowrap; }
 /* A walk's card (whats-new.js): how far along, at the line's other end. */
 .ist-intro-n { float: left; color: var(--ink); font-variant-numeric: tabular-nums; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ist-intro-wash, .ist-intro-card { transition: none; }
+  .ist-intro-wash, .ist-intro-words, .ist-intro-card { transition: none; }
 }

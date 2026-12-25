@@ -4992,9 +4992,35 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `whole` | the logo is first pressed (`setHiveWhole(true)`) | everybody joined to everybody; press again to come back; **hold** the logo for the language |
 | `member` | a member is first named on the bar (`ist-hive-pick`) | press the name for their profile; nobody messages anybody |
 | `profile` | the reader's own profile sheet first opens | the avatar is earned outside, never bought; the kefil code and its responsibility |
-| `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the agenda drawer / the games, results on the petek, scores on Instagram |
-| `game.<key>` | that game is first opened (`openInlineGame`, `openGameOverlay`) | how it is played |
-| `event` / `agenda` / `plan` | an evening's card / the whole week / the plan form first opens | the card and the guest list / the week / who sees a plan |
+| `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the notes and evenings on the map and the two buttons that share one / the games, results on the petek, scores on Instagram |
+| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on the other two | what to do first |
+| `game.sozcel.red` / `.black` / `.none` | the first time one of the reader's guesses has a red letter / a letter in its place / nothing at all | that colour, told with their own letters |
+| `game.guncel.throw` | the first card is thrown | a card can be passed |
+| `event` / `agenda` | an evening's card / the whole week first opens | the card and the guest list / the week |
+| `going` | the first GİDİYORUM, once its card is put away (`closeHomeCard`, phones) | it is in the agenda; pull it up for the week |
+| `note` / `plan` | the note / plan form first opens | what it is, and who sees it |
+
+**Sözcel's first card is about the day's word** (`{kelime}` in its copy, `wordLine` in
+onboarding.js): its letters, its syllables and another word cut the same way (`SAME_SHAPE` in
+sozcel.html), never the word itself. **The colours are told with the reader's own guess**
+(`guessMoments` in sozcel.html → `{harf}` / `{yok}` / `{tekrar}`, `guessLine` / `missLine` /
+`twiceLine` in onboarding.js), one
+colour per card; while one stands the guess stays on the board (`tellGame` → `ist-game-card` →
+`cardUp`), and only the letters it talks about are lit.
+**A member's FIRST game is explained guess by guess** (`coach` / `whatIsKnown` in sozcel.html,
+`game.sozcel.next`, `nextLines`): the board the word's card stood over (`sozcel_coach` in
+localStorage) gets a card after every guess, saying what it taught and what the guesses add up to
+("Demek ki Z orada"). It is deduced from the colours, never read off the answer.
+Each clue a miss opens gets its own card there too (`game.sozcel.hint`, `hintsOf`). "Tıkandın mı?" does
+not come up in that game.
+
+**A card never lies over a game's own front page.** The game page itself says when a moment is
+reached (`gameMoment` → `ist-game-moment`, `wireGameMoments` in project.html), and `GAME_FOCUS` in
+onboarding.js lights the pieces inside the game's frame; `{ clear: el }` is a thing the card stands
+clear of without lighting it.
+
+The city's card says only what the map is: the agenda and who sees what are told at the moment they
+matter. Do not fold them back into one card.
 
 - **project.html only says what was reached**: `introFirst(key, still)` → `IstOnboarding.first`.
   `still` is asked again when the card would show, so a card queued behind another is **dropped
@@ -5011,11 +5037,11 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
   who went through the old tour has neither and sees nothing. `maybeRun` answers `true` only on that
   first launch, which is what keeps the edition notice and iOS's push question off it.
 - **Everything is dimmed except the card and what it is about** (`FOCUS` / `focusFor` in
-  onboarding.js): the wash is one even-odd SVG path, the screen with a rounded hole cut around each
-  group of elements the card names (the petek's hexagons and the logo; tonight's two game buttons;
-  the open game; the sheet that just opened...). It is redrawn every frame while the card stands,
-  so a hole follows a target that is still moving, and the card stands under the top bar, at the
-  foot or in the middle, whichever covers least of the holes. The card's foot line says
+  onboarding.js), and what it is about is lit **in its own shape, never in a frame round it**
+  (`litShape`): a hexagon, the "ist" mark, the logo's letters, a note's bubble, a button or a sheet
+  to its own edge; a name on the bar as its letters alone (`litWords`). The wash is a canvas they
+  are rubbed out of, repainted whenever one of them moves, and the card stands under the top bar,
+  at the foot or in the middle, whichever covers least of them. The card's foot line says
   "DEVAM ETMEK İÇİN HERHANGİ BİR YERE DOKUN" — there is no button. `{games}` in a card's text is
   filled with the names on tonight's game buttons.
 - **The press that dismisses is swallowed**: the card's layer stops every pointer/touch event, so a

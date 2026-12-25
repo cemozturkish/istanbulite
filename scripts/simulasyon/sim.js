@@ -17,11 +17,19 @@
     { key: 'invited', t: 'Linkle gelen', s: 'Bir arkadaşın linkiyle ilk açılışta', petek: 'invited', fresh: true },
     { key: 'city', t: 'Şehir', s: 'Aşağı çekip haritaya ilk varışta' },
     { key: 'event', t: 'Bir akşamın kartı', s: 'Haritada bir işarete ilk basışta' },
-    { key: 'agenda', t: 'Ajanda', s: 'Haftayı ilk kez yukarı çekince' },
+    { key: 'going', t: 'Ajandana eklendi', s: 'İlk GİDİYORUM’dan sonra, kart kapanınca' },
+    { key: 'agenda', t: 'Bütün hafta', s: 'Ajandayı ilk kez yukarı çekince' },
+    { key: 'note', t: 'Not ekle', s: 'Not formu ilk açıldığında' },
     { key: 'plan', t: 'Etkinlik ekle', s: 'Plan formu ilk açıldığında' },
     { key: 'games', t: 'Oyunlar', s: 'Yukarı itip oyunlara ilk varışta' },
-    { key: 'game.sozcel', t: 'Sözcel', s: 'Oyun ilk açıldığında' },
-    { key: 'game.guncel', t: 'Güncel', s: 'Oyun ilk açıldığında' },
+    { key: 'game.sozcel', t: 'Sözcel', s: 'BAŞLA’ya basınca' },
+    { key: 'game.sozcel.red', t: 'Sözcel: ilk kırmızı', s: 'KALEM yazdı, E tuttu' },
+    { key: 'game.sozcel.black', t: 'Sözcel: ilk yerinde', s: 'Sonra METRO yazdı, E yerini buldu' },
+    { key: 'game.sozcel.next', t: 'Sözcel: ilk oyun', s: 'PETEK, VEZİR, ZEHİR yazdı; her tahminden sonra' },
+    { key: 'game.sozcel.hint', t: 'Sözcel: ipuçları', s: 'İlk oyunda ikinci, dördüncü ve beşinci tahminden sonra' },
+    { key: 'game.sozcel.none', t: 'Sözcel: hiçbiri yok', s: 'KUTUP yazdı, hiçbiri tutmadı' },
+    { key: 'game.guncel', t: 'Güncel', s: 'OYNA’ya basınca' },
+    { key: 'game.guncel.throw', t: 'Güncel: geçmek', s: 'İlk kart atılınca' },
     { key: 'game.tumcel', t: 'Tümcel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'tumcel'] },
     { key: 'game.bulmaca', t: 'Çengel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'bulmaca'] },
     { key: 'alone', t: 'Peteğinde kimse yok', s: 'Bir oyun bitirip çıkınca, hâlâ yalnızsa', petek: 'empty', played: true },
@@ -74,7 +82,7 @@
       copy: KEYS.map(k => ({ key: 'intro.' + k, body_tr: st.copy[k + '.tr'] || null, body_en: st.copy[k + '.en'] || null })),
       league: x.when && { from: w.from, to: w.to, me: x.me, few: x.few, want: x.want },
       // Only the results a scene is about are owed.
-      local: Object.assign({ istanbulite_palette: st.palette },
+      local: Object.assign({ istanbulite_palette: st.palette, istanbulite_lang_pref: st.lang === 'en' ? 'more_english' : 'default' },
         !x.when ? { istanbulite_week_seen: '2027-01-04', istanbulite_month_seen: '2027-01-01' }
           : x.when === WEEK ? { istanbulite_month_seen: '2026-12-01' } : x.both ? {} : { istanbulite_week_seen: '2026-12-28' }),
     });
@@ -105,7 +113,39 @@
     profile: async () => tap(await until(() => q('#ist-pc-me'))),
     member: async () => tap(await until(() => q('#fb-petek .ist-hive-cell[data-member-id]'))),
     event: async () => { win.__fb.homeStop(-1); await settled(); await until(() => win.__fb.homeHasEvents); win.__fb.openFirstHomeEvent(); },
+    going: async () => { await DRIVE.event(); tap(await until(() => q('#fb-evcard [data-rsvp="yes"]'))); await wait(1500); tap(await until(() => q('#fb-evcard .fb-evcard-x'))); },
+    note: async () => { win.__fb.homeStop(-1); await settled(); tap(await until(() => q('#fb-home-adds [data-add="note"]'))); },
     agenda: async () => { win.__fb.homeStop(-1); await settled(); await until(() => q('#fb-evdrawer .fbl-head')); win.__fb.simAgenda(); },
+    // Into a game, past its front page, and on to a later moment of it.
+    game: async (game, moment) => {
+      tap(await until(() => q('#fb-home-games [data-game="' + game + '"]')));
+      const front = { sozcel: ['#sz-intro.szi-in', '#szi-go', '.sz-intro-on'], guncel: ['#gn-intro-ov.gi-in', '#gi-go', '.gn-intro-on'] }[game];
+      if (!front) return;
+      const g = (sel) => q('#fb-inline-frame').contentDocument.querySelector(sel);
+      await until(() => g(front[0])); await wait(900);
+      g(front[1]).click();
+      await until(() => !g(front[2])); await wait(1300);
+      if (moment === 'throw') g('#gn-yes').click();
+// A letter already in its place is on the board and is not typed again.
+      const word = async (w) => {
+        const boxes = q('#fb-inline-frame').contentDocument.querySelectorAll('#syl-board .letter-box');
+        for (const k of [...[...w].filter((_, i) => !boxes[i].classList.contains('correct')), 'GİR']) { Array.from(q('#fb-inline-frame').contentDocument.querySelectorAll('#keyboard .key')).find(b => b.textContent.trim() === k).click(); await wait(120); } };
+      if (moment === 'red') await word('KALEM');
+      if (moment === 'black') { await word('KALEM'); await wait(2200); await word('METRO'); }
+      if (moment === 'none') await word('KUTUP');
+      // A first game: the board is told so the way the word's own card tells
+      // it, and the cards on the way to the third guess are put away.
+      if (moment === 'next' || moment === 'hint') {
+        const tell = win.Function('f', 'k', 'f.contentWindow.postMessage({ type: "ist-game-card", key: k }, "*")');
+        tell(q('#fb-inline-frame'), 'game.sozcel'); tell(q('#fb-inline-frame'), ''); await wait(100);
+        if (moment === 'hint') { await word('KUTUP'); await wait(1900); await word('ROMAN'); return; }
+        for (const w of ['PETEK', 'VEZİR']) {
+          await word(w); await wait(2300);
+          for (let i = 0; i < 4 && q('#ist-intro.show'); i++) { q('#ist-intro').click(); await wait(900); }
+        }
+        await word('ZEHİR');
+      }
+    },
     // Sözcel is finished already: look at it, and come back out by the logo.
     alone: async () => { win.__fb.homeStop(1); await settled(); tap(await until(() => q('#fb-home-games [data-game="sozcel"]'))); await wait(1600); tap(q('#fb-logo-btn')); },
     plan: async () => { win.__fb.homeStop(-1); await settled(); tap(await until(() => q('#fb-home-adds [data-add="plan"]'))); },
@@ -119,7 +159,7 @@
     await wait(500);
     if (mine !== run) return;
     try {
-      if (x.key.startsWith('game.')) { win.__fb.homeStop(1); await settled(); tap(await until(() => q('#fb-home-games [data-game="' + x.key.slice(5) + '"]'))); }
+      if (x.key.startsWith('game.')) { win.__fb.homeStop(1); await settled(); await DRIVE.game(x.key.split('.')[1], x.key.split('.')[2]); }
       else if (DRIVE[x.key]) await DRIVE[x.key]();
     } catch (err) { console.error('simulation: could not get to ' + x.key, err); }
   });

@@ -1664,6 +1664,12 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fi
 // 'yes': the card is picked; 'no' (old news): it leaves the deck; 'pass'
 // (no verdict): it goes to the back. `fromY` is where a finger let it go (0 when a button
 // or key threw it).
+// Says to the app what the reader has just reached in this game, so its
+// first-time card comes then and not over the game's own front page
+// (project.html wireGameMoments, onboarding.js).
+function gameMoment(moment) {
+  if (window.self !== window.top) parent.postMessage({ type: 'ist-game-moment', game: 'guncel', moment }, '*');
+}
 async function decide(way, fromY) {
   if (over || busy || !deck.length) return;
   const yes = way === 'yes';
@@ -1756,6 +1762,8 @@ async function decide(way, fromY) {
     await wait(170);
   }
   busy = false;
+  // The first card is thrown: now the third way is worth saying.
+  if (!over && moves === 1 && way !== 'pass') setTimeout(() => { if (!over) gameMoment('throw'); }, 450);
   await saving;
 }
 
@@ -2750,6 +2758,8 @@ function closeGuncelIntro() {
   Sfx.unlock();
   if (puzzle && !over) requestAnimationFrame(() => fitDeck());
   setTimeout(() => { ov.hidden = true; }, 380);
+  // Once the deck has been dealt.
+  if (puzzle && !over) setTimeout(() => { if (!over && !moves) gameMoment('begun'); }, 1100);
 }
 // Put away at once, unseen: a finished board has nothing to introduce.
 function skipGuncelIntro() {
