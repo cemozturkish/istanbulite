@@ -247,10 +247,29 @@ path to avatar/profile cosmetics.
 ### Istanbulites and visitors
 
 The app is only for people actually **in** Istanbul. Identity is expressed as "Cem from Ataşehir,"
-"Cem from Beşiktaş." A future idea: tourists could become Istanbulites for the duration of their
-visit — "Sam from Kenya" — with their own distinct interface (not the residents' app, something
-better suited to a visitor), letting a tourist feel like an Istanbulite for the moment they're in
-the city and interact with locals in a meaningful way. Not built yet; keep the door open for it.
+"Cem from Beşiktaş." Everybody else gets a different app, not a mode of this one (next section).
+
+### Future idea: a second app for people outside this one (noted December 2026, nothing built)
+
+A separate app for the two groups this one is not for. It would be in **every App Store except
+Türkiye's** and run on istanbulite.net like this one. The name is open: "Istanbulite Mini", or
+simply "Istanbulite" again, as a different app.
+
+It would open by asking which of the two the person is:
+
+| | Gurbetçi: from İstanbul, living abroad | Visitor: not from İstanbul, in the city now |
+|---|---|---|
+| Games | **yes** | no (the games are in Turkish) |
+| Events | not decided | **yes** |
+| Own profile | **yes** | not decided |
+| Map of İstanbul | no | not decided |
+| Petek and attaching | no | no |
+
+The petek is out for both: standing next to somebody on it means nothing to a person who does not
+live here. Each group gets things of its own later. An older thought about visitors, still open:
+"Sam from Kenya", a tourist who is an Istanbulite while they are here and can meet locals.
+
+Do not build any of this until the owner asks for it.
 
 ### Platform priority: the app comes first
 
