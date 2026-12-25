@@ -18,6 +18,7 @@
     { key: 'city', t: 'Şehir', s: 'Aşağı çekip haritaya ilk varışta' },
     { key: 'event', t: 'Bir akşamın kartı', s: 'Haritada bir işarete ilk basışta' },
     { key: 'going', t: 'Ajandana eklendi', s: 'İlk GİDİYORUM’dan sonra, kart kapanınca' },
+    { key: 'month', t: 'Bu ay', s: 'Sağ üstteki tarihe ilk basışta' },
     { key: 'agenda', t: 'Bütün hafta', s: 'Ajandayı ilk kez yukarı çekince' },
     { key: 'note', t: 'Not ekle', s: 'Not formu ilk açıldığında' },
     { key: 'plan', t: 'Etkinlik ekle', s: 'Plan formu ilk açıldığında' },
@@ -124,6 +125,7 @@
     event: async () => { win.__fb.homeStop(-1); await settled(); await until(() => win.__fb.homeHasEvents); win.__fb.openFirstHomeEvent(); },
     going: async () => { await DRIVE.event(); tap(await until(() => q('#fb-evcard [data-rsvp="yes"]'))); await wait(1500); tap(await until(() => q('#fb-evcard .fb-evcard-x'))); },
     note: async () => { win.__fb.homeStop(-1); await settled(); tap(await until(() => q('#fb-home-adds [data-add="note"]'))); },
+    month: async () => tap(await until(() => q('#ist-pc-date'))),
     agenda: async () => { win.__fb.homeStop(-1); await settled(); await until(() => q('#fb-evdrawer .fbl-head')); win.__fb.simAgenda(); },
     // Into a game, past its front page, and on to a later moment of it.
     game: async (game, moment) => {

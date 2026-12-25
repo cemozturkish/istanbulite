@@ -36,7 +36,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=24">
-  <script src="onboarding.js?v=48" defer></script>
+  <script src="onboarding.js?v=49" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
   <script src="whats-new.js?v=18" defer></script>
   <script src="invite.js?v=2" defer></script>
@@ -8917,6 +8917,7 @@ async function openMonthSheet() {
   catch (err) { console.error('[proje ay]', err); failed = true; }
   if (seq !== _monthSeq || overlay.hidden) return;
   renderMonthSheet(rows, failed);
+  introFirst('month', () => IstSheet.isOpen('fb-month-overlay'));
 }
 function closeMonthSheet() {
   _monthSeq++;

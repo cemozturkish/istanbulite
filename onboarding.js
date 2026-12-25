@@ -166,6 +166,11 @@
       tr: 'Haftan, gün gün: gideceğin etkinlikler ve kendi paylaştıkların. Bir güne basarsan o güne etkinlik eklersin.',
       en: 'Your week, day by day: the events you are going to and the ones you shared. Press a day to add an event to it.',
     },
+    // The date at the right end of the top bar.
+    month: {
+      tr: 'İstanbul’da bu ay neler var, hepsi burada: şehrin etkinlikleri ve peteğindekilerin sana açtıkları.\n\nAltında nokta olan günde bir şey var. Güne basarsan aşağıda onu bulursun. Bu haftakilere basarsan haritada açılır.',
+      en: 'Everything on in İstanbul this month: the city’s events, and the ones people on your petek opened to you.\n\nA day with a dot under it has something on. Press the day to find it below. Press one from this week and it opens on the map.',
+    },
     note: {
       tr: 'Haritaya kısa bir not bırak. Kendi ilçende görünür, 24 saat sonra kalkar.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da İstanbul, yani bütün petek.',
       en: 'Leave a short note on the map. It shows in your own district and comes down after 24 hours.\n\nYou set who sees it below: my petek, my petek’s petek, or İstanbul, which is the whole petek.',
@@ -217,6 +222,7 @@
     games:   () => [...$$(GAME_BTNS), ...hexes()],
     event:   () => [...hexes(), $('#fb-evcard:not([hidden])') || $('#fb-evdrawer')],
     agenda:  () => [sheetOf('fb-plan-overlay') || $('#fb-evdrawer')],
+    month:   () => [$('#fb-month-body .fb-cal')],
     note:    () => [sheetOf('fb-note-overlay') || $('#fb-evdrawer'), ...adds()],
     plan:    () => [sheetOf('fb-plan-overlay') || $('#fb-evdrawer'), ...adds()],
   };
