@@ -5007,6 +5007,11 @@ sozcel.html), never the word itself. **The colours are told with the reader's ow
 `twiceLine` in onboarding.js), one
 colour per card; while one stands the guess stays on the board (`tellGame` → `ist-game-card` →
 `cardUp`), and only the letters it talks about are lit.
+**A member's FIRST game is explained guess by guess** (`coach` / `whatIsKnown` in sozcel.html,
+`game.sozcel.next`, `nextLines`): the board the word's card stood over (`sozcel_coach` in
+localStorage) gets a card after every guess, saying what it taught and what the guesses add up to
+("Demek ki Z orada"). It is deduced from the colours, never read off the answer. "Tıkandın mı?" does
+not come up in that game.
 
 **A card never lies over a game's own front page.** The game page itself says when a moment is
 reached (`gameMoment` → `ist-game-moment`, `wireGameMoments` in project.html), and `GAME_FOCUS` in

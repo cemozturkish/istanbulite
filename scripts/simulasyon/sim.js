@@ -25,6 +25,7 @@
     { key: 'game.sozcel', t: 'Sözcel', s: 'BAŞLA’ya basınca' },
     { key: 'game.sozcel.red', t: 'Sözcel: ilk kırmızı', s: 'KALEM yazdı, E tuttu' },
     { key: 'game.sozcel.black', t: 'Sözcel: ilk yerinde', s: 'Sonra METRO yazdı, E yerini buldu' },
+    { key: 'game.sozcel.next', t: 'Sözcel: ilk oyun', s: 'PETEK, VEZİR, ZEHİR yazdı; her tahminden sonra' },
     { key: 'game.sozcel.none', t: 'Sözcel: hiçbiri yok', s: 'KUTUP yazdı, hiçbiri tutmadı' },
     { key: 'game.guncel', t: 'Güncel', s: 'OYNA’ya basınca' },
     { key: 'game.guncel.throw', t: 'Güncel: geçmek', s: 'İlk kart atılınca' },
@@ -124,10 +125,21 @@
       g(front[1]).click();
       await until(() => !g(front[2])); await wait(1300);
       if (moment === 'throw') g('#gn-yes').click();
-const word = async (w) => { for (const k of [...w, 'GİR']) { Array.from(q('#fb-inline-frame').contentDocument.querySelectorAll('#keyboard .key')).find(b => b.textContent.trim() === k).click(); await wait(120); } };
+// A letter already in its place is on the board and is not typed again.
+      const word = async (w) => {
+        const boxes = q('#fb-inline-frame').contentDocument.querySelectorAll('#syl-board .letter-box');
+        for (const k of [...[...w].filter((_, i) => !boxes[i].classList.contains('correct')), 'GİR']) { Array.from(q('#fb-inline-frame').contentDocument.querySelectorAll('#keyboard .key')).find(b => b.textContent.trim() === k).click(); await wait(120); } };
       if (moment === 'red') await word('KALEM');
       if (moment === 'black') { await word('KALEM'); await wait(2200); await word('METRO'); }
       if (moment === 'none') await word('KUTUP');
+      // A first game: the board is told so the way the word's own card tells
+      // it, and the cards on the way to the third guess are put away.
+      if (moment === 'next') {
+        const tell = win.Function('f', 'k', 'f.contentWindow.postMessage({ type: "ist-game-card", key: k }, "*")');
+        tell(q('#fb-inline-frame'), 'game.sozcel'); tell(q('#fb-inline-frame'), ''); await wait(100);
+        for (const w of ['PETEK', 'VEZİR']) { await word(w); await wait(2300); if (q('#ist-intro.show')) q('#ist-intro').click(); await wait(900); }
+        await word('ZEHİR');
+      }
     },
     // Sözcel is finished already: look at it, and come back out by the logo.
     alone: async () => { win.__fb.homeStop(1); await settled(); tap(await until(() => q('#fb-home-games [data-game="sozcel"]'))); await wait(1600); tap(q('#fb-logo-btn')); },

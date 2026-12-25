@@ -6141,10 +6141,58 @@ function gameMoment(moment, about) {
 let cardUp = false;
 window.addEventListener('message', (e) => {
   if (e.source !== window.parent || !e.data || e.data.type !== 'ist-game-card') return;
+  // The card about the day's word is only ever shown once, so the board it
+  // stands over is this member's first game: every guess of it is explained.
+  if (e.data.key === 'game.sozcel' && !coach()) saveCoach({ seed: dailySeed, told: [] });
   const was = cardUp;
   cardUp = !!e.data.key && e.data.key !== 'game.sozcel';
   if (was && !cardUp && !gameOver && !revealing) updateDisplay();
 });
+
+function coach() {
+  try {
+    const c = JSON.parse(localStorage.getItem('sozcel_coach'));
+    return c && c.seed === dailySeed ? c : null;
+  } catch (e) { return null; }
+}
+function saveCoach(c) {
+  try { localStorage.setItem('sozcel_coach', JSON.stringify(c)); } catch (e) { /* told a little less */ }
+}
+
+// Everything the guesses so far add up to, worked out from their colours
+// alone and never from the answer: which places are known, and for each
+// letter still looking for its place, where it cannot be and where it can.
+function whatIsKnown() {
+  const N = WORD_LENGTH, known = Array(N).fill(''), not = {}, least = {}, out = new Set();
+  submittedGuesses.forEach((g, n) => {
+    const hits = {}, res = guessResults[n];
+    [...g].forEach((l, i) => {
+      if (res[i] === 'correct') known[i] = l;
+      else (not[l] = not[l] || new Set()).add(i);
+      if (res[i] !== 'absent') hits[l] = (hits[l] || 0) + 1;
+    });
+    [...g].forEach(l => { if (!hits[l]) out.add(l); else least[l] = Math.max(least[l] || 0, hits[l]); });
+  });
+  const open = known.map((l, i) => (l ? -1 : i)).filter(i => i >= 0);
+  const seek = Object.keys(least).map(l => ({
+    l,
+    need: least[l] - known.filter(k => k === l).length,
+    twin: known.includes(l),
+    tried: [...(not[l] || [])].sort((a, b) => a - b),
+    left: open.filter(i => !(not[l] && not[l].has(i))),
+  })).filter(x => x.need > 0);
+  // A letter with exactly as many places left as it needs takes them, and
+  // nobody else can stand there.
+  for (let again = true; again;) {
+    again = false;
+    seek.filter(x => x.left.length === x.need).forEach(x => seek.forEach(y => {
+      if (y === x || !y.left.some(i => x.left.includes(i))) return;
+      y.left = y.left.filter(i => !x.left.includes(i));
+      again = true;
+    }));
+  }
+  return { open, seek, out };
+}
 
 // What a guess taught, for the card that comes the first time it happens: a
 // letter in its place, a letter that is in the word but not there, or none
@@ -6156,15 +6204,47 @@ function guessMoments(guess, result) {
   // tile alone does not mean the letter is not in the word.
   const miss = [...new Set(at('absent').map(x => x.l))].filter(l => ![...black, ...red].some(x => lettersMatch(x.l, l)));
   const fresh = black.filter(x => !lockedLetters[x.i]);
+  const c = coach(), told = c ? c.told : [];
+  const { open, seek, out } = whatIsKnown();
+  const seeking = (l) => seek.find(x => lettersMatch(x.l, l));
+  const cards = [];
+  const toldNow = (k) => { const old = told.includes(k); if (!old) told.push(k); return old; };
+  const next = { black: [], red: [], miss: [], dead: [], open: open.length === 1 ? open[0] : -1, full: open.length < WORD_LENGTH };
+
   if (fresh.length) {
-    const twice = fresh.find(x => at('absent').some(a => lettersMatch(a.l, x.l)));
-    gameMoment('black', { hits: fresh, once: twice ? twice.l : '' });
+    if (toldNow('black')) next.black = fresh;
+    else {
+      const twice = fresh.find(x => at('absent').some(a => lettersMatch(a.l, x.l)));
+      cards.push(['black', { hits: fresh, once: twice ? twice.l : '' }]);
+    }
   }
   if (red.length) {
-    const alone = red.filter(x => !black.some(b => lettersMatch(b.l, x.l)));
-    gameMoment('red', { hits: alone.length ? alone : red, again: !alone.length, only: red.length === 1 && !black.length, miss });
+    if (toldNow('red')) next.red = [...new Set(red.map(x => x.l))].map(l => ({ ...seeking(l), used: true })).filter(x => x.l);
+    else {
+      const alone = red.filter(x => !black.some(b => lettersMatch(b.l, x.l)));
+      const hits = alone.length ? alone : red;
+      cards.push(['red', { hits, again: !alone.length, only: red.length === 1 && !black.length, miss,
+        left: hits.length === 1 && seeking(hits[0].l) && seeking(hits[0].l).need === 1 ? seeking(hits[0].l).left : [] }]);
+    }
   }
-  if (!black.length && !red.length) gameMoment('none', { miss });
+  if (!black.length && !red.length && !toldNow('none')) cards.push(['none', { miss }]);
+
+  // The first game: whatever those cards do not say is said too, guess by
+  // guess, with what it adds up to.
+  if (c) {
+    saveCoach(c);
+    if (submittedGuesses.length > 1) next.red.push(...seek.filter(x => ![...guess].some(l => lettersMatch(l, x.l))).map(x => ({ ...x, used: false })));
+    const before = new Set(submittedGuesses.slice(0, -1).join(''));
+    if (!cards.length) {
+      next.miss = miss.filter(l => !before.has(l));
+      next.dead = miss.filter(l => before.has(l) && out.has(l));
+    }
+    if (next.black.length || next.red.length || next.miss.length || next.dead.length) {
+      // What was found first, then what it adds up to.
+      if (cards.some(([k]) => k === 'black')) cards.push(['next', next]); else cards.unshift(['next', next]);
+    }
+  }
+  cards.forEach(([k, about]) => gameMoment(k, about));
 }
 
 function submitGuess(fullGuess) {
@@ -6255,7 +6335,8 @@ function submitGuess(fullGuess) {
       saveState();
       // Three guesses down and still short of it: the moment to say the
       // other game is there (game-switch.js, once a night).
-      if (submittedGuesses.length >= 3) if (window.IstGameSwitch) IstGameSwitch.nudge();
+      // Not in a member's first game: that one is being explained to them.
+      if (submittedGuesses.length >= 3 && !coach()) if (window.IstGameSwitch) IstGameSwitch.nudge();
     }
   }, revealMs);
 }

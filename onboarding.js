@@ -100,6 +100,10 @@
       tr: 'Bu harflerin hiçbiri kelimede yok. Bu da bir ipucu: şimdi bambaşka harfler dene.\n\nKlavyede soluk kalan harfleri artık eledin.',
       en: 'None of these letters are in the word. That is a clue too: try completely different ones now.\n\nThe letters gone faint on the keyboard are ruled out.',
     },
+    // A member's first game, after every guess the cards above do not cover:
+    // {adim} is what that guess taught and what it adds up to (nextLines).
+    // The one card that is shown as often as it is due.
+    'game.sozcel.next': { tr: '{adim}', en: '{adim}' },
     'game.tumcel': {
       tr: 'Tümcel: on altı parça, dört alıntı. Parçaları doğru bir araya getir, dört cümleyi geri kur.',
       en: 'Tümcel: sixteen fragments, four quotes. Put the pieces back together and rebuild the four sentences.',
@@ -200,6 +204,10 @@
     'game.sozcel':       (g) => [...g('#syl-board .letter-box'), ...g('#keyboard')],
     'game.sozcel.red':   (g) => g('#syl-board .letter-box.present, #keyboard .key.present').concat(clear(g('#syl-board .letter-box'))),
     'game.sozcel.black': (g) => g('#syl-board .letter-box.correct, #keyboard .key.correct').concat(clear(g('#syl-board .letter-box'))),
+    'game.sozcel.next':  (g) => {
+      const hit = g('#syl-board .letter-box:is(.present, .correct), #keyboard .key:is(.present, .correct)');
+      return (hit.length ? hit : g('#syl-board .letter-box.absent, #keyboard .key.absent')).concat(clear(g('#syl-board .letter-box')));
+    },
     'game.sozcel.none':  (g) => g('#syl-board .letter-box.absent, #keyboard .key.absent'),
     // Its buttons say the same thing the card's own corners do: lit where the
     // words fit between the two, covered whole on a short screen.
@@ -239,6 +247,7 @@
   let invitedBy = '';          // who sent the petek link this account came by
   let hasColumn = true;        // profiles.intro_seen exists
   let dbCopy = {};             // admin overrides, keyed 'intro.<key>'
+  const AGAIN = new Set(['game.sozcel.next']);   // never marked seen
   const queue = [];            // [{ key, still }] waiting for the card
   let showing = null;          // the key on screen
   let walking = null;          // { steps, i, busy, go, done } — a walk (see walk())
@@ -663,7 +672,7 @@
     el.querySelector('.ist-intro-tap').textContent = TAP[l];
     // Seen the moment it is shown: a reader who closes the app with the
     // card up has still been told.
-    seen.add(key);
+    if (!AGAIN.has(key)) seen.add(key);
     writeLocal();
     writeServer();
     // A game holding the keyboard gives it up while its card stands, or
@@ -784,21 +793,62 @@
   function listOf(a, l) {
     return a.length > 1 ? a.slice(0, -1).join(', ') + (l === 'en' ? ' and ' : ' ve ') + a[a.length - 1] : a[0] || '';
   }
+  function nthOf(i, l) {
+    return (l === 'en' ? ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
+      : ['ilk', 'ikinci', 'üçüncü', 'dördüncü', 'beşinci', 'altıncı', 'yedinci', 'sekizinci', 'dokuzuncu', 'onuncu'])[i] || (i + 1) + '.';
+  }
+  // Two places left for a letter, or one: worth saying at once.
+  function leftLine(left, l, L, full) {
+    const [a, b] = (left || []).map(i => nthOf(i, l)), en = l === 'en';
+    if (!left || !left.length || left.length > 2) return '';
+    if (b) return en ? `Two places are left for it: the ${a} or the ${b} letter.` : `Ona iki yer kalıyor: ${a} ya da ${b} harf.`;
+    return en ? `${full ? 'With the other places taken, only one is left' : 'Only one place is left'}: the ${a}. So that is where ${L} goes.`
+      : `${full ? 'Dolu yerleri de çıkarınca tek yer kalıyor' : 'Tek yer kalıyor'}: ${a} harf. Demek ki ${L} orada.`;
+  }
+  // One guess of the first game, a paragraph a thing and three at most.
+  function nextLines(about, l) {
+    if (!about) return '';
+    const en = l === 'en', out = [];
+    if (about.black.length) out.push(guessLine('game.sozcel.black', { hits: about.black }, l));
+    about.red.slice(0, 2).forEach(x => {
+      const nots = en ? listOf(x.tried.map(i => nthOf(i, l)), l).replace(' and ', ' or ') : listOf(x.tried.map(i => nthOf(i, l)), l);
+      const sure = x.need === 1 ? leftLine(x.left, l, x.l, about.full) : '';
+      let t;
+      if (x.used) {
+        t = en ? `${x.twin ? `There is one more ${x.l} in the word` : `${x.l} is red: it is in the word`}, but it is not the ${nots} letter.`
+          : `${x.twin ? `Kelimede bir ${x.l} daha var` : `${x.l} kırmızı: kelimede var`}, ama ${nots} harf değil.`;
+        t += ' ' + (sure || (en ? 'Try it somewhere else.' : 'Onu başka bir yerde dene.'));
+      } else {
+        t = en ? `You left ${x.l} out this time, but it is still in the word.` : `Bu sefer ${x.l} yazmadın, ama o hâlâ kelimede.`;
+        t += ' ' + (sure ? (en ? `It is not the ${nots} letter. ` : `${nots.charAt(0).toLocaleUpperCase('tr-TR') + nots.slice(1)} harf olmadığını biliyorsun. `) + sure
+          : (en ? 'Use it in your next word.' : 'Sıradaki kelimende onu da kullan.'));
+      }
+      out.push(t);
+    });
+    const rest = [];
+    if (about.miss.length) rest.push(missLine(about, l));
+    if (about.dead.length) {
+      rest.push(en ? `You had already ruled out ${listOf(about.dead, l)}: skip the faint keys.`
+        : `${listOf(about.dead, l)} zaten elenmişti: klavyede soluk duran harfleri atla.`);
+    }
+    if (rest.length) out.push(rest.join(' '));
+    if (about.open >= 0 && !about.red.length) out.push(en ? `One letter to go: the ${nthOf(about.open, l)}.` : `Geriye tek harf kaldı: ${nthOf(about.open, l)} harf.`);
+    return out.slice(0, 3).join('\n\n');
+  }
   function guessLine(key, about, l) {
     const hits = (about && about.hits) || [], en = l === 'en';
     if (!hits.length) return '';
-    const NTH = en ? ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
-      : ['ilk', 'ikinci', 'üçüncü', 'dördüncü', 'beşinci', 'altıncı', 'yedinci', 'sekizinci', 'dokuzuncu', 'onuncu'];
     const names = [...new Set(hits.map(x => x.l))], one = hits.length === 1;
-    const L = listOf(names, l), nth = NTH[hits[0].i] || (hits[0].i + 1) + '.';
+    const L = listOf(names, l), nth = nthOf(hits[0].i, l);
     if (key === 'game.sozcel.black') {
       if (one) return en ? `${L} is in its place: it is the ${nth} letter of the word.` : `${L} yerini buldu: kelimenin ${nth} harfi ${L}.`;
       return en ? `${L} ${names.length > 1 ? 'are' : 'is'} in the right place.` : `${L} yerini buldu.`;
     }
     if (about.again) return en ? `There is one more ${L} in the word, but not where you put it.` : `Kelimede bir ${L} daha var, ama kırmızı yandığı yerde değil.`;
     if (one) {
-      return en ? `${about.only ? `Only ${L}` : L} is in the word. But it is not the ${nth} letter; it goes somewhere else.`
-        : `${about.only ? 'Sadece ' : ''}${L} kelimede var. Ama ${nth} harf değil, başka bir yerde.`;
+      const sure = leftLine(about.left, l, L, true), more = sure && ' ' + sure;
+      return en ? `${about.only ? `Only ${L}` : L} is in the word. But it is not the ${nth} letter; it goes somewhere else.${more}`
+        : `${about.only ? 'Sadece ' : ''}${L} kelimede var. Ama ${nth} harf değil, başka bir yerde.${more}`;
     }
     return en ? `${L} ${names.length > 1 ? 'are' : 'is'} in the word, but not where you put ${names.length > 1 ? 'them' : 'it'}.`
       : `${L} kelimede var, ama koyduğun yerde değil.`;
@@ -816,6 +866,7 @@
     return l === 'en' ? 'But the same letter can come up once more in the word.' : 'Ama aynı harf kelimede bir kez daha geçebilir.';
   }
   function fillVars(text, l, about, key) {
+    text = text.replace(/\{adim\}/g, () => nextLines(about, l));
     text = text.replace(/\{tekrar\}/g, () => twiceLine(about, l));
     text = text.replace(/\{harf\}/g, () => guessLine(key, about, l)).replace(/\{yok\}/g, () => missLine(about, l));
     text = text.replace(/\{kelime\}\s*/g, () => { const w = wordLine(about, l); return w && w + ' '; });
