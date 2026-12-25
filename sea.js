@@ -70,8 +70,8 @@
   // What the sea looks like.
   const LOOK = {
     high: [0.09, 0.34],  // how high (or low) the water has to stand for the first step, and the second
-    light: 0.11,         // how much lighter the second step up is than the sea
-    shade: 0.1,          // ... and how much darker the second step down
+    light: 0.05,         // how much lighter the second step up is than the sea
+    shade: 0.045,        // ... and how much darker the second step down
   };
   const REDUCE = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -92,15 +92,15 @@
   // The light and the shade are that colour itself, a step lighter and a step
   // darker: any other colour, or a bigger step, reads as something lying on
   // the water. A pale sea is lit less, being nearly white already. The shade
-  // is a hair richer than the sea, or a warm sea goes gray in it; much richer
-  // and it goes orange.
+  // is a hair richer than the sea, by as little as it is darker: a warm sea
+  // goes gray in it otherwise, and much richer it goes orange.
   const lightOf = (c) => {
-    const by = 1 + Math.min(LOOK.light, 0.04 + 0.3 * (1 - Math.max(...c) / 255));
+    const by = 1 + LOOK.light * Math.min(1, 0.5 + 2 * (1 - Math.max(...c) / 255));
     return c.map((v) => Math.min(255, v * by) / 255);
   };
   const shadeOf = (c) => {
     const g = (c[0] + c[1] + c[2]) / 3;
-    return c.map((v) => Math.max(0, Math.min(255, (g + (v - g) * 1.15) * (1 - LOOK.shade))) / 255);
+    return c.map((v) => Math.max(0, Math.min(255, (g + (v - g) * (1 + 1.5 * LOOK.shade)) * (1 - LOOK.shade))) / 255);
   };
 
   // ── The water ──
