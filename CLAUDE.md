@@ -1701,13 +1701,14 @@ coordinates that say where each paper hangs.
   yes word), **left is a pass** — **GEÇMİŞ HABER** / OLD NEWS on a dated board, the theme's own
   no word (Uydurma) on a themed one. **Down is a pass with no verdict** (GEÇ / PASS): the card slides
   down, drops under the deck and comes up at its back (`tuckUnder`), and **comes round again**
-  (`passed`, "Bu kart yeniden geldi"). A card thrown LEFT leaves the deck (`out`); only if the deck
-  runs out before the fourth pick are those dealt again (`refillDeck`, "Deste bitti, sola attıkların
-  geri geldi"), so a board can always be finished.
+  (`passed`, "Bu kart yeniden geldi"). A card thrown LEFT leaves the deck (`out`) for good. **Once
+  the deck is down to as many cards as there are picks to make, those cards ARE the picks and the board
+  ends** (`dealRest`: "Kalan 4 kart cevabın", each goes right by itself); a passed card is still in the
+  deck and counts as left. Only a save from before this rule has its left cards dealt back.
   A drag past a third of the card's width, or a flick, throws it; anything less springs back (a
   finger that stopped before letting go is not a flick). The three buttons under the deck
   (left, GEÇ in the middle, right) and the arrow keys (← ↓ →) throw too. **Nothing is told while playing**: which four are picked first does not
-  matter, and the game ends at the **fourth pick** — there are no lives. Then the **results
+  matter, and the game ends at the **fourth pick** (or when the cards left can only be the picks) — there are no lives. Then the **results
   screen** (`#gn-results`, `showResults`): the four picks are turned over one by one, then the
   other five. Each card's top line says when it really happened (DÜN, GEÇEN AY…) and, at the
   other end, ✓ DOĞRU on a red chip, ✕ YANLIŞ (the card steps back, its flag gray) or KAÇIRDIN for
@@ -4992,6 +4993,7 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on the other two | what to do first |
 | `game.sozcel.red` / `.black` / `.none` | the first time one of the reader's guesses has a red letter / a letter in its place / nothing at all | that colour, told with their own letters |
 | `game.guncel.throw` | the first card is thrown | a card can be passed |
+| `game.guncel.rest` | a left throw leaves only as many cards as picks to make; the results wait for it (`dealRest`) | the cards left have to be the answers |
 | `game.guncel.early` | the fourth pick while cards are still unseen; the results wait for it (`sayEndedEarly`) | why it ended, and how many were not looked at |
 | `event` / `agenda` | an evening's card / the whole week first opens | the card and the guest list / the week |
 | `going` | the first GİDİYORUM, once its card is put away (`closeHomeCard`, phones) | it is in the agenda; pull it up for the week |

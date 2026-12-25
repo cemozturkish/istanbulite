@@ -31,6 +31,7 @@
     { key: 'game.guncel', t: 'Güncel', s: 'OYNA’ya basınca' },
     { key: 'game.guncel.throw', t: 'Güncel: geçmek', s: 'İlk kart atılınca' },
     { key: 'game.guncel.early', t: 'Güncel: erken bitti', s: 'Kartlar bitmeden dördünü sağa atınca' },
+    { key: 'game.guncel.rest', t: 'Güncel: kalanlar cevap', s: 'Beş kartı sola atınca, dört kart kaldı' },
     { key: 'game.tumcel', t: 'Tümcel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'tumcel'] },
     { key: 'game.bulmaca', t: 'Çengel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'bulmaca'] },
     { key: 'alone', t: 'Peteğinde kimse yok', s: 'Bir oyun bitirip çıkınca, hâlâ yalnızsa', petek: 'empty', played: true },
@@ -127,6 +128,7 @@
       g(front[1]).click();
       await until(() => !g(front[2])); await wait(1300);
       if (moment === 'throw') g('#gn-yes').click();
+      if (moment === 'rest') for (let i = 0; i < 5; i++) { g('#gn-no').click(); await wait(700); if (q('#ist-intro.show')) { q('#ist-intro').click(); await wait(900); } }
       if (moment === 'early') for (let i = 0; i < 4; i++) { g('#gn-yes').click(); await wait(700); }
 // A letter already in its place is on the board and is not typed again.
       const word = async (w) => {

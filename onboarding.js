@@ -123,6 +123,11 @@
       tr: 'Dört kart seçtin, oyun bitti.\n\nDestede bakmadığın {kalan} kart daha vardı. Sağa attığın her kart bir seçim: emin değilsen aşağı kaydır, önce öbürlerini gör.',
       en: 'You have picked four cards, so the game is over.\n\nThere were {kalan} more in the deck you never saw. Every card thrown right is a pick: when you are not sure, swipe it down and see the others first.',
     },
+    // As many cards left as picks to make, so they are the picks: {kalan}.
+    'game.guncel.rest': {
+      tr: 'Destede {kalan} kart kaldı, senin de {kalan} seçimin vardı.\n\nÖbürlerini sola atıp elediğin için kalanlar cevabın olmak zorunda. Oyun da burada biter. Emin olmadığın kartı sola atma, aşağı kaydır: destede kalır.',
+      en: 'Cards left in the deck: {kalan}. Picks you had left: {kalan}.\n\nYou threw the others left, so the ones that remain have to be your answers, and the game ends here. When you are not sure, do not throw a card left: swipe it down and it stays in the deck.',
+    },
     'game.guncel.throw': {
       tr: 'Emin olmadığın bir kart gelirse aşağı kaydır: destenin altına girer, sonra yine gelir.',
       en: 'Not sure about a card? Swipe it down: it goes under the deck and comes round again.',
@@ -225,6 +230,7 @@
       return [top, ...(room > 136 ? acts : []), ...clear(g('.gn-head'))];
     },
     'game.guncel.early': (g) => [...g('#gn-hud'), ...clear(g('.gn-dcard:not(.gone)'))],
+    'game.guncel.rest':  (g) => g('#gn-hud'),
     'game.guncel.throw': (g) => [...g('.gn-dcard.d0'), ...g('#gn-pass'), ...clear(g('.gn-head'))],
     'game.tumcel':       (g) => [...g('.word-card'), ...g('#submit-btn'), ...clear(g('.play-area'))],
     'game.bulmaca':      (g) => g('#crossword-grid, #clue-bar'),
@@ -900,7 +906,7 @@
     return l === 'en' ? 'But the same letter can come up once more in the word.' : 'Ama aynı harf kelimede bir kez daha geçebilir.';
   }
   function fillVars(text, l, about, key) {
-    text = text.replace(/\{kalan\}/g, () => String((about && about.unseen) || ''));
+    text = text.replace(/\{kalan\}/g, () => String((about && (about.unseen || about.left)) || ''));
     text = text.replace(/\{ipucu\}/g, () => hintLine(about, l));
     text = text.replace(/\{adim\}/g, () => nextLines(about, l));
     text = text.replace(/\{tekrar\}/g, () => twiceLine(about, l));

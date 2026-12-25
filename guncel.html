@@ -34,7 +34,7 @@
   <link rel="stylesheet" href="palette.css?v=23">
   <link rel="stylesheet" href="ui.css?v=3">
   <script src="game-locks.js?v=4" defer></script>
-  <script src="game-help.js?v=7" data-game="guncel" defer></script>
+  <script src="game-help.js?v=8" data-game="guncel" defer></script>
   <script src="game-switch.js?v=1" data-game="guncel" defer></script>
   <link rel="stylesheet" href="frames.css?v=37">
   <style>
@@ -46,9 +46,9 @@
        themed board, are real. They come as a DECK: one horizontal card at
        a time, thrown RIGHT to pick it, LEFT to say it is old news and
        DOWN to pass it without saying anything. A card thrown left leaves
-       the deck; a passed one goes to its back and comes round again. If
-       the deck runs out before the fourth pick, the cards thrown left
-       are dealt again, so a board can always be finished. Nothing is told until the FOURTH pick: then the board is over
+       the deck; a passed one goes to its back and comes round again. Once
+       only as many cards are left in the deck as there are picks to make,
+       those cards are the picks (dealRest) and the board ends. Nothing is told until the FOURTH pick: then the board is over
        and all nine are turned over on one screen, the four picks first.
        The points are how many of the four were right (scoreboard.js).
 
@@ -1580,8 +1580,9 @@ function setStatus(html) {
 // `deck` is the queue still to be decided, the top card first. A right
 // throw takes the top card into `picks`; a left throw ("old news")
 // takes it out of the deck into `out`; a pass (down) sends it to the
-// back. A deck that runs out before the fourth pick is refilled with
-// `out`. `passed` is every card the reader has met and will meet again,
+// back. Everything thrown left is ruled out, so once the deck is down to
+// as many cards as there are picks to make, they ARE the picks and the
+// board ends (dealRest). `passed` is every card the reader has met and will meet again,
 // so it comes round marked TEKRAR; `moves` counts the throws. The board is over at the fourth pick. Cards are DOM nodes
 // keyed by card index and re-classed d0..d3 as the deck moves, so the
 // ones underneath slide up on their own transitions.
@@ -1590,6 +1591,7 @@ let passed = [];
 let out = [];
 let moves = 0;
 let busy = false;
+let dealing = false;   // the last cards are being picked by themselves (dealRest)
 const dcardEl = (i) => $('gn-deck').querySelector('.gn-dcard[data-i="' + i + '"]:not(.gone)');
 function dcardHTML(i) {
   const c = puzzle.cards[i];
@@ -1607,7 +1609,7 @@ function dcardHTML(i) {
 // its node and only changes place.
 function renderDeck(fresh) {
   const box = $('gn-deck');
-  if (!box || over) return;
+  if (!box || (over && !dealing)) return;
   if (fresh) box.querySelectorAll('.gn-dcard:not(.gone)').forEach(n => n.remove());
   const top = deck.slice(0, 4);
   box.querySelectorAll('.gn-dcard:not(.gone)').forEach(n => { if (!top.includes(Number(n.dataset.i))) n.remove(); });
@@ -1692,6 +1694,56 @@ async function sayEndedEarly() {
   await wait(600);
   if (introCard === 'game.guncel.early') await new Promise(r => { introGone = r; });
 }
+// The cards that were left are the answer: said under the deck, then each
+// goes to the right by itself and inks its own hexagon. They are already in
+// `picks`, and saved; this only shows it. The first time, a card says why.
+async function dealRest(left) {
+  dealing = true;
+  deck = left.slice();
+  renderDeck();
+  setStatus(esc(left.length === 1 ? L('Kalan son kart cevabın.', 'The last card left is your answer.')
+    : L('Kalan ' + left.length + ' kart cevabın.', 'The ' + left.length + ' cards left are your answers.')) +
+    '<small>' + esc(L('Öbürlerini eledin.', 'You ruled out all the others.')) + '</small>');
+  await wait(REDUCED ? 900 : 1000);
+  for (let n = 0; n < left.length; n++) {
+    const card = dcardEl(left[n]);
+    inkPick(centerOf(card), picks.length - left.length + n);
+    if (card) flyOff(card, true, 0);
+    deck.shift();
+    renderDeck();
+    await wait(REDUCED ? 0 : 340);
+  }
+  dealing = false;
+  await wait(REDUCED ? 0 : 500);
+  if (window.self === window.top) return;
+  gameMoment('rest', { left: left.length });
+  await wait(600);
+  if (introCard === 'game.guncel.rest') await new Promise(r => { introGone = r; });
+}
+// A card thrown off its side of the screen.
+function flyOff(card, yes, fromY) {
+  card.classList.remove('dragging');
+  card.classList.add('fly', 'gone');
+  card.style.setProperty('--sy', yes ? 1 : 0);
+  card.style.setProperty('--sn', yes ? 0 : 1);
+  const dx = (yes ? 1 : -1) * (window.innerWidth + card.offsetWidth);
+  const dy = (fromY || 0) + (REDUCED ? 0 : 40);
+  card.style.transform = 'translate(' + dx + 'px, ' + dy + 'px) rotate(' + (yes ? 28 : -28) + 'deg)';
+  card.style.opacity = '0';
+  setTimeout(() => card.remove(), 380);
+}
+// The k-th pick, seen going from its card into its hexagon.
+function inkPick(at, k) {
+  Sfx.play('pick', k);
+  buzz('pick');
+  const gem = $('gn-goal').children[k];
+  flySpark(at, gem, () => {
+    if (!gem) return;
+    gem.classList.add('on');
+    if (!REDUCED) { gem.classList.remove('pop'); void gem.offsetWidth; gem.classList.add('pop'); }
+    Sfx.play('gem', k);
+  });
+}
 async function decide(way, fromY) {
   if (over || busy || !deck.length) return;
   const yes = way === 'yes';
@@ -1705,33 +1757,14 @@ async function decide(way, fromY) {
   // the side it was thrown to.
   let landed = null;
   if (card && way === 'pass') landed = tuckUnder(card, fromY || 0, i);
-  else if (card) {
-    card.classList.remove('dragging');
-    card.classList.add('fly', 'gone');
-    card.style.setProperty('--sy', yes ? 1 : 0);
-    card.style.setProperty('--sn', yes ? 0 : 1);
-    const dx = (yes ? 1 : -1) * (window.innerWidth + card.offsetWidth);
-    const dy = (fromY || 0) + (REDUCED ? 0 : 40);
-    card.style.transform = 'translate(' + dx + 'px, ' + dy + 'px) rotate(' + (yes ? 28 : -28) + 'deg)';
-    card.style.opacity = '0';
-    setTimeout(() => card.remove(), 380);
-  }
+  else if (card) flyOff(card, yes, fromY);
   const at = centerOf(card);
   deck.shift();
   moves++;
-  let refilled = false;
+  let rest = null;   // the cards left, once they can only be the answer
   if (yes) {
     picks.push(i);
-    Sfx.play('pick', picks.length - 1);
-    buzz('pick');
-    const k = picks.length - 1;
-    const gem = $('gn-goal').children[k];
-    flySpark(at, gem, () => {
-      if (!gem) return;
-      gem.classList.add('on');
-      if (!REDUCED) { gem.classList.remove('pop'); void gem.offsetWidth; gem.classList.add('pop'); }
-      Sfx.play('gem', k);
-    });
+    inkPick(at, picks.length - 1);
     if (picks.length >= target()) over = true;
   } else {
     if (way === 'pass') {
@@ -1740,9 +1773,13 @@ async function decide(way, fromY) {
     } else out.push(i);
     Sfx.play('pass');
   }
-  // Nothing left to throw and picks still to make: the cards thrown left
-  // are dealt again, in the order they went.
-  if (!over && !deck.length) { refillDeck(); refilled = true; }
+  // Only a left throw brings the two level: a pick takes one off both.
+  if (!over && deck.length <= target() - picks.length) {
+    rest = deck;
+    deck = [];
+    picks.push(...rest);
+    over = true;
+  }
   renderDeck();
   // A deck of four or fewer draws the passed card's own place at once;
   // it stays unseen until the card itself has come round to it.
@@ -1760,8 +1797,7 @@ async function decide(way, fromY) {
     const left = target() - picks.length;
     const next = deck[0];
     setStatus(esc(L(left + ' seçim kaldı.', left + (left === 1 ? ' pick' : ' picks') + ' left.')) +
-      (refilled ? '<small>' + esc(L('Deste bitti, sola attıkların geri geldi.', 'The deck ran out, so the cards you threw left are back.')) + '</small>'
-        : passed.includes(next) ? '<small>' + esc(L('Bu kart yeniden geldi.', 'This card has come round again.')) + '</small>' : ''));
+      (passed.includes(next) ? '<small>' + esc(L('Bu kart yeniden geldi.', 'This card has come round again.')) + '</small>' : ''));
     // Stuck: the whole deck has gone by and a passed card is back. The
     // other game may unstick it (game-switch.js, once a night).
     if (passed.includes(next) && !firstGame() && window.IstGameSwitch) IstGameSwitch.nudge();
@@ -1775,8 +1811,8 @@ async function decide(way, fromY) {
     await saveState();
   })();
   if (over) {
-    await wait(REDUCED ? 0 : 700);
-    await sayEndedEarly();
+    if (rest) await dealRest(rest);
+    else { await wait(REDUCED ? 0 : 700); await sayEndedEarly(); }
     await showResults(true);
   } else if (seat) {
     // The next throw could be this very card: not before it is in place.
@@ -1788,12 +1824,6 @@ async function decide(way, fromY) {
   // The first card is thrown: now the third way is worth saying.
   if (!over && moves === 1 && way !== 'pass') setTimeout(() => { if (!over) gameMoment('throw'); }, 450);
   await saving;
-}
-
-function refillDeck() {
-  deck = out;
-  out = [];
-  deck.forEach(i => { if (!passed.includes(i)) passed.push(i); });
 }
 
 // A passed card, seen going to the back: it slides down over the deck
@@ -2557,7 +2587,13 @@ async function restoreState() {
     out = whole ? gone.slice() : [];
     moves = Number(s.moves) || 0;
     passed = valid(s.passed) ? s.passed.filter(i => !picks.includes(i)) : [];
-    if (!over && !deck.length) refillDeck();
+    // Saved under the rule before this one, a deck can be down to the
+    // picks still to make: the cards thrown left come back once.
+    if (!over && deck.length <= target() - picks.length) {
+      passed = passed.concat(out.filter(i => !passed.includes(i)));
+      deck = deck.concat(out);
+      out = [];
+    }
     recorded = over && !!s.recorded;
     return true;
   } catch (e) { return false; }
