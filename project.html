@@ -29,7 +29,7 @@
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=8"></script>
-  <script src="sea.js?v=3" defer></script>
+  <script src="sea.js?v=4" defer></script>
   <script src="scoreboard.js?v=11" defer></script>
   <link rel="stylesheet" href="sheet.css?v=11">
   <link rel="stylesheet" href="frames.css?v=37">
@@ -6786,6 +6786,7 @@ function closeHomeCard() {
   const pager = document.getElementById('fb-evpager');
   if (pager) { pager.hidden = true; pager.innerHTML = ''; }
   layersCardHidden();
+  stirSea();
   homeOpen = null;
   evPoke.eventId = null; evPoke.picked = null;
   // The petek is the reader's own again -- once its guest list has
@@ -7059,6 +7060,7 @@ function wireHomeCardSwipe(card) {
 function placeHomeCard() {
   const card = document.getElementById('fb-evcard');
   if (!card || !homeOpen || !box) return;
+  stirSea();
   // The layered home pins it to its mark off the stops' own arithmetic.
   if (layersOn()) {
     card._w = card.offsetWidth; card._h = card.offsetHeight;
@@ -7486,6 +7488,7 @@ function closeNotePop() {
   notePop = null;
   const el = document.getElementById('fb-notepop');
   if (el) el.remove();
+  stirSea();
   if (noteSheet && noteSheet.where === 'drawer') showNoteFace(false);
   if (IstSheet.isOpen('fb-note-overlay') && !document.getElementById('fb-note-form')) closeNoteSheet();
   noteSheet = null;
@@ -7574,6 +7577,7 @@ function renderNotePop(layerIn) {
   el._w = el.offsetWidth;
   el._h = el.offsetHeight;
   placeNotePop();
+  stirSea();
   noteMarkSeen(nt);
   markHomeDots();
 }
@@ -9205,14 +9209,81 @@ function seaLand() {
     s: f.s, x: f.x, y: f.y, w: off('w'), e: off('e'),
   };
 }
+// What else is on that water: whatever stands or slides over the sea moves
+// it as the shores do (sea.js, THE THINGS). Read by the water every frame
+// while it looks, off the boxes as they stand on the screen, so a transition,
+// a tween and a finger are all the same to it.
+function seaThings() {
+  const out = [];
+  if (!box) return out;
+  const b = box.getBoundingClientRect();
+  const put = (id, el, more) => {
+    if (!el || el.hidden) return;
+    const r = el.getBoundingClientRect();
+    if (r.width > 0 && r.height > 0) out.push(Object.assign({ id, x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height }, more));
+  };
+  // The buttons are there all the same while they stand faded at the petek.
+  const seen = (el) => (el.style.opacity === '' ? 1 : Number(el.style.opacity) / GAMES_DORMANT);
+  // THE sheet, whichever it is, on its way up or down.
+  document.querySelectorAll('.ist-sheet-overlay:not([hidden]) > .ist-sheet').forEach(el => put('s-' + el.parentNode.id, el, { slides: true }));
+  put('card', document.getElementById('fb-evcard'));
+  put('note', document.getElementById('fb-notepop'));
+  if (layersOn()) {
+    put('drawer', document.getElementById('fb-evdrawer'), { slides: true });
+    const games = document.getElementById('fb-home-games');
+    if (games && seen(games)) [...games.children].forEach((el, i) => put('g' + i, el, { k: seen(games) }));
+    const adds = document.getElementById('fb-home-adds');
+    if (adds && !adds.hidden) {
+      const k = adds.classList.contains('fbl-adds-away') ? 0 : seen(adds);
+      if (k) [...adds.children].forEach((el, i) => put('a' + i, el, { k }));
+    }
+  }
+  // The petek: every hexagon that is drawn. With the whole of it up only
+  // the ones that were already standing, or the field coming in ring by
+  // ring would beat the sea into a froth.
+  const pe = document.getElementById('fb-petek');
+  const k = pe ? (pe.style.opacity === '' ? 1 : Number(pe.style.opacity)) : 0;
+  const plane = k && pe.querySelector('.ist-hive-plane');
+  if (plane && plane.offsetWidth) {
+    const free = box.classList.contains('fbl-seats-off') ? ':not(.ist-hive-empty)' : '';
+    const s = plane.getBoundingClientRect().width / plane.offsetWidth;
+    plane.querySelectorAll('.ist-hive-cell:not(.ist-hive-ghost):not(.ist-hive-away)' + free).forEach(el => {
+      if (hiveWhole && Number(el.dataset.ring) > 1) return;
+      // Known by its place on the grid: the list is longer with the whole
+      // petek up, and a hexagon counted off it would change its name.
+      // At its full size, whatever the guest list's pop has it at (its
+      // inline scale): how far popped it is, is how much of it is there.
+      const r = el.getBoundingClientRect(), w = el.offsetWidth * s, h = w * 2 / Math.sqrt(3);
+      const pop = el.style.scale === '' ? 1 : Number(el.style.scale);
+      out.push({ id: 'h' + el.style.left + el.style.top, x: r.left + r.width / 2 - w / 2 - b.left, y: r.top + r.height / 2 - h / 2 - b.top, w, h, k: k * pop, hex: true });
+    });
+  }
+  return out;
+}
+// A sheet is moved by the stylesheet (and by the finger that throws it
+// back down), so nothing here places it: its own transition says it is
+// going, and the finger while it holds it.
+function wireSeaSheets() {
+  if (document.body.dataset.fbSeaWired) return;
+  document.body.dataset.fbSeaWired = '1';
+  const sheet = (e) => e.target && e.target.closest && e.target.closest('.ist-sheet');
+  document.addEventListener('transitionrun', (e) => {
+    if ((e.propertyName === 'transform' || e.propertyName === 'translate') && sheet(e) === e.target) stirSea(700);
+  });
+  document.addEventListener('touchmove', (e) => {
+    const el = sheet(e);
+    if (el && (el.style.translate || el.style.transform)) stirSea();
+  }, { passive: true });
+}
 // The water goes in under the map once both are here (idempotent). sea.js is
 // deferred and this script is not: a map answered from the cache is built
 // before sea.js has run, so then it is asked again at DOMContentLoaded.
 function mountSea() {
-  if (window.IstSea) { if (vmap && vmapOn()) IstSea.mount(box, seaLand); return; }
+  wireSeaSheets();
+  if (window.IstSea) { if (vmap && vmapOn()) IstSea.mount(box, seaLand, seaThings); return; }
   if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', mountSea, { once: true });
 }
-function stirSea() { if (window.IstSea && IstSea.stir) IstSea.stir(); }
+function stirSea(ms) { if (window.IstSea && IstSea.stir) IstSea.stir(ms); }
 // Where the map's frame stands in the book's own box, measured once per
 // layout (layersLayout), never per frame: its top-left, untransformed, and
 // the scale from the drawing's pixels to the screen's. The box is the
@@ -10086,7 +10157,6 @@ function layersRender() {
       vmap.at[side] = [x, y];
       if (s) vmap.shores[side].style.transform = 'translate3d(' + (x * s).toFixed(2) + 'px,' + (y * s).toFixed(2) + 'px,0)';
     });
-    stirSea();   // the land has moved: the water in front of it and behind it
   }
   // ── the marks ride the map ──
   const dots = document.getElementById('fb-home-dots');
@@ -10205,6 +10275,9 @@ function layersRender() {
       b.setAttribute('aria-current', on ? 'true' : 'false');
     });
   }
+  // The land, the drawer or the petek has moved: the water in front of it
+  // and behind it.
+  stirSea();
 }
 const GAMES_DORMANT = 0.35;  // the game buttons at the petek: as faded as the map
 const MAP_CITY_DROP = 0.6;   // how far toward centred the map stands at the city
@@ -10889,6 +10962,7 @@ function popRun(mapEl, out, done, speed) {
     if (prev) t += Math.min(POP_FRAME_MAX, now - prev);
     prev = now;
     paint(t);
+    stirSea();
     if (t < total) requestAnimationFrame(step);
     else done();
   };

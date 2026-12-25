@@ -317,7 +317,8 @@ under project.html).
 │                         (site_palette) and the admin phone's preview pin. palette.css also
 │                         declares the one typeface (Inter, assets/fonts/) and --font-ui / --font-mono
 ├── map-parallax.js       # The map drifts behind the page as the phone tilts (mobile only)
-├── sea.js                # The layered home's water: a flat sea the moving shores push and pull, drawn as lines
+├── sea.js                # The home screen's water: a flat sea that whatever moves on it (the shores, a page
+│                         rising, a card, the petek) pushes and pulls, drawn as lines
 ├── home-map.js           # Swaps in the hand-painted map for the member's own district
 ├── avatar.js, mahalle-picker.js, map-zoom.js, person-mentions.js, politician-card.js,
 │   tbmm.js, sozcu-mascot.js, admin-notification.js, loading-screen.js/.css,
@@ -2885,7 +2886,7 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   clock by at most `LAYER_FRAME_MAX` per frame, so a frozen frame delays a move instead of eating it.
   The PNG, its tracing and the `.fb-side` copies are hidden (`.fb.fb-layers`), not removed: a
   desktop still uses them.
-- **The sea is ONE FLAT COLOUR, and the LAND moves the water** (`sea.js`, `IstSea.mount(box, seaLand)`
+- **The sea is ONE FLAT COLOUR, and the LAND moves the water** (`sea.js`, `IstSea.mount(box, seaLand, seaThings)`
   / `stir()` / `unmount()`). It was covered in painted brush strokes, which was the owner's call to
   drop: at rest the sea is the plain `--map-sea` of the box's own background and nothing else.
   - **Nothing happens until a shore moves**: a pull between the stops, an evening's card or a note
@@ -2904,14 +2905,28 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   - **One rule makes the movement** (`Water`): a small grid of shallow water in which the flow under
     a shore IS that shore's own velocity. `project.html` hands it `seaLand()` (the drawing, its scale
     and where each shore stands now) and calls `stirSea()` wherever the shores are written
-    (`layersRender`, `deskVmapRender`); it reads the pose itself every frame, so any new gesture that
+    (`layersRender`, at its end, and `deskVmapRender`); it reads the pose itself every frame, so any new gesture that
     moves a shore through those two moves the water with nothing to add. `WATER` at the top of the
     file is every number worth turning: `push` (how hard the land shoves), `beat` / `ring` (how often
     and how strongly a moving coast sends a ring), `drag` / `smooth` (how soon it calms).
+  - **Everything else that stands on the sea moves it too** (`seaThings()` in project.html,
+    `readThings` / `put` in sea.js): THE sheet, the week's drawer (agenda, form, replies), an
+    evening's card, a note's window, the game buttons, NOT / ETKİNLİK and the petek's hexagons. Same
+    rule, off the boxes as they stand on the screen that frame, so a tween, a CSS transition and a
+    finger are all the same to it. What slides in from an edge (`slides`) pushes the water in front of
+    it and draws it back when it goes; what comes up where it stands (`k`, how much of it is there: its
+    opacity, or the guest list's pop) sends a ring out, and goes down softly (`WATER.sink`), because
+    water closing on a point leaves a star in every hexagon. A new surface over the map is one `put`
+    there, and a `stirSea()` where it comes and goes unless `layersRender` already moves it. A sheet's
+    own transition wakes the water by itself (`wireSeaSheets`).
+  - **`stir()` means "look", not "run"**: it keeps an eye on the sea for a moment, and the water is only
+    stepped once something has really moved. A page standing over nearly all of the sea (`N.hid`) lets
+    it die down at once.
   - **At rest it asks for no frame at all**, and the canvas (`.fb-sea`, the book's first child at
     z-index 0, one WebGL2 quad) is clear. No WebGL2 or reduced motion is simply the flat colour; a
     phone under ~24fps (`PACE_MS`, set below the 30 that Low Power Mode holds an iPhone to) gets half
-    the resolution, then the flat colour. A game, a band page or a sheet over it stops it.
+    the resolution, then the flat colour. A game played on the home screen or a band page over
+    it stops it.
     `?deniz=0` turns it off (remembered), `?deniz=1` back on.
   - **The whole petek's ground** (`#fb-whole-scrim`, plain `--hive-bg`) carries a second canvas over
     the SAME water, so the rings the leaving shores raise run on across it.
@@ -4842,7 +4857,7 @@ stylesheet, `ensureDeskPanels` in the script). The launch app's desktop is the o
 the three lanes, and it is laid out as the template above: the drawing across the top, three
 columns under it on one dock line.
 
-- **The map is the PHONE'S kind of map, from the LANDSCAPE drawing: vectors over the painted
+- **The map is the PHONE'S kind of map, from the LANDSCAPE drawing: vectors over the flat
   sea, its two shores apart** (`deskVmapOn()` / `vmapOn()`, `.fb-dvmap` on the book,
   `deskVmapLayout` / `deskVmapRender`). The landscape PNG and its tracing are hidden; `ensureVmap`
   builds the same two-shore SVG a phone stands on, but from
