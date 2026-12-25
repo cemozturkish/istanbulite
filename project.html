@@ -4133,10 +4133,12 @@
         -webkit-tap-highlight-color: transparent;
       }
       html.ist-native .fb.fb-layers .fbl-drawer { padding-bottom: calc(var(--fb-dock) + env(safe-area-inset-bottom) + 12px); }
-      /* After sunset the step darker than the paper was too dark: the
-         drawer is a lit surface at night, a notch toward --lit. */
+      /* After sunset the drawer is a lit surface, the whole of --lit:
+         --paper IS the map's sea, so paper mixed only part way toward
+         it read as a piece of the water. Its red is that paper's own. */
       :root[data-theme="dark"] .fb.fb-layers .fbl-drawer {
-        background: color-mix(in srgb, var(--paper) 62%, var(--lit, var(--paper)));
+        background: var(--lit, var(--paper));
+        --ink-red: var(--lit-red);
       }
       .fbl-grip { justify-self: center; width: 44px; height: 4px; background: var(--muted); opacity: 0.55; }
       /* Washed out with everything else while the whole petek stands or
