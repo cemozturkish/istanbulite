@@ -55,9 +55,15 @@
       tr: 'Peteğindekilerin sonuçları altıgenlerinde görünür. Şu an kimse yok: bir arkadaşını çağır.',
       en: 'Your petek’s results show on their hexagons. There is nobody yet: call a friend.',
     },
+    // Somebody stands beside the reader now, so the logo has something to
+    // show (logoIntroSoon in project.html). Not owed once it was pressed.
+    logo: {
+      tr: 'Artık peteğinde yalnız değilsin. Şimdi aşağıdaki logoya bas.\n\nYanındakiler, onların yanındakiler, onların da yanındakiler: hepsini bir arada görürsün.',
+      en: 'You are not alone on your petek any more. Now press the logo below.\n\nThe people beside you, the people beside them, and the ones beside those: you see them all together.',
+    },
     whole: {
-      tr: 'Bu bütün petek: yan yana duran herkes. Herkes yanındakiyle yüz yüze tanıştı; sen de öyle büyüteceksin.\n\nLogoya bir daha bas, geri dön. Logoyu basılı tutarsan da uygulama Türkçe ile İngilizce arasında geçiş yapar.',
-      en: 'This is the whole petek: everybody standing side by side. Each of them met the one beside them face to face — and that is how yours grows too.\n\nPress the logo again to come back. Hold it down and the app switches between Turkish and English.',
+      tr: 'Burası peteğin tamamı: birbirine bir şekilde bağlı herkes.\n\nHer ay başında sıfırlanır; ne kadar kaldığı yukarıda yazar. O güne kadar kurulan bağ bozulmaz. Yanına kimi çağıracağına iyi karar ver, iyi örgütlen.\n\nGeri dönmek için logoya bir daha bas. Basılı tutarsan dil değişir.',
+      en: 'This is the whole petek: everybody joined to one another, one way or another.\n\nIt resets at the start of every month; the time left is at the top. Until then a bond cannot be undone. Choose well who you call beside you, and organise well.\n\nPress the logo again to go back. Hold it down to change the language.',
     },
     member: {
       tr: 'Adı yukarıda, çubukta. Ada basarsan profilini görürsün.\n\nİstanbulite’te kimseye mesaj yazılmaz — ama onu dışarıda bulabilirsin.',
@@ -67,7 +73,7 @@
     // badges, each the first time it is opened.
     profile: {
       tr: 'Burası senin sayfan. Adına basan herkes bunu görür.\n\nOynadığın oyunlar, kefil olduğun etkinlikler ve birinciliklerin kendiliğinden buraya yazılır. Gerisini sen kurarsın: Kişiselleştir’e bas.',
-      en: 'This is your page. Anybody who presses your name sees it.\n\nThe games you play, the evenings you vouch for and the weeks you win are written here by themselves. The rest is yours to make: press Customize.',
+      en: 'This is your page. Anybody who presses your name sees it.\n\nThe games you play, the events you vouch for and the weeks you win are written here by themselves. The rest is yours to make: press Customize.',
     },
     customize: {
       tr: 'Başkalarının gördüğü sayfayı burada kurarsın.\n\nAvatarını giydir, adının altındaki + yerlerine rozet tak. Aşağıda etiketlerin ve üç soru var: seninle karşılaşan biri söze nereden başlayacağını bilsin.',
@@ -147,8 +153,8 @@
       en: 'Not sure about a card? Swipe it down: it goes under the deck and comes round again.',
     },
     event: {
-      tr: 'Bu bir akşam: ne, nerede, ne zaman ve kim kefil. GİDİYORUM dersen peteğindekiler görür.\n\nKart açıkken petek bu akşamın misafir listesidir: gidenlerin altıgeni kırmızı.',
-      en: 'This is an evening: what, where, when, and who vouches for it. Say GOING and your petek sees it.\n\nWhile the card is open, the petek is its guest list: the hexagons of those going turn red.',
+      tr: 'Bu bir etkinlik: ne, nerede, ne zaman ve kim kefil. GİDİYORUM dersen peteğindekiler görür.\n\nKart açıkken petek bu etkinliğin misafir listesidir: gidenlerin altıgeni kırmızı.',
+      en: 'This is an event: what, where, when, and who vouches for it. Say GOING and your petek sees it.\n\nWhile the card is open, the petek is its guest list: the hexagons of those going turn red.',
     },
     // The first evening said yes to, once its card is put away and the
     // agenda has come back up with it.
@@ -159,6 +165,11 @@
     agenda: {
       tr: 'Haftan, gün gün: gideceğin etkinlikler ve kendi paylaştıkların. Bir güne basarsan o güne etkinlik eklersin.',
       en: 'Your week, day by day: the events you are going to and the ones you shared. Press a day to add an event to it.',
+    },
+    // The date at the right end of the top bar.
+    month: {
+      tr: 'İstanbul’da bu ay neler var, hepsi burada: şehrin etkinlikleri ve peteğindekilerin sana açtıkları.\n\nAltında nokta olan günde bir şey var. Güne basarsan aşağıda onu bulursun. Bu haftakilere basarsan haritada açılır.',
+      en: 'Everything on in İstanbul this month: the city’s events, and the ones people on your petek opened to you.\n\nA day with a dot under it has something on. Press the day to find it below. Press one from this week and it opens on the map.',
     },
     note: {
       tr: 'Haritaya kısa bir not bırak. Kendi ilçende görünür, 24 saat sonra kalkar.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da İstanbul, yani bütün petek.',
@@ -199,6 +210,7 @@
     petek:   () => hexes(),
     invited: () => hexes(),
     alone:   () => hexes(),
+    logo:    () => [...hexes().filter(c => !c.dataset.dir), $('#fb-logo-btn')],
     whole:   () => [...hexes().filter(c => !c.dataset.dir), $('#fb-reset'), $('#fb-logo-btn')],
     member:  () => [{ words: $('#ist-pc-me') }, $('#fb-petek .ist-hive-picked')],
     profile: () => $$('.po-actions [data-face]'),
@@ -210,6 +222,7 @@
     games:   () => [...$$(GAME_BTNS), ...hexes()],
     event:   () => [...hexes(), $('#fb-evcard:not([hidden])') || $('#fb-evdrawer')],
     agenda:  () => [sheetOf('fb-plan-overlay') || $('#fb-evdrawer')],
+    month:   () => [$('#fb-month-body .fb-cal')],
     note:    () => [sheetOf('fb-note-overlay') || $('#fb-evdrawer'), ...adds()],
     plan:    () => [sheetOf('fb-plan-overlay') || $('#fb-evdrawer'), ...adds()],
   };
@@ -952,7 +965,7 @@
         next.key = 'invited';
         seen.add('petek');
       }
-      if (seen.has(next.key)) continue;
+      if (seen.has(next.key) || (next.key === 'logo' && seen.has('whole'))) continue;
       if (next.still && !safe(next.still)) continue;   // left it; not seen
       showCard(next.key, next.about);
       return;

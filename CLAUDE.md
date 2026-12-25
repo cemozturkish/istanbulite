@@ -4986,7 +4986,8 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | Key | Reached when | Said |
 |---|---|---|
 | `petek` | the app opens (and the petek stop is arrived at) — carries "Hoş geldin. {kefil} sana kefil oldu." on a new account's first card | which hexagon is you; press a + to send a link or type a code (attaching has no card of its own: the sheet a + opens explains itself) |
-| `whole` | the logo is first pressed (`setHiveWhole(true)`) | everybody joined to everybody; press again to come back; **hold** the logo for the language |
+| `logo` | somebody stands beside the reader and the logo was never pressed (`logoIntroSoon`: a join, a launch, coming back to the petek) | press the logo |
+| `whole` | the logo is first pressed (`setHiveWhole(true)`) | everybody joined one way or another; it resets every month and a bond holds until then, so choose well; press again to come back; **hold** the logo for the language. Never that people met face to face |
 | `member` | a member is first named on the bar (`ist-hive-pick`) | press the name for their profile; nobody messages anybody |
 | `profile` | the reader's own profile sheet first opens | everybody sees it; what writes itself there, and Kişiselleştir for the rest |
 | `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, three questions / only you see it, the app's colours, the kefil code |
@@ -4997,6 +4998,7 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `game.guncel.throw` | the first card is thrown | a card can be passed |
 | `game.guncel.rest` | a left throw leaves only as many cards as picks to make; the results wait for it (`dealRest`) | the cards left have to be the answers |
 | `game.guncel.early` | the fourth pick while cards are still unseen; the results wait for it (`sayEndedEarly`) | why it ended, and how many were not looked at |
+| `month` | the date on the top bar is first pressed | what is on this month, what the dots are |
 | `event` / `agenda` | an evening's card / the whole week first opens | the card and the guest list / the week |
 | `going` | the first GİDİYORUM, once its card is put away (`closeHomeCard`, phones) | it is in the agenda; pull it up for the week |
 | `note` / `plan` | the note / plan form first opens | what it is, and who sees it |
@@ -5787,6 +5789,9 @@ after the page it belongs to.
     spelling are the database identifiers `sozcel_sozcul_assignments` and
     `sozcel_used_answers.sozcul_id`, which stay as they are because renaming a live column
     is a migration, not a rename. Do not spell the role "Sözcül" in new copy or new names.
+
+    **And an event is "etkinlik" / "event", never "akşam" / "evening"**, in every text a member or
+    the admin reads. This file and the code comments say "evening" for one; that word stays here.
 
 13. **Bump `?v=` when you change a shared `.js` / `.css`.** GitHub Pages serves the assets with
     `max-age=600` and the app's WKWebView caches harder still, while the HTML that references them

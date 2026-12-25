@@ -16,8 +16,9 @@
     { key: 'petek', t: 'Petek', s: 'Uygulama ilk açıldığında', petek: 'empty', fresh: true },
     { key: 'invited', t: 'Linkle gelen', s: 'Bir arkadaşın linkiyle ilk açılışta', petek: 'invited', fresh: true },
     { key: 'city', t: 'Şehir', s: 'Aşağı çekip haritaya ilk varışta' },
-    { key: 'event', t: 'Bir akşamın kartı', s: 'Haritada bir işarete ilk basışta' },
+    { key: 'event', t: 'Bir etkinliğin kartı', s: 'Haritada bir işarete ilk basışta' },
     { key: 'going', t: 'Ajandana eklendi', s: 'İlk GİDİYORUM’dan sonra, kart kapanınca' },
+    { key: 'month', t: 'Bu ay', s: 'Sağ üstteki tarihe ilk basışta' },
     { key: 'agenda', t: 'Bütün hafta', s: 'Ajandayı ilk kez yukarı çekince' },
     { key: 'note', t: 'Not ekle', s: 'Not formu ilk açıldığında' },
     { key: 'plan', t: 'Etkinlik ekle', s: 'Plan formu ilk açıldığında' },
@@ -35,6 +36,7 @@
     { key: 'game.tumcel', t: 'Tümcel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'tumcel'] },
     { key: 'game.bulmaca', t: 'Çengel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'bulmaca'] },
     { key: 'alone', t: 'Peteğinde kimse yok', s: 'Bir oyun bitirip çıkınca, hâlâ yalnızsa', petek: 'empty', played: true },
+    { key: 'logo', t: 'Logoya bas', s: 'Peteğine ilk kişi gelince' },
     { key: 'whole', t: 'Bütün petek', s: 'Logoya ilk basışta' },
     { key: 'member', t: 'Başka bir üye', s: 'Bir altıgene ilk basışta' },
     { key: 'profile', t: 'Kendi sayfan', s: 'Kendi adına ilk basışta' },
@@ -79,7 +81,7 @@
     document.body.classList.remove('open');
     seen = new Set(); say(''); paint();
     const w = x.when || { at: '2027-01-05T13:00:00+03:00', night: '2027-01-05T21:00:00+03:00' };
-    const seenAll = KEYS.filter(k => k !== x.key);
+    const seenAll = KEYS.filter(k => k !== x.key && !(x.key === 'logo' && k === 'whole'));
     if (!again) await S.start({
       at: st.hour === 'night' ? w.night : w.at, fast: !!(x.card || x.when), fresh: !!x.fresh, door: x.door, petek: x.petek, games: x.games, played: x.played,
       lang: st.lang, palette: st.palette, hair: [null, 'short', 'long', 'curly-long', 'buzz'], shirt: [null, 'black'],
@@ -123,6 +125,7 @@
     event: async () => { win.__fb.homeStop(-1); await settled(); await until(() => win.__fb.homeHasEvents); win.__fb.openFirstHomeEvent(); },
     going: async () => { await DRIVE.event(); tap(await until(() => q('#fb-evcard [data-rsvp="yes"]'))); await wait(1500); tap(await until(() => q('#fb-evcard .fb-evcard-x'))); },
     note: async () => { win.__fb.homeStop(-1); await settled(); tap(await until(() => q('#fb-home-adds [data-add="note"]'))); },
+    month: async () => tap(await until(() => q('#ist-pc-date'))),
     agenda: async () => { win.__fb.homeStop(-1); await settled(); await until(() => q('#fb-evdrawer .fbl-head')); win.__fb.simAgenda(); },
     // Into a game, past its front page, and on to a later moment of it.
     game: async (game, moment) => {

@@ -101,10 +101,10 @@
         },
         {
           at: 'city',
-          k:     { tr: 'Etkinlik', en: 'Evenings' },
+          k:     { tr: 'Etkinlik', en: 'Events' },
           title: { tr: '“Geliyor musun?” diye dürt', en: 'Poke somebody: “are you coming?”' },
           body:  { tr: 'Haritadan bir etkinlik aç, daha cevap vermemiş birinin altıgenine bas ve onu dürt.',
-                   en: 'Open an evening on the map, press the hexagon of somebody who has not answered yet, and poke them.' },
+                   en: 'Open an event on the map, press the hexagon of somebody who has not answered yet, and poke them.' },
         },
         {
           at: 'games.guncel',
