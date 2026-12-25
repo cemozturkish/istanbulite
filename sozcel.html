@@ -6127,8 +6127,8 @@ function updateDisplay() {
 // Says to the app what the reader has just reached in this game, so its
 // first-time card comes then and not over the game's own front page
 // (project.html wireGameMoments, onboarding.js).
-function gameMoment(moment) {
-  if (window.self !== window.top) parent.postMessage({ type: 'ist-game-moment', game: 'sozcel', moment }, '*');
+function gameMoment(moment, about) {
+  if (window.self !== window.top) parent.postMessage({ type: 'ist-game-moment', game: 'sozcel', moment, about }, '*');
 }
 function submitGuess(fullGuess) {
   if (!TARGET_WORD) return; // daily target still being fetched
@@ -8782,6 +8782,23 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
       return typeof syllabifyTr === 'function' ? syllabifyTr(word) : [word];
     }
 
+    // The day's word as its first-time card tells it: how many letters each
+    // syllable has, and another word cut the same way. Never the word itself:
+    // a day whose answer is the example takes the second one, and a shape
+    // with none here is told without.
+    const SAME_SHAPE = {
+      '1-3': ['E-KİM', 'U-ÇAK'], '2-2': ['MA-SA', 'KA-PI'], '2-3': ['KA-LEM', 'DE-NİZ'], '2-4': ['SE-VİNÇ'],
+      '3-2': ['ÇAN-TA', 'PER-DE'], '3-3': ['MEK-TUP', 'BAR-DAK'], '3-4': ['KIS-KANÇ'], '4-2': ['TÜRK-ÇE'],
+      '1-2-2': ['A-RA-BA', 'O-DA-CI'], '1-2-3': ['O-TO-BÜS', 'A-RA-LIK'], '1-3-2': ['O-YUN-CU'], '1-3-3': ['A-NAH-TAR'],
+      '2-2-2': ['HE-Dİ-YE', 'GA-ZE-TE'], '2-2-3': ['TE-LE-FON', 'KE-LE-BEK'], '2-3-2': ['LO-KAN-TA', 'MA-KAR-NA'], '2-3-3': ['KA-RAN-LIK'],
+      '3-2-2': ['PEN-CE-RE'], '3-2-3': ['MER-Dİ-VEN'], '3-3-2': ['SAN-DAL-YE'], '3-3-3': ['KAR-DEŞ-LİK'],
+    };
+    function wordShape() {
+      const parts = syllablesOf(TARGET_WORD).map(x => x.length);
+      const word = TARGET_WORD.toLocaleUpperCase('tr-TR');
+      return { parts, like: (SAME_SHAPE[parts.join('-')] || []).find(x => x.replace(/-/g, '') !== word) || '' };
+    }
+
     // Filled in as things land. Safe to call any number of times.
     window.fillSozcelIntro = function () {
       if (closed) return;
@@ -8879,7 +8896,7 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
       // A finished board (or the Sözcü's own night) opens on its results.
       if (typeof srFinished === 'function' && srFinished()) setTimeout(() => openSozcelResults(false), 120);
       // Once the board and the keyboard have come in.
-      else if (TARGET_WORD && !gameOver) setTimeout(() => { if (!gameOver) gameMoment('begun'); }, 900);
+      else if (TARGET_WORD && !gameOver) setTimeout(() => { if (!gameOver) gameMoment('begun', wordShape()); }, 900);
     };
 
     intro.addEventListener('click', (e) => { e.stopPropagation(); window.closeSozcelIntro(); });

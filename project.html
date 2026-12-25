@@ -36,7 +36,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=24">
-  <script src="onboarding.js?v=40" defer></script>
+  <script src="onboarding.js?v=41" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
   <script src="whats-new.js?v=18" defer></script>
   <script src="invite.js?v=2" defer></script>
@@ -14452,8 +14452,8 @@ async function load() {
 // one press puts it away. This page only says what was reached; `still`
 // is asked again when the card would show, so a card queued behind
 // another is dropped if the reader has meanwhile left what it is about.
-function introFirst(key, still) {
-  if (window.IstOnboarding && IstOnboarding.first) IstOnboarding.first(key, still ? { still } : null);
+function introFirst(key, still, about) {
+  if (window.IstOnboarding && IstOnboarding.first) IstOnboarding.first(key, still ? { still, about } : null);
 }
 
 // Fire-and-forget, and deliberately quiet about every way it can decline:
@@ -15285,7 +15285,7 @@ function openPetek() { petekFlag = true; goHome(); setHiveWhole(true); petekFill
 let inlineGame = null;          // the game key while one is standing
 let inlineGameTimer = 0;
 const INLINE_GAMES = new Set(['sozcel', 'guncel']);
-const INLINE_GAME_V = 14;
+const INLINE_GAME_V = 15;
 function inlineGameFits(key) {
   return HOME_SCREEN && INLINE_GAMES.has(key) && !!document.getElementById('fb-inline-frame');
 }
@@ -15971,7 +15971,7 @@ function wireGameMoments() {
     if (!frame) return;
     const here = () => (frame.id === 'fb-inline-frame' ? inlineGame === d.game : IstSheet.isOpen('fb-game-overlay')) &&
       !IstSheet.isOpen('member-sheet');
-    if (here()) introFirst('game.' + d.game + (d.moment === 'begun' ? '' : '.' + d.moment), here);
+    if (here()) introFirst('game.' + d.game + (d.moment === 'begun' ? '' : '.' + d.moment), here, d.about);
   });
 }
 

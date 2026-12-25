@@ -4999,6 +4999,10 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `going` | the first GİDİYORUM, once its card is put away (`closeHomeCard`, phones) | it is in the agenda; pull it up for the week |
 | `note` / `plan` | the note / plan form first opens | what it is, and who sees it |
 
+**Sözcel's first card is about the day's word** (`{kelime}` in its copy, `wordLine` in
+onboarding.js): its letters, its syllables and another word cut the same way (`SAME_SHAPE` in
+sozcel.html), never the word itself.
+
 **A card never lies over a game's own front page.** The game page itself says when a moment is
 reached (`gameMoment` → `ist-game-moment`, `wireGameMoments` in project.html), and `GAME_FOCUS` in
 onboarding.js lights the pieces inside the game's frame; `{ clear: el }` is a thing the card stands

@@ -81,8 +81,8 @@
     // over its own front page, and one thing at a time (wireGameMoments in
     // project.html).
     'game.sozcel': {
-      tr: 'Bir kelime yaz, GİR’e bas. Altı tahminin var.\n\nKelimeyi her gün bir İstanbulite seçer: Günün Sözcüsü.',
-      en: 'Type a word and press GİR. You have six guesses.\n\nEvery day an Istanbulite picks the word: the Sözcü of the day.',
+      tr: '{kelime} Bunu bir ipucu gibi düşün.\n\nBir kelime yaz, GİR’e bas. Altı tahminin var.',
+      en: '{kelime} Take that as a clue.\n\nType a word and press GİR. You have six guesses.',
     },
     'game.sozcel.guess': {
       tr: 'Koyu harf yerinde, kırmızı harf kelimede var ama yeri yanlış, soluk harf kelimede yok.',
@@ -185,7 +185,7 @@
   // its frame). { clear: el } is not lit, only never covered by the card.
   const clear = (els) => els.map(el => ({ clear: el }));
   const GAME_FOCUS = {
-    'game.sozcel':       (g) => [...g('#syl-board .letter-box'), ...g('#keyboard'), sozcuName()],
+    'game.sozcel':       (g) => [...g('#syl-board .letter-box'), ...g('#keyboard')],
     'game.sozcel.guess': (g) => [...g('#syl-board .letter-box'), ...g('#keyboard')],
     // Its buttons say the same thing the card's own corners do: lit where the
     // words fit between the two, covered whole on a short screen.
@@ -198,12 +198,6 @@
     'game.tumcel':       (g) => [...g('.word-card'), ...g('#submit-btn'), ...clear(g('.play-area'))],
     'game.bulmaca':      (g) => g('#crossword-grid, #clue-bar'),
   };
-  // The bar carries the day's Sözcü while Sözcel stands; the reader's own
-  // name otherwise, which the card is not about.
-  function sozcuName() {
-    const named = $('#ist-pc-me.ist-pc-me-other');
-    return named ? { words: named } : null;
-  }
   function placeFor(at) {
     if (at.indexOf('games.') === 0) {
       const b = $('#fb-home-games [data-game="' + at.slice(6) + '"]');
@@ -629,7 +623,7 @@
     washRaf = requestAnimationFrame(paintWash);
   }
 
-  function showCard(key) {
+  function showCard(key, about) {
     const el = ensureRoot();
     const l = lang();
     showing = key;
@@ -646,7 +640,7 @@
       lead.hidden = true;
     }
     const body = el.querySelector('.ist-intro-body');
-    body.innerHTML = fillVars(copyFor(key, l), l).split(/\n\s*\n/)
+    body.innerHTML = fillVars(copyFor(key, l), l, about).split(/\n\s*\n/)
       .map(p => `<p class="ui-body">${escapeHTML(p)}</p>`).join('');
     const card = el.querySelector('.ist-intro-card');
     // The document is lang="tr"; an English card says so, or CSS
@@ -743,7 +737,24 @@
 
   // {games}: tonight's games, read off the buttons the card is about, so
   // the text names exactly what is lit.
-  function fillVars(text, l) {
+  // {kelime}: the day's word told by its shape alone -- letters, syllables,
+  // and another word cut the same way. The game says the numbers (wordShape
+  // in sozcel.html); it never sends the word.
+  function wordLine(about, l) {
+    const p = about && Array.isArray(about.parts) ? about.parts : [];
+    if (!p.length) return '';
+    const n = p.reduce((a, b) => a + b, 0), en = l === 'en';
+    const nth = en ? ['first', 'second', 'third', 'fourth', 'fifth'] : ['ilk', 'ikinci', 'üçüncü', 'dördüncü', 'beşinci'];
+    let text = en ? `Today’s word has ${n} letters and ${p.length} syllable${p.length === 1 ? '' : 's'}`
+      : `Bugünün kelimesi ${n} harfli, ${p.length} heceli`;
+    if (p.length > 1 && p.length <= nth.length) {
+      text += ': ' + p.map((k, i) => (en ? `${k} letters in the ${nth[i]}`.replace(/^1 letters/, '1 letter') : `${nth[i]} hece ${k} harf`)).join(', ');
+    }
+    text += '.';
+    return about.like ? text + (en ? ` Like ${about.like}.` : ` Mesela ${about.like} gibi.`) : text;
+  }
+  function fillVars(text, l, about) {
+    text = text.replace(/\{kelime\}\s*/g, () => { const w = wordLine(about, l); return w && w + ' '; });
     text = text.replace(/\{name\}/g, invitedBy);
     if (text.indexOf('{games}') < 0) return text;
     const names = $$(GAME_BTNS + ' .nm').map(n => n.textContent.trim()).filter(Boolean);
@@ -769,7 +780,7 @@
       }
       if (seen.has(next.key)) continue;
       if (next.still && !safe(next.still)) continue;   // left it; not seen
-      showCard(next.key);
+      showCard(next.key, next.about);
       return;
     }
   }
@@ -781,7 +792,7 @@
     if (decided && !active) return;
     if (seen.has(key) || showing === key) return;
     if (queue.some(q => q.key === key)) return;
-    queue.push({ key, still: opts && opts.still });
+    queue.push({ key, still: opts && opts.still, about: opts && opts.about });
     // A card asked for at the very moment of a press would come up under
     // the frame that press is still painting; a beat later reads better.
     if (decided) setTimeout(pump, 260);
