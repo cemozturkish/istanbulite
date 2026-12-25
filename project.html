@@ -36,7 +36,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=24">
-  <script src="onboarding.js?v=47" defer></script>
+  <script src="onboarding.js?v=48" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
   <script src="whats-new.js?v=18" defer></script>
   <script src="invite.js?v=2" defer></script>
@@ -6461,6 +6461,7 @@ function homeFriendsFromMap(detail) {
     const was = homeBondKey;
     homeBondKey = key;
     if (was !== null && key !== was) refreshHomeDots();
+    if (was === '' && key && logoIntroOn) logoIntroSoon();
   }
   paintHomeDistricts();
 }
@@ -8637,6 +8638,25 @@ async function renderHomeGames() {
   if (wide) renderDeskScore();
 }
 
+// The logo is worth pressing once somebody stands beside the reader, and
+// nobody presses it unasked: the 'logo' intro says so. Asked when somebody
+// joins, when the app opens and on coming back to the petek; it waits out
+// the sheet they were called from, and a beat for them to be seen arriving.
+let logoIntroOn = false;     // the launch has said what it had to say
+let logoIntroTimer = 0;
+function logoIntroSoon() {
+  clearTimeout(logoIntroTimer);
+  logoIntroTimer = setTimeout(() => {
+    if (!box || !logoIntroOn) return;
+    const m = window.IstProfileCard && IstProfileCard.hiveMapCells && IstProfileCard.hiveMapCells();
+    if (!m || !m.loaded || document.documentElement.classList.contains('ist-hive-calling')) { logoIntroSoon(); return; }
+    const still = () => !petekAlone() && !hiveWhole && !homeOpen && !notePop && !inlineGame &&
+      (!layersOn() || Math.round(hl.pos) === 0) &&
+      !document.querySelector('.ist-sheet-overlay.open, #ist-edn-root.show');
+    if (still()) introFirst('logo', still);
+  }, 1400);
+}
+
 // Whether the reader's petek has nobody attached to them yet: a map that
 // has landed and holds no bond of theirs. Before the map lands, not alone.
 function petekAlone() {
@@ -10519,6 +10539,7 @@ function layersArrived() {
   hl.shown.pos = stop;
   const introKey = stop === -1 ? 'city' : stop === 1 ? 'games' : 'petek';
   introFirst(introKey, () => layersOn() && Math.round(hl.pos) === stop && !inlineGame);
+  if (stop === 0) logoIntroSoon();
   if (stop !== -1 && hl.agenda) {
     hl.agendaAnim++;
     hl.agenda = 0;
@@ -14475,14 +14496,14 @@ function introFirst(key, still, about) {
 // waits too.
 async function runOnboarding() {
   let onboardingRan = false;
-  let signedIn = null;
+  let signedIn = null, invited = '';
   try {
     const { data } = await IstRouter.sb.auth.getUser();
     if (!data || !data.user) return;
     signedIn = data.user;
     // Opened by a petek link: take that seat first, so the first card a
     // new member meets can say who called them (invite.js).
-    const invited = await claimPendingInvite(true);
+    invited = await claimPendingInvite(true);
     if (window.IstOnboarding) {
       if (invited && IstOnboarding.setInvitedBy) IstOnboarding.setInvitedBy(invited);
       onboardingRan = await IstOnboarding.maybeRun({ sb: IstRouter.sb, user: data.user });
@@ -14493,6 +14514,10 @@ async function runOnboarding() {
     const news = !!(signedIn && window.IstWhatsNew &&
       await IstWhatsNew.maybeShow({ user: signedIn, firstLaunch: onboardingRan, go: walkApp }));
     if (!onboardingRan && signedIn && !news) showNotices();
+    logoIntroOn = true;
+    // Somebody a link brought has just been told who they stand beside: the
+    // logo waits until they come back to the petek.
+    if (!onboardingRan && !invited && signedIn && !news) logoIntroSoon();
     if (signedIn) startPush(!onboardingRan && !news);
   }
 }

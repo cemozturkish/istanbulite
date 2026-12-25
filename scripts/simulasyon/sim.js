@@ -35,6 +35,7 @@
     { key: 'game.tumcel', t: 'Tümcel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'tumcel'] },
     { key: 'game.bulmaca', t: 'Çengel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'bulmaca'] },
     { key: 'alone', t: 'Peteğinde kimse yok', s: 'Bir oyun bitirip çıkınca, hâlâ yalnızsa', petek: 'empty', played: true },
+    { key: 'logo', t: 'Logoya bas', s: 'Peteğine ilk kişi gelince' },
     { key: 'whole', t: 'Bütün petek', s: 'Logoya ilk basışta' },
     { key: 'member', t: 'Başka bir üye', s: 'Bir altıgene ilk basışta' },
     { key: 'profile', t: 'Kendi sayfan', s: 'Kendi adına ilk basışta' },
@@ -79,7 +80,7 @@
     document.body.classList.remove('open');
     seen = new Set(); say(''); paint();
     const w = x.when || { at: '2027-01-05T13:00:00+03:00', night: '2027-01-05T21:00:00+03:00' };
-    const seenAll = KEYS.filter(k => k !== x.key);
+    const seenAll = KEYS.filter(k => k !== x.key && !(x.key === 'logo' && k === 'whole'));
     if (!again) await S.start({
       at: st.hour === 'night' ? w.night : w.at, fast: !!(x.card || x.when), fresh: !!x.fresh, door: x.door, petek: x.petek, games: x.games, played: x.played,
       lang: st.lang, palette: st.palette, hair: [null, 'short', 'long', 'curly-long', 'buzz'], shirt: [null, 'black'],

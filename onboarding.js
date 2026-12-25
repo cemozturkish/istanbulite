@@ -55,9 +55,15 @@
       tr: 'Peteğindekilerin sonuçları altıgenlerinde görünür. Şu an kimse yok: bir arkadaşını çağır.',
       en: 'Your petek’s results show on their hexagons. There is nobody yet: call a friend.',
     },
+    // Somebody stands beside the reader now, so the logo has something to
+    // show (logoIntroSoon in project.html). Not owed once it was pressed.
+    logo: {
+      tr: 'Artık peteğinde yalnız değilsin. Şimdi aşağıdaki logoya bas.\n\nYanındakiler, onların yanındakiler, onların da yanındakiler: hepsini bir arada görürsün.',
+      en: 'You are not alone on your petek any more. Now press the logo below.\n\nThe people beside you, the people beside them, and the ones beside those: you see them all together.',
+    },
     whole: {
-      tr: 'Bu bütün petek: yan yana duran herkes. Herkes yanındakiyle yüz yüze tanıştı; sen de öyle büyüteceksin.\n\nLogoya bir daha bas, geri dön. Logoyu basılı tutarsan da uygulama Türkçe ile İngilizce arasında geçiş yapar.',
-      en: 'This is the whole petek: everybody standing side by side. Each of them met the one beside them face to face — and that is how yours grows too.\n\nPress the logo again to come back. Hold it down and the app switches between Turkish and English.',
+      tr: 'Burası peteğin tamamı: birbirine bir şekilde bağlı herkes.\n\nHer ay başında sıfırlanır; ne kadar kaldığı yukarıda yazar. O güne kadar kurulan bağ bozulmaz. Yanına kimi çağıracağına iyi karar ver, iyi örgütlen.\n\nGeri dönmek için logoya bir daha bas. Basılı tutarsan dil değişir.',
+      en: 'This is the whole petek: everybody joined to one another, one way or another.\n\nIt resets at the start of every month; the time left is at the top. Until then a bond cannot be undone. Choose well who you call beside you, and organise well.\n\nPress the logo again to go back. Hold it down to change the language.',
     },
     member: {
       tr: 'Adı yukarıda, çubukta. Ada basarsan profilini görürsün.\n\nİstanbulite’te kimseye mesaj yazılmaz — ama onu dışarıda bulabilirsin.',
@@ -199,6 +205,7 @@
     petek:   () => hexes(),
     invited: () => hexes(),
     alone:   () => hexes(),
+    logo:    () => [...hexes().filter(c => !c.dataset.dir), $('#fb-logo-btn')],
     whole:   () => [...hexes().filter(c => !c.dataset.dir), $('#fb-reset'), $('#fb-logo-btn')],
     member:  () => [{ words: $('#ist-pc-me') }, $('#fb-petek .ist-hive-picked')],
     profile: () => $$('.po-actions [data-face]'),
@@ -952,7 +959,7 @@
         next.key = 'invited';
         seen.add('petek');
       }
-      if (seen.has(next.key)) continue;
+      if (seen.has(next.key) || (next.key === 'logo' && seen.has('whole'))) continue;
       if (next.still && !safe(next.still)) continue;   // left it; not seen
       showCard(next.key, next.about);
       return;

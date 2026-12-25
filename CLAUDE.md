@@ -4986,7 +4986,8 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | Key | Reached when | Said |
 |---|---|---|
 | `petek` | the app opens (and the petek stop is arrived at) — carries "Hoş geldin. {kefil} sana kefil oldu." on a new account's first card | which hexagon is you; press a + to send a link or type a code (attaching has no card of its own: the sheet a + opens explains itself) |
-| `whole` | the logo is first pressed (`setHiveWhole(true)`) | everybody joined to everybody; press again to come back; **hold** the logo for the language |
+| `logo` | somebody stands beside the reader and the logo was never pressed (`logoIntroSoon`: a join, a launch, coming back to the petek) | press the logo |
+| `whole` | the logo is first pressed (`setHiveWhole(true)`) | everybody joined one way or another; it resets every month and a bond holds until then, so choose well; press again to come back; **hold** the logo for the language. Never that people met face to face |
 | `member` | a member is first named on the bar (`ist-hive-pick`) | press the name for their profile; nobody messages anybody |
 | `profile` | the reader's own profile sheet first opens | everybody sees it; what writes itself there, and Kişiselleştir for the rest |
 | `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, three questions / only you see it, the app's colours, the kefil code |
