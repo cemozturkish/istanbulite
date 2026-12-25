@@ -2962,7 +2962,7 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   evening in the drawer (`answerHomeEvent` re-renders it), GİTMİYORUM takes it out.
 - **The week's drawer IS the weekly agenda** (`hl.agenda`, `agendaDrag` / `agendaTo`). It stands
   `--fb-inset` in from both edges, exactly as wide as the row of game buttons under the petek, and
-  at night its paper is a step lighter than the street (`--paper` mixed toward `--lit`). There is no
+  at night its paper is the full `--lit` with `--lit-red` as its red (`--paper` is the sea's own colour, so anything mixed near it reads as water). There is no
   Haftalık Ajanda button on a phone (`#fb-planbtn` stays home, hidden): the drawer's paper runs from
   under the top bar to the foot of the screen, at the city only its head and first evenings show
   (`evPeek`, at most `AGENDA_PEEK_MAX`), and a pull up on it — or a press on its head — brings the
