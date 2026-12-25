@@ -13,8 +13,8 @@ const { shoot } = require('./scenes.cjs');
 const ROOT = path.join(__dirname, '..', '..');
 const OUT = path.join(ROOT, 'appstore-screenshots');
 const PICTURES = [
-  { file: '01-harita', scene: 'city', ground: 'red', open: { css: [44, 98], w: 342, top: 600, mark: true }, k: 'İstanbulite', h: 'Hayat<br>dışarıda.', p: 'Bu hafta şehirde ne var, haritada gör.' },
-  { file: '02-etkinlik', scene: 'event', ground: 'paper', k: 'Etkinlikler', h: 'Bu akşam<br>kim geliyor?', p: 'Gidiyorum de, gelenleri petekte gör.' },
+  { file: '01-harita', scene: 'city', ground: 'sea', open: { css: [44, 98], w: 342, top: 600, mark: true }, k: 'İstanbulite', h: 'Hayat<br>dışarıda.', p: 'Bu hafta şehirde ne var, haritada gör.' },
+  { file: '02-etkinlik', scene: 'event', ground: 'red', k: 'Etkinlikler', h: 'Bu akşam<br>kim geliyor?', p: 'Gidiyorum de, gelenleri petekte gör.' },
   { file: '03-cagir', scene: 'call', ground: 'ink', k: 'Petek', h: 'Çağır,<br>yanına gelsin.', p: 'Linki gönder. O basınca yan yanasınız.' },
   { file: '04-petek', scene: 'whole', ground: 'sea', open: { css: [20, 182], w: 390, top: 620 }, k: 'Büyük petek', h: 'Takipçi yok.<br>DM yok.', p: 'Yan yana duran insanlar var.' },
   { file: '05-oyun', scene: 'game', ground: 'ink', k: 'Oyunlar', h: 'Her gün<br>yeni bir kelime.', p: 'Bütün şehir aynı kelimeyi arıyor.' },
@@ -31,7 +31,7 @@ const uri = (f, type) => `data:${type};base64,` + fs.readFileSync(path.join(ROOT
 // A picture with no phone: the drawing itself from `css` (the corner of the
 // 430pt screen it starts at), `w` points wide across the picture. A sheet
 // comes up from under the picture's foot.
-const wordmark = () => `<i class="wm" style="-webkit-mask-image:url(${uri('assets/social/wordmark-ring.png', 'image/png')});background:#fff"></i><i class="wm" style="-webkit-mask-image:url(${uri('assets/social/wordmark-fill.png', 'image/png')});background:#0d0d0d"></i>`;
+const wordmark = () => `<i class="wm" style="-webkit-mask-image:url(${uri('assets/social/wordmark-ring.png', 'image/png')});background:#ba332f"></i><i class="wm" style="-webkit-mask-image:url(${uri('assets/social/wordmark-fill.png', 'image/png')});background:#0d0d0d"></i>`;
 const bare = (x, src) => {
   if (x.sheet) return `<img class="sheet" src="${src}">`;
   const k = 1290 / x.open.w;
