@@ -76,13 +76,27 @@ async function world(o) {
   };
 }
 
+// For a picture with no phone in it: the app's furniture out of the way and
+// its paper see-through, so the drawing itself stands on the picture's ground.
+const BARE = `html, body, .fb, .fb.fb-home-on, .fb-whole-scrim { background: transparent !important; }
+  #ist-pc-mount, nav, header, .fb-logo-btn, #fb-levels, #fb-home-adds, #fb-evdrawer, #fb-home-games, #fb-evpager, #fb-gcap, .fb-sea, .fb-whole-scrim, .fb-reset { opacity: 0 !important; }`;
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 const inGame = (page) => page.frames().find(f => /sozcel|guncel/.test(f.url()));
 const tapGame = (page, g) => page.click(`#fb-home-games [data-game="${g}"]`);
 
 // What each picture shows, reached by the presses a member would make.
 const SCENES = {
-  city: { big: true, going: true, drive: async (p) => { await p.evaluate(() => window.__fb.homeStop(-1)); await wait(2500); } },
+  // Neither shore steps aside for the card here, and the card hangs under its
+  // mark: the picture is the city, both sides of it.
+  city: { going: true, patch: (t) => t.replace(/const VMAP_OPEN = \{[\s\S]*?\n\};/, 'const VMAP_OPEN = { w: { w: [0, 0], e: [0, 0] }, e: { w: [0, 0], e: [0, 0] } };'),
+    last: (p) => p.evaluate(() => {
+      const c = document.getElementById('fb-evcard'), d = document.querySelector('#fb-home-dots [data-k="c"][data-d="beyoglu"]');
+      const b = c.getBoundingClientRect(), m = d.getBoundingClientRect();
+      c.style.translate = `${215 - (b.left + b.width / 2)}px ${m.bottom + 46 - b.top}px`;
+    }), scale: 5, bare: BARE + ' #fb-map { opacity: 0 !important; } #fb-vmap, .fbv-shore, #fb-home-dots .dim { opacity: 1 !important; }', drive: async (p) => {
+    await p.evaluate(() => window.__fb.homeStop(-1)); await wait(900);
+    await p.click('#fb-home-dots [data-k="c"][data-d="beyoglu"]'); await wait(2600);
+  } },
   event: { big: true, drive: async (p) => {
     await p.evaluate(() => window.__fb.homeStop(-1)); await wait(900);
     await p.click('#fb-home-dots [data-k="c"][data-d="beyoglu"]'); await wait(2600);
@@ -91,7 +105,9 @@ const SCENES = {
     await p.locator('#fb-petek button.ist-hive-cell:not([data-member-id]):not([data-me]):not([disabled])').first().click();
     await p.waitForSelector('#hc-stage'); await wait(3400);
   } },
-  whole: { big: true, drive: async (p) => { await p.evaluate(() => window.__fb.openPetek()); await wait(3500); } },
+  whole: { big: true, scale: 5, bare: BARE,
+    last: (p) => p.evaluate(() => document.querySelectorAll('.ist-hive-cell').forEach(c => { if (c.getBoundingClientRect().top < 182) c.style.visibility = 'hidden'; })),
+    drive: async (p) => { await p.evaluate(() => window.__fb.openPetek()); await wait(3500); } },
   game: { drive: async (p) => {
     await p.evaluate(() => window.__fb.homeStop(1)); await wait(900);
     await tapGame(p, 'sozcel'); await wait(2500);
@@ -104,7 +120,7 @@ const SCENES = {
     }
     await wait(1200);
   } },
-  profile: { played: true, drive: async (p) => { await p.click('#ist-pc-me'); await wait(2500); } },
+  profile: { played: true, scale: 4, bare: 'nav, header, .fb-logo-btn { opacity: 0 !important; }', clip: '.ist-sheet-overlay.open .ist-sheet', drive: async (p) => { await p.click('#ist-pc-me'); await wait(2500); } },
 };
 
 async function shoot(simDir, only, onShot) {
@@ -113,7 +129,7 @@ async function shoot(simDir, only, onShot) {
   const browser = await chromium.launch();
   const out = {};
   const one = async ([name, sc]) => {
-    const ctx = await browser.newContext({ viewport: PHONE, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
+    const ctx = await browser.newContext({ viewport: PHONE, deviceScaleFactor: sc.scale || 3, isMobile: true, hasTouch: true, locale: 'tr-TR', timezoneId: 'Europe/Istanbul' });
     ctx.setDefaultTimeout(8000);
     const host = await ctx.newPage();
     await host.goto(base + '/host');
@@ -129,11 +145,26 @@ async function shoot(simDir, only, onShot) {
     page.on('pageerror', e => console.warn(name + ': ' + e.message));
     const cdp = await ctx.newCDPSession(page);
     await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: INSETS.top, topMax: INSETS.top, bottom: INSETS.bottom, bottomMax: INSETS.bottom, left: 0, right: 0 } });
+    if (sc.patch) await page.route('**/app/project.html', async (route) => {
+      const res = await route.fetch(), text = await res.text(), out = sc.patch(text);
+      if (out === text) throw new Error(name + ': nothing in project.html to patch');
+      await route.fulfill({ response: res, body: out });
+    });
     await page.goto(base + '/app/project.html');
     await page.waitForFunction(() => window.__fb && window.__fb.ready && document.querySelector('#fb-petek .ist-hive-cell[data-me]'), null, { timeout: 30000 });
     await wait(2500);
     await sc.drive(page);
-    out[name] = await page.screenshot({ type: 'png' });
+    if (sc.bare) {
+      await page.addStyleTag({ content: sc.bare }); await wait(700);
+      // Whatever still lays paper across the whole screen.
+      if (!sc.clip) await page.evaluate(() => document.querySelectorAll('body *').forEach(e => {
+        const b = e.getBoundingClientRect(), c = getComputedStyle(e);
+        if (b.width > 380 && b.height > 700 && (c.backgroundColor !== 'rgba(0, 0, 0, 0)' || c.boxShadow !== 'none')) { e.style.setProperty('background', 'transparent', 'important'); e.style.setProperty('box-shadow', 'none', 'important'); }
+      }));
+      if (sc.last) await sc.last(page);
+      await wait(300);
+    }
+    out[name] = await (sc.clip ? page.locator(sc.clip).first() : page).screenshot({ type: 'png', omitBackground: !!sc.bare });
     if (onShot) onShot(name, out[name]);
     await ctx.close();
   };
