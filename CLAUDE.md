@@ -1763,6 +1763,16 @@ coordinates that say where each paper hangs.
   one of the four games the lineup can stand in a slot (`GAME_CATALOG` in project.html,
   `GAME_STATUS_GAMES` in admin.html); the migration widens every `game` CHECK and
   `admin_set_game_lineup` to take `'guncel'`.
+- **The news bank** (`guncel_bank`, `db/guncel_bank.sql`; admin.html → Oyunlar → Güncel → "Haber
+  Bankası"): one row per event — text, the day it really happened, the rest of the story, sources,
+  poll, tags, a desk note. Items are put aside there without a board (one at a time or pasted in
+  bulk), and a trigger on `guncel_puzzles` files every dated card of a saved board and stamps its
+  `bank_id` on the card, so an answer today is there to be a wrong card next month. Each row says
+  what it would be on the board in the form (`gnWhen`) and goes into its first empty row with one
+  press. Where it was played is **never stored**: `admin_guncel_bank()` reads it off
+  `guncel_puzzles`. A changed card updates its bank row, an untouched one only fills blanks, a
+  different story typed over it makes a new row. Themed boards are left out (no dates). Admin-only,
+  reads included.
 - **"Nasıl oynanır" is one page for all four games** (`game-help.js`, loaded on each game page as
   `<script src="game-help.js?v=7" data-game="…" defer>`). The game being played is described first
   and in full; the other three follow in a sentence or two each, so a member meets every game by

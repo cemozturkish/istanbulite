@@ -52,7 +52,7 @@ kurarken yine de sırayla gerekir.
 | Siyasetçiler | `politicians` → **`political_seats_v2_countries`** (+ `seed/istanbul_mayors_import`, `seed/tbmm_28_donem_import`, `seed/politicians_birth_info`, `seed/politicians_dedupe_and_uppercase`, `seed/political_seats_countries_seed`) |
 | TBMM | `tbmm_parties`, `tbmm_seats` |
 | Kahve Endeksi | `coffee_prices` → `coffee_prices_v2_admin_only` → **`coffee_prices_v3_live`**; ayrıca `coffee_comments` |
-| Oyunlar | `game_results` → **`game_results_v2_guesses`**; `game_day_toggles`, `sozcel_sozcul_assignments`, `tumcel_puzzles`, `tumcel_quote_suggestions` → `tumcel_quote_suggestions_v2_category`, `tumcel_bank`, `quotes`; ayrıca `daily_questions` → **`daily_questions_v2_drop`** (oyunlar arası soru/kilit kaldırıldı — bkz. `neighborhood_polls`) |
+| Oyunlar | `game_results` → **`game_results_v2_guesses`**; `game_day_toggles`, `sozcel_sozcul_assignments`, `tumcel_puzzles`, `tumcel_quote_suggestions` → `tumcel_quote_suggestions_v2_category`, `tumcel_bank`, `guncel_bank`, `quotes`; ayrıca `daily_questions` → **`daily_questions_v2_drop`** (oyunlar arası soru/kilit kaldırıldı — bkz. `neighborhood_polls`) |
 | Öneri havuzu | `sozcel_word_suggestions` → **`sozcel_word_suggestions_v2_standing_pool`** (öneri bir geceye değil havuza yapılır: seçilene ya da üye geri alana kadar durur) |
 | Sözcel'in günün kelimesi | `sozcel_used_answers` → `_v2` → `_v3_fix_insert_rls` → `_v4_syllables` → `_v5_server_pick` → **`_v6_admin_override`** |
 | Petek | `hive_slots` → `hive_slots_v2_sunday_week` → `hive_slots_v3_mutual_permanent` → `hive_lattice_v4` → **`hive_slot_codes_v5`**; yönetici için `admin_hive` → `admin_hive_v2_move` (admin.html → Petek'te üyeyi basılı tutup sürükleyerek taşımak/yer değiştirmek; taşınan üye yeni yanındakilere bağlanır, yanında olmadığı kişilerle bağı kopar) |
@@ -114,3 +114,7 @@ SQL testleri, çekirdek şema bu depoda olmadığından küçük bir test şemas
 ## Güncel kart anketleri
 
 `guncel_card_polls.sql`, Güncel'in bitiş ekranında açılan kart sayfasındaki ankete verilen cevapları tutar (`guncel_card_poll_votes`) ve sayar (`guncel_card_poll_results`). Sorunun kendisi kartın içinde durur (`cards[i].poll`), yeni sütun gerekmez. Dosya çalıştırılmadan kart sayfası açılır, anket sorusu da görünür; yalnızca cevap kaydedilemez ve bunu söyler.
+
+## Güncel haber bankası
+
+`guncel_bank.sql`, Güncel'in haber bankasını kurar (`guncel_bank`): her haber bir satır, gerçek tarihi, devamı, kaynakları ve etiketleriyle. `guncel_puzzles_v5_tema.sql`'den sonra çalıştırın. Dosya çalışınca bugüne kadarki bütün tarihli tahtaların haberleri bankaya girer; bundan sonra kaydedilen her tahta da kendi haberlerini kendisi ekler (temalı tahtalar hariç). Nerede kullanıldığı ayrıca tutulmaz, `guncel_puzzles`'tan okunur. Yalnızca yönetici görür.
