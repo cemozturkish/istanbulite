@@ -251,7 +251,12 @@ with checks(sira, dosya, aranan, var) as (
 
     -- ── Kasım: ilk kez tanıtımlar ──
     (59, 'db/onboarding_v2_intros.sql',               'profiles.intro_seen kolonu (ilk kez tanıtım kartları)',
-         pg_temp.has_col('profiles', 'intro_seen'))
+         pg_temp.has_col('profiles', 'intro_seen')),
+
+    -- ── Aralık: Güncel'in haber bankası ──
+    (60, 'db/guncel_bank.sql',                        'guncel_bank tablosu + admin_guncel_bank() (haber bankası)',
+         to_regclass('public.guncel_bank') is not null
+         and to_regprocedure('public.admin_guncel_bank()') is not null)
 )
 select
   case when var then '✓ VAR' else '✗ EKSİK' end as durum,

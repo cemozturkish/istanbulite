@@ -1005,11 +1005,11 @@
     /* Tümcel's sentence bank */
     .tcb-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
     .tcb-filters select, .tcb-filters input[type="search"] { width: auto; margin: 0; }
-    .tcb-filters input[type="search"] { flex: 1 1 160px; min-width: 0; }
+    .tcb-filters input[type="search"] { flex: 1 1 160px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); background: var(--paper-card); color: var(--ink); font: inherit; font-size: 0.9rem; }
     .tcb-check { display: flex; align-items: center; gap: 6px; margin: 0; }
     .tcb-check input { width: auto; margin: 0; }
-    #tcb-form { border: 2px solid var(--ink); padding: 12px 14px; margin-bottom: 12px; }
-    #tcb-list { max-height: 460px; overflow-y: auto; }
+    #tcb-form, #gnb-form, #gnb-bulk-box { border: 2px solid var(--ink); padding: 12px 14px; margin-bottom: 12px; }
+    #tcb-list, #gnb-list { max-height: 460px; overflow-y: auto; }
     .tcb-row { padding: 12px 0; border-top: 1px solid var(--rule); }
     .tcb-row.set { background: var(--paper-card); }
     .tcb-body { font-weight: 700; line-height: 1.4; }
@@ -1020,6 +1020,13 @@
     .tcb-acts button { font: inherit; font-weight: 700; min-width: 32px; padding: 5px 9px; border: 1px solid var(--ink); background: none; color: var(--ink); cursor: pointer; }
     .tcb-acts button.on { background: var(--ink); color: var(--paper); }
     .tcb-acts .tcb-end { margin-left: auto; }
+    .tcb-acts button:disabled { opacity: 0.4; cursor: default; }
+    /* Güncel's news bank wears the same rows; the tag is what the item
+       would be on the board in the form. */
+    .gnb-when { color: var(--muted); font-weight: 700; }
+    .gnb-when.ans { color: var(--ink-red); }
+    .tcb-meta a { color: inherit; }
+    #gnb-extra .gn-extra summary { cursor: pointer; font-weight: 700; font-size: 0.78rem; margin-top: 12px; }
     .games-subtab {
       padding: 6px 14px;
       background: transparent;
@@ -3193,7 +3200,57 @@
 
       <!-- GÜNCEL: "which of these happened yesterday?" -->
       <div class="games-subpanel" id="games-guncel-panel" style="display:none;">
-        <div class="panel-title" id="gn-form-mode-label">Yeni Güncel Tahtası</div>
+        <!-- The news bank (db/guncel_bank.sql): every item ever played,
+             plus whatever was put aside, with its date and sources. -->
+        <details class="sources-block" id="gnb" open>
+          <summary class="sources-label">Haber Bankası <span id="gnb-count"></span></summary>
+          <div class="tcb-filters">
+            <input type="search" id="gnb-q" placeholder="Haber, etiket, kaynak ya da tarih ara (kasım 2026)"/>
+            <select id="gnb-fit" aria-label="Bu tahtada ne olur">
+              <option value="">Hepsi</option>
+              <option value="ans">Bu tahtada cevap olur</option>
+              <option value="old">Bu tahtada geçmiş haber olur</option>
+            </select>
+            <select id="gnb-sort" aria-label="Sıralama">
+              <option value="new">Önce en yeni haber</option>
+              <option value="old">Önce en eski haber</option>
+              <option value="idle">Önce en uzun süredir kullanılmayan</option>
+            </select>
+            <label class="tcb-check"><input type="checkbox" id="gnb-unused"/> Hiç kullanılmamış</label>
+            <button type="button" class="btn btn-secondary" id="gnb-new">+ Yeni haber</button>
+            <button type="button" class="btn btn-secondary" id="gnb-bulk-open">Toplu ekle</button>
+          </div>
+          <div id="gnb-form" hidden>
+            <input type="hidden" id="gnb-id"/>
+            <label>Haber (Türkçe)</label>
+            <input type="text" id="gnb-f-body" maxlength="90"/>
+            <label>Haber (İngilizce, isteğe bağlı)</label>
+            <input type="text" id="gnb-f-body-en" maxlength="90"/>
+            <label>Gerçekten olduğu gün</label>
+            <input type="date" id="gnb-f-date"/>
+            <label>Etiketler, virgülle</label>
+            <input type="text" id="gnb-f-tags" placeholder="ekonomi, ulaşım, kadıköy"/>
+            <div id="gnb-extra"></div>
+            <label>Not (yalnızca burada görünür)</label>
+            <input type="text" id="gnb-f-note"/>
+            <div class="btn-row" style="margin-top:12px;">
+              <button type="button" class="btn btn-primary" id="gnb-save">Bankaya kaydet</button>
+              <button type="button" class="btn btn-secondary" id="gnb-cancel">Vazgeç</button>
+            </div>
+          </div>
+          <div id="gnb-bulk-box" hidden>
+            <label style="margin-top:0;">Her satıra bir haber: YYYY-AA-GG | Haber | English (isteğe bağlı) | https://kaynak (isteğe bağlı, birden çok olabilir)</label>
+            <textarea id="gnb-bulk" rows="6" placeholder="2026-11-15 | Galata Köprüsü'nde ... | https://..."></textarea>
+            <div class="btn-row" style="margin-top:12px;">
+              <button type="button" class="btn btn-primary" id="gnb-bulk-save">Hepsini bankaya ekle</button>
+              <button type="button" class="btn btn-secondary" id="gnb-bulk-cancel">Vazgeç</button>
+            </div>
+          </div>
+          <div class="status-msg" id="gnb-status"></div>
+          <div id="gnb-list"></div>
+        </details>
+
+        <div class="panel-title" id="gn-form-mode-label" style="margin-top:28px;">Yeni Güncel Tahtası</div>
         <p style="margin-bottom:14px;font-size:0.78rem;color:var(--muted);font-style:italic;line-height:1.45;">
           Bir şablon seçin, 9 olay yazın ve her birinin gerçekten olduğu tarihi girin. Şablon soruyu ve
           cevap aralığını belirler (dün · geçen hafta sonu · geçen hafta · geçen ay · geçen yıl); tam 4 olay o
@@ -11101,7 +11158,8 @@ bzRenderClues();
 // An older sixteen-card board opened here is cut to its first nine.
 const GN_CARDS = 9;
 const GN_ANSWERS = 4;
-const gnBlank = () => ({ text: '', text_en: '', date: '', real: false, note: '', note_en: '', ...gnExtraBlank() });
+// `bank_id` is the card's row in the news bank (db/guncel_bank.sql).
+const gnBlank = () => ({ bank_id: '', text: '', text_en: '', date: '', real: false, note: '', note_en: '', ...gnExtraBlank() });
 // What a card opens into on the game's end screen (guncel.html, "THE CARD
 // PAGE"): the rest of the story, its sources and an optional two-option
 // question. All optional; stored inside the card (db/guncel_card_polls.sql
@@ -11214,6 +11272,7 @@ function gnRenderRows() {
   const wrap = document.getElementById('gn-rows');
   const tema = gnIsTema();
   document.getElementById('gn-tema-box').hidden = !tema;
+  renderGuncelBank();
   if (tema) {
     const w = IstGuncel.temaWords(gnTemaRow(), false);
     wrap.innerHTML = gnCards.map((c, i) => `
@@ -11292,7 +11351,7 @@ document.getElementById('gn-rows').addEventListener('input', (e) => {
 document.getElementById('gn-date').addEventListener('input', () => {
   const d = document.getElementById('gn-date').value;
   if (d && !gnKindTouched) document.getElementById('gn-kind').value = IstGuncel.suggest(d);
-  gnPaintTags();
+  gnRenderRows();
 });
 document.getElementById('gn-kind').addEventListener('change', () => { gnKindTouched = true; gnRenderRows(); });
 // A themed row's verdict is a toggle; the stamps' words follow the fields.
@@ -11363,7 +11422,7 @@ function fillGuncelForm(p) {
   document.getElementById('gn-editing-date').value = p.puzzle_date;
   gnCards = Array.from({ length: GN_CARDS }, (_, i) => {
     const c = (p.cards || [])[i] || {};
-    return { text: c.text || '', text_en: c.text_en || '', date: c.date || '',
+    return { bank_id: c.bank_id || '', text: c.text || '', text_en: c.text_en || '', date: c.date || '',
       real: c.real === true, note: c.note || '', note_en: c.note_en || '', ...gnExtraIn(c) };
   });
   GN_TEMA_FIELDS.forEach((id, i) => { document.getElementById(id).value = kind === 'tema' ? (p[GN_TEMA_COLS[i]] || '') : ''; });
@@ -11406,6 +11465,7 @@ document.getElementById('gn-submit-btn').addEventListener('click', async () => {
     text: c.text.trim(),
     text_en: (c.text_en || '').trim() || null,
     date: c.date,
+    ...(c.bank_id ? { bank_id: c.bank_id } : {}),
     ...gnExtraOut(c),
   }));
   const missing = cards.findIndex(c => !c.text || !c.date);
@@ -11469,6 +11529,7 @@ async function gnSave(board, editingDate, row) {
 }
 
 async function loadGuncelPuzzles() {
+  loadGuncelBank();
   const listEl = document.getElementById('gn-list');
   listEl.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
   const { data, error } = await sb.from('guncel_puzzles')
@@ -11513,6 +11574,235 @@ async function loadGuncelPuzzles() {
     });
   });
 }
+
+// ── The news bank (db/guncel_bank.sql) ──
+// Saving a board is what files its nine items (a trigger on
+// guncel_puzzles) and what marks them used: `uses` comes off the boards
+// themselves, so nothing here records a use.
+let _gnBank = null;            // null until it has loaded
+const GNB_PAGE = 60;
+let gnbShown = GNB_PAGE;
+const gnbEl = (id) => document.getElementById('gnb-' + id);
+const gnbKey = (text, date) => tcbNorm(text) + '@' + date;   // guncel_bank_norm_key
+const gnbDay = (iso) => new Date(iso + 'T12:00:00Z')
+  .toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const gnbUrl = (u) => /^https?:\/\//i.test(String(u || ''));
+
+function gnbStatus(msg, bad) {
+  gnbEl('status').textContent = msg || '';
+  gnbEl('status').className = 'status-msg' + (msg ? (bad ? ' err' : ' ok') : '');
+}
+
+async function loadGuncelBank() {
+  const { data, error } = await sb.rpc('admin_guncel_bank');
+  if (error) {
+    _gnBank = null;
+    gnbEl('count').textContent = '';
+    gnbEl('list').innerHTML = '<div class="empty-state">' + (error.code === 'PGRST202'
+      ? 'Banka henüz kurulmadı: db/guncel_bank.sql dosyasını Supabase\'de çalıştır.'
+      : 'Yüklenemedi: ' + escapeHtml(error.message)) + '</div>';
+    return;
+  }
+  // What a search reads: the words, the tags, the sources and the date.
+  _gnBank = (data || []).map(b => ({ ...b, _find: tcbNorm([b.body, b.body_en, b.more, b.note,
+    (b.tags || []).join(' '), (b.sources || []).map(s => (s.label || '') + ' ' + (s.url || '')).join(' '),
+    b.event_date, gnbDay(b.event_date)].join(' ')) }));
+  renderGuncelBank();
+}
+
+// "Sırada: 3 Ocak 2027 (geçmiş haber) · Son: 12 Aralık 2026 (güncel) · 2 kez"
+function gnbUsedText(b) {
+  const uses = b.uses || [];
+  if (!uses.length) return 'Hiç kullanılmadı';
+  const say = (u) => gnbDay(u.puzzle_date) + (IstGuncel.isAnswer(u, u.date) ? ' (güncel)' : ' (geçmiş haber)');
+  const today = IstDate.iso();
+  const next = uses.filter(u => u.puzzle_date > today).pop();
+  const past = uses.filter(u => u.puzzle_date <= today);
+  return [
+    next ? 'Sırada: ' + say(next) : '',
+    past.length ? 'Son: ' + say(past[0]) + ' · ' + past.length + ' kez' : '',
+  ].filter(Boolean).join(' · ');
+}
+
+// The row of the board in the form an item stands in, or -1.
+function gnbInForm(b) {
+  return gnCards.findIndex(c => c.bank_id === b.id || (c.text && gnbKey(c.text, c.date) === gnbKey(b.body, b.event_date)));
+}
+
+function renderGuncelBank() {
+  if (!_gnBank) return;
+  const words = gnbEl('q').value.split(/\s+/).map(tcbNorm).filter(Boolean);
+  const fit = gnbEl('fit').value;
+  const unused = gnbEl('unused').checked;
+  const sort = gnbEl('sort').value;
+  const form = gnFormRow();
+  const tema = gnIsTema();
+  const rows = _gnBank.map(b => ({ b, w: tema ? null : gnWhen(form, b.event_date) })).filter(({ b, w }) =>
+    words.every(q => b._find.includes(q)) &&
+    (!unused || !(b.uses || []).length) &&
+    (!fit || (w && !w.bad && w.answer === (fit === 'ans'))));
+  // The bank arrives newest event first.
+  if (sort === 'old') rows.reverse();
+  if (sort === 'idle') {
+    const last = (b) => (b.uses && b.uses[0] ? b.uses[0].puzzle_date : '');
+    rows.sort((x, y) => (last(x.b) < last(y.b) ? -1 : last(x.b) > last(y.b) ? 1 : 0));
+  }
+  gnbEl('count').textContent = `(${rows.length}/${_gnBank.length})`;
+  const needDate = fit && !tema && !form.puzzle_date;
+  gnbEl('list').innerHTML = rows.slice(0, gnbShown).map(({ b, w }) => {
+    const at = gnbInForm(b) + 1;
+    const src = (b.sources || []).filter(s => gnbUrl(s.url)).map(s =>
+      `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.label || s.url.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0])}</a>`);
+    return `
+      <div class="tcb-row${at ? ' set' : ''}" data-id="${escapeHtml(b.id)}">
+        <div class="tcb-body">${escapeHtml(b.body)}</div>
+        <div class="tcb-meta">${escapeHtml(gnbDay(b.event_date))}${w ? ` · <span class="gnb-when${w.answer ? ' ans' : ''}">bu tahtada: ${escapeHtml(w.label)}</span>` : ''}${b.body_en ? '' : ' · EN yok'}</div>
+        ${(b.tags || []).length ? `<div class="tcb-meta">${b.tags.map(escapeHtml).join(', ')}</div>` : ''}
+        <div class="tcb-meta">${src.length ? 'Kaynak: ' + src.join(' · ') : 'Kaynak yok'}</div>
+        <div class="tcb-meta tcb-used">${escapeHtml(gnbUsedText(b))}</div>
+        ${b.note ? `<div class="tcb-note">${escapeHtml(b.note)}</div>` : ''}
+        <div class="tcb-acts">
+          ${tema ? '' : `<button type="button" data-gnb-put${at ? ' class="on"' : ''}${!at && w && w.bad ? ' disabled' : ''}>${at ? `Tahtada: ${at} (çıkar)` : 'Tahtaya koy'}</button>`}
+          <button type="button" class="tcb-end" data-gnb-edit>Düzenle</button>
+          <button type="button" data-gnb-del>Sil</button>
+        </div>
+      </div>`;
+  }).join('') + (rows.length > gnbShown
+    ? `<button type="button" class="btn btn-secondary" data-gnb-more style="margin:12px 0;">${rows.length - gnbShown} haber daha</button>` : '')
+    || `<div class="empty-state">${needDate ? 'Önce aşağıda oyun gününü seç.' : _gnBank.length ? 'Uyan haber yok.' : 'Banka boş.'}</div>`;
+}
+
+// Into the board's first empty row, or out of the one it stands in.
+function gnbPut(b) {
+  const at = gnbInForm(b);
+  if (at >= 0) {
+    gnCards[at] = gnBlank();
+    gnRenderRows();
+    gnbStatus(`${at + 1}. satır boşaltıldı.`);
+    return;
+  }
+  const i = gnCards.findIndex(c => !c.text.trim() && !c.date && !gnExtraHas(c));
+  if (i < 0) { gnbStatus('Tahtada boş satır yok.', true); return; }
+  gnCards[i] = { ...gnBlank(), bank_id: b.id, text: b.body, text_en: b.body_en || '', date: b.event_date, ...gnExtraIn(b) };
+  gnRenderRows();
+  gnbStatus(`${i + 1}. satır: ${b.body}`);
+}
+
+function gnbOpenForm(b) {
+  gnbEl('id').value = b ? b.id : '';
+  gnbEl('f-body').value = b ? b.body : '';
+  gnbEl('f-body-en').value = b ? (b.body_en || '') : '';
+  gnbEl('f-date').value = b ? b.event_date : '';
+  gnbEl('f-tags').value = b ? (b.tags || []).join(', ') : '';
+  gnbEl('f-note').value = b ? (b.note || '') : '';
+  gnbEl('extra').innerHTML = gnExtraHTML(gnExtraIn(b || {}), 'bank');
+  gnbEl('extra').querySelector('details').open = true;
+  gnbEl('bulk-box').hidden = true;
+  gnbEl('form').hidden = false;
+  gnbStatus('');
+  gnbEl('form').scrollIntoView({ block: 'nearest' });
+}
+
+function gnbError(error) {
+  return error.code === '23505' ? 'Bu haber aynı tarihle bankada zaten var.'
+    : (error.code === '42P01' || error.code === 'PGRST205') ? 'Banka henüz kurulmadı: db/guncel_bank.sql dosyasını Supabase\'de çalıştır.'
+    : error.message;
+}
+
+async function gnbSave() {
+  const body = gnbEl('f-body').value.trim();
+  const event_date = gnbEl('f-date').value;
+  if (!tcbNorm(body)) { gnbStatus('Haberi yaz.', true); return; }
+  if (!event_date) { gnbStatus('Haberin tarihini seç.', true); return; }
+  const x = {};
+  gnbEl('extra').querySelectorAll('[data-x]').forEach(el => { x[el.dataset.x] = el.value; });
+  const extra = gnExtraOut(x);
+  // gnExtraOut drops a line with no address in it: say so, don't lose it.
+  const typed = x.sources.split('\n').filter(l => l.trim()).length;
+  if (typed !== (extra.sources || []).length) { gnbStatus('Her kaynak satırında https:// ile başlayan bir adres olmalı.', true); return; }
+  const id = gnbEl('id').value;
+  const row = {
+    body, event_date,
+    body_en: gnbEl('f-body-en').value.trim() || null,
+    more: extra.more || null, more_en: extra.more_en || null,
+    sources: extra.sources || [], poll: extra.poll || null,
+    tags: [...new Set(gnbEl('f-tags').value.split(',').map(t => t.trim()).filter(Boolean))],
+    note: gnbEl('f-note').value.trim() || null,
+  };
+  const btn = gnbEl('save');
+  btn.disabled = true;
+  const { error } = id
+    ? await sb.from('guncel_bank').update(row).eq('id', id)
+    : await sb.from('guncel_bank').insert([row]);
+  btn.disabled = false;
+  if (error) { gnbStatus(gnbError(error), true); return; }
+  gnbEl('form').hidden = true;
+  // Standing in the board being written: the row there follows the edit,
+  // or saving that board would put the old wording back into the bank.
+  const at = id ? gnCards.findIndex(c => c.bank_id === id) : -1;
+  if (at >= 0 && !gnIsTema()) {
+    gnCards[at] = { ...gnBlank(), bank_id: id, text: row.body, text_en: row.body_en || '', date: row.event_date, ...gnExtraIn(row) };
+    gnRenderRows();
+  }
+  await loadGuncelBank();
+  gnbStatus('Kaydedildi!');
+}
+
+// "YYYY-MM-DD | haber | english | https://…", one per line. Lines that
+// could not be read stay in the box; ones already in the bank are skipped.
+async function gnbBulkSave() {
+  if (!_gnBank) { gnbStatus('Banka yüklenmedi.', true); return; }
+  const have = new Set(_gnBank.map(b => gnbKey(b.body, b.event_date)));
+  const rows = [], bad = [];
+  let dup = 0;
+  gnbEl('bulk').value.split('\n').map(l => l.trim()).filter(Boolean).forEach(line => {
+    const p = line.split('|').map(s => s.trim());
+    const date = p.shift();
+    const urls = p.filter(gnbUrl);
+    const text = p.filter(s => s && !gnbUrl(s));
+    const real = /^\d{4}-\d{2}-\d{2}$/.test(date) && !isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
+    if (!real || !tcbNorm(text[0]) || text.length > 2) { bad.push(line); return; }
+    const key = gnbKey(text[0], date);
+    if (have.has(key)) { dup++; return; }
+    have.add(key);
+    rows.push({ body: text[0], body_en: text[1] || null, event_date: date, sources: urls.map(url => ({ label: null, url })) });
+  });
+  if (rows.length) {
+    const btn = gnbEl('bulk-save');
+    btn.disabled = true;
+    const { error } = await sb.from('guncel_bank').insert(rows);
+    btn.disabled = false;
+    if (error) { gnbStatus(gnbError(error), true); return; }
+    await loadGuncelBank();
+  }
+  gnbEl('bulk').value = bad.join('\n');
+  gnbEl('bulk-box').hidden = !bad.length;
+  gnbStatus([`${rows.length} haber eklendi.`, dup ? `${dup} tanesi zaten vardı.` : '',
+    bad.length ? `${bad.length} satır okunamadı, kutuda duruyor.` : ''].filter(Boolean).join(' '), !!bad.length);
+}
+
+['fit', 'sort', 'unused'].forEach(id => gnbEl(id).addEventListener('change', () => { gnbShown = GNB_PAGE; renderGuncelBank(); }));
+gnbEl('q').addEventListener('input', () => { gnbShown = GNB_PAGE; renderGuncelBank(); });
+gnbEl('new').addEventListener('click', () => gnbOpenForm(null));
+gnbEl('cancel').addEventListener('click', () => { gnbEl('form').hidden = true; gnbStatus(''); });
+gnbEl('save').addEventListener('click', gnbSave);
+gnbEl('bulk-open').addEventListener('click', () => { gnbEl('form').hidden = true; gnbEl('bulk-box').hidden = false; gnbStatus(''); });
+gnbEl('bulk-cancel').addEventListener('click', () => { gnbEl('bulk-box').hidden = true; gnbStatus(''); });
+gnbEl('bulk-save').addEventListener('click', gnbBulkSave);
+gnbEl('list').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  if ('gnbMore' in btn.dataset) { gnbShown += GNB_PAGE; renderGuncelBank(); return; }
+  const rowEl = btn.closest('.tcb-row');
+  const b = rowEl && (_gnBank || []).find(x => x.id === rowEl.dataset.id);
+  if (!b) return;
+  if ('gnbPut' in btn.dataset) { gnbPut(b); return; }
+  if ('gnbEdit' in btn.dataset) { gnbOpenForm(b); return; }
+  if (!confirm(`“${b.body}” bankadan silinsin mi? Oynanmış tahtalar değişmez.`)) return;
+  const { error } = await sb.from('guncel_bank').delete().eq('id', b.id);
+  if (error) { gnbStatus(gnbError(error), true); return; }
+  loadGuncelBank();
+});
 
 gnRenderRows();
 
