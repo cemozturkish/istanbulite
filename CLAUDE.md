@@ -5011,11 +5011,11 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
   who went through the old tour has neither and sees nothing. `maybeRun` answers `true` only on that
   first launch, which is what keeps the edition notice and iOS's push question off it.
 - **Everything is dimmed except the card and what it is about** (`FOCUS` / `focusFor` in
-  onboarding.js): the wash is one even-odd SVG path, the screen with a rounded hole cut around each
-  group of elements the card names (the petek's hexagons and the logo; tonight's two game buttons;
-  the open game; the sheet that just opened...). It is redrawn every frame while the card stands,
-  so a hole follows a target that is still moving, and the card stands under the top bar, at the
-  foot or in the middle, whichever covers least of the holes. The card's foot line says
+  onboarding.js), and what it is about is lit **in its own shape, never in a frame round it**
+  (`litShape`): a hexagon, the "ist" mark, the logo's letters, a note's bubble, a button or a sheet
+  to its own edge; a name on the bar as its letters alone (`litWords`). The wash is a canvas they
+  are rubbed out of, repainted whenever one of them moves, and the card stands under the top bar,
+  at the foot or in the middle, whichever covers least of them. The card's foot line says
   "DEVAM ETMEK İÇİN HERHANGİ BİR YERE DOKUN" — there is no button. `{games}` in a card's text is
   filled with the names on tonight's game buttons.
 - **The press that dismisses is swallowed**: the card's layer stops every pointer/touch event, so a

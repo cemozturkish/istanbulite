@@ -114,51 +114,52 @@
 
   // ── What each card is ABOUT ──
   // Everything on the screen is dimmed except the card and these. Each
-  // entry answers a list of GROUPS; a group is one or more elements and is
-  // cut out of the wash as ONE hole around all of them (the petek's
-  // hexagons are one hole, the two game buttons two). An element that is
-  // not on the screen right now is simply left out, so a card about
+  // entry is a list of elements, and each of them is left lit in its OWN
+  // shape, with no frame round it (litShape): a hexagon as a hexagon, an
+  // evening's mark and the logo as the drawings they are, a note as its
+  // bubble, a button or a sheet to its own edge. { words: el } is a thing
+  // that is only type: its letters stay lit and the bar under them does
+  // not. Anything not on the screen right now is left out, so a card about
   // something that is not there just dims the whole screen.
   const $ = (sel) => document.querySelector(sel);
   const $$ = (sel) => Array.from(document.querySelectorAll(sel));
   const PETEK_CELLS = '#fb-petek .ist-hive-cell[data-me], #fb-petek .ist-hive-cell[data-member-id], #fb-petek .ist-hive-cell[data-dir]';
-  // The petek's hexagons are cut out one by one, each in its own shape
-  // ({ hex: el } instead of a group), so the wash between them stays dark
-  // and the petek reads as the petek rather than as a grey rectangle.
-  const hexes = () => $$(PETEK_CELLS).map(c => ({ hex: c }));
+  const hexes = () => $$(PETEK_CELLS);
   // Tonight's games, not the Sözcü's button standing among them.
   const GAME_BTNS = '#fb-home-games .fb-gbtn:not(.fb-sozbtn):not([data-sozcu])';
   const sheetOf = (id) => $('#' + id + ':not([hidden]) .ist-sheet');
+  const marks = () => $$('#fb-home-dots > *');
+  const adds = () => $$('#fb-home-adds > *');
   const FOCUS = {
     petek:   () => hexes(),
     invited: () => hexes(),
     alone:   () => hexes(),
-    whole:   () => [[$('#fb-map')], [$('#fb-logo-btn')]],
-    member:  () => [[$('#ist-pc-me')], { hex: $('#fb-petek .ist-hive-picked') }],
-    profile: () => [[sheetOf('profile-overlay')]],
-    city:    () => [[$('#fb-evdrawer')], [$('#fb-home-adds')]].concat($$('#fb-home-dots > *').map(d => [d])),
-    games:   () => $$(GAME_BTNS).map(b => [b]).concat(hexes()),
-    event:   () => [[$('#fb-evcard:not([hidden])') || $('#fb-evdrawer')]].concat(hexes()),
-    agenda:  () => [[sheetOf('fb-plan-overlay') || $('#fb-evdrawer')]],
-    plan:    () => [[sheetOf('fb-plan-overlay') || $('#fb-evdrawer')], [$('#fb-home-adds')]],
+    whole:   () => [...hexes().filter(c => !c.dataset.dir), $('#fb-reset'), $('#fb-logo-btn')],
+    member:  () => [{ words: $('#ist-pc-me') }, $('#fb-petek .ist-hive-picked')],
+    profile: () => [sheetOf('profile-overlay')],
+    city:    () => [...marks(), $('#fb-evdrawer'), ...adds()],
+    games:   () => [...$$(GAME_BTNS), ...hexes()],
+    event:   () => [...hexes(), $('#fb-evcard:not([hidden])') || $('#fb-evdrawer')],
+    agenda:  () => [sheetOf('fb-plan-overlay') || $('#fb-evdrawer')],
+    plan:    () => [sheetOf('fb-plan-overlay') || $('#fb-evdrawer'), ...adds()],
   };
   // What a step of a walk (whats-new.js) can be about, beyond the cards'
   // own. 'games.<key>' is that game's button, or all of them on a day it
   // is not on.
   const PLACES = {
-    seats:  () => { const s = $$('#fb-petek .ist-hive-cell[data-dir]').map(c => ({ hex: c })); return s.length ? s : hexes(); },
-    reset:  () => [[$('#fb-reset')], [$('#fb-logo-btn')]],
+    seats:  () => { const s = $$('#fb-petek .ist-hive-cell[data-dir]'); return s.length ? s : hexes(); },
+    reset:  () => [$('#fb-reset'), $('#fb-logo-btn')],
     // The marks on the map; in a week with none, the agenda that says so.
     city:   () => {
-      const m = $$('#fb-home-dots > *').map(d => [d]);
-      return m.length ? m : [[$('#fb-evdrawer')], [$('#fb-dk-week')]];
+      const m = marks();
+      return m.length ? m : [$('#fb-evdrawer'), $('#fb-dk-week')];
     },
-    me:     () => [[$('#ist-pc-me')]],
+    me:     () => [{ words: $('#ist-pc-me') }],
   };
   function placeFor(at) {
     if (at.indexOf('games.') === 0) {
       const b = $('#fb-home-games [data-game="' + at.slice(6) + '"]');
-      return b ? [[b]] : $$(GAME_BTNS).map(x => [x]);
+      return b ? [b] : $$(GAME_BTNS);
     }
     return (PLACES[at] || FOCUS[at] || (() => []))();
   }
@@ -166,7 +167,7 @@
     if (walking) return placeFor(walking.steps[walking.i].at);
     if (key.indexOf('game.') === 0) {
       const inline = $('#fb-inline-game:not([hidden])');
-      return [[inline || sheetOf('fb-game-overlay')]];
+      return [inline || sheetOf('fb-game-overlay')];
     }
     return FOCUS[key] ? FOCUS[key]() : [];
   }
@@ -223,24 +224,37 @@
   }
 
   // ── The card ──
-  const SVGNS = 'http://www.w3.org/2000/svg';
-  const HOLE_PAD = 8;     // paper around what is shown, px
-  const HOLE_R = 8;       // the hole's corner
+  const WASH = 'rgba(0, 0, 0, 0.62)';   // the same black at noon and at night
+  // The drawings whose own outline is what stays lit.
+  const MARK = 'assets/ist-mark.png';
+  const LOGO = 'assets/loading/logo-fill-mask.png';
+  const LOGO_RING = 'assets/loading/logo-outline-mask.png';
+  const pics = {};
+  let picsIn = 0;         // how many have landed: a new one repaints the wash
+  function pic(src) {
+    if (!pics[src]) {
+      const im = pics[src] = new Image();
+      im.onload = () => { picsIn++; };
+      im.src = src;
+    }
+    return pics[src].complete && pics[src].naturalWidth ? pics[src] : null;
+  }
   function ensureRoot() {
     if (root && root.isConnected) return root;
     root = document.createElement('div');
     root.id = 'ist-intro';
     root.hidden = true;
-    // The wash is one even-odd path: the screen, with a rounded hole
-    // around each thing the card is about. Built with DOM calls (an SVG
-    // fragment through innerHTML is parsed as HTML on WebKit).
-    const svg = document.createElementNS(SVGNS, 'svg');
-    svg.setAttribute('class', 'ist-intro-wash');
-    svg.setAttribute('aria-hidden', 'true');
-    const path = document.createElementNS(SVGNS, 'path');
-    path.setAttribute('fill-rule', 'evenodd');
-    svg.appendChild(path);
-    root.appendChild(svg);
+    // The wash is a canvas: the whole screen dimmed, and what the card is
+    // about rubbed out of it, drawings included.
+    const wash = document.createElement('canvas');
+    wash.className = 'ist-intro-wash';
+    wash.setAttribute('aria-hidden', 'true');
+    root.appendChild(wash);
+    const words = document.createElement('div');
+    words.className = 'ist-intro-words';
+    words.setAttribute('aria-hidden', 'true');
+    root.appendChild(words);
+    [MARK, LOGO, LOGO_RING].forEach(pic);
     const card = document.createElement('div');
     card.className = 'ist-intro-card ui-box ui-foot';
     card.setAttribute('role', 'dialog');
@@ -284,46 +298,154 @@
     return root;
   }
 
-  // The rect around everything in one group, or null if none of it is on
-  // the screen (hidden, faded right out, or of no size).
-  function groupRect(g) {
-    if (g && !Array.isArray(g)) {
-      // One hexagon: its own pointy-top silhouette, which fills the cell's
-      // box exactly (profile-card.css, THE FLAT PETEK). Only a couple of
-      // pixels of air: the gap to the next hexagon is small, and two holes
-      // that overlapped would fill each other back in (even-odd).
-      const q = groupRect([g.hex]);
-      if (!q) return null;
-      const d = HOLE_PAD - 2;
-      return { x0: q.x0 + d, y0: q.y0 + d, x1: q.x1 - d, y1: q.y1 - d, hex: true };
+  // ── One lit thing: where it is, and how its own shape is drawn ──
+  // null when it is not on the screen (hidden, faded right out, no size).
+  function onScreen(el) {
+    if (!el || !el.isConnected) return null;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.05) return null;
+    const q = el.getBoundingClientRect();
+    if (q.width < 1 || q.height < 1) return null;
+    if (q.right < 1 || q.bottom < 1 || q.left > innerWidth - 1 || q.top > innerHeight - 1) return null;
+    return { q, cs };
+  }
+  // A picture laid in a box the way CSS lays a mask: its size as shares of
+  // the box, its position as shares of what is left over.
+  function laid(c, src, x, y, w, h, sw, sh, px, py) {
+    const im = pic(src);
+    if (im) c.drawImage(im, x + (w - w * sw) * px, y + (h - h * sh) * py, w * sw, h * sh);
+  }
+  function pill(c, q) {
+    const r = Math.min(q.width, q.height) / 2;
+    c.beginPath();
+    c.arc(q.left + r, q.top + r, r, Math.PI / 2, Math.PI * 1.5);
+    c.arc(q.right - r, q.top + r, r, -Math.PI / 2, Math.PI / 2);
+    c.fill();
+  }
+  function litShape(el) {
+    const on = onScreen(el);
+    if (!on) return null;
+    const { q } = on;
+    const s = q.width / (el.offsetWidth || q.width);     // an open mark stands larger
+    let draw, under = false, box = q, tag = '';
+    if (el.classList.contains('ist-hive-cell')) {
+      // The hexagon fills its cell's box exactly (profile-card.css, THE
+      // FLAT PETEK); a pixel over, so no dark hairline is left round it.
+      under = true;
+      draw = (c) => {
+        const cx = (q.left + q.right) / 2, x0 = q.left - 1, x1 = q.right + 1, y0 = q.top - 1, y1 = q.bottom + 1, h4 = (y1 - y0) / 4;
+        c.beginPath();
+        c.moveTo(cx, y0); c.lineTo(x1, y0 + h4); c.lineTo(x1, y1 - h4);
+        c.lineTo(cx, y1); c.lineTo(x0, y1 - h4); c.lineTo(x0, y0 + h4);
+        c.closePath(); c.fill();
+      };
+    } else if (el.matches('.fb-evdot, .fb-pldot')) {
+      // The mark's drawing, contained in the button less its 10px of press
+      // room, and the count on its corner when it carries one.
+      under = true;
+      const many = el.classList.contains('n');
+      tag = many ? 'n' : '';
+      const w = q.width - 20 * s, h = w * 0.75;
+      box = { left: q.left + 10 * s, right: q.right - 10 * s, top: (q.top + q.bottom - h) / 2, bottom: (q.top + q.bottom + h) / 2 };
+      draw = (c) => {
+        laid(c, MARK, box.left, box.top, w, h, 1, 1, 0, 0);
+        if (many) pill(c, { left: q.right - 18 * s, right: q.right - 4 * s, top: q.top + 4 * s, bottom: q.top + 18 * s, width: 14 * s, height: 14 * s });
+      };
+    } else if (el.matches('.fb-ntdot') && el.querySelector('.bg')) {
+      under = true;
+      const g = el.querySelector('svg').getBoundingClientRect(), n = el.querySelector('b');
+      const d = el.querySelector('.bg').getAttribute('d');
+      box = g;
+      tag = n ? 'n' : '';
+      draw = (c) => {
+        const p = new Path2D(d);
+        c.save();
+        c.translate(g.left, g.top); c.scale(g.width / 24, g.height / 24);
+        c.lineWidth = 2; c.lineJoin = 'round';
+        c.fill(p); c.stroke(p);
+        c.restore();
+        if (n) pill(c, n.getBoundingClientRect());
+      };
+    } else if (el.id === 'fb-logo-btn') {
+      // The letters and the ring round them, laid as project.html lays its
+      // two masks; the ring stops at the bar's own top line, as it does there.
+      const l = el.querySelector('.fb-logo').getBoundingClientRect();
+      const bar = el.closest('header'), barTop = bar ? bar.getBoundingClientRect().top + 2 : innerHeight;
+      box = l;
+      draw = (c) => {
+        laid(c, LOGO, l.left, l.top, l.width, l.height, 1.045, 1.509, 0.774, 0.444);
+        c.save();
+        c.beginPath(); c.rect(0, 0, innerWidth, barTop); c.clip();
+        laid(c, LOGO_RING, l.left, l.top, l.width, l.height, 1.087, 1.691, 0.641, 0.459);
+        c.restore();
+      };
+    } else {
+      under = !el.closest('.ist-sheet-overlay');
+      const tail = el.querySelector(':scope > .fb-evcard-tail:not([hidden])');
+      const t = tail && onScreen(tail) ? tail.getBoundingClientRect() : null;
+      tag = t ? [t.left, t.top].map(Math.round).join() : '';
+      draw = (c) => {
+        c.beginPath(); c.rect(q.left, q.top, q.width, q.height); c.fill();
+        if (!t) return;
+        // The card's pointer: a square stood on its corner.
+        const x = (t.left + t.right) / 2, y = (t.top + t.bottom) / 2, r = t.width / 2;
+        c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath(); c.fill();
+      };
     }
-    const els = g;
-    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-    (els || []).forEach(el => {
-      if (!el || !el.isConnected) return;
-      const cs = getComputedStyle(el);
-      if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.05) return;
-      const q = el.getBoundingClientRect();
-      if (q.width < 1 || q.height < 1) return;
-      x0 = Math.min(x0, q.left); y0 = Math.min(y0, q.top);
-      x1 = Math.max(x1, q.right); y1 = Math.max(y1, q.bottom);
-    });
-    if (x0 === Infinity) return null;
-    x0 = Math.max(0, x0 - HOLE_PAD); y0 = Math.max(0, y0 - HOLE_PAD);
-    x1 = Math.min(innerWidth, x1 + HOLE_PAD); y1 = Math.min(innerHeight, y1 + HOLE_PAD);
-    return (x1 - x0 > 1 && y1 - y0 > 1) ? { x0, y0, x1, y1 } : null;
+    return {
+      x0: Math.max(0, box.left), y0: Math.max(0, box.top), x1: Math.min(innerWidth, box.right), y1: Math.min(innerHeight, box.bottom),
+      draw, under, logo: el.id === 'fb-logo-btn',
+      key: [q.left, q.top, q.width, q.height].map(v => v.toFixed(1)).join() + tag,
+    };
   }
-  function holePath(q) {
-    if (!q.hex) return roundRect(q);
-    const cx = (q.x0 + q.x1) / 2, h4 = (q.y1 - q.y0) / 4;
-    return `M${cx},${q.y0}L${q.x1},${q.y0 + h4}L${q.x1},${q.y1 - h4}` +
-           `L${cx},${q.y1}L${q.x0},${q.y1 - h4}L${q.x0},${q.y0 + h4}Z`;
+  // Type alone: a copy of each line over the wash, exactly on its own, so
+  // the letters are lit and the bar they are printed on is not.
+  function litWords(host, el, out) {
+    const on = onScreen(el);
+    if (!on) return null;
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walk.nextNode())) {
+      if (!n.nodeValue.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      const q = range.getBoundingClientRect();
+      if (q.width < 1) continue;
+      const cs = getComputedStyle(n.parentElement);
+      const i = out.n++;
+      const t = host.children[i] || host.appendChild(document.createElement('span'));
+      const css = `left:${q.left}px;top:${q.top}px;height:${q.height}px;line-height:${q.height}px;color:${cs.color};` +
+        `font-family:${cs.fontFamily.replace(/"/g, "'")};font-size:${cs.fontSize};font-weight:${cs.fontWeight};` +
+        `letter-spacing:${cs.letterSpacing};text-transform:${cs.textTransform};opacity:${cs.opacity}`;
+      if (t._css !== css) { t._css = css; t.style.cssText = css; }
+      const words = n.nodeValue.trim();
+      if (t.textContent !== words) t.textContent = words;
+    }
+    const { q } = on;
+    return { x0: q.left, y0: q.top, x1: q.right, y1: q.bottom, key: '' };
   }
-  function roundRect(q) {
-    const R = Math.min(HOLE_R, (q.x1 - q.x0) / 2, (q.y1 - q.y0) / 2);
-    return `M${q.x0 + R},${q.y0}H${q.x1 - R}A${R},${R} 0 0 1 ${q.x1},${q.y0 + R}` +
-           `V${q.y1 - R}A${R},${R} 0 0 1 ${q.x1 - R},${q.y1}H${q.x0 + R}` +
-           `A${R},${R} 0 0 1 ${q.x0},${q.y1 - R}V${q.y0 + R}A${R},${R} 0 0 1 ${q.x0 + R},${q.y0}Z`;
+  // The logo stands up out of its bar, over whatever is lit behind it: when
+  // the card is not about it, its own drawing is dimmed again.
+  let logoCv = null;
+  function dimLogo(c, W, H, dpr) {
+    const el = $('#fb-logo-btn'), logo = el && litShape(el);
+    if (!logo || !pic(LOGO) || !pic(LOGO_RING)) return;
+    logoCv = logoCv || document.createElement('canvas');
+    logoCv.width = Math.round(W * dpr);
+    logoCv.height = Math.round((logo.y1 - logo.y0 + 40) * dpr);
+    const y = logo.y0 - 20, k = logoCv.getContext('2d');
+    k.setTransform(dpr, 0, 0, dpr, 0, -y * dpr);
+    logo.draw(k);
+    k.globalCompositeOperation = 'source-in';
+    k.fillStyle = WASH;
+    k.fillRect(0, y, W, H);
+    logo.draw(c);                                   // clear it, then lay the wash back
+    c.globalCompositeOperation = 'source-over';
+    c.drawImage(logoCv, 0, y, W, logoCv.height / dpr);
+  }
+  function navTopY() {
+    const nav = document.querySelector('.section-rule > header');
+    return nav ? nav.getBoundingClientRect().top : innerHeight;
   }
   // Where the card stands. Its room runs from under the top bar to above
   // the bottom bar; inside it the card goes into the tallest strip none of
@@ -365,20 +487,45 @@
     if (cardY == null || Math.abs(want - cardY) > 24) cardY = want;
     card.style.top = Math.round(cardY) + 'px';
   }
-  // While a card stands, the holes follow what they are cut around, every
+  // While a card stands, the lit shapes follow the things they are, every
   // frame: a stop settling, the game buttons stepping up, a sheet sliding
-  // in. A handful of rects a frame costs nothing.
-  let washRaf = 0;
+  // in. The canvas itself is only painted again when one of them has moved.
+  let washRaf = 0, washKey = '';
   function paintWash() {
     washRaf = 0;
     if (!showing || !root) return;
     const W = innerWidth, H = innerHeight;
-    const holes = focusFor(showing).map(groupRect).filter(Boolean);
-    const svg = root.querySelector('.ist-intro-wash');
-    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.querySelector('path').setAttribute('d',
-      `M0,0H${W}V${H}H0Z` + holes.map(holePath).join(''));
-    placeCard(holes);
+    const host = root.querySelector('.ist-intro-words');
+    const count = { n: 0 };
+    const lit = focusFor(showing).filter(Boolean)
+      .map(f => (f.words !== undefined ? litWords(host, f.words, count) : litShape(f))).filter(Boolean);
+    while (host.children.length > count.n) host.lastChild.remove();
+    const bar = document.getElementById('ist-pc-mount');
+    const top = bar ? bar.getBoundingClientRect().bottom : 0, foot = navTopY();
+    const dpr = Math.min(3, global.devicePixelRatio || 1);
+    const key = [W, H, dpr, picsIn, top, foot].concat(lit.map(q => q.key)).join('|');
+    if (key !== washKey) {
+      washKey = key;
+      const cv = root.querySelector('.ist-intro-wash'), c = cv.getContext('2d');
+      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
+        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+      }
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.globalCompositeOperation = 'copy';
+      c.fillStyle = WASH;
+      c.fillRect(0, 0, W, H);
+      c.globalCompositeOperation = 'destination-out';
+      c.fillStyle = c.strokeStyle = '#000';
+      // What passes behind the two bars is not lit through them.
+      [true, false].forEach(under => {
+        c.save();
+        if (under) { c.beginPath(); c.rect(0, top, W, foot - top); c.clip(); }
+        lit.forEach(q => { if (q.draw && q.under === under) q.draw(c); });
+        c.restore();
+      });
+      if (!lit.some(q => q.logo) && lit.some(q => q.under && q.y1 > foot - 40)) dimLogo(c, W, H, dpr);
+    }
+    placeCard(lit);
     washRaf = requestAnimationFrame(paintWash);
   }
 
