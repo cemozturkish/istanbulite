@@ -84,9 +84,21 @@
       tr: '{kelime} Bunu bir ipucu gibi düşün.\n\nBir kelime yaz, GİR’e bas. Altı tahminin var.',
       en: '{kelime} Take that as a clue.\n\nType a word and press GİR. You have six guesses.',
     },
-    'game.sozcel.guess': {
-      tr: 'Koyu harf yerinde, kırmızı harf kelimede var ama yeri yanlış, soluk harf kelimede yok.',
-      en: 'A dark letter is in its place, a red one is in the word but somewhere else, a faint one is not in it.',
+    // The colours, each the first time it turns up in one of the reader's own
+    // guesses and told with that guess's letters: {harf} is what was found,
+    // {yok} the letters that are not in the word, {tekrar} whether a found one can
+    // come up again (guessLine, missLine, twiceLine).
+    'game.sozcel.red': {
+      tr: '{harf}\n\nKırmızı bunu söyler: harf doğru, yeri yanlış. {yok}',
+      en: '{harf}\n\nThat is what red means: right letter, wrong place. {yok}',
+    },
+    'game.sozcel.black': {
+      tr: '{harf}\n\nKoyu harf yerinde kalır, bir daha yazmazsın. {tekrar}',
+      en: '{harf}\n\nA dark letter stays in its place; you never type it again. {tekrar}',
+    },
+    'game.sozcel.none': {
+      tr: 'Bu harflerin hiçbiri kelimede yok. Bu da bir ipucu: şimdi bambaşka harfler dene.\n\nKlavyede soluk kalan harfleri artık eledin.',
+      en: 'None of these letters are in the word. That is a clue too: try completely different ones now.\n\nThe letters gone faint on the keyboard are ruled out.',
     },
     'game.tumcel': {
       tr: 'Tümcel: on altı parça, dört alıntı. Parçaları doğru bir araya getir, dört cümleyi geri kur.',
@@ -186,7 +198,9 @@
   const clear = (els) => els.map(el => ({ clear: el }));
   const GAME_FOCUS = {
     'game.sozcel':       (g) => [...g('#syl-board .letter-box'), ...g('#keyboard')],
-    'game.sozcel.guess': (g) => [...g('#syl-board .letter-box'), ...g('#keyboard')],
+    'game.sozcel.red':   (g) => g('#syl-board .letter-box.present, #keyboard .key.present').concat(clear(g('#syl-board .letter-box'))),
+    'game.sozcel.black': (g) => g('#syl-board .letter-box.correct, #keyboard .key.correct').concat(clear(g('#syl-board .letter-box'))),
+    'game.sozcel.none':  (g) => g('#syl-board .letter-box.absent, #keyboard .key.absent'),
     // Its buttons say the same thing the card's own corners do: lit where the
     // words fit between the two, covered whole on a short screen.
     'game.guncel':       (g) => {
@@ -640,7 +654,7 @@
       lead.hidden = true;
     }
     const body = el.querySelector('.ist-intro-body');
-    body.innerHTML = fillVars(copyFor(key, l), l, about).split(/\n\s*\n/)
+    body.innerHTML = fillVars(copyFor(key, l), l, about, key).split(/\n\s*\n/).filter(p => p.trim())
       .map(p => `<p class="ui-body">${escapeHTML(p)}</p>`).join('');
     const card = el.querySelector('.ist-intro-card');
     // The document is lang="tr"; an English card says so, or CSS
@@ -663,6 +677,18 @@
     paintWash();
     void el.offsetWidth;
     el.classList.add('show');
+    tellGame();
+  }
+
+  // The game under a card is told it is there, so what the card talks about
+  // stays on the board while it stands (cardUp in sozcel.html).
+  let told = null;
+  function tellGame() {
+    const key = showing && showing.indexOf('game.') === 0 ? showing : '';
+    if (!key && !told) return;
+    const f = key ? $('#fb-inline-game:not([hidden]) iframe') || $('#fb-game-overlay:not([hidden]) iframe') : told;
+    told = key ? f : null;
+    if (f && f.contentWindow) f.contentWindow.postMessage({ type: 'ist-game-card', key }, '*');
   }
 
   function hideCard() {
@@ -676,7 +702,7 @@
       cancelAnimationFrame(washRaf); washRaf = 0;
       root.hidden = true;
       // The next one, if anything was reached while this one stood.
-      setTimeout(pump, 120);
+      setTimeout(() => { pump(); tellGame(); }, 120);
     }, 200);
   }
 
@@ -753,7 +779,45 @@
     text += '.';
     return about.like ? text + (en ? ` Like ${about.like}.` : ` Mesela ${about.like} gibi.`) : text;
   }
-  function fillVars(text, l, about) {
+  // {harf}: what the reader's own guess found, a letter and where it stood.
+  // {yok}: the letters of it that are not in the word at all.
+  function listOf(a, l) {
+    return a.length > 1 ? a.slice(0, -1).join(', ') + (l === 'en' ? ' and ' : ' ve ') + a[a.length - 1] : a[0] || '';
+  }
+  function guessLine(key, about, l) {
+    const hits = (about && about.hits) || [], en = l === 'en';
+    if (!hits.length) return '';
+    const NTH = en ? ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth']
+      : ['ilk', 'ikinci', 'üçüncü', 'dördüncü', 'beşinci', 'altıncı', 'yedinci', 'sekizinci', 'dokuzuncu', 'onuncu'];
+    const names = [...new Set(hits.map(x => x.l))], one = hits.length === 1;
+    const L = listOf(names, l), nth = NTH[hits[0].i] || (hits[0].i + 1) + '.';
+    if (key === 'game.sozcel.black') {
+      if (one) return en ? `${L} is in its place: it is the ${nth} letter of the word.` : `${L} yerini buldu: kelimenin ${nth} harfi ${L}.`;
+      return en ? `${L} ${names.length > 1 ? 'are' : 'is'} in the right place.` : `${L} yerini buldu.`;
+    }
+    if (about.again) return en ? `There is one more ${L} in the word, but not where you put it.` : `Kelimede bir ${L} daha var, ama kırmızı yandığı yerde değil.`;
+    if (one) {
+      return en ? `${about.only ? `Only ${L}` : L} is in the word. But it is not the ${nth} letter; it goes somewhere else.`
+        : `${about.only ? 'Sadece ' : ''}${L} kelimede var. Ama ${nth} harf değil, başka bir yerde.`;
+    }
+    return en ? `${L} ${names.length > 1 ? 'are' : 'is'} in the word, but not where you put ${names.length > 1 ? 'them' : 'it'}.`
+      : `${L} kelimede var, ama koyduğun yerde değil.`;
+  }
+  function missLine(about, l) {
+    const m = (about && about.miss) || [];
+    if (!m.length) return '';
+    return l === 'en' ? `Faint letters are not in the word: ${listOf(m, l)}.` : `Soluk harfler kelimede yok: ${listOf(m, l)}.`;
+  }
+  // {tekrar}: a letter in its place may still come up again, unless this very
+  // guess had it twice and the other one went pale.
+  function twiceLine(about, l) {
+    const x = about && about.once;
+    if (x) return l === 'en' ? `The other ${x} is faint: there is no second ${x} in the word.` : `Öbür ${x} soluk: kelimede başka ${x} yok.`;
+    return l === 'en' ? 'But the same letter can come up once more in the word.' : 'Ama aynı harf kelimede bir kez daha geçebilir.';
+  }
+  function fillVars(text, l, about, key) {
+    text = text.replace(/\{tekrar\}/g, () => twiceLine(about, l));
+    text = text.replace(/\{harf\}/g, () => guessLine(key, about, l)).replace(/\{yok\}/g, () => missLine(about, l));
     text = text.replace(/\{kelime\}\s*/g, () => { const w = wordLine(about, l); return w && w + ' '; });
     text = text.replace(/\{name\}/g, invitedBy);
     if (text.indexOf('{games}') < 0) return text;

@@ -4994,14 +4994,19 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `profile` | the reader's own profile sheet first opens | the avatar is earned outside, never bought; the kefil code and its responsibility |
 | `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the notes and evenings on the map and the two buttons that share one / the games, results on the petek, scores on Instagram |
 | `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on the other two | what to do first |
-| `game.sozcel.guess` / `game.guncel.throw` | the first guess is read out / the first card is thrown | what the colours mean / a card can be passed |
+| `game.sozcel.red` / `.black` / `.none` | the first time one of the reader's guesses has a red letter / a letter in its place / nothing at all | that colour, told with their own letters |
+| `game.guncel.throw` | the first card is thrown | a card can be passed |
 | `event` / `agenda` | an evening's card / the whole week first opens | the card and the guest list / the week |
 | `going` | the first GİDİYORUM, once its card is put away (`closeHomeCard`, phones) | it is in the agenda; pull it up for the week |
 | `note` / `plan` | the note / plan form first opens | what it is, and who sees it |
 
 **Sözcel's first card is about the day's word** (`{kelime}` in its copy, `wordLine` in
 onboarding.js): its letters, its syllables and another word cut the same way (`SAME_SHAPE` in
-sozcel.html), never the word itself.
+sozcel.html), never the word itself. **The colours are told with the reader's own guess**
+(`guessMoments` in sozcel.html → `{harf}` / `{yok}` / `{tekrar}`, `guessLine` / `missLine` /
+`twiceLine` in onboarding.js), one
+colour per card; while one stands the guess stays on the board (`tellGame` → `ist-game-card` →
+`cardUp`), and only the letters it talks about are lit.
 
 **A card never lies over a game's own front page.** The game page itself says when a moment is
 reached (`gameMoment` → `ist-game-moment`, `wireGameMoments` in project.html), and `GAME_FOCUS` in

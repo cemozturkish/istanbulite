@@ -23,7 +23,9 @@
     { key: 'plan', t: 'Etkinlik ekle', s: 'Plan formu ilk açıldığında' },
     { key: 'games', t: 'Oyunlar', s: 'Yukarı itip oyunlara ilk varışta' },
     { key: 'game.sozcel', t: 'Sözcel', s: 'BAŞLA’ya basınca' },
-    { key: 'game.sozcel.guess', t: 'Sözcel: renkler', s: 'İlk tahminden sonra' },
+    { key: 'game.sozcel.red', t: 'Sözcel: ilk kırmızı', s: 'KALEM yazdı, E tuttu' },
+    { key: 'game.sozcel.black', t: 'Sözcel: ilk yerinde', s: 'Sonra METRO yazdı, E yerini buldu' },
+    { key: 'game.sozcel.none', t: 'Sözcel: hiçbiri yok', s: 'KUTUP yazdı, hiçbiri tutmadı' },
     { key: 'game.guncel', t: 'Güncel', s: 'OYNA’ya basınca' },
     { key: 'game.guncel.throw', t: 'Güncel: geçmek', s: 'İlk kart atılınca' },
     { key: 'game.tumcel', t: 'Tümcel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'tumcel'] },
@@ -122,7 +124,10 @@
       g(front[1]).click();
       await until(() => !g(front[2])); await wait(1300);
       if (moment === 'throw') g('#gn-yes').click();
-      if (moment === 'guess') for (const k of ['D', 'E', 'R', 'İ', 'N', 'GİR']) { Array.from(q('#fb-inline-frame').contentDocument.querySelectorAll('#keyboard .key')).find(b => b.textContent.trim() === k).click(); await wait(120); }
+const word = async (w) => { for (const k of [...w, 'GİR']) { Array.from(q('#fb-inline-frame').contentDocument.querySelectorAll('#keyboard .key')).find(b => b.textContent.trim() === k).click(); await wait(120); } };
+      if (moment === 'red') await word('KALEM');
+      if (moment === 'black') { await word('KALEM'); await wait(2200); await word('METRO'); }
+      if (moment === 'none') await word('KUTUP');
     },
     // Sözcel is finished already: look at it, and come back out by the logo.
     alone: async () => { win.__fb.homeStop(1); await settled(); tap(await until(() => q('#fb-home-games [data-game="sozcel"]'))); await wait(1600); tap(q('#fb-logo-btn')); },

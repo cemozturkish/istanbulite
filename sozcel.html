@@ -6105,6 +6105,12 @@ async function markAsPlayed() {
 }
 
 function updateDisplay() {
+  // A first-time card is talking about the guess just read out: it stays on
+  // the board, in its colours, until the card is put away.
+  if (cardUp && submittedGuesses.length) {
+    paintSkeleton(submittedGuesses[submittedGuesses.length - 1], guessResults[guessResults.length - 1]);
+    return;
+  }
   const unlocked = unlockedIndices();
   for (let i = 0; i < WORD_LENGTH; i++) {
     const box = document.getElementById(`box-${i}`);
@@ -6130,6 +6136,37 @@ function updateDisplay() {
 function gameMoment(moment, about) {
   if (window.self !== window.top) parent.postMessage({ type: 'ist-game-moment', game: 'sozcel', moment, about }, '*');
 }
+// The app says when one of those cards is up over the board (tellGame in
+// onboarding.js), and when it is gone.
+let cardUp = false;
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent || !e.data || e.data.type !== 'ist-game-card') return;
+  const was = cardUp;
+  cardUp = !!e.data.key && e.data.key !== 'game.sozcel';
+  if (was && !cardUp && !gameOver && !revealing) updateDisplay();
+});
+
+// What a guess taught, for the card that comes the first time it happens: a
+// letter in its place, a letter that is in the word but not there, or none
+// at all. The colours are explained with the reader's own letters.
+function guessMoments(guess, result) {
+  const at = (state) => [...guess].map((l, i) => ({ l, i })).filter(x => result[x.i] === state);
+  const black = at('correct'), red = at('present');
+  // The same letter can miss in one place and hit in another, so a pale
+  // tile alone does not mean the letter is not in the word.
+  const miss = [...new Set(at('absent').map(x => x.l))].filter(l => ![...black, ...red].some(x => lettersMatch(x.l, l)));
+  const fresh = black.filter(x => !lockedLetters[x.i]);
+  if (fresh.length) {
+    const twice = fresh.find(x => at('absent').some(a => lettersMatch(a.l, x.l)));
+    gameMoment('black', { hits: fresh, once: twice ? twice.l : '' });
+  }
+  if (red.length) {
+    const alone = red.filter(x => !black.some(b => lettersMatch(b.l, x.l)));
+    gameMoment('red', { hits: alone.length ? alone : red, again: !alone.length, only: red.length === 1 && !black.length, miss });
+  }
+  if (!black.length && !red.length) gameMoment('none', { miss });
+}
+
 function submitGuess(fullGuess) {
   if (!TARGET_WORD) return; // daily target still being fetched
   const guessSnap = fullGuess;
@@ -6176,6 +6213,9 @@ function submitGuess(fullGuess) {
   // keeps the final colored word) or clear the still-unlocked boxes for
   // the next attempt.
   const revealMs = revealIndices.length * 100 + 700;
+  // Said just before the board would be cleared for the next try, so the
+  // card comes while the guess is still standing on it.
+  if (!gameOver) setTimeout(() => guessMoments(guessSnap, result), revealMs - 300);
   setTimeout(async () => {
     revealing = false;
     paintEnterReady();
@@ -6213,7 +6253,6 @@ function submitGuess(fullGuess) {
       updateDisplay(); // shows the newly-locked letters, clears the rest for the next attempt
       renderHints();
       saveState();
-      if (submittedGuesses.length === 1) setTimeout(() => gameMoment('guess'), 350);
       // Three guesses down and still short of it: the moment to say the
       // other game is there (game-switch.js, once a night).
       if (submittedGuesses.length >= 3) if (window.IstGameSwitch) IstGameSwitch.nudge();
