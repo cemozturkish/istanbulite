@@ -1667,8 +1667,30 @@ if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fi
 // Says to the app what the reader has just reached in this game, so its
 // first-time card comes then and not over the game's own front page
 // (project.html wireGameMoments, onboarding.js).
-function gameMoment(moment) {
-  if (window.self !== window.top) parent.postMessage({ type: 'ist-game-moment', game: 'guncel', moment }, '*');
+function gameMoment(moment, about) {
+  if (window.self !== window.top) parent.postMessage({ type: 'ist-game-moment', game: 'guncel', moment, about }, '*');
+}
+// The app says when one of those cards is up (tellGame in onboarding.js).
+// The card about throwing is only ever shown once, so the board it stands
+// over is this member's first game.
+let introCard = '', introGone = null;
+window.addEventListener('message', (e) => {
+  if (e.source !== window.parent || !e.data || e.data.type !== 'ist-game-card') return;
+  introCard = e.data.key || '';
+  if (introCard === 'game.guncel') try { localStorage.setItem('guncel_first', SEED); } catch (err) { /* only the nudge */ }
+  if (!introCard && introGone) { introGone(); introGone = null; }
+});
+function firstGame() {
+  try { return localStorage.getItem('guncel_first') === SEED; } catch (e) { return false; }
+}
+// Four picked with cards still unseen: the first time, that is said before
+// the results come. Most of the time no card comes, and nothing waits.
+async function sayEndedEarly() {
+  const unseen = deck.filter(i => !passed.includes(i)).length;
+  if (!unseen || window.self === window.top) return;
+  gameMoment('early', { unseen });
+  await wait(600);
+  if (introCard === 'game.guncel.early') await new Promise(r => { introGone = r; });
 }
 async function decide(way, fromY) {
   if (over || busy || !deck.length) return;
@@ -1742,7 +1764,7 @@ async function decide(way, fromY) {
         : passed.includes(next) ? '<small>' + esc(L('Bu kart yeniden geldi.', 'This card has come round again.')) + '</small>' : ''));
     // Stuck: the whole deck has gone by and a passed card is back. The
     // other game may unstick it (game-switch.js, once a night).
-    if (passed.includes(next) && window.IstGameSwitch) IstGameSwitch.nudge();
+    if (passed.includes(next) && !firstGame() && window.IstGameSwitch) IstGameSwitch.nudge();
   }
   // The result goes first, then the board: saved finished but unrecorded,
   // a sheet closed in between would reopen on a done board while the app
@@ -1754,6 +1776,7 @@ async function decide(way, fromY) {
   })();
   if (over) {
     await wait(REDUCED ? 0 : 700);
+    await sayEndedEarly();
     await showResults(true);
   } else if (seat) {
     // The next throw could be this very card: not before it is in place.

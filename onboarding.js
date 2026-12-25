@@ -118,6 +118,11 @@
       tr: 'Kart sorunun cevabıysa sağa, değilse sola at. Dört kart seçince oyun biter.',
       en: 'Throw the card right if it answers the question, left if not. The game ends when you have picked four.',
     },
+    // The fourth pick with cards still in the deck; {kalan} is how many.
+    'game.guncel.early': {
+      tr: 'Dört kart seçtin, oyun bitti.\n\nDestede bakmadığın {kalan} kart daha vardı. Sağa attığın her kart bir seçim: emin değilsen aşağı kaydır, önce öbürlerini gör.',
+      en: 'You have picked four cards, so the game is over.\n\nThere were {kalan} more in the deck you never saw. Every card thrown right is a pick: when you are not sure, swipe it down and see the others first.',
+    },
     'game.guncel.throw': {
       tr: 'Emin olmadığın bir kart gelirse aşağı kaydır: destenin altına girer, sonra yine gelir.',
       en: 'Not sure about a card? Swipe it down: it goes under the deck and comes round again.',
@@ -219,6 +224,7 @@
       const room = top && acts[0] ? acts[0].getBoundingClientRect().top - top.getBoundingClientRect().bottom : 0;
       return [top, ...(room > 136 ? acts : []), ...clear(g('.gn-head'))];
     },
+    'game.guncel.early': (g) => [...g('#gn-hud'), ...clear(g('.gn-dcard:not(.gone)'))],
     'game.guncel.throw': (g) => [...g('.gn-dcard.d0'), ...g('#gn-pass'), ...clear(g('.gn-head'))],
     'game.tumcel':       (g) => [...g('.word-card'), ...g('#submit-btn'), ...clear(g('.play-area'))],
     'game.bulmaca':      (g) => g('#crossword-grid, #clue-bar'),
@@ -894,6 +900,7 @@
     return l === 'en' ? 'But the same letter can come up once more in the word.' : 'Ama aynı harf kelimede bir kez daha geçebilir.';
   }
   function fillVars(text, l, about, key) {
+    text = text.replace(/\{kalan\}/g, () => String((about && about.unseen) || ''));
     text = text.replace(/\{ipucu\}/g, () => hintLine(about, l));
     text = text.replace(/\{adim\}/g, () => nextLines(about, l));
     text = text.replace(/\{tekrar\}/g, () => twiceLine(about, l));

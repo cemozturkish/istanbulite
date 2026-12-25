@@ -4996,6 +4996,7 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on the other two | what to do first |
 | `game.sozcel.red` / `.black` / `.none` | the first time one of the reader's guesses has a red letter / a letter in its place / nothing at all | that colour, told with their own letters |
 | `game.guncel.throw` | the first card is thrown | a card can be passed |
+| `game.guncel.early` | the fourth pick while cards are still unseen; the results wait for it (`sayEndedEarly`) | why it ended, and how many were not looked at |
 | `event` / `agenda` | an evening's card / the whole week first opens | the card and the guest list / the week |
 | `going` | the first GİDİYORUM, once its card is put away (`closeHomeCard`, phones) | it is in the agenda; pull it up for the week |
 | `note` / `plan` | the note / plan form first opens | what it is, and who sees it |

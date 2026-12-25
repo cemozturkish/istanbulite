@@ -30,6 +30,7 @@
     { key: 'game.sozcel.none', t: 'Sözcel: hiçbiri yok', s: 'KUTUP yazdı, hiçbiri tutmadı' },
     { key: 'game.guncel', t: 'Güncel', s: 'OYNA’ya basınca' },
     { key: 'game.guncel.throw', t: 'Güncel: geçmek', s: 'İlk kart atılınca' },
+    { key: 'game.guncel.early', t: 'Güncel: erken bitti', s: 'Kartlar bitmeden dördünü sağa atınca' },
     { key: 'game.tumcel', t: 'Tümcel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'tumcel'] },
     { key: 'game.bulmaca', t: 'Çengel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'bulmaca'] },
     { key: 'alone', t: 'Peteğinde kimse yok', s: 'Bir oyun bitirip çıkınca, hâlâ yalnızsa', petek: 'empty', played: true },
@@ -126,6 +127,7 @@
       g(front[1]).click();
       await until(() => !g(front[2])); await wait(1300);
       if (moment === 'throw') g('#gn-yes').click();
+      if (moment === 'early') for (let i = 0; i < 4; i++) { g('#gn-yes').click(); await wait(700); }
 // A letter already in its place is on the board and is not typed again.
       const word = async (w) => {
         const boxes = q('#fb-inline-frame').contentDocument.querySelectorAll('#syl-board .letter-box');
