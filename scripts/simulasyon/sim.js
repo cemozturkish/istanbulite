@@ -26,6 +26,7 @@
     { key: 'game.sozcel.red', t: 'Sözcel: ilk kırmızı', s: 'KALEM yazdı, E tuttu' },
     { key: 'game.sozcel.black', t: 'Sözcel: ilk yerinde', s: 'Sonra METRO yazdı, E yerini buldu' },
     { key: 'game.sozcel.next', t: 'Sözcel: ilk oyun', s: 'PETEK, VEZİR, ZEHİR yazdı; her tahminden sonra' },
+    { key: 'game.sozcel.hint', t: 'Sözcel: ipuçları', s: 'İlk oyunda ikinci, dördüncü ve beşinci tahminden sonra' },
     { key: 'game.sozcel.none', t: 'Sözcel: hiçbiri yok', s: 'KUTUP yazdı, hiçbiri tutmadı' },
     { key: 'game.guncel', t: 'Güncel', s: 'OYNA’ya basınca' },
     { key: 'game.guncel.throw', t: 'Güncel: geçmek', s: 'İlk kart atılınca' },
@@ -134,10 +135,14 @@
       if (moment === 'none') await word('KUTUP');
       // A first game: the board is told so the way the word's own card tells
       // it, and the cards on the way to the third guess are put away.
-      if (moment === 'next') {
+      if (moment === 'next' || moment === 'hint') {
         const tell = win.Function('f', 'k', 'f.contentWindow.postMessage({ type: "ist-game-card", key: k }, "*")');
         tell(q('#fb-inline-frame'), 'game.sozcel'); tell(q('#fb-inline-frame'), ''); await wait(100);
-        for (const w of ['PETEK', 'VEZİR']) { await word(w); await wait(2300); if (q('#ist-intro.show')) q('#ist-intro').click(); await wait(900); }
+        if (moment === 'hint') { await word('KUTUP'); await wait(1900); await word('ROMAN'); return; }
+        for (const w of ['PETEK', 'VEZİR']) {
+          await word(w); await wait(2300);
+          for (let i = 0; i < 4 && q('#ist-intro.show'); i++) { q('#ist-intro').click(); await wait(900); }
+        }
         await word('ZEHİR');
       }
     },

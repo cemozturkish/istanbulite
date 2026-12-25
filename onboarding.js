@@ -104,6 +104,8 @@
     // {adim} is what that guess taught and what it adds up to (nextLines).
     // The one card that is shown as often as it is due.
     'game.sozcel.next': { tr: '{adim}', en: '{adim}' },
+    // In that same game, each clue as a miss opens it (hintLine).
+    'game.sozcel.hint': { tr: '{ipucu}', en: '{ipucu}' },
     'game.tumcel': {
       tr: 'Tümcel: on altı parça, dört alıntı. Parçaları doğru bir araya getir, dört cümleyi geri kur.',
       en: 'Tümcel: sixteen fragments, four quotes. Put the pieces back together and rebuild the four sentences.',
@@ -208,6 +210,7 @@
       const hit = g('#syl-board .letter-box:is(.present, .correct), #keyboard .key:is(.present, .correct)');
       return (hit.length ? hit : g('#syl-board .letter-box.absent, #keyboard .key.absent')).concat(clear(g('#syl-board .letter-box')));
     },
+    'game.sozcel.hint':  (g) => [...g('.ib-hints'), ...clear(g('#syl-board .letter-box'))],
     'game.sozcel.none':  (g) => g('#syl-board .letter-box.absent, #keyboard .key.absent'),
     // Its buttons say the same thing the card's own corners do: lit where the
     // words fit between the two, covered whole on a short screen.
@@ -247,7 +250,7 @@
   let invitedBy = '';          // who sent the petek link this account came by
   let hasColumn = true;        // profiles.intro_seen exists
   let dbCopy = {};             // admin overrides, keyed 'intro.<key>'
-  const AGAIN = new Set(['game.sozcel.next']);   // never marked seen
+  const AGAIN = new Set(['game.sozcel.next', 'game.sozcel.hint']);   // never marked seen
   const queue = [];            // [{ key, still }] waiting for the card
   let showing = null;          // the key on screen
   let walking = null;          // { steps, i, busy, go, done } — a walk (see walk())
@@ -810,9 +813,13 @@
     if (!about) return '';
     const en = l === 'en', out = [];
     if (about.black.length) out.push(guessLine('game.sozcel.black', { hits: about.black }, l));
-    about.red.slice(0, 2).forEach(x => {
+    const isSure = (x) => (x.need === 1 ? leftLine(x.left, l, x.l, about.full) : '');
+    // Red letters left out of this guess, with nothing more to say of any one
+    // of them, are said together.
+    const idle = about.red.filter(x => !x.used && !isSure(x)), said = listOf(idle.map(x => x.l), l), many = idle.length > 1;
+    about.red.filter(x => !idle.includes(x)).slice(0, 2).forEach(x => {
       const nots = en ? listOf(x.tried.map(i => nthOf(i, l)), l).replace(' and ', ' or ') : listOf(x.tried.map(i => nthOf(i, l)), l);
-      const sure = x.need === 1 ? leftLine(x.left, l, x.l, about.full) : '';
+      const sure = isSure(x);
       let t;
       if (x.used) {
         t = en ? `${x.twin ? `There is one more ${x.l} in the word` : `${x.l} is red: it is in the word`}, but it is not the ${nots} letter.`
@@ -820,11 +827,14 @@
         t += ' ' + (sure || (en ? 'Try it somewhere else.' : 'Onu başka bir yerde dene.'));
       } else {
         t = en ? `You left ${x.l} out this time, but it is still in the word.` : `Bu sefer ${x.l} yazmadın, ama o hâlâ kelimede.`;
-        t += ' ' + (sure ? (en ? `It is not the ${nots} letter. ` : `${nots.charAt(0).toLocaleUpperCase('tr-TR') + nots.slice(1)} harf olmadığını biliyorsun. `) + sure
-          : (en ? 'Use it in your next word.' : 'Sıradaki kelimende onu da kullan.'));
+        t += ' ' + (en ? `It is not the ${nots} letter. ` : `${nots.charAt(0).toLocaleUpperCase('tr-TR') + nots.slice(1)} harf olmadığını biliyorsun. `) + sure;
       }
       out.push(t);
     });
+    if (idle.length) {
+      out.push(en ? `You left ${said} out this time, but ${many ? 'they are' : 'it is'} still in the word. Use ${many ? 'them' : 'it'} in your next word.`
+        : `Bu sefer ${said} yazmadın, ama ${many ? (idle.length > 2 ? 'hepsi' : 'ikisi de') : 'o'} hâlâ kelimede. Sıradaki kelimende ${many ? 'onları' : 'onu'} da kullan.`);
+    }
     const rest = [];
     if (about.miss.length) rest.push(missLine(about, l));
     if (about.dead.length) {
@@ -834,6 +844,24 @@
     if (rest.length) out.push(rest.join(' '));
     if (about.open >= 0 && !about.red.length) out.push(en ? `One letter to go: the ${nthOf(about.open, l)}.` : `Geriye tek harf kaldı: ${nthOf(about.open, l)} harf.`);
     return out.slice(0, 3).join('\n\n');
+  }
+  // A clue that has just opened, and once, how clues work.
+  function hintLine(about, l) {
+    if (!about) return '';
+    const en = l === 'en', x = about.text;
+    const EN = { 'Türkçe': 'Turkish', 'Arapça': 'Arabic', 'Farsça': 'Persian', 'Fransızca': 'French', 'İngilizce': 'English', 'İtalyanca': 'Italian',
+      'Yunanca': 'Greek', 'Latince': 'Latin', 'İbranice': 'Hebrew', 'Ermenice': 'Armenian', 'Diğer': 'a less common language',
+      isim: 'noun', fiil: 'verb', 'sıfat': 'adjective', zarf: 'adverb', 'bağlaç': 'conjunction', edat: 'preposition', zamir: 'pronoun', 'ünlem': 'interjection' };
+    const v = en ? EN[x] || x : x === 'Diğer' ? 'daha az rastlanan bir dil' : x;
+    let t = about.kind === 'root' ? (en ? `A clue has opened: the word’s origin is ${v}.` : `Bir ipucu açıldı: kelimenin kökeni ${v}.`)
+      : about.kind === 'cls' ? (en ? `A new clue: the word is ${/^[aio]/.test(v) ? 'an' : 'a'} ${v}.` : `Yeni ipucu: kelimenin türü ${v}.`)
+      : (en ? `A clue from the day’s Sözcü, in their own words: “${v}”` : `Yeni ipucu, Günün Sözcüsü’nün kendi anlatımıyla: “${v}”`);
+    if (about.first) {
+      t += '\n\n' + (en ? 'Clues open as you miss, and stay in this box.' : 'Bilemedikçe ipucu açılır, hepsi bu kutuda durur.')
+        + (about.more ? (en ? ' There is more to come.' : ' Devamı da var.') : '');
+    }
+    if (about.kind === 'own') t += '\n\n' + (en ? 'This is your last guess.' : 'Bu son tahminin.');
+    return t;
   }
   function guessLine(key, about, l) {
     const hits = (about && about.hits) || [], en = l === 'en';
@@ -866,6 +894,7 @@
     return l === 'en' ? 'But the same letter can come up once more in the word.' : 'Ama aynı harf kelimede bir kez daha geçebilir.';
   }
   function fillVars(text, l, about, key) {
+    text = text.replace(/\{ipucu\}/g, () => hintLine(about, l));
     text = text.replace(/\{adim\}/g, () => nextLines(about, l));
     text = text.replace(/\{tekrar\}/g, () => twiceLine(about, l));
     text = text.replace(/\{harf\}/g, () => guessLine(key, about, l)).replace(/\{yok\}/g, () => missLine(about, l));

@@ -6241,8 +6241,16 @@ function guessMoments(guess, result) {
     }
     if (next.black.length || next.red.length || next.miss.length || next.dead.length) {
       // What was found first, then what it adds up to.
-      if (cards.some(([k]) => k === 'black')) cards.push(['next', next]); else cards.unshift(['next', next]);
+      if (cards.some(([k]) => k !== 'red')) cards.push(['next', next]); else cards.unshift(['next', next]);
     }
+  }
+  // And the clue this miss has opened, last: it is what they go on with.
+  const hint = c && hintsOpen().find(h => h.at === submittedGuesses.length);
+  if (hint) {
+    renderHints();
+    const box = document.querySelector('.ib-hints');
+    if (box) box.scrollTop = box.scrollHeight;
+    cards.push(['hint', { kind: hint.kind, text: hint.text, first: hintsOpen().length === 1, more: hintsOf().some(h => h.at > hint.at) }]);
   }
   cards.forEach(([k, about]) => gameMoment(k, about));
 }
@@ -6349,32 +6357,29 @@ function submitGuess(fullGuess) {
 // Driven purely by how many guesses have been submitted so far, so a
 // resumed game (restoreState) picks up exactly where it left off, and a
 // day whose Sözcü left a field blank simply shows one hint fewer.
-function renderHints() {
-  const el = document.getElementById('sozcel-hints');
-  if (!el) return;
+function hintsOf() {
   let dict = null;
   if (TODAY_DEFINITION) {
     try { dict = JSON.parse(TODAY_DEFINITION); } catch (_) { dict = null; }
   }
-  if (!dict) { el.innerHTML = ''; return; }
+  if (!dict) return [];
+  return [
+    { at: 2, kind: 'root', label: 'Kökeni', text: dict.rootLang },
+    { at: 4, kind: 'cls', label: 'Sözcük Türü', text: dict.defs && dict.defs[0] && dict.defs[0].cls },
+    { at: 5, kind: 'own', label: 'Sözcünün Bildiği Anlam', text: dict.own },
+  ].filter(h => h.text);
+}
+function hintsOpen() { return hintsOf().filter(h => submittedGuesses.length >= h.at); }
 
+function renderHints() {
+  const el = document.getElementById('sozcel-hints');
+  if (!el) return;
   const esc = s => String(s == null ? '' : s)
     .replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const n = submittedGuesses.length;
-  const parts = [];
   // In the hints box on the home screen the box itself says İPUCU.
   const pre = INLINE_HEX ? '' : 'İpucu — ';
-  if (n >= 2 && dict.rootLang) {
-    parts.push(`<div class="sozcel-hint"><span class="sozcel-hint-label">${pre}Kökeni: </span>${esc(dict.rootLang)}</div>`);
-  }
-  const firstCls = dict.defs && dict.defs[0] && dict.defs[0].cls;
-  if (n >= 4 && firstCls) {
-    parts.push(`<div class="sozcel-hint"><span class="sozcel-hint-label">${pre}Sözcük Türü: </span>${esc(firstCls)}</div>`);
-  }
-  if (n >= 5 && dict.own) {
-    parts.push(`<div class="sozcel-hint"><span class="sozcel-hint-label">${pre}Sözcünün Bildiği Anlam: </span>${esc(dict.own)}</div>`);
-  }
-  el.innerHTML = parts.join('');
+  el.innerHTML = hintsOpen().map(h =>
+    `<div class="sozcel-hint"><span class="sozcel-hint-label">${pre}${h.label}: </span>${esc(h.text)}</div>`).join('');
 }
 
 function checkWord(guess) {
