@@ -4993,10 +4993,16 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `member` | a member is first named on the bar (`ist-hive-pick`) | press the name for their profile; nobody messages anybody |
 | `profile` | the reader's own profile sheet first opens | the avatar is earned outside, never bought; the kefil code and its responsibility |
 | `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the notes and evenings on the map and the two buttons that share one / the games, results on the petek, scores on Instagram |
-| `game.<key>` | that game is first opened (`openInlineGame`, `openGameOverlay`) | how it is played |
+| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on the other two | what to do first |
+| `game.sozcel.guess` / `game.guncel.throw` | the first guess is read out / the first card is thrown | what the colours mean / a card can be passed |
 | `event` / `agenda` | an evening's card / the whole week first opens | the card and the guest list / the week |
 | `going` | the first GİDİYORUM, once its card is put away (`closeHomeCard`, phones) | it is in the agenda; pull it up for the week |
 | `note` / `plan` | the note / plan form first opens | what it is, and who sees it |
+
+**A card never lies over a game's own front page.** The game page itself says when a moment is
+reached (`gameMoment` → `ist-game-moment`, `wireGameMoments` in project.html), and `GAME_FOCUS` in
+onboarding.js lights the pieces inside the game's frame; `{ clear: el }` is a thing the card stands
+clear of without lighting it.
 
 The city's card says only what the map is: the agenda and who sees what are told at the moment they
 matter. Do not fold them back into one card.

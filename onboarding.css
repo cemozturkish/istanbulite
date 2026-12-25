@@ -55,7 +55,8 @@
 .ist-intro-lead { margin: 0 0 8px; }
 .ist-intro-body p { margin: 0 0 10px; line-height: 1.42; }
 .ist-intro-body p:last-child { margin-bottom: 0; }
-.ist-intro-tap { margin-top: 14px; text-align: right; }
+/* One line on any phone: it gives up size and tracking before it wraps. */
+.ist-intro-tap { margin-top: 14px; text-align: right; font-size: min(0.66rem, 2.6vw); letter-spacing: min(0.14em, 0.33vw); white-space: nowrap; }
 /* A walk's card (whats-new.js): how far along, at the line's other end. */
 .ist-intro-n { float: left; color: var(--ink); font-variant-numeric: tabular-nums; }
 

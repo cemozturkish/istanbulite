@@ -221,7 +221,7 @@
         ev('e5', 5, '13:00', 'fatih', 'Açık sofra', 'An open table', 'Bir tabak yemek getir, sofraya otur.', 'Bring a dish and sit down.', uid(5)),
       ],
       map_notes: [], game_night_slots: [0, 1, 2].map(slot => ({ game_date: today, slot, game: lineup[slot] || null })),
-      sozcel_used_answers: [{ used_on: today, word: 'deniz', syllables: ['de', 'niz'], definition: 'Yeryüzünün çoğunu örten tuzlu su.', sozcul_id: uid(9) }],
+      sozcel_used_answers: [{ used_on: today, word: 'DENİZ', syllables: ['DE', 'NİZ'], definition: 'Yeryüzünün çoğunu örten tuzlu su.', sozcul_id: uid(9) }],
       guncel_puzzles: [{ puzzle_date: today, kind: 'tema', topic_tr: 'Türkiye’den dokuz yer.', topic_en: 'Nine places in Türkiye.', question_tr: 'Hangileri İstanbul’da?', question_en: 'Which are in Istanbul?', yes_tr: 'İstanbul', yes_en: 'Istanbul', no_tr: 'Başka şehir', no_en: 'Elsewhere',
         cards: [['Kız Kulesi', 'Maiden’s Tower', 1], ['Anıtkabir', 'Anıtkabir', 0, 'Ankara'], ['Yerebatan Sarnıcı', 'Basilica Cistern', 1], ['Selimiye Camii', 'Selimiye Mosque', 0, 'Edirne'], ['Haydarpaşa Garı', 'Haydarpaşa Station', 1], ['Truva Atı', 'The Trojan Horse', 0, 'Çanakkale'], ['Galata Kulesi', 'Galata Tower', 1], ['Peri Bacaları', 'The fairy chimneys', 0, 'Nevşehir'], ['Konak Saat Kulesi', 'Konak Clock Tower', 0, 'İzmir']].map(([text, text_en, real, note]) => ({ text, text_en, real: !!real, note: note || '' })) }],
       tumcel_puzzles: [{ puzzle_date: today, quotes: [['Bir elin', 'nesi var,', 'iki elin', 'sesi var.'], ['Sakla', 'samanı,', 'gelir', 'zamanı.'], ['Komşu', 'komşunun', 'külüne', 'muhtaçtır.'], ['Gülü', 'seven', 'dikenine', 'katlanır.']].map((fragments, i) => ({ source: 'Atasözü', color: ['yellow', 'green', 'blue', 'purple'][i], fragments })) }],

@@ -6124,6 +6124,12 @@ function updateDisplay() {
   paintEnterReady();
 }
 
+// Says to the app what the reader has just reached in this game, so its
+// first-time card comes then and not over the game's own front page
+// (project.html wireGameMoments, onboarding.js).
+function gameMoment(moment) {
+  if (window.self !== window.top) parent.postMessage({ type: 'ist-game-moment', game: 'sozcel', moment }, '*');
+}
 function submitGuess(fullGuess) {
   if (!TARGET_WORD) return; // daily target still being fetched
   const guessSnap = fullGuess;
@@ -6207,6 +6213,7 @@ function submitGuess(fullGuess) {
       updateDisplay(); // shows the newly-locked letters, clears the rest for the next attempt
       renderHints();
       saveState();
+      if (submittedGuesses.length === 1) setTimeout(() => gameMoment('guess'), 350);
       // Three guesses down and still short of it: the moment to say the
       // other game is there (game-switch.js, once a night).
       if (submittedGuesses.length >= 3) if (window.IstGameSwitch) IstGameSwitch.nudge();
@@ -8871,6 +8878,8 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
       setTimeout(() => { intro.hidden = true; }, 380);
       // A finished board (or the Sözcü's own night) opens on its results.
       if (typeof srFinished === 'function' && srFinished()) setTimeout(() => openSozcelResults(false), 120);
+      // Once the board and the keyboard have come in.
+      else if (TARGET_WORD && !gameOver) setTimeout(() => { if (!gameOver) gameMoment('begun'); }, 900);
     };
 
     intro.addEventListener('click', (e) => { e.stopPropagation(); window.closeSozcelIntro(); });

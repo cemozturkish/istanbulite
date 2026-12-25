@@ -35,8 +35,8 @@
   <link rel="stylesheet" href="frames.css?v=37">
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
-  <link rel="stylesheet" href="onboarding.css?v=23">
-  <script src="onboarding.js?v=39" defer></script>
+  <link rel="stylesheet" href="onboarding.css?v=24">
+  <script src="onboarding.js?v=40" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
   <script src="whats-new.js?v=18" defer></script>
   <script src="invite.js?v=2" defer></script>
@@ -15285,7 +15285,7 @@ function openPetek() { petekFlag = true; goHome(); setHiveWhole(true); petekFill
 let inlineGame = null;          // the game key while one is standing
 let inlineGameTimer = 0;
 const INLINE_GAMES = new Set(['sozcel', 'guncel']);
-const INLINE_GAME_V = 13;
+const INLINE_GAME_V = 14;
 function inlineGameFits(key) {
   return HOME_SCREEN && INLINE_GAMES.has(key) && !!document.getElementById('fb-inline-frame');
 }
@@ -15316,7 +15316,6 @@ function openInlineGame(key, file) {
   const src = file || g.file;
   frame.src = src + (src.includes('?') ? '&' : '?') + 'inline=1&v=' + INLINE_GAME_V;
   layer.hidden = false;
-  if (!file) introFirst('game.' + key, () => inlineGame === key);
   // A reader at a keyboard types the word (the game sheet's own rule, see
   // openGameOverlay): the frame takes focus once it is in, only where a
   // pointer hovers.
@@ -15867,10 +15866,6 @@ function openGameOverlay(href, center) {
   layer.classList.toggle('fb-game-center', !!center);
   frame.src = href;
   IstSheet.open(layer);
-  // A game's own intro, the first time it is opened (not the Sözcü's
-  // word form, which is a different door into sozcel.html).
-  const gameKey = Object.keys(GAME_CATALOG).find(k => href.split('?')[0] === GAME_CATALOG[k].file);
-  if (gameKey && !/[?&]sozcu=1/.test(href)) introFirst('game.' + gameKey, () => IstSheet.isOpen(layer));
   // ── A reader at a keyboard types the word ──
   // Sözcel and Çengel both take the physical keyboard, but a key goes to
   // whichever document has focus, and opening the sheet leaves it on the
@@ -15961,10 +15956,30 @@ function wireGameSwitch() {
   });
 }
 
+// A game's first-time cards. The game page says what the reader has just
+// reached in it ('begun' once its board is really in front of them, then its
+// own later moments), so a card never lies over the game's own front page:
+// what to do comes after BAŞLA, what the colours mean after the first guess.
+function wireGameMoments() {
+  if (document.body.dataset.fbGameMomentsWired) return;
+  document.body.dataset.fbGameMomentsWired = '1';
+  window.addEventListener('message', (e) => {
+    const d = e.data;
+    if (!d || d.type !== 'ist-game-moment') return;
+    const frame = [document.getElementById('fb-inline-frame'), document.getElementById('fb-game-frame')]
+      .find(f => f && e.source === f.contentWindow);
+    if (!frame) return;
+    const here = () => (frame.id === 'fb-inline-frame' ? inlineGame === d.game : IstSheet.isOpen('fb-game-overlay')) &&
+      !IstSheet.isOpen('member-sheet');
+    if (here()) introFirst('game.' + d.game + (d.moment === 'begun' ? '' : '.' + d.moment), here);
+  });
+}
+
 function wireGameOverlay() {
   if (document.body.dataset.fbGameWired) return;
   document.body.dataset.fbGameWired = '1';
   wireGameSwitch();
+  wireGameMoments();
   // sozcel.html's own back arrow posts this instead of navigating its
   // iframe when it detects it is embedded (window.self !== window.top).
   window.addEventListener('message', (e) => {

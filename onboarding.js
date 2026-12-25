@@ -77,9 +77,16 @@
       tr: 'Burası oyunlar. Her gece yarısı yenileri gelir; bugün {games} var.\n\nPeteğindekilerin sonuçları altıgenlerinde görünür. Günün skorları da İstanbulite’in Instagram hesabından paylaşılıyor.',
       en: 'These are the games. New ones every midnight; today it is {games}.\n\nYour petek’s results show on their hexagons. The day’s scores are also shared on Istanbulite’s Instagram account.',
     },
+    // A game's cards come once its board is in front of the reader, never
+    // over its own front page, and one thing at a time (wireGameMoments in
+    // project.html).
     'game.sozcel': {
-      tr: 'Sözcel: günün kelimesini bul. Altı tahminin var. Yerindeki harf koyu, kelimede olup yeri yanlış olan kırmızı.\n\nKelimeyi her gün bir İstanbulite seçer: Günün Sözcüsü.',
-      en: 'Sözcel: find the day’s word. You have six guesses. A letter in its place goes dark, a right letter in the wrong place goes red.\n\nEvery day an Istanbulite picks the word: the Sözcü of the day.',
+      tr: 'Bir kelime yaz, GİR’e bas. Altı tahminin var.\n\nKelimeyi her gün bir İstanbulite seçer: Günün Sözcüsü.',
+      en: 'Type a word and press GİR. You have six guesses.\n\nEvery day an Istanbulite picks the word: the Sözcü of the day.',
+    },
+    'game.sozcel.guess': {
+      tr: 'Koyu harf yerinde, kırmızı harf kelimede var ama yeri yanlış, soluk harf kelimede yok.',
+      en: 'A dark letter is in its place, a red one is in the word but somewhere else, a faint one is not in it.',
     },
     'game.tumcel': {
       tr: 'Tümcel: on altı parça, dört alıntı. Parçaları doğru bir araya getir, dört cümleyi geri kur.',
@@ -90,8 +97,12 @@
       en: 'Çengel: the day’s small crossword. Press a square, read its clue, type the letters.',
     },
     'game.guncel': {
-      tr: 'Güncel: dokuz karttan dördü sorunun cevabı. Cevap olduğunu düşündüğünü sağa, olmayanı sola at.\n\nEmin değilsen aşağı kaydır, geç: kart sonra yine gelir. Dört kart seçince oyun biter.',
-      en: 'Güncel: four of the nine cards answer the question. Throw a card right if you think it does, left if not.\n\nNot sure? Swipe down to pass: the card comes round again. The game ends when you have picked four.',
+      tr: 'Kart sorunun cevabıysa sağa, değilse sola at. Dört kart seçince oyun biter.',
+      en: 'Throw the card right if it answers the question, left if not. The game ends when you have picked four.',
+    },
+    'game.guncel.throw': {
+      tr: 'Emin olmadığın bir kart gelirse aşağı kaydır: destenin altına girer, sonra yine gelir.',
+      en: 'Not sure about a card? Swipe it down: it goes under the deck and comes round again.',
     },
     event: {
       tr: 'Bu bir akşam: ne, nerede, ne zaman ve kim kefil. GİDİYORUM dersen peteğindekiler görür.\n\nKart açıkken petek bu akşamın misafir listesidir: gidenlerin altıgeni kırmızı.',
@@ -170,6 +181,29 @@
     },
     me:     () => [{ words: $('#ist-pc-me') }],
   };
+  // Inside a game: `g` finds things on the game's own page (same origin, in
+  // its frame). { clear: el } is not lit, only never covered by the card.
+  const clear = (els) => els.map(el => ({ clear: el }));
+  const GAME_FOCUS = {
+    'game.sozcel':       (g) => [...g('#syl-board .letter-box'), ...g('#keyboard'), sozcuName()],
+    'game.sozcel.guess': (g) => [...g('#syl-board .letter-box'), ...g('#keyboard')],
+    // Its buttons say the same thing the card's own corners do: lit where the
+    // words fit between the two, covered whole on a short screen.
+    'game.guncel':       (g) => {
+      const [top] = g('.gn-dcard.d0'), acts = g('#gn-no, #gn-yes');
+      const room = top && acts[0] ? acts[0].getBoundingClientRect().top - top.getBoundingClientRect().bottom : 0;
+      return [top, ...(room > 136 ? acts : []), ...clear(g('.gn-head'))];
+    },
+    'game.guncel.throw': (g) => [...g('.gn-dcard.d0'), ...g('#gn-pass'), ...clear(g('.gn-head'))],
+    'game.tumcel':       (g) => [...g('.word-card'), ...g('#submit-btn'), ...clear(g('.play-area'))],
+    'game.bulmaca':      (g) => g('#crossword-grid, #clue-bar'),
+  };
+  // The bar carries the day's Sözcü while Sözcel stands; the reader's own
+  // name otherwise, which the card is not about.
+  function sozcuName() {
+    const named = $('#ist-pc-me.ist-pc-me-other');
+    return named ? { words: named } : null;
+  }
   function placeFor(at) {
     if (at.indexOf('games.') === 0) {
       const b = $('#fb-home-games [data-game="' + at.slice(6) + '"]');
@@ -180,8 +214,10 @@
   function focusFor(key) {
     if (walking) return placeFor(walking.steps[walking.i].at);
     if (key.indexOf('game.') === 0) {
-      const inline = $('#fb-inline-game:not([hidden])');
-      return [inline || sheetOf('fb-game-overlay')];
+      const f = $('#fb-inline-game:not([hidden]) iframe') || $('#fb-game-overlay:not([hidden]) iframe');
+      let d = null;
+      try { d = f && f.contentDocument; } catch (e) { /* not ours to read */ }
+      return d && GAME_FOCUS[key] ? GAME_FOCUS[key]((sel) => Array.from(d.querySelectorAll(sel))) : [sheetOf('fb-game-overlay')];
     }
     return FOCUS[key] ? FOCUS[key]() : [];
   }
@@ -199,6 +235,7 @@
   let showing = null;          // the key on screen
   let walking = null;          // { steps, i, busy, go, done } — a walk (see walk())
   let root = null;
+  let typing = null;           // the game's frame, when it had the keyboard
 
   function lang() {
     return global.I18N && I18N.isEnglish && I18N.isEnglish() ? 'en' : 'tr';
@@ -313,12 +350,19 @@
   }
 
   // ── One lit thing: where it is, and how its own shape is drawn ──
+  // A thing inside a game's frame is measured from that frame's corner.
+  function rectOf(el) {
+    const q = el.getBoundingClientRect();
+    if (el.ownerDocument === document) return q;
+    const w = el.ownerDocument.defaultView, f = w && w.frameElement && w.frameElement.getBoundingClientRect();
+    return f ? new DOMRect(q.left + f.left, q.top + f.top, q.width, q.height) : q;
+  }
   // null when it is not on the screen (hidden, faded right out, no size).
   function onScreen(el) {
     if (!el || !el.isConnected) return null;
     const cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.05) return null;
-    const q = el.getBoundingClientRect();
+    const q = rectOf(el);
     if (q.width < 1 || q.height < 1) return null;
     if (q.right < 1 || q.bottom < 1 || q.left > innerWidth - 1 || q.top > innerHeight - 1) return null;
     return { q, cs };
@@ -397,6 +441,26 @@
         c.restore();
         if (n) pill(c, n.getBoundingClientRect());
       };
+    } else if (el.classList.contains('letter-box')) {
+      // Sözcel's own hexagon, and the foot the whole word stands on (a
+      // hard shadow under the board, sozcel.html).
+      under = true;
+      const board = el.closest('#syl-board');
+      const f = /\) 0px ([\d.]+)px 0px\)/.exec(board ? getComputedStyle(board).filter : '');
+      const x = (q.left + q.right) / 2, h = q.height / 4, foot = f ? parseFloat(f[1]) : 0;
+      box = { left: q.left, right: q.right, top: q.top, bottom: q.bottom + foot };
+      draw = (c) => {
+        c.beginPath();
+        c.moveTo(x, q.top); c.lineTo(q.right, q.top + h); c.lineTo(q.right, q.bottom - h + foot);
+        c.lineTo(x, q.bottom + foot); c.lineTo(q.left, q.bottom - h + foot); c.lineTo(q.left, q.top + h);
+        c.closePath(); c.fill();
+      };
+    } else if (el.id === 'keyboard') {
+      // Its sheet of paper stands a little out past the keys on both sides.
+      under = true;
+      const out = Math.max(0, -parseFloat(el.ownerDocument.defaultView.getComputedStyle(el, '::before').left) || 0);
+      box = { left: q.left - out, right: q.right + out, top: q.top, bottom: q.bottom };
+      draw = (c) => { c.beginPath(); c.rect(q.left - out, q.top, q.width + 2 * out, q.height); c.fill(); };
     } else if (el.id === 'fb-logo-btn') {
       // The letters and the ring round them, laid as project.html lays its
       // two masks; the ring stops at the bar's own top line, as it does there.
@@ -428,6 +492,11 @@
       draw, under, logo: el.id === 'fb-logo-btn',
       key: [q.left, q.top, q.width, q.height].map(v => v.toFixed(1)).join() + tag,
     };
+  }
+  // Left dimmed, but the card stands clear of it.
+  function litClear(el) {
+    const on = onScreen(el);
+    return on && { x0: on.q.left, y0: on.q.top, x1: on.q.right, y1: on.q.bottom, key: '' };
   }
   // Type alone: a copy of each line over the wash, exactly on its own, so
   // the letters are lit and the bar they are printed on is not.
@@ -510,7 +579,7 @@
       const cost = (t) => holes.reduce((n, q) =>
         n + Math.max(0, Math.min(q.y1, t + h) - Math.max(q.y0, t)) * (q.x1 - q.x0), 0);
       want = lo;
-      [Math.max(lo, hi - h), Math.max(lo, (lo + hi - h) / 2)].forEach(t => {
+      [hi - h, (lo + hi - h) / 2, ...free.map(([a, b]) => (a + b - h) / 2)].map(t => Math.max(lo, Math.min(t, hi - h))).forEach(t => {
         if (cost(t) < cost(want) - 1) want = t;
       });
     }
@@ -529,7 +598,7 @@
     const host = root.querySelector('.ist-intro-words');
     const count = { n: 0 };
     const lit = focusFor(showing).filter(Boolean)
-      .map(f => (f.words !== undefined ? litWords(host, f.words, count) : litShape(f))).filter(Boolean);
+      .map(f => (f.clear ? litClear(f.clear) : f.words !== undefined ? litWords(host, f.words, count) : litShape(f))).filter(Boolean);
     while (host.children.length > count.n) host.lastChild.remove();
     const bar = document.getElementById('ist-pc-mount');
     const top = bar ? bar.getBoundingClientRect().bottom : 0, foot = navTopY();
@@ -589,6 +658,10 @@
     seen.add(key);
     writeLocal();
     writeServer();
+    // A game holding the keyboard gives it up while its card stands, or
+    // Enter would play on under the card.
+    const at = document.activeElement;
+    if (at && at.tagName === 'IFRAME') { typing = at; at.blur(); }
     el.hidden = false;
     el.classList.remove('show');
     cardY = null;
@@ -602,6 +675,8 @@
     if (!root || !showing) return;
     showing = null;
     root.classList.remove('show');
+    if (typing && typing.isConnected && typing.offsetParent) typing.focus();
+    typing = null;
     setTimeout(() => {
       if (showing) return;
       cancelAnimationFrame(washRaf); washRaf = 0;

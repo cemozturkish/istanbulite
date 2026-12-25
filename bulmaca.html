@@ -1869,6 +1869,10 @@ async function markPlayedGames() {
     if (first) selectCell(first.row, first.col, { dir: activeDir });
   }
   layoutGame();
+  if (!gameCompleted && window.self !== window.top) {
+    // The grid is up: its first-time card may come (project.html, wireGameMoments).
+    parent.postMessage({ type: 'ist-game-moment', game: 'bulmaca', moment: 'begun' }, '*');
+  }
   renderStats();
   loadScoreboard();
   markPlayedGames();
