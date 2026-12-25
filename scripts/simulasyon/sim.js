@@ -38,6 +38,9 @@
     { key: 'whole', t: 'Bütün petek', s: 'Logoya ilk basışta' },
     { key: 'member', t: 'Başka bir üye', s: 'Bir altıgene ilk basışta' },
     { key: 'profile', t: 'Kendi sayfan', s: 'Kendi adına ilk basışta' },
+    { key: 'customize', t: 'Kişiselleştir', s: 'Kişiselleştir’e ilk basışta' },
+    { key: 'badges', t: 'Rozetler', s: 'Adının altındaki bir yere ilk basışta' },
+    { key: 'settings', t: 'Ayarlar', s: 'Ayarlar’a ilk basışta' },
   ].map(x => Object.assign({ petek: 'friends' }, x, { id: x.key, tab: 'ilk', card: true }));
   const WEEK = { at: '2026-12-28T09:30:00+03:00', night: '2026-12-28T21:00:00+03:00', from: '2026-12-21', to: '2026-12-27' };
   const MONTH = { at: '2027-01-01T11:00:00+03:00', night: '2027-01-01T21:00:00+03:00', from: '2026-12-01', to: '2026-12-31' };
@@ -113,6 +116,9 @@
     games: async () => win.__fb.homeStop(1),
     whole: async () => win.__fb.openPetek(),
     profile: async () => tap(await until(() => q('#ist-pc-me'))),
+    customize: async () => { await DRIVE.profile(); (await until(() => q('.po-actions [data-face="customize"]'))).click(); },
+    settings: async () => { await DRIVE.profile(); (await until(() => q('.po-actions [data-face="settings"]'))).click(); },
+    badges: async () => { await DRIVE.customize(); await wait(700); (await until(() => q('#po-badges [data-badge-slot]'))).click(); },
     member: async () => tap(await until(() => q('#fb-petek .ist-hive-cell[data-member-id]'))),
     event: async () => { win.__fb.homeStop(-1); await settled(); await until(() => win.__fb.homeHasEvents); win.__fb.openFirstHomeEvent(); },
     going: async () => { await DRIVE.event(); tap(await until(() => q('#fb-evcard [data-rsvp="yes"]'))); await wait(1500); tap(await until(() => q('#fb-evcard .fb-evcard-x'))); },
