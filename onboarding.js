@@ -329,14 +329,31 @@
     const s = q.width / (el.offsetWidth || q.width);     // an open mark stands larger
     let draw, under = false, box = q, tag = '';
     if (el.classList.contains('ist-hive-cell')) {
-      // The hexagon fills its cell's box exactly (profile-card.css, THE
-      // FLAT PETEK); a pixel over, so no dark hairline is left round it.
+      // The hexagon as it is DRAWN, not the cell's box: a free seat stands
+      // one foot lower than its cell, the line runs half outside the shape,
+      // and a member's hexagon stands on a foot (profile-card.css, --hive-foot
+      // and --hive-line-w). All read off the drawing.
       under = true;
+      const hexs = Array.from(el.querySelectorAll('.ist-hive-hex')).filter(h => getComputedStyle(h).display !== 'none');
+      const h = hexs.length ? hexs[0].getBoundingClientRect() : q;
+      let line = 0, foot = 0;
+      hexs.forEach(x => {
+        const us = getComputedStyle(x.querySelector('use') || x);
+        if (us.stroke !== 'none') line = Math.max(line, (parseFloat(us.strokeWidth) || 0) / 2000 * h.width);
+        const f = /\) 0px ([\d.]+)px 0px\)/.exec(getComputedStyle(x).filter);
+        if (f) foot = Math.max(foot, parseFloat(f[1]) * s);
+      });
+      // A hair inside a solid edge, so no lighter ground shows round it; a
+      // seat to its fill alone, since between its dashes there is only map.
+      line = el.classList.contains('ist-hive-empty') ? 0 : line - 0.7;
+      const k = 1 + 2 * line / h.width, rx = h.width / 2 * k, ry = h.height / 2 * k;
+      const cx = (h.left + h.right) / 2, cy = (h.top + h.bottom) / 2;
+      box = { left: cx - rx, right: cx + rx, top: cy - ry, bottom: cy + ry + foot };
+      tag = [h.left, h.top, line, foot].map(v => v.toFixed(1)).join();
       draw = (c) => {
-        const cx = (q.left + q.right) / 2, x0 = q.left - 1, x1 = q.right + 1, y0 = q.top - 1, y1 = q.bottom + 1, h4 = (y1 - y0) / 4;
         c.beginPath();
-        c.moveTo(cx, y0); c.lineTo(x1, y0 + h4); c.lineTo(x1, y1 - h4);
-        c.lineTo(cx, y1); c.lineTo(x0, y1 - h4); c.lineTo(x0, y0 + h4);
+        c.moveTo(cx, cy - ry); c.lineTo(cx + rx, cy - ry / 2); c.lineTo(cx + rx, cy + ry / 2 + foot);
+        c.lineTo(cx, cy + ry + foot); c.lineTo(cx - rx, cy + ry / 2 + foot); c.lineTo(cx - rx, cy - ry / 2);
         c.closePath(); c.fill();
       };
     } else if (el.matches('.fb-evdot, .fb-pldot')) {
