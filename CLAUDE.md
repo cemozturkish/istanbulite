@@ -5789,6 +5789,9 @@ after the page it belongs to.
     `sozcel_used_answers.sozcul_id`, which stay as they are because renaming a live column
     is a migration, not a rename. Do not spell the role "Sözcül" in new copy or new names.
 
+    **And an event is "etkinlik" / "event", never "akşam" / "evening"**, in every text a member or
+    the admin reads. This file and the code comments say "evening" for one; that word stays here.
+
 13. **Bump `?v=` when you change a shared `.js` / `.css`.** GitHub Pages serves the assets with
     `max-age=600` and the app's WKWebView caches harder still, while the HTML that references them
     updates on its own schedule — so for a window after every deploy a returning user runs **new

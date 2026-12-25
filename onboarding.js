@@ -73,7 +73,7 @@
     // badges, each the first time it is opened.
     profile: {
       tr: 'Burası senin sayfan. Adına basan herkes bunu görür.\n\nOynadığın oyunlar, kefil olduğun etkinlikler ve birinciliklerin kendiliğinden buraya yazılır. Gerisini sen kurarsın: Kişiselleştir’e bas.',
-      en: 'This is your page. Anybody who presses your name sees it.\n\nThe games you play, the evenings you vouch for and the weeks you win are written here by themselves. The rest is yours to make: press Customize.',
+      en: 'This is your page. Anybody who presses your name sees it.\n\nThe games you play, the events you vouch for and the weeks you win are written here by themselves. The rest is yours to make: press Customize.',
     },
     customize: {
       tr: 'Başkalarının gördüğü sayfayı burada kurarsın.\n\nAvatarını giydir, adının altındaki + yerlerine rozet tak. Aşağıda etiketlerin ve üç soru var: seninle karşılaşan biri söze nereden başlayacağını bilsin.',
@@ -153,8 +153,8 @@
       en: 'Not sure about a card? Swipe it down: it goes under the deck and comes round again.',
     },
     event: {
-      tr: 'Bu bir akşam: ne, nerede, ne zaman ve kim kefil. GİDİYORUM dersen peteğindekiler görür.\n\nKart açıkken petek bu akşamın misafir listesidir: gidenlerin altıgeni kırmızı.',
-      en: 'This is an evening: what, where, when, and who vouches for it. Say GOING and your petek sees it.\n\nWhile the card is open, the petek is its guest list: the hexagons of those going turn red.',
+      tr: 'Bu bir etkinlik: ne, nerede, ne zaman ve kim kefil. GİDİYORUM dersen peteğindekiler görür.\n\nKart açıkken petek bu etkinliğin misafir listesidir: gidenlerin altıgeni kırmızı.',
+      en: 'This is an event: what, where, when, and who vouches for it. Say GOING and your petek sees it.\n\nWhile the card is open, the petek is its guest list: the hexagons of those going turn red.',
     },
     // The first evening said yes to, once its card is put away and the
     // agenda has come back up with it.

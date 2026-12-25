@@ -13,7 +13,7 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="router.js?v=15"></script>
-  <script src="i18n.js?v=49"></script>
+  <script src="i18n.js?v=50"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=6"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
@@ -36,9 +36,9 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=24">
-  <script src="onboarding.js?v=49" defer></script>
+  <script src="onboarding.js?v=50" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
-  <script src="whats-new.js?v=18" defer></script>
+  <script src="whats-new.js?v=19" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=5">
@@ -9730,7 +9730,7 @@ function weekEveningsHTML(opts) {
     .concat((homeData.plans || []).map(ev => ({ ev, k: 'p' })))
     .filter(it => !agenda || it.ev._mine || homeData.going.has(it.ev.id))
     .sort((a, b) => new Date(a.ev.event_date) - new Date(b.ev.event_date));
-  const countText = all.length ? all.length + (en ? (all.length === 1 ? ' evening' : ' evenings') : ' etkinlik') : '';
+  const countText = all.length ? all.length + (en ? (all.length === 1 ? ' event' : ' events') : ' etkinlik') : '';
   if (!all.length) {
     const empty = homeData.failed ? tEv('events.failed')
       : agenda ? (en ? 'Nothing in your agenda yet. Press a mark on the map and say GOING.'
@@ -9869,7 +9869,7 @@ function deskWeekHTML() {
   const all = (homeData.events || []).map(ev => ({ ev, k: 'c' }))
     .concat((homeData.plans || []).map(ev => ({ ev, k: 'p' })))
     .sort((a, b) => new Date(a.ev.event_date) - new Date(b.ev.event_date));
-  const countText = all.length ? all.length + (en ? (all.length === 1 ? ' evening' : ' evenings') : ' etkinlik') : '';
+  const countText = all.length ? all.length + (en ? (all.length === 1 ? ' event' : ' events') : ' etkinlik') : '';
   const open = !!homeData.plansOpen;
   let html = homeData.failed ? '<div class="fbl-empty">' + esc(tEv('events.failed')) + '</div>' : '';
   for (let k = 0; k < HOME_DAYS; k++) {
@@ -10846,10 +10846,10 @@ async function doEvPoke() {
     answered:     en ? name + ' has answered' : name + ' cevap verdi',
     kefil:        en ? 'That is the kefil' : 'Bu etkinliğin kefili',
     not_on_petek: en ? 'Only people on the kefil’s petek' : 'Sadece kefilin peteğindekiler dürtülebilir',
-    not_visible:  en ? name + ' cannot see this evening' : name + ' bu etkinliği göremiyor',
+    not_visible:  en ? name + ' cannot see this event' : name + ' bu etkinliği göremiyor',
     blocked:      en ? 'You cannot poke this person' : 'Bu kişiyi dürtemezsin',
     self:         en ? 'You cannot poke yourself' : 'Kendini dürtemezsin',
-    past:         en ? 'This evening is over' : 'Bu etkinlik bitti',
+    past:         en ? 'This event is over' : 'Bu etkinlik bitti',
     error:        en ? 'Could not poke, try again' : 'Dürtülemedi, tekrar dene',
   };
   evPoke.msg = words[status] || words.error;
@@ -15311,7 +15311,7 @@ function openPetek() { petekFlag = true; goHome(); setHiveWhole(true); petekFill
 let inlineGame = null;          // the game key while one is standing
 let inlineGameTimer = 0;
 const INLINE_GAMES = new Set(['sozcel', 'guncel']);
-const INLINE_GAME_V = 20;
+const INLINE_GAME_V = 21;
 function inlineGameFits(key) {
   return HOME_SCREEN && INLINE_GAMES.has(key) && !!document.getElementById('fb-inline-frame');
 }

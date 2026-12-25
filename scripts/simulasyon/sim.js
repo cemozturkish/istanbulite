@@ -16,7 +16,7 @@
     { key: 'petek', t: 'Petek', s: 'Uygulama ilk açıldığında', petek: 'empty', fresh: true },
     { key: 'invited', t: 'Linkle gelen', s: 'Bir arkadaşın linkiyle ilk açılışta', petek: 'invited', fresh: true },
     { key: 'city', t: 'Şehir', s: 'Aşağı çekip haritaya ilk varışta' },
-    { key: 'event', t: 'Bir akşamın kartı', s: 'Haritada bir işarete ilk basışta' },
+    { key: 'event', t: 'Bir etkinliğin kartı', s: 'Haritada bir işarete ilk basışta' },
     { key: 'going', t: 'Ajandana eklendi', s: 'İlk GİDİYORUM’dan sonra, kart kapanınca' },
     { key: 'month', t: 'Bu ay', s: 'Sağ üstteki tarihe ilk basışta' },
     { key: 'agenda', t: 'Bütün hafta', s: 'Ajandayı ilk kez yukarı çekince' },
