@@ -69,8 +69,8 @@
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
           title: { tr: 'Yeni rozetler', en: 'New badges' },
-          body:  { tr: 'İlçelerin, 10 kez Sözcü olanın, 10 kişiye kefil olanın ve 1000 puanın rozeti var. Adına bas, Kişiselleştir’den tak.',
-                   en: 'For districts, 10 times Sözcü, vouching for 10 people and 1000 points. Press your name, wear yours under Customize.' },
+          body:  { tr: 'İlçelerin, 10 kez Sözcü olanın, 10 kişiye kefil olanın ve 1000 puanın rozeti var. Kişiselleştir’den tak. Profilde birine basınca ne dediğini yazar.',
+                   en: 'For districts, 10 times Sözcü, vouching for 10 people and 1000 points. Wear yours under Customize. Press one on a profile to read what it says.' },
         },
         {
           at: 'me',

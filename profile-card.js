@@ -277,6 +277,13 @@
     return w + "'" + (hard ? 't' : 'd') + (back ? 'an' : 'en');
   }
 
+  // Turkish locative: "Bakırköy'de", "Üsküdar'da", "Fatih'te", and
+  // "Beyoğlu'nda", whose own ending takes an n.
+  function trLocative(word) {
+    const w = String(word || '');
+    return /oğlu$/.test(w) ? w + "'nda" : trAblative(w).slice(0, -1);
+  }
+
   function clearBarMember() {
     if (!_barMember) return;
     setBarMember(null);
@@ -1220,15 +1227,46 @@
             </span>`;
   }
 
+  // What a worn badge says about whoever wears it, as a sentence.
+  function badgeSays(b, profile, en) {
+    const who = capitalizeName((profile && profile.first_name) || '') || (en ? 'This member' : 'Bu üye');
+    if (b.sign) return en ? `${who}'s star sign is ${b.short[1]}.` : `${who} ${b.short[0]} burcundan.`;
+    if (b.week) return en ? `${who} finished a week first in İstanbul.` : `${who} bir haftayı İstanbul birincisi bitirdi.`;
+    if (b.year) return en ? `${who} has been a member for over a year.` : `${who} bir yıldan uzun süredir üye.`;
+    if (b.points) return en ? `${who} has reached ${b.points} points.` : `${who} ${b.points} puana ulaştı.`;
+    if (b.sozcu) return en ? `${who} has been the Sözcü at least ${b.sozcu} times.` : `${who} en az ${b.sozcu} kez Sözcü oldu.`;
+    if (b.kefil) return en ? `${who} has vouched for at least ${b.kefil} people.` : `${who} en az ${b.kefil} kişiye kefil oldu.`;
+    if (b.born === 'istanbul_disi') return en ? `${who} was born outside İstanbul.` : `${who} İstanbul dışında doğdu.`;
+    const nb = NB_NAMES[b.lives || b.born] || b.lives || b.born;
+    if (b.born) return en ? `${who} was born in ${nb}.` : `${who} ${trLocative(nb)} doğdu.`;
+    return en ? `${who} lives in ${nb}.` : `${who} ${trLocative(nb)} yaşıyor.`;
+  }
+  // One listener for both sheets: they are redrawn whole, over and over.
+  document.addEventListener('click', (e) => {
+    const btn = e.target.closest && e.target.closest('[data-badge-tell]');
+    if (!btn) return;
+    const box = btn.closest('.po-badges-show');
+    const say = box.querySelector('.po-badge-say');
+    const on = btn.getAttribute('aria-expanded') !== 'true';
+    box.querySelectorAll('[data-badge-tell]').forEach(x => x.setAttribute('aria-expanded', String(on && x === btn)));
+    const badge = BADGES.find(b => b.id === btn.dataset.badgeTell);
+    say.innerHTML = on && badge
+      ? `<div class="ui-title">${esc(badgeName(badge, !!say.dataset.en))}</div><div class="ui-body">${esc(btn.dataset.say)}</div>` : '';
+  });
+
   // The row in the head. On your own sheet every place is a button (the
-  // empty ones say +); on anybody else's only what they wear is drawn.
+  // empty ones say +); on anybody else's, and your own Profil face, only
+  // what they wear is drawn, and pressing one says what it is.
   function badgesRowHTML(profile, I18N, editable, openSlot) {
     const en = profileIsEn(I18N);
     const places = badgePlaces(profile);
     if (!editable) {
       const worn = places.filter(Boolean);
       return worn.length ? `
-          <ul class="po-badges">${worn.map(b => `<li title="${esc(badgeName(b, en))}">${badgeHexHTML(b)}<span class="po-sr"${en && b.en ? '' : ' lang="tr"'}>${esc(badgeName(b, en))}</span></li>`).join('')}</ul>` : '';
+          <div class="po-badges-show">
+            <ul class="po-badges">${worn.map(b => `<li><button type="button" data-badge-tell="${b.id}" data-say="${esc(badgeSays(b, profile, en))}" aria-expanded="false" aria-label="${esc(badgeName(b, en))}">${badgeHexHTML(b)}</button></li>`).join('')}</ul>
+            <div class="po-badge-say" aria-live="polite" data-en="${en ? 1 : ''}"></div>
+          </div>` : '';
     }
     return `
           <div class="po-badges" id="po-badges" role="group" aria-label="${en ? 'Badges' : 'Rozetler'}">${places.map((b, i) => `
@@ -2483,9 +2521,11 @@
     return n > 0 ? `<li class="po-stop po-stop-more">${lineNodeHTML('more')}<button type="button" class="ui-btn ui-ghost ui-small po-ev-all">${en ? `Show ${n} more` : `${n} tane daha`}</button></li>` : '';
   }
 
-  // Their answers, one at a time, on the rail between two stops. All of
-  // them are laid in one place and only one shows, so turning them never
-  // changes the height of the line.
+  // Their answers, a stack of cards on the rail between two stops: one on
+  // top, the edges of the others showing under it, so three reads as three.
+  // Thrown aside with a finger, as Güncel's cards are, the top one goes to
+  // the back and the next comes forward. Every card is as tall as the
+  // longest, so turning them never changes the height of the line.
   function linePromptsHTML(profile, I18N) {
     if (!profileExtrasOn(profile)) return '';
     const list = profilePrompts(profile);
@@ -2493,10 +2533,10 @@
     const en = profileIsEn(I18N);
     return `
           <li class="po-stop po-stop-note">
-            <div class="ui-box ui-foot po-asks">
+            <div class="po-asks" data-n="${list.length}">
               <div class="po-asks-in" aria-live="polite">${list.map((p, i) => {
                 const q = profilePromptById(p.q);
-                return `<div class="po-ask${i ? '' : ' on'}"><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`;
+                return `<div class="ui-box ui-foot po-ask" data-at="${i}"${i ? ' aria-hidden="true"' : ''}><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`;
               }).join('')}</div>
               ${list.length > 1 ? `
               <div class="po-asks-nav">
@@ -2509,17 +2549,93 @@
   }
   function wireLinePrompts(root) {
     const box = root && root.querySelector('.po-asks');
-    if (!box) return;
+    const cards = box ? Array.from(box.querySelectorAll('.po-ask')) : [];
+    if (cards.length < 2) return;
+    const order = cards.slice();   // front first; data-at is the place in it
+    const still = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let g = null;                  // the drag under way
+
+    function place() {
+      order.forEach((c, i) => {
+        c.dataset.at = i;
+        c.style.transform = '';
+        if (i) c.setAttribute('aria-hidden', 'true'); else c.removeAttribute('aria-hidden');
+      });
+      box.querySelector('.po-asks-nav b').textContent = String(cards.indexOf(order[0]) + 1);
+    }
+    // A card's way round the stack: out to the side it is thrown to, then in
+    // at its new place. It crosses from the top to the back (or, on the way
+    // back, from the back to the top) while it is out there.
+    function travel(card, from, side, rise) {
+      const to = getComputedStyle(card).transform;
+      const w = card.offsetWidth || 280;
+      const out = `translate(${side * w * 1.08}px, 0px) rotate(${side * 7}deg)`;
+      const own = getComputedStyle(card).zIndex;
+      card.animate([
+        { transform: from, zIndex: rise ? 0 : 9, easing: 'cubic-bezier(0.3, 0, 0.7, 1)' },
+        { transform: out, zIndex: rise ? 0 : 9, offset: 0.45 },
+        { transform: out, zIndex: rise ? 9 : 0, offset: 0.451, easing: 'cubic-bezier(0.2, 0, 0.2, 1)' },
+        { transform: to === 'none' ? 'translate(0px, 0px)' : to, zIndex: rise ? 9 : own },
+      ], { duration: 460 });
+    }
+    function turn(step, side) {
+      const card = step > 0 ? order[0] : order[order.length - 1];
+      card.getAnimations().forEach(a => a.cancel());
+      const from = getComputedStyle(card).transform;
+      if (step > 0) order.push(order.shift()); else order.unshift(order.pop());
+      // Its own transition must not run under the throw.
+      card.style.transition = 'none';
+      place();
+      if (!still && card.animate) travel(card, from === 'none' ? 'translate(0px, 0px)' : from, side, step < 0);
+      void card.offsetWidth;
+      card.style.transition = '';
+    }
+
     box.addEventListener('click', (e) => {
       const b = e.target.closest('[data-ask]');
-      if (!b) return;
-      const all = Array.from(box.querySelectorAll('.po-ask'));
-      const at = all.findIndex(x => x.classList.contains('on'));
-      const to = (at + Number(b.dataset.ask) + all.length) % all.length;
-      all[at].classList.remove('on');
-      all[to].classList.add('on');
-      box.querySelector('.po-asks-nav b').textContent = String(to + 1);
+      if (b) turn(Number(b.dataset.ask), Number(b.dataset.ask) > 0 ? -1 : 1);
     });
+
+    // Up and down stays the sheet's scroll (touch-action: pan-y); only a
+    // sideways drag is the card's.
+    const deck = box.querySelector('.po-asks-in');
+    deck.addEventListener('pointerdown', (e) => {
+      if (g || !order[0].contains(e.target) || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      g = { id: e.pointerId, card: order[0], x0: e.clientX, y0: e.clientY, x: 0, lx: e.clientX, lt: e.timeStamp, v: 0, on: false };
+    });
+    deck.addEventListener('pointermove', (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      g.x = e.clientX - g.x0;
+      if (!g.on) {
+        const y = Math.abs(e.clientY - g.y0);
+        if (Math.max(Math.abs(g.x), y) < 8) return;
+        if (y > Math.abs(g.x)) { g = null; return; }
+        g.on = true;
+        g.card.getAnimations().forEach(a => a.cancel());
+        g.card.classList.add('dragging');
+        try { g.card.setPointerCapture(g.id); } catch (_) {}
+      }
+      g.v = (e.clientX - g.lx) / Math.max(1, e.timeStamp - g.lt);
+      g.lx = e.clientX; g.lt = e.timeStamp;
+      g.card.style.transform = `translate(${g.x}px, 0px) rotate(${(g.x / (g.card.offsetWidth || 280) * 9).toFixed(2)}deg)`;
+    });
+    const end = (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      // A touch is captured by the words it lands on; the card taking it
+      // over makes them lose it, and that is not the end of the drag.
+      if (e.type === 'lostpointercapture' && e.target !== g.card) return;
+      const { card, x, on } = g;
+      // A finger that stopped before letting go is not a flick.
+      const v = e.timeStamp - g.lt > 80 ? 0 : g.v;
+      g = null;
+      if (!on) return;
+      const far = Math.abs(x) > (card.offsetWidth || 280) * 0.28;
+      const flick = Math.abs(v) > 0.5 && Math.abs(x) > 24 && Math.sign(v) === Math.sign(x);
+      if (e.type === 'pointerup' && (far || flick)) turn(1, x > 0 ? 1 : -1);
+      card.classList.remove('dragging');
+      if (order[0] === card) card.style.transform = '';
+    };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => deck.addEventListener(t, end));
   }
 
   // ── The band ──
