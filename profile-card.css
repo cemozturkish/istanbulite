@@ -1296,50 +1296,127 @@ button.ist-hive-cell-pressing .ist-hive-frame { transform: scale(0.955); }
 .ist-hive-filled:not(.ist-hive-bonded) .ist-hive-stats {
   color: color-mix(in srgb, var(--muted) 62%, var(--paper));
 }
-/* ── THE CALL ── the sheet a "+" and your own hexagon both open
-   (openHiveCall in profile-card.js). The column, the labels, the boxes and
-   the buttons are the house's; only the pair of hexagons at its head and
-   the code row are its own. */
-.hc-pair {
-  display: flex;
-  justify-content: center;
-  gap: 6px;
+/* ── THE CALL ── the card a "+" and your own hexagon both open, and the
+   stage over the petek (openHiveCall in profile-card.js). The labels, the
+   field and the buttons are the house's; the stage, the film and the
+   three steps are its own. */
+/* While it is up the stage stands exactly where the petek does. */
+html.ist-hive-calling #po-hive-view { visibility: hidden; }
+/* The ground: the map's own sea laid over the map, so the city steps back
+   without leaving. The bars keep their own light. */
+.hc-overlay .ist-sheet-backdrop {
+  top: var(--hc-top, 0px);
+  bottom: var(--hc-foot, 0px);
+  background: var(--map-sea);
+  opacity: 0;
+  transition: opacity 0.5s ease;
 }
-.hc-hex {
-  position: relative;
-  flex: 0 0 auto;
-  width: 84px;
-  display: grid;
-  place-items: center;
-}
-.hc-hex svg { display: block; width: 100%; height: auto; }
-.hc-hex path { fill: var(--lit-hi, #fff); stroke: var(--ink); stroke-width: 28; stroke-linejoin: round; }
-.hc-hex > span {
+.hc-overlay.open .ist-sheet-backdrop { opacity: 0.72; }
+.hc-stage {
   position: absolute;
-  max-width: 92%;
-  font-size: 0.95rem;
-  font-weight: 800;
-  line-height: 1.1;
-  text-align: center;
-  color: var(--ink);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  clip-path: inset(var(--hc-top, 0px) 0 var(--hc-foot, 0px) 0);
 }
-.hc-me path { fill: var(--ink); }
-.hc-me > span { color: var(--lit-hi, #fff); }
-.hc-free path { fill: none; stroke-dasharray: 70 50; }
-.hc-free > span { font-size: 1.6rem; font-weight: 400; }
-.hc-them path { fill: var(--ink-red, #B93631); stroke: var(--ink-red, #B93631); }
-.hc-them > span { color: #fff; }
-.hc-top { display: grid; gap: 6px; text-align: center; }
-.hc-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 14px; }
+.hc-overlay {
+  --hc-ink: var(--map-ink, #161616);
+  --hc-near: color-mix(in oklch, var(--hive-dim, var(--map-edge, #b4b4b4)) 45%, var(--hive-lite));
+  --hc-ground: color-mix(in srgb, var(--hc-ink) 9%, var(--map-land));
+}
+.hc-cam { transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.hc-h { transition: opacity 0.35s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.25, 1); }
+.hc-face { fill: var(--hc-near); stroke: var(--hc-ink); stroke-width: 3.4; }
+.hc-foot { fill: var(--hc-ink); stroke: var(--hc-ink); stroke-width: 3.4; }
+.hc-name { fill: var(--hc-ink); font-family: var(--font-ui); font-weight: 800; text-anchor: middle; }
+.hc-sub { font-weight: 700; letter-spacing: 0.1em; opacity: 0.75; }
+.hc-film .hc-face, .hc-film .hc-foot { stroke-width: 2; }
+.hc-me .hc-face { fill: var(--hive-lite); }
+/* Whoever came along stands a step back from your own. */
+.hc-far { opacity: 0.62; }
+.hc-hid .hc-face { fill: color-mix(in srgb, var(--hc-ink) 55%, var(--hc-near)); }
+.hc-seat .hc-foot { display: none; }
+.hc-seat .hc-face { fill: var(--hc-ground); stroke-width: 1.4; stroke-dasharray: 5 3.6; }
+.hc-seat .hc-name { font-weight: 400; opacity: 0.7; }
+.hc-open .hc-seat { opacity: 0.4; }
+.hc-open .hc-seat.hc-given .hc-name { display: none; }
+.hc-hot { opacity: 1; }
+.hc-hot .hc-face { fill: var(--map-red); }
+.hc-hot .hc-name { fill: #fff; }
+.hc-hit .hc-face { stroke: var(--map-red); stroke-width: 5; }
+.hc-waiting .hc-face { animation: hc-wait 1.5s ease-in-out infinite; }
+@keyframes hc-wait { 50% { opacity: 0.45; } }
+.hc-stage .hc-h.hc-gone { opacity: 0; }
+.hc-ripple .hc-foot { display: none; }
+.hc-ripple .hc-face { fill: none; stroke: var(--map-red); }
+.hc-mail rect { fill: var(--map-red); }
+.hc-mail rect, .hc-mail path { stroke: var(--hc-ink); stroke-width: 2; }
+.hc-mail path { fill: none; }
+
+/* The card. THE sheet's own slide and backdrop; only as tall as what it
+   says, so the petek keeps the rest of the screen. */
+.ist-sheet-overlay.hc-overlay .ist-sheet.hc-card {
+  top: auto;
+  bottom: calc(var(--hc-foot, 0px) + 22px);
+  left: var(--hc-x, 50%);
+  width: min(420px, 90vw);
+  height: auto;
+  max-height: calc(100% - var(--hc-top, 0px) - var(--hc-foot, 0px) - 32px);
+  border-bottom: 5px solid var(--ink) !important;   /* frames.css takes a sheet's foot off; a card has one */
+  display: flex;
+  transform: translate(-50%, calc(100% + var(--hc-foot, 0px) + 32px));
+}
+.ist-sheet-overlay.hc-overlay.open .ist-sheet.hc-card { transform: translate(-50%, 0); }
+.ist-sheet-overlay.hc-overlay .hc-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: auto;
+  padding: 14px 16px 12px;
+}
+@media (max-width: 768px) {
+  .ist-sheet-overlay.hc-overlay .ist-sheet.hc-card {
+    left: var(--screen-inset, 18px);
+    right: var(--screen-inset, 18px);
+    width: auto;
+    transform: translateY(calc(100% + var(--hc-foot, 0px) + 32px));
+  }
+  .ist-sheet-overlay.hc-overlay.open .ist-sheet.hc-card { transform: translateY(0); }
+}
+/* A code is typed at the TOP of the room: the keyboard takes the foot. */
+.ist-sheet-overlay.hc-overlay .ist-sheet.hc-card.hc-coding { top: calc(var(--hc-top, 0px) + 10px); bottom: auto; }
+.hc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.hc .ui-h { padding-right: 36px; }
+.hc .ui-link { justify-self: center; text-align: center; }
+.hc-film { display: block; width: 100%; height: min(134px, 17vh); }
+/* No room for a film and a petek both: the petek is the point. */
+@media (max-height: 560px) { .hc-film { display: none; } }
+.hc-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.hc-steps > span {
+  padding-top: 6px;
+  border-top: 4px solid color-mix(in srgb, var(--ink) 18%, transparent);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--muted);
+  transition: color 0.25s ease, border-color 0.25s ease;
+}
+.hc-steps > .on { border-color: var(--ink-red); color: var(--ink); }
+.hc-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .hc-code {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding-top: 12px;
+  padding-top: 10px;
   border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
 }
 .hc-code .ui-code { flex: 0 0 auto; }
+@media (prefers-reduced-motion: reduce) {
+  .hc-cam, .hc-h { transition: none; }
+  .hc-waiting .hc-face { animation: none; }
+}
 
 /* ══════════════════════════════════════════════════════════════
    THE PETEK'S THREE DEPTHS
@@ -2167,8 +2244,8 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
    chroma instead of washing them out half way. Mono keeps the gray
    ladder: gray is the right colour there. */
 :root[data-palette="earth"] { --hive-lite: #f7e7d3; }
-:root[data-palette="earth"] .ist-hive-page { --hive-dim: #b88a62; }
-:root[data-palette="earth"][data-theme="dark"] .ist-hive-page { --hive-dim: #96683f; }
+:root[data-palette="earth"] :is(.ist-hive-page, .hc-overlay) { --hive-dim: #b88a62; }
+:root[data-palette="earth"][data-theme="dark"] :is(.ist-hive-page, .hc-overlay) { --hive-dim: #96683f; }
 .ist-hive-page .ist-hive-cell {
   --hive-d: var(--hive-dfar);
   --hive-more: 0%;
