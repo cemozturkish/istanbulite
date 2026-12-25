@@ -4964,6 +4964,16 @@ move, in `walkApp`.
   the next one, and onboarding.js holds its cards until `ist-whatsnew-closed`.
 - `project.html?yenilikler=1` shows the top entry any time and records nothing.
 
+### The simulation — `scripts/simulasyon/`
+
+`node scripts/simulasyon/build.cjs <out-dir>` copies the app's own files and stands them on a made-up
+database (`sim-db.js`: members, a petek, evenings, tonight's games, weeks of results), with a page
+around the phone (`index.html`, `sim.js`) that jumps to every first-time card and to the week's and
+month's results in the states they can be in, edits a card's text in place and collects notes. It is
+how the onboarding and the week screen are reviewed. Rebuild it after changing either; a new card in
+onboarding.js needs a line in `CARDS` (sim.js) and, if getting there is a new move, in `DRIVE`. A new
+query or RPC the home screen makes needs its answer in `sim-db.js`.
+
 ### Onboarding — first-time intros, not a tour (`onboarding.js` + `.css`)
 
 **Nothing walks a new member through the app.** They land on the home screen standing in their own

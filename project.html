@@ -14407,6 +14407,14 @@ function show(p, snap) {
 // the book is never asked for a page it does not have.
 let ready = false;
 let resolveLoading = function () {};
+// Settled once the page's deferred scripts have run (onboarding.js,
+// edition-notice.js, whats-new.js, push.js among them). With the drawings
+// in the cache load() can finish BEFORE they do, and the first-time cards
+// and the week's results then found nothing to call and were lost for that
+// whole launch.
+const deferredRan = window.__istVirtualNavInjecting || document.readyState === 'complete'
+  ? Promise.resolve()
+  : new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
 
 async function load() {
   // Whichever way this ends -- including a page torn down mid-fetch --
@@ -14416,6 +14424,7 @@ async function load() {
   // The frames were appended after the tracing; put it back on top of
   // them so the home screen's lit districts are not under the drawing.
   if (HOME_SCREEN && box) { paintHomeDistricts(); placeHomePetek(); renderHomeDots(); }
+  await deferredRan;
   // The first-time intros (onboarding.js) start once the book can be
   // touched. Awaited by nothing: the app is usable the moment the frames
   // are in, and an intro is only ever a card over it.
