@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>İstanbulite simülasyonu</title>
+<meta name="claude:search" content="Simulation of the İstanbulite app's first-time introduction cards and its weekly and monthly results screens, in a phone frame. Pick a scene, step through every card, edit its text in place, leave notes and copy them. Brown and ink, Turkish. An onboarding prototype and walkthrough with made-up members.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="only light">
+<style>
+@font-face{font-family:Inter;src:url(app/assets/fonts/inter-latin-ext.woff2) format("woff2");font-weight:100 900;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20C0}
+@font-face{font-family:Inter;src:url(app/assets/fonts/inter-latin.woff2) format("woff2");font-weight:100 900}
+:root{color-scheme:only light;--sea:#d7c4b7;--paper:#f7ede5;--ink:#2f2016;--soft:#6b5342;--red:#b0470c;--line:#2f201633}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0}
+body{background:var(--sea);color:var(--ink);font:400 16px/1.5 Inter,system-ui,sans-serif;display:grid;grid-template-columns:minmax(0,400px) minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;overflow:hidden}
+button,textarea,select{font:inherit;color:inherit;border-radius:0}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:start}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+#panel{grid-row:1/3;background:var(--paper);border-inline-end:2px solid var(--ink);overflow-y:auto;overscroll-behavior:contain;padding:22px 20px 40px}
+h1{font-size:1.6rem;font-weight:900;line-height:1.1;letter-spacing:-.015em;margin:0 0 16px;text-wrap:balance}
+h2{font-size:1.05rem;font-weight:800;margin:26px 0 4px}
+p{margin:0 0 12px}.small{font-size:.86rem;line-height:1.45;color:var(--soft)}
+.tabs,.seg{display:flex;border:2px solid var(--ink)}
+.tabs button,.seg button{flex:1;min-height:44px;padding:0 6px;text-align:center;font-weight:700;font-size:.92rem}
+.seg button{font-size:.84rem;font-weight:600}
+.tabs button+button,.seg button+button{border-inline-start:2px solid var(--ink)}
+[aria-pressed=true],[aria-selected=true]{background:var(--ink);color:var(--paper)}
+.set{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px 10px;align-items:center;font-size:.86rem}
+details{margin-top:14px;border:2px solid var(--ink);padding:0 14px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700;font-size:.92rem}
+details .set{padding-bottom:14px}
+ul{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
+li{border-bottom:1px solid var(--line)}
+.row{width:100%;min-height:54px;padding:8px 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center}
+.row b{display:block;font-weight:700;line-height:1.3}.row small{display:block;font-size:.84rem;line-height:1.4;color:var(--soft)}
+.row i{font-style:normal;font-size:.8rem;font-weight:700;color:var(--soft);white-space:nowrap}
+.on>.row b{color:var(--red)}
+.edit{padding:2px 0 16px;display:grid;gap:8px}
+label{font-size:.84rem;font-weight:700}
+textarea{width:100%;display:block;margin-top:4px;padding:10px;font-size:16px;line-height:1.45;font-weight:400;background:#fffaf6;border:2px solid var(--ink);resize:vertical;min-height:84px}
+textarea.text{min-height:170px}
+.btn{min-height:46px;padding:0 16px;background:var(--ink);color:var(--paper);font-weight:700;border-bottom:5px solid #000;text-align:center}
+.btn.ghost{background:none;color:var(--ink);border:2px solid var(--ink);border-bottom-width:5px}
+.btn:active{border-bottom-width:2px;transform:translateY(3px)}
+.pair{display:flex;gap:8px;flex-wrap:wrap}.pair .btn{flex:1 1 auto}
+#stage{position:relative;overflow:hidden;display:grid;place-items:center}
+#phone{position:absolute;left:50%;top:50%;transform-origin:0 0;background:var(--ink);border:2px solid var(--ink)}
+#phone iframe{display:block;width:100%;height:100%;border:0;background:var(--sea)}
+#said{position:absolute;left:50%;top:14px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);background:var(--paper);border:2px solid var(--ink);border-bottom-width:5px;padding:9px 14px;font-size:.9rem;font-weight:600;line-height:1.35;z-index:2;pointer-events:none}
+#bar{display:grid;grid-template-columns:52px minmax(0,1fr) 52px;align-items:stretch;background:var(--ink);color:var(--paper);min-height:60px}
+#bar button{text-align:center}#bar .arrow{font-size:1.5rem;font-weight:700}
+#where{display:flex;flex-direction:column;justify-content:center;line-height:1.25;padding:6px 4px}
+#where b{font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#where span{font-size:.82rem;opacity:.8}
+#bar :focus-visible{outline-color:var(--paper);outline-offset:-4px}
+#shut{display:none}
+@media(max-width:860px){
+ body{grid-template-columns:minmax(0,1fr)}
+ #stage{grid-row:1;grid-column:1}#bar{grid-row:2}
+ #panel{grid-row:1;grid-column:1;z-index:5;border:0;visibility:hidden;transform:translateY(100%);transition:transform .28s ease,visibility 0s .28s}
+ .open #panel{visibility:visible;transform:none;transition:transform .28s ease}
+ #shut{display:block;position:sticky;bottom:-24px;width:100%;margin-top:24px}
+}
+@media(prefers-reduced-motion:reduce){#panel{transition:none!important}}
+</style>
+</head>
+<body>
+<aside id="panel" aria-label="Sahneler">
+  <h1>İlk kez kartları ve hafta başı</h1>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-ilk" data-tab="ilk">İlk kez</button>
+    <button role="tab" id="tab-hafta" data-tab="hafta">Hafta başı</button>
+    <button role="tab" id="tab-not" data-tab="not">Notlarım</button>
+  </div>
+  <details id="settings">
+    <summary>Görünüm</summary>
+    <div class="set" id="set"></div>
+  </details>
+  <section id="body"></section>
+  <button class="btn" id="shut" type="button">Ekrana dön</button>
+</aside>
+<main id="stage"><div id="phone"><iframe id="app" title="İstanbulite, simülasyon"></iframe></div><div id="said" role="status" hidden></div></main>
+<nav id="bar" aria-label="Sahneler arasında gez">
+  <button type="button" class="arrow" id="prev" aria-label="Önceki">‹</button>
+  <button type="button" id="where" aria-label="Sahne listesini aç"></button>
+  <button type="button" class="arrow" id="next" aria-label="Sonraki">›</button>
+</nav>
+<script>
+  // The league is stood up by the board's own arithmetic, which reads the clock.
+  window.IstDate = { parseYMD: (s) => { const p = String(s).split('-').map(Number); return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]) : null; }, now: () => new Date() };
+</script>
+<script src="app/scoreboard.js"></script>
+<script src="sim-db.js"></script>
+<script src="sim.js"></script>
+</body>
+</html>
