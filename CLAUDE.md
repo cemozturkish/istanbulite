@@ -1849,12 +1849,14 @@ coordinates that say where each paper hangs.
   board here: the week's board is the Instagram post's) — an assigned day opens the word screen, today's own
   word says so, otherwise a member offers a word to the pool (`sozcel_word_suggestions`, 3–12
   letters, 2–3 syllables, one standing offer, Vazgeç) and is told how many nights they have been
-  the Sözcü. It opens when a board ends, from the share button, and when the intro of a finished
-  board (or the Sözcü's own night, where the petek's board is how people did on their word) is
+  the Sözcü. It opens when a board ends, from the share button, at once when a finished board is opened again, and when the
+  intro of the Sözcü's own night (where the petek's board is how people did on their word) is
   put away ("Sonuçlara bak"); "Tahtaya dön" lets the board back (`html.sz-res-on` hides it while
   the results stand). A board finished on another device reads the reader's own row.
-- **Every opening starts with the night's intro** (`#sz-intro`, "THE INTRO" in sozcel.html; not
-  onboarding, which is said once): SÖZCEL dropped in letter by letter, tonight's word as its shape
+- **Until the board is finished, every opening starts with the night's intro** (`#sz-intro`, "THE INTRO"
+  in sozcel.html; not onboarding, which is said once). **A finished board never shows it** and opens
+  straight on the results, as Güncel does: both ask `gameStorage.finishedToday` (this browser's save, then
+  the result row) before the card may appear; the Sözcü's own night keeps the intro. It is: SÖZCEL dropped in letter by letter, tonight's word as its shape
   (a hexagon per letter, a step per syllable, the letters shown once it is solved), the Sözcü, where
   the reader stands (attempts left / found / missed), and a three-key legend of the keyboard's
   colours. While it stands (`html.sz-intro-on`) the board, band and keyboard wait; a tap, its

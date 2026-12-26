@@ -44,7 +44,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
-  <script src="game-storage.js?v=2"></script>
+  <script src="game-storage.js?v=3"></script>
   <script src="i18n.js?v=50"></script>
   <script src="scoreboard.js?v=11"></script>
   <script src="map-ink.js?v=11"></script>
@@ -7039,6 +7039,7 @@ if (window.ResizeObserver) {
     const sb2 = document.getElementById('share-btn');
     if (sb2) sb2.disabled = false;
   }
+  if (typeof settleSozcelIntro === 'function') settleSozcelIntro();
   if (typeof fillSozcelIntro === 'function') fillSozcelIntro();
   paintEnterReady();
   renderStats();
@@ -8840,9 +8841,10 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
   }
 </script>
 <script>
-  // ── THE INTRO: the night's front page, on every opening ──
-  // See "THE INTRO" in the stylesheet. Opened at once (before the word
-  // has arrived), filled in as the word, the saved board and the Sözcü
+  // ── THE INTRO: the night's front page, until the board is finished ──
+  // See "THE INTRO" in the stylesheet. A board already finished never
+  // shows it: the game opens straight on its results (skip / settle).
+  // Otherwise it opens before the word has arrived, is filled in as the word, the saved board and the Sözcü
   // land (fillSozcelIntro is called from the game's own init and from
   // loadSozcuOfTheDay), and closed by a tap, the button, GİR or Enter.
   (function () {
@@ -8855,6 +8857,8 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
     const MAX = 6;
     let openedAt = 0;
     let closed = false;
+    let shown = false;    // the card is really on the screen
+    let skipped = false;  // put away unseen: the board was finished
 
     function $(id) { return document.getElementById(id); }
 
@@ -8926,7 +8930,7 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
 
     // Filled in as things land. Safe to call any number of times.
     window.fillSozcelIntro = function () {
-      if (closed) return;
+      if (closed || !shown) return;
       const E = en();
       const n = (typeof submittedGuesses !== 'undefined') ? submittedGuesses.length : 0;
       const won = n > 0 && submittedGuesses[n - 1] === TARGET_WORD;
@@ -8990,18 +8994,52 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
       if (sm) sm.textContent = next;
     };
 
+    // The card waits, unseen, for the one question that decides whether it
+    // is shown at all; a connection too slow to answer gets the card.
     function open() {
-      paintStatic();
       root.classList.add('sz-intro-on');
       intro.hidden = false;
+      Promise.race([
+        gameStorage.finishedToday({ key: SAVE_KEY, game: 'sozcel', date: dailySeed, over: st => !!st.gameOver }),
+        new Promise(r => setTimeout(r, 2000)),
+      ]).then(done => { if (done) skip(); else show(); });
+    }
+    function show() {
+      if (closed || shown) return;
+      shown = true;
+      paintStatic();
       openedAt = performance.now();
-      requestAnimationFrame(() => requestAnimationFrame(() => intro.classList.add('szi-in')));
+      requestAnimationFrame(() => requestAnimationFrame(() => { if (!closed) intro.classList.add('szi-in'); }));
       // Anything that landed before this ran.
-      if (typeof TARGET_WORD !== 'undefined' && TARGET_WORD) window.fillSozcelIntro();
+      window.fillSozcelIntro();
+    }
+    // Put away unseen. sz-intro-on stays: the board and the keyboard keep
+    // waiting until the results stand over them (settleSozcelIntro).
+    function skip() {
+      if (closed) return;
+      closed = skipped = true;
+      intro.classList.remove('szi-in');
+      intro.hidden = true;
     }
 
+    // Called once by the game's own init, when the board is known.
+    window.settleSozcelIntro = async function () {
+      const done = srFinished();
+      if (done && !SR_OWN_WORD) skip();
+      // Not finished (or the Sözcü's own night) and the card still up or on
+      // its way: it is put away by the reader.
+      if (!closed) return;
+      try { if (done) await openSozcelResults(false); }
+      finally {
+        if (skipped) {
+          root.classList.remove('sz-intro-on');
+          if (!done) keyboardEnter();
+        }
+      }
+    };
+
     window.closeSozcelIntro = function () {
-      if (closed) return;
+      if (closed || !shown) return;
       // The press that opened the game must not also close its intro.
       if (performance.now() - openedAt < 400) return;
       closed = true;
