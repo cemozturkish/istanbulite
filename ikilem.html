@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/favicon.png">
+  <meta charset="UTF-8">
+  <meta name="color-scheme" content="only light">
+  <!-- Only ever opened inside project.html (see sozcel.html, "A GAME IS NOT
+       A PAGE"), and on a phone laid over the home screen (?inline=1). -->
+  <script>
+    if (window.self === window.top) location.replace('project.html');
+    if (/[?&]inline=1/.test(location.search)) document.documentElement.classList.add('ist-inline');
+  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#2e2e2e">
+  <title>İkilem — istanbulite.net</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app-update.js?v=1"></script>
+  <script src="ist-date.js?v=9"></script>
+  <script src="i18n.js?v=50"></script>
+  <script src="map-ink.js?v=11"></script>
+  <script src="palette.js?v=6"></script>
+  <link rel="stylesheet" href="palette.css?v=23">
+  <link rel="stylesheet" href="ui.css?v=3">
+  <script src="stops.js?v=1"></script>
+  <script src="petek-rings.js?v=2"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=2">
+  <script src="game-feel.js?v=1"></script>
+  <script src="game-locks.js?v=5" defer></script>
+  <script src="game-help.js?v=9" data-game="ikilem" defer></script>
+  <script src="game-switch.js?v=1" data-game="ikilem" defer></script>
+  <link rel="stylesheet" href="frames.css?v=37">
+  <style>
+    /* ══════════════════════════════════════════════════════════════
+       İKİLEM — four this-or-that polls on one screen
+
+       Pressed, never swiped, in any order, and nobody has to answer all
+       four. Whoever answers with the city's majority scores at once (a
+       tie scores), and the split shows only then. The four share one
+       subject, and every answer puts a clue on the polls still open: what
+       the people who gave that same answer said there. A clue is about
+       the people like you, not about the city; that is the game.
+
+       Everything the page knows comes from ikilem_board(), which gives a
+       split only for a poll the reader has answered (db/ikilem.sql).
+       Nothing is kept in this browser.
+
+       The look is Güncel's: its HUD, cards, intro and results.
+       ══════════════════════════════════════════════════════════════ */
+    * { box-sizing: border-box; margin: 0; padding: 0; min-width: 0; }
+    html, body { height: 100%; width: 100%; overflow: hidden; position: fixed; touch-action: manipulation; }
+    body { font-family: var(--font-ui); color: var(--ink); }
+    button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; -webkit-tap-highlight-color: transparent; }
+    [hidden] { display: none !important; }
+
+    /* The house card: ink on three sides, a heavier foot, the red flag. */
+    .ik-card { position: relative; background: var(--lit-hi, #fff); border: 2px solid var(--ink); border-bottom-width: 5px; text-align: left; }
+    .ik-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--ink-red); }
+    .ik-k { font: 800 0.62rem/1 var(--font-ui); letter-spacing: 0.14em; white-space: nowrap; }
+
+    /* ── The page ── */
+    .game-back-btn {
+      position: absolute; top: 10px; left: 14px; z-index: 50; width: 38px; height: 38px;
+      display: flex; align-items: center; justify-content: center; text-decoration: none;
+    }
+    .game-back-btn img { width: 30px; height: 30px; display: block; }
+    .ik-controls { position: absolute; top: 13px; right: 14px; z-index: 50; display: flex; gap: 10px; }
+    .ik-ctrl {
+      width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;
+      border: 2px solid var(--ink); border-bottom-width: 4px; background: var(--lit-hi, var(--paper)); color: var(--ink);
+      transition: transform 0.12s ease, border-bottom-width 0.12s ease;
+    }
+    .ik-ctrl:active { transform: translateY(2px); border-bottom-width: 2px; }
+    .ik-ctrl img { width: 20px; height: 20px; display: block; }
+    .ik-ctrl svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .ik-ctrl svg .s { fill: currentColor; stroke: none; }
+    .ik-page { height: 100%; max-width: 620px; margin: 0 auto; padding: 10px 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .ik-head { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+    .ik-brand { font: 900 1.25rem/38px var(--font-ui); letter-spacing: -0.03em; }
+    @media (max-width: 380px) { .ik-brand { visibility: hidden; } }
+    .ik-head h1 { font-size: min(1.3rem, 5.4vw); font-weight: 900; letter-spacing: -0.02em; line-height: 1.2; }
+    .ik-hud { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 12px 5px 16px; background: var(--lit-hi, #fff); border: 2px solid var(--ink); border-bottom-width: 4px; color: var(--ink-red); }
+    .ik-hud::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ink-red); }
+    .ik-gems { display: flex; gap: 5px; }
+    .ik-gem { width: 16px; height: 18px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: color-mix(in srgb, var(--ink) 16%, transparent); transition: background 0.25s ease; }
+    .ik-gem.ok { background: var(--ink-red); }
+    .ik-gem.no { background: color-mix(in srgb, var(--ink) 55%, transparent); }
+    .ik-gem.pop { animation: ik-pop 0.4s cubic-bezier(0.3, 1.4, 0.5, 1); }
+    @keyframes ik-pop { 0% { transform: scale(0.3); } 60% { transform: scale(1.35); } }
+    .ik-hud .n { color: var(--muted); }
+    .ik-hud .n b { display: inline-block; min-width: 1.4em; margin-right: 4px; text-align: right; font-size: 0.82rem; font-weight: 900; letter-spacing: 0; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    /* ── The four polls ── nothing on one changes size when it is answered,
+       so the others never move under the finger. */
+    .ik-polls { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; flex-direction: column; justify-content: safe center; gap: 9px; }
+    .ik-poll { flex: 0 1 152px; min-height: 118px; display: flex; flex-direction: column; gap: 6px; padding: 8px 11px 7px 19px; transition: border-color 0.3s ease; }
+    .ik-poll::before { transition: background 0.3s ease; }
+    .ik-up { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; }
+    .ik-up h2 { font-size: min(1rem, 4.5vw); font-weight: 900; letter-spacing: -0.015em; line-height: 1.15; }
+    .ik-chip { flex: none; padding: 5px 6px 4px; border: 2px solid var(--ink); font: 800 0.58rem/1 var(--font-ui); letter-spacing: 0.1em; white-space: nowrap; }
+    .ik-chip.in { animation: ik-stamp 0.3s 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+    .hit .ik-chip { background: var(--ink-red); border-color: var(--ink-red); color: #fff; }
+    @keyframes ik-stamp { from { opacity: 0; transform: scale(1.8); } }
+    /* The line between the two answers IS the poll: it runs to the city's
+       split. The narrow side keeps room for its word; the number is true. */
+    .ik-two { flex: 1; min-height: 46px; display: flex; border: 2px solid var(--ink); }
+    .ik-opt { flex: none; width: 50%; overflow: hidden; border: 0; padding: 0 4px; background: none; font-size: min(1rem, 4.3vw); font-weight: 800; letter-spacing: -0.01em; line-height: 1.12; transition: width 0.7s cubic-bezier(0.2, 1, 0.3, 1), background-color 0.2s ease, color 0.2s ease; }
+    .ik-opt + .ik-opt { border-left: 2px solid var(--ink); }
+    .ik-opt:active:not(:disabled), .ik-opt.sent { background: color-mix(in srgb, var(--ink) 14%, transparent); }
+    .ik-opt:focus-visible { outline: 3px solid var(--ink-red); outline-offset: -5px; }
+    .ik-opt:disabled { cursor: default; }
+    .told .ik-opt { font-size: min(0.92rem, 3.9vw); font-weight: 700; color: var(--muted); }
+    .ik-opt i { display: block; font-style: normal; font-weight: 900; font-variant-numeric: tabular-nums; }
+    .ik-opt i:empty { display: none; }
+    /* Your side is the inked one, red if the city was there too. */
+    .told .ik-opt.mine { background: var(--ink); color: var(--lit-hi, #fff); font-weight: 900; }
+    .hit .ik-opt.mine { background: var(--ink-red); color: #fff; }
+    .ik-note { flex: none; min-height: 1.3em; font-size: min(0.76rem, 3.5vw); font-weight: 600; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ik-note b { font-weight: 800; color: var(--ink-red); }
+    .ik-note.new { animation: ik-clue 0.5s cubic-bezier(0.2, 1, 0.3, 1); }
+    @keyframes ik-clue { from { opacity: 0; transform: translateX(-10px); } }
+    .ik-poll.miss { border-color: color-mix(in srgb, var(--ink) 55%, transparent); }
+    .ik-poll.miss::before { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+    .ik-foot { flex: none; min-height: 46px; display: grid; align-items: center; text-align: center; font-size: 0.86rem; font-weight: 800; }
+    .ik-foot .ui-btn { text-transform: none; }
+    .ik-empty { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; }
+    .ik-empty .ui-empty { max-width: 320px; }
+
+    /* ── The results ── ONE screen, as Sözcel's and Güncel's: the score,
+       two tabs, the open one, and the way on. */
+    html.ik-res .ik-hud, html.ik-res .ik-polls, html.ik-res .ik-foot { display: none; }
+    .ik-results { flex: 1 1 0; min-height: 0; max-height: 720px; display: flex; flex-direction: column; gap: 10px; }
+    .ik-results > * { flex: none; }
+    .ik-score { padding: 12px 14px 11px 20px; }
+    .ik-rib { display: flex; align-items: center; gap: 10px; color: var(--ink-red); }
+    .ik-rib::after { content: ''; flex: 1; height: 2px; background: currentColor; opacity: 0.85; }
+    .ik-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 12px; margin-top: 10px; }
+    .ik-line, .ik-pts b { font: 900 min(1.25rem, 5vw)/1 var(--font-ui); letter-spacing: -0.035em; white-space: nowrap; }
+    .ik-pts { display: flex; align-items: baseline; gap: 5px; }
+    .ik-pts b { color: var(--ink-red); font-variant-numeric: tabular-nums; }
+    .ik-pts .ik-k { color: var(--muted); }
+    .ik-tabs { flex-wrap: nowrap; }
+    .ik-tabs .ui-chip { min-width: 0; padding: 11px 4px 10px; font-size: min(0.66rem, 2.9vw); text-transform: none; white-space: nowrap; }
+    .ik-results > .ik-pane { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 7px; }
+    .ik-res-poll { flex: 0 1 92px; min-height: 58px; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 6px 12px 5px 18px; }
+    .ik-res-poll.miss::before { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+    .ik-res-poll .q { display: flex; justify-content: space-between; gap: 8px; color: var(--ink-red); overflow: hidden; }
+    .ik-res-poll .q span { font: 800 min(0.62rem, 2.7vw)/1.45 var(--font-ui); letter-spacing: 0.1em; white-space: nowrap; }
+    .ik-res-poll .q span:first-child { overflow: hidden; text-overflow: ellipsis; }
+    .ik-res-poll .q span + span { flex: none; color: var(--ink); }
+    .ik-res-poll .ab { display: flex; justify-content: space-between; gap: 10px; font-size: min(1rem, 4.2vw); line-height: 1.15; font-weight: 700; color: var(--muted); white-space: nowrap; }
+    .ik-res-poll .ab b { font-weight: 900; color: var(--ink); }
+    .ik-res-poll .ab u { text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--ink-red); }
+    .ik-bar { display: flex; gap: 3px; height: 8px; }
+    .ik-bar i { background: color-mix(in srgb, var(--ink) 20%, transparent); }
+    .ik-bar i.top { background: var(--ink-red); }
+    .ik-step { flex: none; display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; text-align: center; }
+    .ik-step button { width: 40px; height: 40px; border: 2px solid var(--ink); border-bottom-width: 4px; background: var(--lit-hi, #fff); font-weight: 900; font-size: 1.1rem; line-height: 1; }
+    .ik-step button:active { transform: translateY(2px); border-bottom-width: 2px; }
+    .ik-step button:disabled { visibility: hidden; }
+    .ik-step b { display: block; font-size: min(0.95rem, 4vw); font-weight: 900; letter-spacing: -0.015em; line-height: 1.15; }
+    .ik-key { display: flex; justify-content: center; flex-wrap: wrap; gap: 2px 14px; margin-top: 4px; }
+    .ik-key span { display: inline-flex; align-items: center; gap: 5px; font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
+    .ik-key span::before { content: ''; width: 11px; height: 12px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--ink); }
+    .ik-key span + span::before { background: linear-gradient(var(--lit-hi, #fff), var(--lit-hi, #fff)) center / 5px 6px no-repeat, var(--ink); }
+    #ik-rings { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+    .ik-end .ui-btn { text-transform: none; }
+    @media (max-height: 540px) { .ik-results { gap: 7px; } .ik-end.over { display: none; } .ik-score { padding-top: 9px; padding-bottom: 8px; } .ik-row { margin-top: 7px; } html.ik-res .ik-head h1 { display: none; } }
+
+    .ik-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2100; max-width: 92vw; padding: 10px 18px; background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+    .ik-toast.on { opacity: 1; }
+
+    /* ── The intro ── on every opening until all four are answered. */
+    #ik-intro { position: fixed; inset: 0; z-index: 2000; display: flex; padding: 16px var(--screen-inset, 18px); overflow-y: auto; background: color-mix(in srgb, var(--paper) 72%, transparent); opacity: 0; transition: opacity 0.3s ease; cursor: pointer; }
+    html:not(.ist-inline) #ik-intro { background: var(--paper); }
+    #ik-intro.in { opacity: 1; }
+    #ik-intro.out { opacity: 0; pointer-events: none; }
+    #ik-intro .ik-card { width: min(100%, 340px); margin: auto; padding: 16px 18px 16px 26px; border-bottom-width: 6px; transform: translateY(22px); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+    #ik-intro.in .ik-card { transform: none; }
+    #ik-intro.out .ik-card { transform: translateY(30px); transition: transform 0.35s ease-in; }
+    #ik-intro h1 { font-size: 2.5rem; font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
+    #ik-intro h2 { margin-top: 10px; padding-top: 10px; border-top: 2px solid var(--ink); font-size: 1.1rem; font-weight: 900; letter-spacing: -0.015em; line-height: 1.25; }
+    #ik-intro p { margin-top: 6px; font-size: 0.86rem; font-weight: 600; line-height: 1.4; color: var(--muted); }
+    #ik-intro .ui-btn { margin-top: 14px; text-transform: none; }
+    html.ik-intro-on .ik-page { opacity: 0 !important; transition: none !important; }
+
+    /* ── Laid over the home screen (see guncel.html, "THE INLINE GAME") ── */
+    html.ist-inline.ist-inline, html.ist-inline.ist-inline body { background: transparent !important; }
+    html.ist-inline body.embedded-game { padding-left: 0; padding-right: 0; }
+    html.ist-inline .ik-brand { display: none; }
+    html.ist-inline .ik-controls { right: var(--screen-inset, 18px); top: 12px; }
+    html.ist-inline .game-back-btn { left: var(--screen-inset, 18px); top: 12px; width: 32px; height: 32px; background: var(--lit-hi, var(--paper)); border: 2px solid var(--ink); border-bottom-width: 4px; }
+    html.ist-inline .game-back-btn:active { transform: translateY(2px); border-bottom-width: 2px; }
+    html.ist-inline .game-back-btn img { width: 20px; height: 20px; }
+    html.ist-inline .ik-page { padding: 12px var(--screen-inset, 18px) 14px; opacity: 0; transition: opacity 0.25s ease; }
+    html.ist-inline.ist-inline-in .ik-page { opacity: 1; transition: opacity 0.35s ease; }
+    html.ist-inline .ik-head { padding-top: 40px; }
+    @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <div id="ik-intro" hidden role="dialog" aria-modal="true" aria-labelledby="ii-t"><div class="ik-card">
+    <h1 id="ii-t">İkilem</h1>
+    <h2 id="ii-q">&nbsp;</h2>
+    <p id="ii-a"></p>
+    <p id="ii-b"></p>
+    <button type="button" class="ui-btn ui-block" id="ii-go"></button>
+  </div></div>
+  <a href="project.html" class="game-back-btn" aria-label="Geri" title="Geri"><img src="assets/back.png" alt=""></a>
+  <div class="ik-controls">
+    <button type="button" class="ik-ctrl" id="ik-sound"></button>
+    <button type="button" class="ik-ctrl" id="help-btn" aria-label="Nasıl oynanır" title="Nasıl oynanır"><img src="assets/question-mark.png" alt=""></button>
+  </div>
+
+  <div class="ik-page" id="ik-page">
+    <header class="ik-head">
+      <div class="ik-brand">İkilem</div>
+      <h1 id="ik-theme">&nbsp;</h1>
+      <div class="ik-hud ik-k" id="ik-hud"><span id="ik-hud-k"></span><div class="ik-gems" id="ik-gems" aria-hidden="true"></div><span class="n" id="ik-hud-n"></span></div>
+    </header>
+    <div class="ik-polls" id="ik-polls"></div>
+    <div class="ik-foot" id="ik-foot" aria-live="polite"></div>
+    <section class="ik-results" id="ik-results" hidden>
+      <div class="ik-card ik-score">
+        <div class="ik-rib ik-k" id="ir-rib"></div>
+        <div class="ik-row"><div class="ik-line" id="ir-line"></div><div class="ik-pts"><b id="ir-pts"></b><span class="ik-k" id="ir-pl"></span></div></div>
+      </div>
+      <div class="ui-chips ui-fill ik-tabs" id="ir-tabs" role="tablist">
+        <button type="button" class="ui-chip" role="tab" data-tab="city"></button>
+        <button type="button" class="ui-chip" role="tab" data-tab="petek"></button>
+      </div>
+      <div class="ik-pane" data-pane="city" id="ir-city"></div>
+      <div class="ik-pane" data-pane="petek" id="ir-petek" hidden>
+        <div class="ik-step"><button type="button" id="ir-prev">‹</button><div><b id="ir-q"></b><div class="ik-key" id="ir-key"></div></div><button type="button" id="ir-next">›</button></div>
+        <div id="ik-rings"></div>
+      </div>
+      <div class="ik-end" id="ir-end"><button type="button" class="ui-btn ui-block" id="ir-go"></button></div>
+    </section>
+  </div>
+  <div class="ik-toast" id="ik-toast" role="status"></div>
+
+<script>
+if (window.self !== window.top) document.body.classList.add('embedded-game');
+document.querySelector('.game-back-btn').addEventListener('click', (e) => {
+  if (window.self === window.top) return;
+  e.preventDefault();
+  parent.postMessage('ist-close-game-overlay', '*');
+});
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+const SUPABASE_URL = 'https://fgxispjoiynnoqitwpks.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_iCNHaPaYLC-WRfmsfNPxYg_x2XJtI9Z';
+const ADMIN_EMAIL = 'cemwozturk@gmail.com';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const GAME = 'ikilem';
+const NIGHT = IstDate.gameNight();
+const POINTS = 3;          // for one poll with the majority; scoreboard.js counts the same
+
+const $ = (id) => document.getElementById(id);
+const root = document.documentElement;
+const en = () => !!(window.I18N && I18N.isEnglish && I18N.isEnglish());
+const L = (tr, eng) => (en() ? eng : tr);
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const upper = (s) => (en() ? s.toUpperCase() : s.toLocaleUpperCase('tr-TR'));
+
+let board = null;                 // ikilem_board()'s answer
+let sent = new Set();             // polls whose answer is on its way
+let last = -1;                    // the poll just answered, for what pops
+
+// ── Reading the board ──
+const own = (o, f) => (en() && o[f + '_en']) || o[f + '_tr'];
+const side = (p, s) => own(p, s ? 'b' : 'a');
+const told = (p) => p.mine != null;
+const answered = () => board.polls.filter(told).length;
+const hits = () => board.polls.filter(p => p.hit).length;
+// How many could have scored: the admin's own first answers cannot.
+const scored = () => board.polls.filter(p => told(p) && !p.opening).length;
+const isOver = () => !!board && answered() === board.polls.length;
+const pct = ([a, b]) => { const p = a + b ? Math.round(a / (a + b) * 100) : 50; return [p, 100 - p]; };
+const top2 = ([a, b]) => (a === b ? -1 : a > b ? 0 : 1);      // -1: even
+const per = (n) => (en() ? n + '%' : '%' + n);
+
+function clueHTML(p) {
+  const c = p.clue;
+  if (!c) return '';
+  const from = esc(side(board.polls.find(x => x.slot === c.slot), c.choice)), w = top2(c.n);
+  if (w < 0) return L(from + ' diyenler burada ikiye bölündü', 'Those who said ' + from + ' split evenly here');
+  const what = '<b>' + per(pct(c.n)[w]) + ' ' + esc(side(p, w)) + '</b>';
+  return L(from + ' diyenler burada ' + what + ' dedi', 'Those who said ' + from + ': ' + what);
+}
+// "Ekim ayında Vapur %71 almıştı", with the year once it is not this one.
+function wasText(p) {
+  if (!p.was) return '';
+  const d = new Date(p.was.date + 'T12:00:00Z'), y = p.was.date.slice(0, 4) !== NIGHT.slice(0, 4);
+  const when = d.toLocaleDateString(en() ? 'en-US' : 'tr-TR', { month: 'long', timeZone: 'UTC', ...(y ? { year: 'numeric' } : {}) });
+  const w = Math.max(0, top2(p.was.n)), n = per(pct(p.was.n)[w]);
+  return L(y ? when + ': ' + side(p, w) + ' ' + n : when + ' ayında ' + side(p, w) + ' ' + n + ' almıştı', side(p, w) + ' had ' + n + ' in ' + when);
+}
+function noteHTML(p) {
+  if (!told(p)) return clueHTML(p) || esc(wasText(p)) || L(p.voters + ' kişi cevapladı', p.voters + ' answered so far');
+  return esc(wasText(p) || L('İlk kez soruluyor', 'Asked for the first time')) + ' · ' + L((p.n[0] + p.n[1]) + ' oy', (p.n[0] + p.n[1]) + ' votes');
+}
+
+// ── The four polls ── built once per language; an answer only repaints
+// them, so the dividing line runs instead of jumping.
+function build() {
+  $('ik-page').lang = en() ? 'en' : 'tr';
+  $('ik-theme').textContent = own(board, 'theme');
+  $('ik-polls').innerHTML = board.polls.map((p, k) =>
+    '<section class="ik-card ik-poll" data-k="' + k + '"><div class="ik-up"><h2>' + esc(own(p, 'q')) + '</h2></div><div class="ik-two">' +
+    [0, 1].map(s => '<button type="button" class="ik-opt" data-s="' + s + '">' + esc(side(p, s)) + '<i></i></button>').join('') +
+    '</div><p class="ik-note"></p></section>').join('');
+}
+function draw() {
+  $('ik-hud-k').textContent = upper(L('Çoğunlukta', 'Majority'));
+  $('ik-hud-n').innerHTML = '<b>' + hits() * POINTS + '</b>' + upper(L('puan', 'points'));
+  $('ik-gems').innerHTML = board.polls.map((p, k) =>
+    '<span class="ik-gem' + (p.hit ? ' ok' : told(p) ? ' no' : '') + (k === last ? ' pop' : '') + '"></span>').join('');
+  document.querySelectorAll('.ik-poll').forEach((el, k) => {
+    const p = board.polls[k], t = told(p), share = t ? pct(p.n) : null;
+    el.classList.toggle('told', t);
+    el.classList.toggle('hit', p.hit);
+    el.classList.toggle('miss', t && !p.hit && !p.opening);
+    el.querySelectorAll('.ik-opt').forEach((o, s) => {
+      o.disabled = t || sent.has(k);
+      o.classList.toggle('mine', p.mine === s);
+      if (t) o.classList.remove('sent');
+      o.querySelector('i').textContent = t ? per(share[s]) : '';
+      const a = t ? Math.min(70, Math.max(30, share[0])) : 50;
+      o.style.width = (s ? 100 - a : a) + '%';
+    });
+    let chip = el.querySelector('.ik-chip');
+    if (!t && chip) chip.remove();
+    if (t && !chip) {
+      chip = document.createElement('span');
+      chip.className = 'ik-chip' + (k === last ? ' in' : '');
+      chip.textContent = upper(p.opening ? L('İlk oy', 'First vote') : p.hit ? '✓ +' + POINTS + L(' puan', ' points') : L('✕ Azınlık', '✕ Minority'));
+      el.querySelector('.ik-up').append(chip);
+    }
+    const note = el.querySelector('.ik-note'), say = noteHTML(p);
+    if (note._say !== say) {
+      const first = note._say == null;
+      note._say = say;
+      note.innerHTML = say;
+      note.classList.remove('new');
+      if (!first) { void note.offsetWidth; note.classList.add('new'); }
+    }
+  });
+  const n = answered(), foot = $('ik-foot');
+  if (!n) foot.textContent = L('İstediğinden başla.', 'Start with any of them.');
+  else {
+    foot.innerHTML = '<button type="button" class="ui-btn ui-block' + (isOver() ? '' : ' ui-ghost') + '" id="ik-more"></button>';
+    $('ik-more').textContent = upper(isOver() ? L('Sonuçlar', 'Results') : L('Peteğin ne dedi?', 'What did your petek say?'));
+    $('ik-more').onclick = () => { Sfx.play('tap'); openResults(isOver() ? 'city' : 'petek'); };
+  }
+}
+
+// ── Answering ──
+$('ik-polls').addEventListener('click', async (e) => {
+  const o = e.target.closest('.ik-opt');
+  if (!o || o.disabled) return;
+  const k = +o.closest('.ik-poll').dataset.k, p = board.polls[k];
+  if (told(p) || sent.has(k)) return;
+  Sfx.unlock(); Sfx.play('tap'); buzz('tap');
+  sent.add(k);
+  o.classList.add('sent');
+  o.parentNode.querySelectorAll('.ik-opt').forEach(b => { b.disabled = true; });
+  let data = null, error = null;
+  try { ({ data, error } = await sb.rpc('ikilem_vote', { p_date: NIGHT, p_slot: p.slot, p_choice: +o.dataset.s })); }
+  catch (err) { error = err; }
+  sent.delete(k);
+  if (error || !data || !data.polls || data.status === 'closed') {
+    o.classList.remove('sent');
+    showToast(data && data.status === 'closed'
+      ? L('Gün bitti. Oyunu kapatıp aç, yeni anketler geldi.', 'The day is over. Close the game and open it again for the new polls.')
+      : L('Cevabın gitmedi. Bir daha bas.', 'Your answer did not go through. Press again.'));
+    draw();
+    return;
+  }
+  take(data);
+  last = k;
+  draw();
+  last = -1;
+  const now = board.polls[k];
+  if (now.hit) {
+    setTimeout(() => { Sfx.play('hit', hits() - 1); buzz('hit'); Fx.burst(centerOf(document.querySelectorAll('.ik-gem')[k]), 'small'); }, 300);
+    if (hits() === board.polls.length) setTimeout(() => { Sfx.play('win'); buzz('win'); Fx.confetti(); }, 900);
+  } else if (!now.opening) setTimeout(() => { Sfx.play('miss'); buzz('miss'); }, 300);
+});
+// Two answers can be on their way at once; the board that knows more stands.
+function take(data) {
+  if (!board || data.polls.filter(told).length >= answered()) board = data;
+}
+
+// ── The results ──
+let tab = 'city', asked = 0, petek = null, rings = null;
+async function openResults(which) {
+  root.classList.add('ik-res');
+  $('ik-results').hidden = false;
+  tab = which || tab;
+  petek = null; rings = null;
+  drawResults();
+  // The city goes on voting: both are read again on every opening.
+  const [b, m, v] = await Promise.all([loadBoard(), sb.rpc('hive_map'), sb.rpc('ikilem_petek', { p_date: NIGHT })].map(x => Promise.resolve(x).catch(() => ({ error: true }))));
+  if (b && b.polls) take(b);
+  petek = (m.error || v.error) ? 'off' : {
+    cells: (m.data || []).filter(c => c.member_id && (c.q || c.r)).map(c => ({ id: c.member_id, name: c.first_name || L('Anonim', 'Anonymous'), q: c.q, r: c.r })),
+    said: new Map((v.data || []).map(x => [x.member_id + ':' + x.slot, x.choice])),
+  };
+  if (!$('ik-results').hidden) drawResults();
+}
+function closeResults() {
+  root.classList.remove('ik-res');
+  $('ik-results').hidden = true;
+  draw();
+}
+function drawResults() {
+  const n = answered(), h = hits(), of = scored(), done = isOver();
+  // 1'inde, 2'sinde, 3'ünde, 4'ünde, 0'ında
+  const suf = ['ında', 'inde', 'sinde', 'ünde', 'ünde'][h];
+  $('ir-rib').textContent = upper(!of ? L('Günü sen açtın', 'You opened the day') : !done ? L(n + ' anket cevapladın', n + ' answered')
+    : h === of ? L('Kusursuz!', 'Flawless!') : h >= 3 ? L('Harika!', 'Great!') : h === 2 ? L('Yarı yarıya', 'Half and half') : h ? L('Kendi yolun', 'Your own way') : L('Hep azınlık', 'All minority'));
+  $('ir-line').textContent = !of ? L('İlk oylar senin', 'The first votes are yours') : L(of + "'" + ['', 'in', 'nin', 'ün', 'ün'][of] + ' ' + h + "'" + suf + ' çoğunlukta', h + ' of ' + of + ' with the city');
+  $('ir-pts').textContent = h * POINTS;
+  $('ir-pl').textContent = upper(L('puan', 'points'));
+  $('ir-tabs').querySelectorAll('[data-tab]').forEach(b => {
+    b.textContent = upper(b.dataset.tab === 'city' ? L('İstanbul', 'Istanbul') : L('Peteğin', 'Your petek'));
+    b.classList.toggle('on', b.dataset.tab === tab);
+    b.setAttribute('aria-selected', String(b.dataset.tab === tab));
+  });
+  $('ik-results').querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== tab; });
+  $('ir-end').classList.toggle('over', done);
+  $('ir-go').textContent = upper(done ? L('Paylaş', 'Share') : L('Öbür anketlere dön', 'Back to the other polls'));
+  $('ir-go').classList.toggle('ui-ghost', !done);
+  if (tab === 'city') drawCity(); else drawPetek();
+}
+function drawCity() {
+  $('ir-city').innerHTML = board.polls.map(p => {
+    if (!told(p)) return '<div class="ui-empty">' + esc(own(p, 'q')) + ' ' + esc(L('Henüz cevaplamadın.', 'Not answered yet.')) + '</div>';
+    const s = pct(p.n), w = top2(p.n);
+    const word = (k) => { const t = p.mine === k ? '<u>' + esc(side(p, k)) + '</u>' : esc(side(p, k)); const x = k ? per(s[1]) + ' ' + t : t + ' ' + per(s[0]); return w === k || w < 0 ? '<b>' + x + '</b>' : '<span>' + x + '</span>'; };
+    return '<div class="ik-card ik-res-poll' + (p.hit ? '' : ' miss') + '"><div class="q"><span>' + esc(upper(own(p, 'q'))) + '</span><span>' +
+      (p.opening ? '' : p.hit ? '✓ +' + POINTS : '✕') + '</span></div><div class="ab">' + word(0) + word(1) + '</div>' +
+      '<div class="ik-bar"><i class="' + (w !== 1 ? 'top' : '') + '" style="flex:' + Math.max(1, s[0]) + '"></i><i class="' + (w !== 0 ? 'top' : '') + '" style="flex:' + Math.max(1, s[1]) + '"></i></div></div>';
+  }).join('');
+}
+// PETEĞİN: the petek itself, one poll at a time, everybody on the side they
+// took -- ink for the first answer, outlined for the second, faint for
+// nobody yet -- and the slider that lets the next rings in.
+function drawPetek() {
+  const mine = board.polls.filter(told);
+  asked = Math.min(asked, mine.length - 1);
+  const p = mine[asked];
+  $('ir-q').textContent = own(p, 'q');
+  $('ir-key').innerHTML = [0, 1].map(s => '<span>' + esc(side(p, s)) + '</span>').join('');
+  $('ir-prev').disabled = $('ir-next').disabled = mine.length < 2;
+  const box = $('ik-rings');
+  if (!petek) { box.innerHTML = ''; return; }
+  if (petek === 'off') { box.innerHTML = '<div class="ui-empty">' + esc(L('Petek şu an okunamadı.', 'The petek could not be read right now.')) + '</div>'; return; }
+  const of = (c) => (c.me ? p.mine : petek.said.get(c.id + ':' + p.slot));
+  const state = (c) => (of(c) === 0 ? 'full' : of(c) === 1 ? 'part' : 'none');
+  const caption = (near) => {
+    const n = [0, 1].map(s => near.filter(c => of(c) === s).length);
+    return side(p, 0) + ' ' + n[0] + ' · ' + side(p, 1) + ' ' + n[1] + ' · ' + L('Cevap yok ', 'No answer ') + (near.length - n[0] - n[1]);
+  };
+  if (rings) { rings.paint(state, caption); return; }
+  rings = IstPetekRings.mount(box, {
+    cells: petek.cells.map(c => ({ ...c, state: state(c) })).concat({ q: 0, r: 0, me: true, name: L('Sen', 'You'), state: state({ me: true }) }),
+    names: en() ? ['My petek', "My petek's petek", 'Colony'] : ['Peteğim', 'Peteğimin peteği', 'Koloni'],
+    en: en(), caption, onStop: (n) => Sfx.play('tick', n),
+  });
+}
+const step = (d) => { const n = answered(); asked = (asked + d + n) % n; Sfx.play('tick', 0); drawPetek(); };
+$('ir-prev').onclick = () => step(-1);
+$('ir-next').onclick = () => step(1);
+$('ir-tabs').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tab]');
+  if (!b || b.dataset.tab === tab) return;
+  Sfx.play('tick', 0);
+  tab = b.dataset.tab;
+  drawResults();
+  if (tab === 'petek' && rings) rings.enter();
+});
+$('ir-go').onclick = () => { if (isOver()) share(); else closeResults(); };
+
+// What is shared is how it went, never what was asked or answered.
+async function share() {
+  const text = 'İkilem ' + hits() + '/' + board.polls.length + '\n\n' + board.polls.map(p => (p.hit ? '\u{1F7EB}' : '\u{1F7E7}')).join('') + '\n\nistanbulite.net';
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); showToast(L('Kopyalandı!', 'Copied!')); }
+  } catch (e) {}
+}
+function showToast(msg) {
+  const t = $('ik-toast');
+  t.textContent = msg; t.lang = en() ? 'en' : 'tr';
+  t.classList.add('on');
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => t.classList.remove('on'), 3200);
+}
+
+// ── The speaker ──
+function paintSound() {
+  const b = $('ik-sound');
+  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M3.5 9.2h3.8L12 5v14l-4.7-4.2H3.5z"/><path d="' +
+    (Sfx.on ? 'M15.5 8.8a4.6 4.6 0 0 1 0 6.4M18.2 6.2a8.4 8.4 0 0 1 0 11.6' : 'M16 9.5l5 5M21 9.5l-5 5') + '"/></svg>';
+  b.setAttribute('aria-pressed', String(Sfx.on));
+  b.title = Sfx.on ? L('Ses açık', 'Sound on') : L('Ses kapalı', 'Sound off');
+  b.setAttribute('aria-label', b.title);
+}
+$('ik-sound').onclick = () => { Sfx.set(!Sfx.on); if (Sfx.on) { Sfx.unlock(); Sfx.play('tap'); } paintSound(); };
+paintSound();
+
+// ── Opening ──
+async function loadBoard() {
+  const { data, error } = await sb.rpc('ikilem_board', { p_date: NIGHT });
+  if (error) throw error;
+  return data && Array.isArray(data.polls) && data.polls.length ? data : null;
+}
+function showEmpty(tr, eng) {
+  $('ik-theme').textContent = '';
+  $('ik-hud').hidden = $('ik-foot').hidden = true;
+  $('ik-polls').outerHTML = '<div class="ik-empty" id="ik-polls"><div class="ui-empty">' + esc(L(tr, eng)) + '</div></div>';
+}
+async function init() {
+  let admin = false;
+  try {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session) {
+      admin = session.user.email === ADMIN_EMAIL;
+      I18N.syncFromSupabase(sb, session.user.id);
+      Palette.syncFromSupabase(sb, session.user.id);
+    }
+  } catch (e) {}
+  // The admin owns the day's switch and is never locked out by it.
+  if (!admin && window.IstGameLocks) {
+    try { if ((await IstGameLocks.offGamesToday(sb)).has(GAME)) { showEmpty('Bugün İkilem yok!', 'No İkilem today!'); return; } } catch (e) {}
+  }
+  try {
+    const b = await loadBoard();
+    if (!b) { showEmpty('Bugünkü İkilem henüz hazır değil.', "Today's İkilem isn't ready yet."); return; }
+    board = b;
+  } catch (e) {
+    showEmpty('İkilem açılamadı. Bağlantına bakıp yeniden dene.', 'İkilem could not be opened. Check your connection and try again.');
+    return;
+  }
+  build();
+  draw();
+  if (isOver()) openResults('city');
+}
+if (window.I18N && I18N.onChange) I18N.onChange(() => {
+  paintSound(); paintIntro();
+  if (!board) return;
+  build(); draw();
+  if (!$('ik-results').hidden) { rings = null; drawResults(); }
+});
+
+// ── The intro ──
+let introDone = false, introAt = 0;
+function paintIntro() {
+  $('ik-intro').lang = en() ? 'en' : 'tr';
+  const n = board ? answered() : 0;
+  $('ii-q').textContent = L('Çoğunluğu tuttur.', 'Side with the majority.');
+  $('ii-a').textContent = !board ? ($('ik-polls').textContent || '') : n
+    ? L(n + ' anket cevapladın, ' + (board.polls.length - n) + ' anket seni bekliyor.', n + ' answered, ' + (board.polls.length - n) + ' still open.')
+    : L('Dört anket var, istediğinden başla. İstanbul’un çoğunluğuyla aynı tarafı seçersen puanı hemen alırsın.', 'Four polls, start with any. Pick the side most of Istanbul picked and the points are yours at once.');
+  $('ii-b').textContent = board ? L('Her cevabın öbür anketlere bir ipucu bırakır.', 'Every answer leaves a clue on the other polls.') : '';
+  $('ii-go').textContent = upper(!board ? L('Tamam', 'Close') : n ? L('Devam et', 'Carry on') : L('Oyna', 'Play'));
+}
+function closeIntro() {
+  const ov = $('ik-intro');
+  // The press that opened the game must not also close its intro.
+  if (introDone || !ov.classList.contains('in') || performance.now() - introAt < 400) return;
+  introDone = true;
+  ov.classList.remove('in');
+  ov.classList.add('out');
+  root.classList.remove('ik-intro-on');
+  setTimeout(() => { ov.hidden = true; }, 380);
+  Sfx.unlock();
+  // Its first-time card in the app (project.html wireGameMoments).
+  if (board && window.self !== window.top) setTimeout(() => parent.postMessage({ type: 'ist-game-moment', game: GAME, moment: 'begun' }, '*'), 700);
+}
+root.classList.add('ik-intro-on');
+$('ik-intro').addEventListener('click', (e) => { e.stopPropagation(); closeIntro(); });
+document.addEventListener('keydown', (e) => {
+  if (introDone || $('ik-intro').hidden) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopImmediatePropagation(); closeIntro(); }
+}, true);
+
+const pageLoaded = new Promise(r => { if (document.readyState === 'complete') r(); else window.addEventListener('load', r, { once: true }); });
+// game-locks.js is deferred: it has run by DOMContentLoaded.
+document.addEventListener('DOMContentLoaded', async () => {
+  await init();
+  const frame = () => new Promise(r => requestAnimationFrame(r));
+  if (isOver()) { introDone = true; root.classList.remove('ik-intro-on'); }
+  else { paintIntro(); $('ik-intro').hidden = false; introAt = performance.now(); }
+  await pageLoaded; await frame(); await frame();
+  root.classList.add('ist-inline-in');
+  if (!introDone) $('ik-intro').classList.add('in');
+});
+
+// ── Laid over the home screen: leaving ──
+if (root.classList.contains('ist-inline')) {
+  window.addEventListener('message', (e) => {
+    if (e.source === parent && e.data === 'ist-inline-leave') root.classList.remove('ist-inline-in');
+  });
+  // A tap on empty ground closes the game (pointer events: iOS gives the
+  // document no click from an element that is not interactive).
+  const SOLID = '#ik-intro, .ik-card, .ik-hud, .ik-controls, .ik-pane, .ik-foot, button, a, [role="dialog"], .gh-page';
+  let at = null;
+  document.addEventListener('pointerdown', (e) => {
+    at = e.isPrimary && !(e.target.closest && e.target.closest(SOLID)) ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
+  }, true);
+  document.addEventListener('pointerup', (e) => {
+    const s = at; at = null;
+    if (s && e.pointerId === s.id && Math.hypot(e.clientX - s.x, e.clientY - s.y) <= 10) parent.postMessage('ist-close-game-overlay', '*');
+  }, true);
+  document.addEventListener('pointercancel', () => { at = null; }, true);
+}
+</script>
+</body>
+</html>

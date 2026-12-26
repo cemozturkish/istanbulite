@@ -152,6 +152,10 @@
       tr: 'Emin olmadığın bir kart gelirse aşağı kaydır: destenin altına girer, sonra yine gelir.',
       en: 'Not sure about a card? Swipe it down: it goes under the deck and comes round again.',
     },
+    'game.ikilem': {
+      tr: 'İstediğin anketten başla. Şehrin çoğunluğuyla aynı tarafı seçersen 3 puan senin.\n\nPetekte aynı anketi cevaplayanlar senin ne dediğini görebilir.',
+      en: 'Start with any poll. Pick the side most of the city picked and 3 points are yours.\n\nPeople on your petek who answered the same poll can see what you said.',
+    },
     event: {
       tr: 'Bu bir etkinlik: ne, nerede, ne zaman ve kim kefil. GİDİYORUM dersen peteğindekiler görür.\n\nKart açıkken petek bu etkinliğin misafir listesidir: gidenlerin altıgeni kırmızı.',
       en: 'This is an event: what, where, when, and who vouches for it. Say GOING and your petek sees it.\n\nWhile the card is open, the petek is its guest list: the hexagons of those going turn red.',
@@ -264,6 +268,7 @@
     'game.guncel.throw': (g) => [...g('.gn-dcard.d0'), ...g('#gn-pass'), ...clear(g('.gn-head'))],
     'game.tumcel':       (g) => [...g('.word-card'), ...g('#submit-btn'), ...clear(g('.play-area'))],
     'game.bulmaca':      (g) => g('#crossword-grid, #clue-bar'),
+    'game.ikilem':       (g) => [...g('.ik-poll').slice(0, 2), ...clear(g('.ik-head'))],
   };
   function placeFor(at) {
     if (at.indexOf('games.') === 0) {

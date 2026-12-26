@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════
-// NASIL OYNANIR — one help page for all four games
+// NASIL OYNANIR — one help page for all five games
 // ──────────────────────────────────────────────────────────────
 // Every game's "how to play" button opens the same page, and that page
 // describes ALL the games: the one being played first and in full, the
@@ -25,8 +25,8 @@
   const CURRENT = (script && script.dataset.game) || '';
 
   // The order the "other games" are listed in, whichever one is on top.
-  const ORDER = ['sozcel', 'tumcel', 'bulmaca', 'guncel'];
-  const NAMES = { sozcel: 'Sözcel', tumcel: 'Tümcel', bulmaca: 'Çengel', guncel: 'Güncel' };
+  const ORDER = ['sozcel', 'tumcel', 'bulmaca', 'guncel', 'ikilem'];
+  const NAMES = { sozcel: 'Sözcel', tumcel: 'Tümcel', bulmaca: 'Çengel', guncel: 'Güncel', ikilem: 'İkilem' };
 
   const en = () => !!(global.I18N && I18N.isEnglish && I18N.isEnglish());
   const L = (tr, eng) => (en() ? eng : tr);
@@ -56,6 +56,9 @@
       case 'guncel': return L(
         'Dokuz olay tek tek gelir; dördü dün oldu. Dün olduğunu düşündüklerini sağa, olmadıklarını sola kaydır. Dört kart seçince biter ve hepsi açılır.',
         'Nine events come one at a time; four happened yesterday. Swipe the ones you think did to the right, the rest to the left. Pick four and it is over: all nine are revealed.');
+      case 'ikilem': return L(
+        'Dört ikili anket. İstanbul\'un çoğunluğuyla aynı tarafı seçersen puanı hemen alırsın; her cevabın öbür anketlere bir ipucu bırakır.',
+        'Four this-or-that polls. Pick the side most of Istanbul picked and you score at once; every answer leaves a clue on the other polls.');
     }
     return '';
   }
@@ -102,6 +105,16 @@
           'The game ends when you have <strong>picked 4</strong>. You are not told whether a pick is right as you make it; at the end all nine are turned over, showing which happened yesterday and how many of your picks were right. Your points follow your right picks: 4 right is 14, 3 is 10, 2 is 7, 1 is 4. Under it is how your petek played; leave and press Güncel again to come back to this screen.'),
         L('Bazı günler deste <strong>temalı</strong> olur: bir konu ve onun hakkında bir soru ("Hangileri gerçekten programda?"). O zaman tarih yoktur; dokuz maddeden dördü gerçek, gerisi uydurma. Kurallar aynı.',
           'Some days the deck is <strong>themed</strong>: one subject and a question about it ("Which of these are really in the platform?"). Then there are no dates; four of the nine are real, the rest made up. Same rules.'),
+      ].map(p).join('');
+      case 'ikilem': return [
+        L('Ekranda <strong>dört anket</strong> var, dördü de aynı konudan. İstediğinden başla, istediğin tarafa bas. Hepsini cevaplamak zorunda değilsin. Verdiğin cevap değişmez.',
+          'There are <strong>four polls</strong>, all on one subject. Start with any and press a side. You do not have to answer them all. An answer cannot be changed.'),
+        L('Cevap verdiğin anda İstanbul\'un ne dediği açılır. <strong>Çoğunlukla aynı taraftaysan 3 puan</strong> alırsın. Eşitse de alırsın. Puan o andaki duruma göredir; oylar sonradan dönse de değişmez.',
+          'The moment you answer, you see what Istanbul said. <strong>Side with the majority and you get 3 points</strong>; a tie counts too. The points go by how it stood right then and stay yours if the votes turn later.'),
+        L('Her cevabın öbür anketlere bir <strong>ipucu</strong> bırakır: seninle aynı cevabı verenler orada ne demiş? Ama onlar şehrin çoğunluğu olmayabilir.',
+          'Every answer leaves a <strong>clue</strong> on the other polls: what did the people who agreed with you say there? They may not be the city\'s majority, though.'),
+        L('Bir anketi cevaplayınca peteğinde kimin hangi tarafı seçtiğini görürsün. Petekte aynı anketi cevaplayanlar <strong>senin cevabını da görür</strong>. İstanbul sonucunda yalnızca toplamlar yazar, isim yazmaz.',
+          'Once you have answered a poll you see which side the people on your petek took. Those on the petek who answered it too <strong>see your answer as well</strong>. The city\'s result shows totals only, never names.'),
       ].map(p).join('');
     }
     return '';

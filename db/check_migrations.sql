@@ -261,7 +261,13 @@ with checks(sira, dosya, aranan, var) as (
     -- ── Aralık: bütün peteklerin tarihli kopyaları ──
     (61, 'db/hive_snapshots.sql',                     'hive_snapshots tabloları + silmeden önce kopya alan tetikleyici',
          to_regclass('public.hive_snapshot_cells') is not null
-         and exists (select 1 from pg_trigger where tgname = 'hive_snapshot_before_delete'))
+         and exists (select 1 from pg_trigger where tgname = 'hive_snapshot_before_delete')),
+
+    -- ── Aralık: beşinci oyun, İkilem ──
+    (62, 'db/ikilem.sql',                             'İkilem: sorular, günler, oylar (ikilem_*) + oyun listesinde ikilem',
+         to_regclass('public.ikilem_votes') is not null
+         and to_regprocedure('public.ikilem_vote(date,integer,integer)') is not null
+         and to_regprocedure('public.admin_ikilem_save(date,text,text,jsonb)') is not null)
 )
 select
   case when var then '✓ VAR' else '✗ EKSİK' end as durum,

@@ -10,7 +10,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ist-date.js?v=9"></script>
 <script src="guncel-kinds.js?v=2"></script>
-<script src="scoreboard.js?v=11"></script>
+<script src="scoreboard.js?v=12"></script>
 <!--
   THE DAILY INSTAGRAM ROW — three templates that fill themselves.
 
@@ -194,9 +194,10 @@
     <div>
       <div class="k">3</div>
       <h2>İkinci oyun</h2>
-      <p class="sub">O günkü dizilişin Sözcel dışındaki oyunu. Her satır bir kart; kaynak varsa <i>metin | kaynak</i>. Bir karta kendi etiketi <i>metin | 15 KASIM 2026</i> (etkinlikte <i>metin | yer | 23 KASIM PAZARTESİ · 18:30 | BEYOĞLU</i>: gün ve saat sol üste, tarih sağ üste, ilçe ve yer sol alta), seçilme oranı <i>metin | %62</i> diye eklenir; <i>metin | 12 EKİM 2026 | GEÇMİŞ | %40</i> en çok seçilen yanlış kartı en alta gri çizer (Güncel'de verilerden kendiliğinden gelir): oranı olan kartların tepesine kırmızı çubuk çizilir ve kartlar en çok seçilenden aşağı sıralanır. En fazla 6 kart. O gün Sözcel dışında oyun yoksa kendiliğinden <b>Etkinlikler</b> (haftanın akşamları), etkinlik de yoksa <b>Tahminler</b> (Sözcel'in kaç tahminde bulunduğu; her satır <i>3 | 4</i>, bulamayanlar <i>X | 2</i>) olur. <b>Petek</b> peteğin şu anki son halini çizer (bu hafta katılanlar kırmızı); oyun günü pazarsa ve Sözcel dışında oyun yoksa kendiliğinden o olur. Kartlar kutusu petekte kullanılmaz.</p>
+      <p class="sub">O günkü dizilişin Sözcel dışındaki oyunu. Her satır bir kart; kaynak varsa <i>metin | kaynak</i>. Bir karta kendi etiketi <i>metin | 15 KASIM 2026</i> (etkinlikte <i>metin | yer | 23 KASIM PAZARTESİ · 18:30 | BEYOĞLU</i>: gün ve saat sol üste, tarih sağ üste, ilçe ve yer sol alta), seçilme oranı <i>metin | %62</i> diye eklenir; <i>metin | 12 EKİM 2026 | GEÇMİŞ | %40</i> en çok seçilen yanlış kartı en alta gri çizer (Güncel'de verilerden kendiliğinden gelir): oranı olan kartların tepesine kırmızı çubuk çizilir ve kartlar en çok seçilenden aşağı sıralanır. En fazla 6 kart. O gün Sözcel dışında oyun yoksa kendiliğinden <b>Etkinlikler</b> (haftanın akşamları), etkinlik de yoksa <b>Tahminler</b> (Sözcel'in kaç tahminde bulunduğu; her satır <i>3 | 4</i>, bulamayanlar <i>X | 2</i>) olur. <b>Petek</b> peteğin şu anki son halini çizer (bu hafta katılanlar kırmızı); oyun günü pazarsa ve Sözcel dışında oyun yoksa kendiliğinden o olur. Kartlar kutusu petekte kullanılmaz. <b>İkilem</b>'de her satır bir anket: <i>soru | sol cevap | sağ cevap | %60 | EKİM %71</i>; yüzde soldakinin, sondaki eski sonuç (isteğe bağlı, sonunda <i>&gt;</i> varsa sağdakinin).</p>
       <div class="chips" id="p3-presets">
         <button type="button" data-preset="guncel">Güncel</button>
+        <button type="button" data-preset="ikilem">İkilem</button>
         <button type="button" data-preset="tumcel">Tümcel</button>
         <button type="button" data-preset="cengel">Çengel</button>
         <button type="button" data-preset="etkinlik">Etkinlikler</button>
@@ -332,6 +333,8 @@
   // ── Defaults: what an empty form starts from ──
   const PRESETS = {
     guncel:  { 'p3.kicker': 'GÜNCEL', 'p3.head': 'Dün bunlar oldu.', 'p3.label': 'DÜN', 'p3.items': '', 'p3.stat': '' },
+    // Four this-or-that polls and how the city split on each (db/ikilem.sql).
+    ikilem:  { 'p3.kicker': 'İKİLEM', 'p3.head': 'İstanbul kararını verdi.', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
     tumcel:  { 'p3.kicker': 'TÜMCEL', 'p3.head': 'Dünün tümceleri.', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
     cengel:  { 'p3.kicker': 'ÇENGEL', 'p3.head': 'Dünün çengeli.', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
     // For a night with no game but Sözcel: the week's evenings, or failing
@@ -372,6 +375,7 @@
   // Shown while a box is empty, so a blank form still draws a believable post.
   const SAMPLE = {
     guncel: 'Galata Köprüsü bakım için iki saat trafiğe kapandı.\nMeclis yeni yargı paketini kabul etti.\nKadıköy\'de ilk kar yağdı.\nFenerbahçe deplasmanda 2-1 kazandı.',
+    ikilem: 'Karşıya neyle geçilir? | Vapur | Marmaray | %60 | EKİM %71\nNerede buluşulur? | Kadıköy | Beşiktaş | %48\nGece ne yenir? | Midye | Kokoreç | %63 | KASIM %58\nEve nasıl dönülür? | Taksi | Dolmuş | %47',
     tumcel: 'Hiçbir şey eskisi gibi değil. | Orhan Veli\nYaşamak bir ağaç gibi tek ve hür. | Nâzım Hikmet\nİstanbul\'u dinliyorum, gözlerim kapalı. | Orhan Veli\nHer şey birden oldu. | Ahmet Hamdi Tanpınar',
     cengel: 'Soldan 1 · Boğaz\'da yolcu taşır | VAPUR\nYukarıdan 2 · Akşam yemeği öncesi | MEZE',
     etkinlik: 'Galata\'da plak gecesi | Kadıköy Rıhtım | 27 KASIM CUMA · 20:00 · BEYOĞLU\nBoğaz\'da sabah yürüyüşü | 28 KASIM CUMARTESİ · 09:00 · SARIYER\nMahalle kahvesinde satranç | 30 KASIM PAZARTESİ · 19:30 · KADIKÖY',
@@ -1298,11 +1302,53 @@
     footer(ctx, t);
   }
 
+  // ── POST 3 · İKİLEM ── four polls, each a house card: the question, both
+  // answers with their share, the line where the city split, and what the
+  // same question got the last time. "soru | sol | sağ | %sol | EKİM %71".
+  function drawIkilem(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    kicker(ctx, t, valOr('p3.kicker', 'İKİLEM'), val('p3.date'));
+    const top = headline(ctx, t, val('p3.head'), 196) + 48, stat = val('p3.stat');
+    const polls = (val('p3.items') || (cur.filledFor ? '' : SAMPLE.ikilem)).split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p.length >= 3).slice(0, 4);
+    const gap = 16, h = Math.min(220, ((stat ? H - 256 : H - 190) - top - gap * 3) / 4 - 4), x = M, w = W - 2 * M, l = M + 40, r = W - M - 28;
+    polls.forEach((p, i) => {
+      const y = top + i * (h + 4 + gap), pc = /\d+/.exec(p[3] || ''), a = pc ? Math.min(100, +pc[0]) : null, s = [a, 100 - a], win = a == null ? -1 : a === 50 ? 2 : a > 50 ? 0 : 1;
+      ctx.fillStyle = t.cardEdge; ctx.fillRect(x, y, w, h + 4);
+      ctx.fillStyle = t.card; ctx.fillRect(x + 3, y + 3, w - 6, h - 5);
+      ctx.fillStyle = t.flag; ctx.fillRect(x + 3, y + 3, 10, h - 5);
+      let room = r - l;
+      if (p[4]) {
+        const m = p[4].match(/^(.*?)%\s*(\d+)\s*(>?)$/), d = m && a != null ? s[m[3] ? 1 : 0] - m[2] : 0;
+        font(ctx, 800, 21); ctx.fillStyle = t.cardText;
+        room -= drawSpaced(ctx, up(p[4].replace(/\s*>$/, '')) + (m && a != null ? (d > 0 ? ' ↑' : d < 0 ? ' ↓' : ' =') : ''), r, y + h * 0.25, 4.2, 'right') + 24;
+      }
+      ctx.fillStyle = t.cardLabel;
+      let q = 21; font(ctx, 800, q);
+      while (q > 14 && spacedWidth(ctx, up(p[0]), q * 0.2) > room) font(ctx, 800, --q);
+      drawSpaced(ctx, up(p[0]), l, y + h * 0.25, q * 0.2);
+      const words = [a == null ? p[1] : `${p[1]} %${s[0]}`, a == null ? p[2] : `%${s[1]} ${p[2]}`];
+      let z = 50; const wide = () => [0, 1].reduce((n, k) => { font(ctx, win === k || win === 2 ? 900 : 600, z); tracking(ctx, -0.02, z); return n + ctx.measureText(words[k]).width; }, 40);
+      while (z > 26 && wide() > r - l) z--;
+      [0, 1].forEach(k => {
+        const on = win === k || win === 2;
+        font(ctx, on ? 900 : 600, z); tracking(ctx, -0.02, z); ctx.fillStyle = on || win < 0 ? t.cardText : t.cardMuted;
+        ctx.textAlign = k ? 'right' : 'left'; ctx.fillText(words[k], k ? r : l, y + h * 0.58);
+      });
+      noTracking(ctx); ctx.textAlign = 'left';
+      const cut = Math.round((r - l) * (a == null ? 50 : a) / 100), by = y + h * 0.72, bh = 28;
+      ctx.fillStyle = win === 0 || win === 2 ? RED : '#c9c6bf'; ctx.fillRect(l, by, Math.max(0, cut - 3), bh);
+      ctx.fillStyle = win === 1 || win === 2 ? RED : '#c9c6bf'; ctx.fillRect(l + cut + 3, by, Math.max(0, r - l - cut - 3), bh);
+    });
+    if (stat) statLine(ctx, t, stat);
+    footer(ctx, t);
+  }
+
   // ── POST 3 · İKİNCİ OYUN ──
   function drawCards(ctx, t) {
     const preset = val('p3.preset') || 'guncel';
     if (preset === 'dagilim') return drawDist(ctx, t);
     if (preset === 'petek') return drawPetek(ctx, t);
+    if (preset === 'ikilem') return drawIkilem(ctx, t);
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
     kicker(ctx, t, valOr('p3.kicker', 'GÜNCEL'), val('p3.date'));
     let y = headline(ctx, t, val('p3.head'), 196) + 52;
@@ -1568,13 +1614,14 @@
     // that counts — same day, same preset, and no newer press or day change
     // since (p3Seq) — so a slow answer can never overwrite a newer choice.
     const seq = ++p3Seq;
-    const fill = { etkinlik: fillEvents, dagilim: fillDist, petek: fillPetek, hafta: fillWeek }[key];
+    const fill = { etkinlik: fillEvents, dagilim: fillDist, petek: fillPetek, hafta: fillWeek, ikilem: fillIkilem }[key];
     if (fill && session && state.gameDate) {
       const day = state.gameDate, T = {};
       const current = () => seq === p3Seq && state.gameDate === day && state['p3.preset'] === key;
       fill(day, T, []).then(n => {
         if (!current()) return;
         if (key === 'etkinlik' && n === 0) { say('<span class="warn">Bu hafta etkinlik yok.</span>'); return; }
+        if (key === 'ikilem' && n === 0) { say('<span class="warn">İkilem: bu günün anketleri okunamadı.</span>'); return; }
         if (key === 'petek' && n === 0) { say('<span class="warn">Petekte henüz kimse yok.</span>'); return; }
         Object.assign(state, T); save(); fillForm(); render();
       }).catch(e => { if (current()) say(`<span class="warn">Okunamadı: ${(e && e.message) || e}</span>`); });
@@ -1807,6 +1854,25 @@
     }
   }
 
+  // İkilem's four polls and their splits (db/ikilem.sql).
+  async function fillIkilem(D, S, N) {
+    const { data, error } = await sb.rpc('admin_ikilem_day', { p_date: D });
+    if (error || !data) { N.push(`<span class="warn">İkilem: ${error ? 'okunamadı (db/ikilem.sql çalıştırıldı mı?)' : 'bu güne anket yok'}.</span>`); return 0; }
+    const share = (n) => (n[0] + n[1] ? Math.round(n[0] / (n[0] + n[1]) * 100) : 50);
+    const close = data.polls.filter(p => Math.abs(share(p.n) - 50) <= 5).length;
+    const clean = (s) => String(s || '').replace(/\|/g, '/');
+    Object.assign(S, PRESETS.ikilem, {
+      'p3.preset': 'ikilem', 'p3.date': shortLabel(fromIso(D)),
+      'p3.head': close ? `İstanbul 4 ankette ${['', 'bir', 'iki', 'üç', 'dört'][close]} kez ikiye bölündü.` : PRESETS.ikilem['p3.head'],
+      'p3.items': data.polls.map(p => {
+        const w = p.was, a = w ? share(w.n) : 0, k = a >= 50 ? 0 : 1;
+        return [clean(p.q_tr), clean(p.a_tr), clean(p.b_tr), '%' + share(p.n), w ? `${MONTHS[fromIso(w.date).getUTCMonth()]} %${k ? 100 - a : a}${k ? ' >' : ''}` : ''].filter(Boolean).join(' | ');
+      }).join('\n'),
+      'p3.stat': `${data.players} kişi oynadı`
+    });
+    return data.polls.length;
+  }
+
   // The second game of the night: the lineup's game that is not Sözcel.
   async function fillSecond(D, S, N) {
     const { data: slots } = await sb.from('game_night_slots').select('slot, game').eq('game_date', D).order('slot');
@@ -1829,7 +1895,9 @@
     }
     const d = fromIso(D);
 
-    if (game === 'guncel') {
+    if (game === 'ikilem') {
+      await fillIkilem(D, S, N);
+    } else if (game === 'guncel') {
       // `answer_from` is optional (db/guncel_puzzles_v3_question.sql): ask
       // for it, and fall back to the cards alone on a database without it.
       const { data } = await sb.from('guncel_puzzles').select('*').eq('puzzle_date', D).maybeSingle();

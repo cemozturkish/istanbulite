@@ -28,11 +28,13 @@
 
 /* Ink: all of it. Outlined: played, not all of it. Faint: not played yet.
    Fainter still: a place nobody stands in. Red: the reader. */
+.pr-pop path { transition: fill 0.25s ease, stroke 0.25s ease; }
 .pr-pop path { fill: color-mix(in srgb, var(--muted) 24%, transparent); stroke: none; }
 .pr-ghost path { fill: color-mix(in srgb, var(--muted) 9%, transparent); }
 .pr-full path { fill: var(--ink); }
 .pr-part path { fill: var(--lit-hi, #fff); stroke: var(--ink); stroke-width: 5; transform: scale(0.95); }
 .pr-me path { fill: var(--ink-red); }
+.pr-me-part path { fill: var(--lit-hi, #fff); stroke: var(--ink-red); stroke-width: 7; transform: scale(0.94); }
 .pr-pop text {
   font-family: var(--font-ui); font-weight: 900; text-anchor: middle; dominant-baseline: central;
   fill: var(--ink); transition: opacity 0.2s ease, transform 0.2s ease;
@@ -41,6 +43,7 @@
 .pr-none .pr-n { fill: color-mix(in srgb, var(--ink) 62%, transparent); }
 .pr-full text { fill: var(--lit-hi, #fff); }
 .pr-me text { fill: #fff; }
+.pr-me-part text { fill: var(--ink-red); }
 /* Drawn too small to be read: the names go, then the numbers. */
 .pr-far .pr-n, .pr-tiny .pr-v { opacity: 0; }
 /* With its name gone the number stands in the middle. */

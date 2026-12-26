@@ -16,6 +16,7 @@
 //     caption: (near) => '…',   // the members the slider takes in
 //     onStop: (n) => {}, en });
 //   view.enter();               // the tab has just been opened
+//   view.paint(c => state, near => '…');   // the same people, recoloured
 // ══════════════════════════════════════════════════════════════
 (function (global) {
   // The petek's packing (profile-card.js): a regular pointy-top hexagon,
@@ -44,12 +45,16 @@
     return '<text class="pr-n" y="' + y + '" font-size="' + size.toFixed(1) + '">' + esc(t) + '</text>';
   }
 
+  // The reader is red whatever they did; `state` on them (İkilem) says
+  // which side they are on: filled, or outlined in red.
+  const stateClass = (c) => c.me ? 'pr-me' + (c.state === 'part' ? ' pr-me-part' : '') : 'pr-' + (c.state || 'none');
+
   function mount(box, opts) {
     if (box._petekRings) box._petekRings.stop();
     const cells = opts.cells.map(c => Object.assign({ d: ringOf(c.q, c.r) }, c));
     const others = cells.filter(c => !c.me);
     const far = others.reduce((m, c) => Math.max(m, c.d), 0);
-    const names = opts.en ? ['My petek', "My petek's petek", 'Whole petek'] : ['Peteğim', 'Peteğimin peteği', 'Büyük petek'];
+    const names = opts.names || (opts.en ? ['My petek', "My petek's petek", 'Whole petek'] : ['Peteğim', 'Peteğimin peteği', 'Büyük petek']);
 
     // The places nobody stands in, so there is a honeycomb to see at every
     // stop, however few people are on it.
@@ -90,7 +95,7 @@
       '<p class="pr-cap" id="pr-cap" aria-live="polite"></p>' +
       '<div class="pr-stage"><svg aria-hidden="true">' + all.map(c => {
         const p = xy(c.q, c.r);
-        const cls = c.ghost ? 'pr-ghost' : c.me ? 'pr-me' : 'pr-' + (c.state || 'none');
+        const cls = c.ghost ? 'pr-ghost' : stateClass(c);
         const link = c.link && c.id;
         return '<g transform="translate(' + p.x.toFixed(2) + ' ' + p.y.toFixed(2) + ')">' +
           '<g class="pr-pop ' + cls + (link ? ' author-link" data-user-id="' + esc(c.id) : '') + '"' +
@@ -153,6 +158,18 @@
     if (watch) watch.observe(stage); else global.addEventListener('resize', measure);
     caption(0);
     const view = {
+      // The same people, asked something else: everybody recoloured where
+      // they stand, with the slider left where it is.
+      paint(stateOf, captionOf) {
+        opts.caption = captionOf;
+        all.forEach(c => {
+          if (c.ghost) return;
+          c.el.classList.remove('pr-me', 'pr-me-part', 'pr-full', 'pr-part', 'pr-none');
+          c.state = stateOf(c);
+          stateClass(c).split(' ').forEach(k => c.el.classList.add(k));
+        });
+        caption(Math.round(to));
+      },
       // The tab has been opened: everybody in the stop it stands at pops in.
       enter() {
         measure();

@@ -33,6 +33,7 @@
     { key: 'game.guncel.throw', t: 'Güncel: geçmek', s: 'İlk kart atılınca' },
     { key: 'game.guncel.early', t: 'Güncel: erken bitti', s: 'Kartlar bitmeden dördünü sağa atınca' },
     { key: 'game.guncel.rest', t: 'Güncel: kalanlar cevap', s: 'Beş kartı sola atınca, dört kart kaldı' },
+    { key: 'game.ikilem', t: 'İkilem', s: 'OYNA’ya basınca', games: ['sozcel', 'ikilem'] },
     { key: 'game.tumcel', t: 'Tümcel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'tumcel'] },
     { key: 'game.bulmaca', t: 'Çengel', s: 'Oyun ilk açıldığında', games: ['sozcel', 'bulmaca'] },
     { key: 'alone', t: 'Peteğinde kimse yok', s: 'Bir oyun bitirip çıkınca, hâlâ yalnızsa', petek: 'empty', played: true },
@@ -130,7 +131,7 @@
     // Into a game, past its front page, and on to a later moment of it.
     game: async (game, moment) => {
       tap(await until(() => q('#fb-home-games [data-game="' + game + '"]')));
-      const front = { sozcel: ['#sz-intro.szi-in', '#szi-go', '.sz-intro-on'], guncel: ['#gn-intro-ov.gi-in', '#gi-go', '.gn-intro-on'] }[game];
+      const front = { sozcel: ['#sz-intro.szi-in', '#szi-go', '.sz-intro-on'], guncel: ['#gn-intro-ov.gi-in', '#gi-go', '.gn-intro-on'], ikilem: ['#ik-intro.in', '#ii-go', '.ik-intro-on'] }[game];
       if (!front) return;
       const g = (sel) => q('#fb-inline-frame').contentDocument.querySelector(sel);
       await until(() => g(front[0])); await wait(900);

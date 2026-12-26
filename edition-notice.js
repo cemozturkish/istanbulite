@@ -216,7 +216,7 @@
   const WEEK_SEEN_KEY = 'istanbulite_week_seen';
   const MONTH_SEEN_KEY = 'istanbulite_month_seen';
   const WEEK_TOP = 5;
-  const GAME_NAMES = { sozcel: 'Sözcel', tumcel: 'Tümcel', bulmaca: 'Çengel', guncel: 'Güncel' };
+  const GAME_NAMES = { sozcel: 'Sözcel', tumcel: 'Tümcel', bulmaca: 'Çengel', guncel: 'Güncel', ikilem: 'İkilem' };
   const MONTHS = {
     tr: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
     en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'],

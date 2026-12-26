@@ -15,7 +15,7 @@
 //   petek     the petek, every hexagon      seats     its free + places
 //   whole     the whole petek               reset     its countdown
 //   city      the map's evenings            games     tonight's games
-//   games.sozcel (tumcel, bulmaca, guncel)  me        your name on the bar
+//   games.sozcel (tumcel, bulmaca, guncel, ikilem)  me        your name on the bar
 // Order them so the walk does not run back and forth. A release with nothing to tell keeps an entry with
 // `items: []` and shows nothing. `npm run cap:sync` refuses to pack a
 // build that has no entry.
@@ -37,7 +37,7 @@
 (function (global) {
   const MAX_ITEMS = 5;
 
-  const PLACES = /^(petek|seats|whole|reset|city|me|games(\.(sozcel|tumcel|bulmaca|guncel))?)$/;
+  const PLACES = /^(petek|seats|whole|reset|city|me|games(\.(sozcel|tumcel|bulmaca|guncel|ikilem))?)$/;
 
   const RELEASES = [
     {
@@ -60,17 +60,17 @@
         },
         {
           at: 'games',
+          k:     { tr: 'Yeni oyun', en: 'A new game' },
+          title: { tr: 'İkilem: çoğunluğu tuttur', en: 'İkilem: side with the majority' },
+          body:  { tr: 'Dört ikili anket, istediğinden başla. İstanbul’un çoğunluğuyla aynı tarafı seçersen puan senin. Sonra peteğinin ne dediğine bak. Yeni oyun buraya gelecek.',
+                   en: 'Four this-or-that polls, start with any. Side with most of Istanbul and the points are yours. Then see what your petek said. The new game turns up here.' },
+        },
+        {
+          at: 'games',
           k:     { tr: 'Oyunlar', en: 'Games' },
           title: { tr: 'Oyunlarda logo sonuçları açar', en: 'At the games, the logo opens the results' },
           body:  { tr: 'Oyunlara in, logoya bas: peteğindekilerin bugün ne yaptığı altıgenlerinde görünür. Bir daha bas, adlar geri gelir.',
                    en: 'Go down to the games and press the logo: how your petek did today shows on their hexagons. Press again for the names.' },
-        },
-        {
-          at: 'me',
-          k:     { tr: 'Avatar', en: 'Avatar' },
-          title: { tr: 'Avatarın yeniden çizildi', en: 'Your avatar is redrawn' },
-          body:  { tr: 'Saçın ve tişörtün aynı, çizimi artık rozetlerle aynı elden. Kişiselleştir’den değiştirebilirsin.',
-                   en: 'Same hair, same shirt, now drawn by the same hand as the badges. Change it under Customize.' },
         },
         {
           at: 'me',
