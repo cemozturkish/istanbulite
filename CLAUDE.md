@@ -5338,7 +5338,8 @@ stated against one unit (`--po-u`) that was stepped down until the whole page fi
 > The logo's whole petek stands on that same ground (`.fb-whole-scrim` in project.html), and
 > **there every member is their avatar** (`hiveFaceHTML`, "THE FACES" in profile-card.css): the
 > figure fills the hexagon as on a profile, on the hexagon's own tone, with no name on it; pressing
-> one names them on the bar. At rest, on a guest list and on a game's board the hexagons are names. Wherever the text below
+> one names them on the bar. **The layered home's petek stop shows the avatars at rest too** (project.html,
+> `.fb-layers:not(.fbl-seats-off)`). On a guest list, at the games stop and on a desktop at rest the hexagons are names. Wherever the text below
 > talks about frames, rings, avatars on the petek or names beside a hexagon, it is history.
 
 The petek (`hiveGridHTML`) is **one shared honeycomb**, drawn from where the reader is standing in

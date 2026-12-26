@@ -52,11 +52,11 @@
                    en: 'Press an empty + place and a short film shows what happens. Whoever comes brings everybody beside them.' },
         },
         {
-          at: 'whole',
+          at: 'petek',
           k:     { tr: 'Petek', en: 'The petek' },
-          title: { tr: 'Büyük petekte avatarlar', en: 'Avatars on the whole petek' },
-          body:  { tr: 'Logoya bas, herkesi avatarıyla gör. Birine basınca adı yukarıda yazar.',
-                   en: 'Press the logo to see everybody as their avatar. Press one and their name stands at the top.' },
+          title: { tr: 'Petekte herkes avatarıyla', en: 'Everybody on the petek as their avatar' },
+          body:  { tr: 'Peteğindekiler artık avatarlarıyla duruyor. Birine basınca adı yukarıda yazar. Logoya basarsan peteğin tamamı açılır.',
+                   en: 'The people on your petek now stand as their avatars. Press one and their name is at the top. Press the logo for the whole petek.' },
         },
         {
           at: 'games',
