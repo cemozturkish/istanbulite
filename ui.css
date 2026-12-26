@@ -210,8 +210,8 @@ select.ui-field {
 .ui-chip[aria-pressed="true"] { background: var(--ink); color: var(--lit-hi, #fff); }
 
 /* ── Box ── the app's card: a raised face in a 2px ink border. With
-   .ui-foot it is something pressed (and gives); with .ui-rail it wears
-   the red rule down its leading edge. */
+   .ui-foot it is something pressed (and gives). It wears no coloured
+   edge: red is for today, a choice made and somebody going. */
 .ui-box {
   position: relative;
   box-sizing: border-box;
@@ -221,13 +221,6 @@ select.ui-field {
   color: var(--ink);
 }
 .ui-box.ui-foot { border-bottom-width: 5px; }
-.ui-box.ui-rail::before {
-  content: '';
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 4px;
-  background: var(--ink-red, #B93631);
-}
 .ui-empty {
   box-sizing: border-box;
   padding: 16px;
