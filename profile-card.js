@@ -4940,10 +4940,17 @@
       };
     };
 
+    // A vertical pull past the end of the drawing is said to the page
+    // (ist-hive-over): over the whole petek, project.html walks to another
+    // floor with it. `panned` is a pull that moved the drawing first.
+    const sayOver = (gst, phase, t) => page.dispatchEvent(new CustomEvent('ist-hive-over', {
+      bubbles: true, detail: { over: gst.over, panned: !!gst.panned, phase, t, t0: gst.t0 },
+    }));
+
     page.addEventListener('pointerdown', (e) => {
       state.hiveSwiped = false;
       g = {
-        id: e.pointerId, x: e.clientX, y: e.clientY,
+        id: e.pointerId, x: e.clientX, y: e.clientY, t0: e.timeStamp,
         pan: Object.assign({ x: 0, y: 0 }, state.hivePan),
         axis: null, over: 0,
         // The hexagon under the finger gives way while it is held (see
@@ -4986,7 +4993,11 @@
       // the whole of the level gesture: at every level but the outermost
       // there is no slack at all, so the first pixel of a vertical pull
       // is already overshoot.
-      if (g.axis === 'y') g.over = wantY - y;
+      if (g.axis === 'y') {
+        g.over = wantY - y;
+        if (y !== g.pan.y) g.panned = true;
+        sayOver(g, 'move', e.timeStamp);
+      }
       state.hivePan = { x, y };
       // ── One write per frame, not one per event ──
       // iOS delivers pointermove faster than it paints, so several of
@@ -5005,9 +5016,10 @@
       });
     });
 
-    const settle = () => {
+    const settle = (e) => {
       if (!g) return;
       const gesture = g;
+      if (gesture.axis === 'y') sayOver(gesture, e && e.type === 'pointerup' ? 'up' : 'cancel', e ? e.timeStamp : 0);
       // A frame still queued would run after this and re-apply the drag's
       // last position, undoing whatever settles below.
       if (gesture.raf) cancelAnimationFrame(gesture.raf);

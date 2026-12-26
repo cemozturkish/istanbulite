@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="profile-card.css?v=133">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=6" defer></script>
-  <script src="profile-card.js?v=147" defer></script>
+  <script src="profile-card.js?v=148" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=8"></script>
@@ -10284,12 +10284,7 @@ function ensureLevels() {
     const stop = Number(b.dataset.stop);
     // Over the whole petek: it closes first, and the walk starts once it
     // has gone (wholeGone). The tab is inked at once, so the press is seen.
-    if (hiveWhole) {
-      hl.afterWhole = stop;
-      el.querySelectorAll('.fbl-lv').forEach(x => x.classList.toggle('on', x === b));
-      if (petekIsOpen()) closePetek();
-      return;
-    }
+    if (hiveWhole) { leaveWholeTo(stop); return; }
     if (layersLocked()) return;
     if (homeOpen) closeHomeCard();
     if (hl.agenda) agendaTo(0);
@@ -15139,6 +15134,57 @@ function railOverWhole(up) {
   const to = up && layersOn() ? box : home;
   if (rail && to && rail.parentNode !== to) to.appendChild(rail);
 }
+function inkLevel(stop) {
+  document.querySelectorAll('#fb-levels .fbl-lv').forEach(b => b.classList.toggle('on', Number(b.dataset.stop) === stop));
+}
+// Closes the whole petek and walks to a level once it has gone.
+function leaveWholeTo(stop) {
+  hl.afterWhole = stop;
+  inkLevel(stop);
+  if (petekIsOpen()) closePetek();
+}
+// ── Up and down over the whole petek ──
+// The same pull that walks between the levels works with the logo pressed:
+// up is the games, down is the city. A petek taller than the screen is
+// dragged first, and only a pull past its end is a walk (profile-card.js
+// says so, ist-hive-over). The drawing gives a little under the finger and
+// the level it would land on is inked before the finger lets go.
+const WHOLE_PULL_PX = 70;      // a slow pull this far walks
+const WHOLE_FLICK = 0.45;      // px/ms, layersUp's own
+const WHOLE_GIVE_PX = 44;      // the most the drawing gives
+let wholeHist = [];
+function onHiveOver(e) {
+  const d = e.detail || {};
+  const pe = document.getElementById('fb-petek');
+  if (!pe || !layersOn()) return;
+  if (!petekIsOpen()) { wholeHist = []; return; }
+  const over = d.over || 0;
+  if (d.phase === 'move') {
+    if (!wholeHist.length) wholeHist.push([d.t0, 0]);
+    wholeHist.push([d.t, over]);
+    if (wholeHist.length > 6) wholeHist.shift();
+    pe.style.transition = 'none';
+    pe.style.translate = '0 ' + (WHOLE_GIVE_PX * over / (Math.abs(over) + 130)).toFixed(1) + 'px';
+    inkLevel(Math.abs(over) >= WHOLE_PULL_PX ? (over < 0 ? 1 : -1) : 0);
+    return;
+  }
+  const h = wholeHist;
+  wholeHist = [];
+  pe.style.transition = 'translate 0.3s ease-out';
+  pe.style.translate = '0 0px';
+  let stop = 0;
+  if (d.phase === 'up' && h.length) {
+    const [t0, y0] = h[0], [t1, y1] = h[h.length - 1];
+    // A finger that stopped before letting go is not a flick.
+    const v = d.t - t1 > 90 ? 0 : (y1 - y0) / Math.max(1, t1 - t0);
+    if (Math.abs(v) > WHOLE_FLICK) {
+      // Flicked: the way it was going. A flick that was still dragging a
+      // tall petek is only that drag arriving at its end.
+      if (Math.sign(v) === Math.sign(over) && (!d.panned || Math.abs(over) >= WHOLE_PULL_PX)) stop = v < 0 ? 1 : -1;
+    } else if (Math.abs(over) >= WHOLE_PULL_PX) stop = over < 0 ? 1 : -1;
+  }
+  if (stop) leaveWholeTo(stop); else inkLevel(0);
+}
 // The whole petek has gone: the rail goes home, and a level pressed on it
 // meanwhile is walked to.
 function wholeGone() {
@@ -16417,6 +16463,11 @@ function wireMap() {
   // A press on the wash is a press outside the whole petek: back out.
   // The wash is inside #ist-content, so it is bound again on every mount.
   const scrim = document.getElementById('fb-whole-scrim');
+  const petekEl = document.getElementById('fb-petek');
+  if (petekEl && !petekEl.dataset.overWired) {
+    petekEl.dataset.overWired = '1';
+    petekEl.addEventListener('ist-hive-over', onHiveOver);
+  }
   if (scrim && !scrim.dataset.wired) {
     scrim.dataset.wired = '1';
     scrim.addEventListener('click', () => { if (petekIsOpen()) closePetek(); });
