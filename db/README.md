@@ -122,3 +122,7 @@ SQL testleri, çekirdek şema bu depoda olmadığından küçük bir test şemas
 ## Peteklerin kopyaları
 
 `hive_snapshots.sql`, bütün peteklerin tarihli kopyasını tutar: hangi petekte kim, tam olarak nerede duruyordu. `petek_no_bonds.sql`'den sonra çalıştırın; ilk kopyayı kendisi alır. Sonrasında her gece 23:50'de ve `hive_cells`'ten bir şey silinmeden hemen önce kopya alınır, yani aylık sıfırlamadan önce ayrıca bir şey yapmak gerekmez. Bir şey değişmediyse yeni kopya alınmaz. Hesabını silen üye bütün kopyalardan da silinir. Kopyayı geri yükleme komutu dosyanın başında yazar.
+
+## İkilem
+
+`ikilem.sql`, beşinci oyunu kurar: soru bankası, günün dört anketi, oylar ve oyunun okuduğu işlevler. `game_night_slots_v2_three.sql` ve `petek_no_bonds.sql`'den sonra çalıştırın. **Dosya çalışmadan İkilem hiçbir günün oyunlarına konamaz**; yönetici ekranı bunu söyler, diğer oyunlar etkilenmez. Tablolar üyelere tamamen kapalıdır: üye yalnızca cevapladığı anketin sonucunu, bir de kendi peteğindekilerin aynı ankete verdiği cevabı görür.

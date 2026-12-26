@@ -17,7 +17,7 @@ const APP = path.join(OUT, 'app');
 fs.rmSync(APP, { recursive: true, force: true });
 fs.mkdirSync(APP, { recursive: true });
 
-const PAGES = ['index.html', 'project.html', 'sozcel.html', 'guncel.html', 'tumcel.html', 'bulmaca.html', 'gizlilik.html'];
+const PAGES = ['index.html', 'project.html', 'sozcel.html', 'guncel.html', 'ikilem.html', 'tumcel.html', 'bulmaca.html', 'gizlilik.html'];
 const CDN = /<script src="https:\/\/cdn\.jsdelivr\.net\/npm\/@supabase\/supabase-js@2"><\/script>/;
 
 // Files the pages name, followed through scripts and stylesheets.

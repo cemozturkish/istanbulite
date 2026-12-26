@@ -318,8 +318,10 @@ under project.html).
 ├── onboarding.js/.css    # New-account onboarding — project.html ONLY (see its own section)
 ├── whats-new.js/.css     # The page after an update: what changed. Every release adds an entry
 ├── app-update.js         # The required-update gate (app-version.json's ios.min_build, read live)
+├── ikilem.html           # İkilem: four this-or-that polls, points for siding with the majority
+├── game-feel.js          # Sound, touch and particles for the games (Güncel and İkilem)
 ├── game-locks.js         # Per-day game on/off enforcement (games are otherwise independent)
-├── game-help.js          # NASIL OYNANIR: one help page for all four games, the open one first and in full
+├── game-help.js          # NASIL OYNANIR: one help page for all five games, the open one first and in full
 ├── game-switch.js        # ÖBÜR OYUNA GEÇ: the tile beside each game's back arrow that swaps to tonight's
 │                         other game, and the once-a-night "Tıkandın mı?" nudge (see its own section)
 ├── event-interest.js     # "İlgimi çekti": the verdict Kahvehane's event deck records, Hane reads
@@ -1790,7 +1792,7 @@ coordinates that say where each paper hangs.
   the same fact and cannot disagree. Exactly 4 answers per board, enforced at the admin form. **A board is one of five TEMPLATES** (`guncel_puzzles.kind`, `db/guncel_puzzles_v4_kind.sql`; one implementation in `guncel-kinds.js` / `IstGuncel`, read by guncel.html, admin.html and instagram.html so the three agree card for card): `dun` (the day before, or the day itself — "Hangileri dün oldu?"), `haftasonu` (the Saturday and Sunday before, stamped CUMARTESİ / PAZAR — the editor suggests it for a Monday), `hafta` (the Monday–Sunday week before, stamped GEÇEN SALI), `ay` (the calendar month before — "Hangileri Kasım'da oldu?"; an answer is stamped KASIM'IN DÖRDÜNCÜ HAFTASI (days 29+ are KASIM SONU), a wrong card EKİM'DE rather than "2 ay önce") and `yil` (the calendar year before — "Hangileri 2026'da oldu?"; answers KASIM'DA, wrong cards 2025'TE). The template decides the window, the question and the stamps; there is no hand-typed start date or question any more. The admin still writes `answer_from` (the window's start) and `question_tr` / `question_en` beside the kind, only for an app holding a cached older guncel.html. A row with no `kind` is read the old way (v3: `answer_from` through the board's day, its own question, or the day before). **A sixth template, `tema`, is a THEMED board** (`db/guncel_puzzles_v5_tema.sql`): one subject (`topic_tr`/`_en`, "LFI, Mélenchon'un 2027 programını açıkladı.") and the admin's own question (`question_tr`/`_en`, required), and the cards carry no date — each says itself whether it is an answer (`card.real`, exactly 4 of 9) and may carry a `note`/`note_en` shown once it is turned over ("Gerçeği: 1.700 €"). The two stamps are `yes_*`/`no_*` (default Gerçek / Uydurma). Always ask `IstGuncel.cardIsAnswer(row, card)`, never `isAnswer(row, card.date)`, which is the dated kinds' test only; in guncel.html `cardWhen(card)` is the one reading of a card. Bulk paste in the admin takes `+ | metin | english | not` / `- | …` for it; on Instagram the trap card is written `!UYDURMA` (a wrong marker with its own word).
 - Built from admin.html's Oyunlar → **Güncel** panel (9 rows: text, optional English, the real
   date; each row shows what the game will say about it, and a bulk paste fills the rows). It is
-  one of the four games the lineup can stand in a slot (`GAME_CATALOG` in project.html,
+  one of the five games the lineup can stand in a slot (`GAME_CATALOG` in project.html,
   `GAME_STATUS_GAMES` in admin.html); the migration widens every `game` CHECK and
   `admin_set_game_lineup` to take `'guncel'`.
 - **The news bank** (`guncel_bank`, `db/guncel_bank.sql`; admin.html → Oyunlar → Güncel → "Haber
@@ -1805,7 +1807,7 @@ coordinates that say where each paper hangs.
   reads included. Five tags are the desk's own (`GNB_REGIONS`: İSTANBUL, TÜRKİYE, AVRUPA, ORTA DOĞU,
   DÜNYA): buttons on every row, saved as pressed, several allowed, and a filter with "Etiketsiz".
   They are stored in `guncel_bank.tags` beside any free tag, and no member sees them.
-- **"Nasıl oynanır" is one page for all four games** (`game-help.js`, loaded on each game page as
+- **"Nasıl oynanır" is one page for all five games** (`game-help.js`, loaded on each game page as
   `<script src="game-help.js?v=7" data-game="…" defer>`). The game being played is described first
   and in full; the other three follow in a sentence or two each, so a member meets every game by
   name even though only two stand in the lineup on any night. All the copy lives in that one file
@@ -1819,6 +1821,38 @@ coordinates that say where each paper hangs.
   scores exactly as it did. `guesses` is one row of correct/present/absent per three cards of the
   board, as before. Unlike the other three it carries no parts-bin chrome at all: it only ever
   stands inside project.html's game sheet.
+
+### `ikilem.html` — İkilem
+- The fifth game (`db/ikilem.sql`): **four this-or-that polls on ONE screen, stacked like the poll
+  stickers of a story**. Pressed, never swiped (the owner's call), in any order, and nobody has to
+  answer all four. **Whoever answers with the city's majority scores 3 at once**; a tie scores; the
+  split shows only then. The points are settled at the moment of answering (`ikilem_votes.hit`) and
+  never move, though the split goes on moving. An answer is never changed.
+- **The four are not strangers to each other.** They share one subject (`theme_tr`, "Cumartesi
+  akşamı"), and every answer puts a **clue** on the polls still open: what the people who gave the
+  reader's newest answer said there ("Vapur diyenler burada %67 Midye dedi"). A clue is about the
+  people like you, not the city, so it can mislead; that is the game. Never fewer than five people
+  behind one.
+- **The first vote of the day is the admin's** (`opening`), given in admin.html while the day is
+  written, so nobody finds an empty poll. It counts in the split and scores nothing. A question asked
+  again is the same bank row, so the old result prints under it.
+- **The server decides everything and nothing is kept in the browser.** The four tables have no
+  client policies and no grants. `ikilem_board(date)` gives a split only for a poll the caller has
+  answered, `ikilem_vote` answers and writes the day's `game_results` row, `ikilem_petek(date)` says
+  which side the people on the caller's own map took, on the polls the caller answered (blocks win).
+  The city's result is totals only, never names.
+- `game_results`: `attempts` = 10 × polls answered + polls with the majority (43 = four answered, three
+  right), `won` always false (no first-solver bonus for an opinion). `pointsFor` is `3 * (attempts % 10)`;
+  project.html calls it BİTTİ at 40, everything else that asks "played" reads `>= 1`.
+- **The end screen** is one screen like the other two: the score, then **İstanbul** (the four splits)
+  and **Peteğin**, the petek drawn by `petek-rings.js` one poll at a time (‹ › between them): ink for the
+  first answer, outlined for the second, faint for nobody yet, under the slider Peteğim · Peteğimin
+  peteği · **Koloni** (the owner's word here for the whole petek). It can be opened after the first
+  answer, and "Öbür anketlere dön" goes back.
+- admin.html → Oyunlar → **İkilem**: the day, the subject, four polls with the admin's own answers, the
+  question bank (last asked, how it split, "başa baş" within 5 of 50). Once a member has answered, the
+  day's questions stand. The seven-day calendar says "anket yok" / "ilk oyun eksik" on a day that needs
+  it. instagram.html's **İkilem** preset draws the four splits (`drawIkilem`, `fillIkilem`).
 
 ### `sozcel.html` — Word Game
 - Turkish Wordle variant

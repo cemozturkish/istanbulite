@@ -79,6 +79,9 @@
       if (!(attempts >= 1)) return 0;
       return attempts <= 4 ? LADDER_LIVES[attempts - 1] : 1;
     }
+    // İkilem: 10 × polls answered + polls answered with the majority, three
+    // points each (db/ikilem.sql writes the row, never the page).
+    if (game === 'ikilem') return 3 * ((Number(attempts) || 0) % 10);
     if (!won) return attempts >= 1 ? 1 : 0;
     // Tümcel stores 4 − mistakes.
     if (game === 'tumcel') return LADDER_LIVES[Math.min(Math.max(4 - attempts, 0), 3)];
@@ -87,7 +90,7 @@
 
   // Every game the week's board adds up. One board, not one per game: a
   // member who played Güncel on Monday and Sözcel on Tuesday has one week.
-  const ALL_GAMES = ['sozcel', 'tumcel', 'bulmaca', 'guncel'];
+  const ALL_GAMES = ['sozcel', 'tumcel', 'bulmaca', 'guncel', 'ikilem'];
 
   function firstSolverBonus(tier) {
     return tier === 'istanbul' ? ISTANBUL_FIRST_BONUS : tier === 'neighborhood' ? NEIGHBORHOOD_FIRST_BONUS : 0;

@@ -345,6 +345,7 @@
     tumcel:  'Tümcel',
     bulmaca: 'Çengel',
     guncel:  'Güncel',
+    ikilem:  'İkilem',
   };
 
   // Shirt overlays — the base clothing layer (see avatar.js), stacked
@@ -2394,6 +2395,8 @@
         score = `${g.reduce((n, row) => n + row.filter(x => x === 'correct').length, 0)}/4`;
         grid = gridOf(g, true);
       }
+    } else if (r.game === 'ikilem') {
+      score = `${a % 10}/${Math.floor(a / 10)}`;
     } else if (r.game === 'tumcel' && r.won && a < 4) {
       score = `✓ ${4 - a}✗`;
     }
@@ -5339,8 +5342,10 @@
   function hiveGameScoreHTML(game, r) {
     if (game === 'sozcel') return hiveGameResultHTML(r);
     if (game === 'guncel' && hiveGuncelGrid(r)) return hiveGuncelGridHTML(r);
-    if (!r.won) return '<span class="ist-hive-gg-score">✗</span>';
     const a = Number(r.attempts) || 0;
+    // İkilem: with the majority, out of the polls answered (db/ikilem.sql).
+    if (game === 'ikilem') return `<span class="ist-hive-gg-score">${a % 10}/${Math.floor(a / 10)}</span>`;
+    if (!r.won) return '<span class="ist-hive-gg-score">✗</span>';
     const miss = game === 'tumcel' ? Math.max(0, 4 - a) : game === 'guncel' ? Math.max(0, a - 1) : 0;
     return `<span class="ist-hive-gg-score">✓${miss ? ' ' + miss + '✗' : ''}</span>`;
   }

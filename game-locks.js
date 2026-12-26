@@ -13,7 +13,7 @@
 //     locked for everyone.
 
 (function () {
-  const GAME_LABELS = { sozcel: 'Sözcel', tumcel: 'Tümcel', bulmaca: 'Çengel', guncel: 'Güncel' };
+  const GAME_LABELS = { sozcel: 'Sözcel', tumcel: 'Tümcel', bulmaca: 'Çengel', guncel: 'Güncel', ikilem: 'İkilem' };
   const ALL_GAMES = Object.keys(GAME_LABELS);
   // The admin owns the off-switch, so it isn't pointed at them: switching a
   // game off and then being unable to open it to check what everyone else

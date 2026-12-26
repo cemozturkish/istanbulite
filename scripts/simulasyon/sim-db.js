@@ -112,9 +112,27 @@
   }
   S.shared = (d) => { const m = /\?([A-Z0-9]{6})/.exec((d && d.url) || ''); if (m) setTimeout(() => friendArrives(m[1]), 3500); };
 
+  // İkilem: whole ballots, so the clues are worked out as the server does.
+  const IK = {
+    q: [['Karşıya neyle geçilir?', 'How do you cross?', 'Vapur', 'Ferry', 'Marmaray', 'Marmaray', [71, 29, '2026-10-17']], ['Nerede buluşulur?', 'Where do you meet?', 'Kadıköy', 'Kadıköy', 'Beşiktaş', 'Beşiktaş'],
+      ['Gece ne yenir?', 'What do you eat at night?', 'Midye', 'Mussels', 'Kokoreç', 'Kokoreç', [58, 42, '2026-11-21']], ['Eve nasıl dönülür?', 'How do you get home?', 'Taksi', 'Taxi', 'Dolmuş', 'Dolmuş']],
+    votes: { '0000': 4, '0001': 12, '0010': 3, '0011': 6, '0100': 5, '0101': 3, '0110': 2, '0111': 1, '1000': 1, '1001': 1, '1011': 2, '1100': 9, '1101': 4, '1110': 5, '1111': 3 },
+  };
+  let ik = { mine: [], hit: [], order: [] };
+  const ikSplit = (n, on, s) => { const c = [0, 0]; Object.entries(IK.votes).forEach(([v, k]) => { if (on == null || +v[on] === s) c[+v[n]] += k; }); if (on == null && ik.mine[n] != null) c[ik.mine[n]]++; return c; };
+  const ikBoard = () => ({ date: istDay(), theme_tr: 'Cumartesi akşamı', theme_en: 'Saturday night', polls: IK.q.map((q, slot) => {
+    const mine = ik.mine[slot] == null ? null : ik.mine[slot], from = ik.order[ik.order.length - 1], n = ikSplit(slot);
+    return { slot, q_tr: q[0], q_en: q[1], a_tr: q[2], a_en: q[3], b_tr: q[4], b_en: q[5], mine, hit: !!ik.hit[slot], opening: false, n: mine == null ? null : n, voters: n[0] + n[1],
+      was: q[6] ? { date: q[6][2], n: q[6].slice(0, 2) } : null, clue: mine == null && from != null ? { slot: from, choice: ik.mine[from], n: ikSplit(slot, from, ik.mine[from]) } : null };
+  }) });
+  const ikPetek = () => near(99).flatMap((c, i) => (i % 5 === 4 ? [] : IK.q.map((_, slot) => ({ member_id: c.uid, slot, choice: (i * 7 + slot * 3) % 5 < 3 ? 0 : 1 })))).filter(r => ik.mine[r.slot] != null);
+  const ikRow = () => { db.game_results = db.game_results.filter(r => !(r.user_id === user.id && r.game === 'ikilem')); db.game_results.push({ id: 'ikme', user_id: user.id, neighborhood: 'kadikoy', game: 'ikilem', date: seedOf(istDay()), won: false, attempts: ik.order.length * 10 + ik.hit.filter(Boolean).length, guesses: null, created_at: nowISO() }); };
   const RPC = {
     hive_map: () => { const me = user && cellOf(user.id); return !me ? [] : near(99).map(c => { const p = person(c.uid); return { member_id: c.uid, q: c.q - me.q, r: c.r - me.r, first_name: p.first_name, last_name: p.last_name, neighborhood: p.neighborhood, avatar_hair: p.avatar_hair, avatar_shirt: p.avatar_shirt, avatar_accessory: p.avatar_accessory, avatar_hat: null, avatar_url: null, cover_badges: [], bonded: dist(c, me) === 1, locked: false, joined_at: p.joined_at }; }); },
     hive_hidden_cells: () => [],
+    ikilem_board: () => ikBoard(),
+    ikilem_petek: () => ikPetek(),
+    ikilem_vote: ({ p_slot, p_choice }) => { const m = ik.mine; if (m[p_slot] == null) { m[p_slot] = p_choice; ik.order.push(p_slot); const n = ikSplit(p_slot); ik.hit[p_slot] = n[p_choice] >= n[1 - p_choice]; ikRow(); } return Object.assign(ikBoard(), { status: 'ok' }); },
     hive_offer_slot: ({ p_dir }) => { let o = offers.find(x => x.dir === p_dir && !x.by && x.owner === user.id); if (!o) { o = { dir: p_dir, owner: user.id, code: 'K7M2Q' + 'ABCDEF'[p_dir] }; offers.push(o); } return [{ code: o.code, expires_at: '2999-01-01T00:00:00Z' }]; },
     hive_offer_info: ({ p_code }) => { const o = offers.find(x => x.code === p_code); if (!o) return [{ status: 'invalid_code' }]; const p = person(o.owner); return [{ status: o.by ? 'spent' : 'ok', first_name: p.first_name, neighborhood: p.neighborhood }]; },
     hive_claim_slot: ({ p_code }) => {
@@ -256,10 +274,11 @@
       [['e1', 2], ['e1', 3], ['e2', 1], ['e3', 4], ['p1', 3]].forEach(([event_id, n]) => db.event_rsvps.push({ event_id, user_id: uid(n) }));
       db.event_interest.push({ event_id: 'e1', user_id: uid(5), verdict: 'no' });
       [1, 2, 4, 6].forEach((n, i) => lineup.slice(0, i % 2 ? 1 : 2).forEach(game => {
-        const a = game === 'tumcel' ? 3 : 2 + (i % 3), won = game !== 'guncel';
+        const a = game === 'ikilem' ? 42 + (i % 3) : game === 'tumcel' ? 3 : 2 + (i % 3), won = game !== 'guncel' && game !== 'ikilem';
         db.game_results.push({ id: 't' + n + game, user_id: uid(n), neighborhood: people[n - 1].neighborhood, game, date: seedOf(today), won, attempts: a, guesses: guesses(game, a, R), created_at: new Date(+now() - 5e6).toISOString() });
       }));
     }
+    ik = { mine: [], hit: [], order: [] };
     if (o.played) db.game_results.push({ id: 'tme', user_id: ME, neighborhood: 'kadikoy', game: 'sozcel', date: seedOf(today), won: true, attempts: 3, guesses: guesses('sozcel', 3, R), created_at: nowISO() });
     Object.entries(o.local || {}).forEach(([k, v]) => S.local.setItem(k, v));
 

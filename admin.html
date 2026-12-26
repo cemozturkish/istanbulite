@@ -2907,6 +2907,7 @@
         <button class="games-subtab" data-subtab="tumcel">Tümcel</button>
         <button class="games-subtab" data-subtab="bulmaca">Çengel</button>
         <button class="games-subtab" data-subtab="guncel">Güncel</button>
+        <button class="games-subtab" data-subtab="ikilem">İkilem</button>
       </div>
 
       <!-- SÖZCEL -->
@@ -3196,6 +3197,43 @@
             <div class="empty-state"><span class="spinner"></span></div>
           </div>
         </div>
+      </div>
+
+      <!-- İKİLEM: four this-or-that polls a day (db/ikilem.sql) -->
+      <div class="games-subpanel" id="games-ikilem-panel" style="display:none;">
+        <div class="panel-title">İkilem Günü</div>
+        <p style="margin-bottom:14px;font-size:0.78rem;color:var(--muted);line-height:1.45;">
+          Aynı konudan dört anket. Birbirine bağlı sorular iyi çalışır (karşıya neyle geçilir, nerede buluşulur, ne yenir, nasıl dönülür):
+          üyenin her cevabı öbürlerine ipucu olur. Ortadan bölünen sorular en iyisi. Günün ilk oyu her zaman senin:
+          kendi cevaplarını burada verirsin, oyun gece yarısı onlarla açılır. Senin oyların sayılır ama sana puan yazmaz.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:150px;"><label style="margin-top:0;">Oyun günü</label><input type="date" id="ik-date"></div>
+          <div style="flex:2;min-width:180px;"><label style="margin-top:0;">Ortak konu (TR)</label><input type="text" id="ik-theme-tr" maxlength="40" placeholder="Cumartesi akşamı"></div>
+          <div style="flex:2;min-width:180px;"><label style="margin-top:0;">Ortak konu (EN)</label><input type="text" id="ik-theme-en" maxlength="40" placeholder="Saturday night"></div>
+        </div>
+        <div class="tcb-note" id="ik-played" hidden>Bu günü oynayanlar var: sorular değişmez, yalnızca yazım düzeltilir.</div>
+        <div id="ik-polls"></div>
+        <div class="btn-row" style="margin-top:14px;">
+          <button type="button" class="btn btn-primary" id="ik-save">Günü kaydet</button>
+          <button type="button" class="btn btn-secondary" id="ik-clear">Temizle</button>
+        </div>
+        <div class="status-msg" id="ik-status"></div>
+
+        <details class="sources-block" open style="margin-top:28px;">
+          <summary class="sources-label">Soru Bankası <span id="ikb-count"></span></summary>
+          <div class="tcb-filters">
+            <input type="search" id="ikb-q" placeholder="Soru ya da cevap ara"/>
+            <select id="ikb-sort" aria-label="Sıralama">
+              <option value="idle">Önce en uzun süredir sorulmayan</option>
+              <option value="close">Önce en başa baş çıkan</option>
+            </select>
+          </div>
+          <div id="ikb-list"></div>
+        </details>
+
+        <div class="panel-title" style="margin-top:28px;">Günler</div>
+        <div class="articles-list" id="ik-days"></div>
       </div>
 
       <!-- GÜNCEL: "which of these happened yesterday?" -->
@@ -3954,6 +3992,7 @@
           <option value="tumcel.html">Tümcel</option>
           <option value="bulmaca.html">Çengel</option>
           <option value="guncel.html">Güncel</option>
+          <option value="ikilem.html">İkilem</option>
         </select>
         <button class="btn btn-secondary" id="clr-reload" title="Sayfayı yeniden yükle">&#8635;</button>
       </div>
@@ -4197,7 +4236,7 @@ document.querySelectorAll('.admin-tab').forEach(btn => {
     if (tab === 'worldevents') loadWorldEventsTab();
     if (tab === 'news') { loadSeries(); loadBreakingNews(); }
     if (tab === 'events') { loadEventsNeighborhoods(); loadEventKefilOptions(); loadEventsList(); }
-    if (tab === 'games') { loadGameStatusBoard(); loadSozcelSchedule(); loadTumcelPuzzles(); initSozcelSuggestions(); initSozcuAssign(); loadBulmacaPuzzles(); loadGuncelPuzzles(); }
+    if (tab === 'games') { loadGameStatusBoard(); loadSozcelSchedule(); loadTumcelPuzzles(); initSozcelSuggestions(); initSozcuAssign(); loadBulmacaPuzzles(); loadGuncelPuzzles(); loadIkilem(); }
     if (tab === 'quotes') loadQuotesList();
     if (tab === 'district-polls') loadDistrictPollsList();
     if (tab === 'kahve') loadCoffeeList();
@@ -4230,6 +4269,7 @@ document.querySelectorAll('.games-subtab').forEach(btn => {
     document.getElementById('games-tumcel-panel').style.display = (sub === 'tumcel') ? '' : 'none';
     document.getElementById('games-bulmaca-panel').style.display = (sub === 'bulmaca') ? '' : 'none';
     document.getElementById('games-guncel-panel').style.display = (sub === 'guncel') ? '' : 'none';
+    document.getElementById('games-ikilem-panel').style.display = (sub === 'ikilem') ? '' : 'none';
   });
 });
 
@@ -6210,6 +6250,9 @@ const ONBOARDING_COPY_KEYS = [
   { key: "intro.game.bulmaca", label: "Çengel ilk açılış",
     tr: "Çengel: günün küçük bulmacası. Bir kareye bas, tanımını oku, harfleri yaz.",
     en: "Çengel: the day’s small crossword. Press a square, read its clue, type the letters." },
+  { key: "intro.game.ikilem", label: "İkilem — OYNA’dan sonra",
+    tr: "İstediğin anketten başla. Şehrin çoğunluğuyla aynı tarafı seçersen 3 puan senin.\n\nPetekte aynı anketi cevaplayanlar senin ne dediğini görebilir.",
+    en: "Start with any poll. Pick the side most of the city picked and 3 points are yours.\n\nPeople on your petek who answered the same poll can see what you said." },
   { key: "intro.game.guncel", label: "Güncel — OYNA’dan sonra",
     tr: "Kart sorunun cevabıysa sağa, değilse sola at. Dört kart seçince oyun biter.",
     en: "Throw the card right if it answers the question, left if not. The game ends when you have picked four." },
@@ -9679,6 +9722,7 @@ const GAME_STATUS_GAMES = [
   { game: 'tumcel', label: 'Tümcel' },
   { game: 'bulmaca', label: 'Çengel' },
   { game: 'guncel', label: 'Güncel' },
+  { game: 'ikilem', label: 'İkilem' },
 ];
 
 // ── A night's lineup: which game stands in which of the two slots ──
@@ -9734,6 +9778,7 @@ async function writeGameLineup(date, lineup) {
   while (send.length > 2 && send[send.length - 1] == null) send.pop();
   const { error } = await sb.rpc('admin_set_game_lineup', { p_date: date, p_lineup: send });
   if (error && error.code === '22023' && send.length > 2) {
+    if (send.includes('ikilem')) return { error: new Error('İkilem için önce db/ikilem.sql çalıştırılmalı.') };
     return { error: new Error('Üçüncü oyun yuvası için önce db/game_night_slots_v2_three.sql çalıştırılmalı.') };
   }
   return { error: adminGameSaveError(error) };
@@ -9784,6 +9829,12 @@ async function loadGameStatusBoard() {
     return;
   }
 
+  // A day İkilem stands in with no polls, or without the admin's own first
+  // answers, says so on its button.
+  const ikReady = new Map();
+  try { ((await sb.rpc('admin_ikilem_days')).data || []).forEach(d => ikReady.set(d.puzzle_date, d)); } catch (e) {}
+  const ikWarn = (iso) => { const d = ikReady.get(iso); return !d ? 'anket yok' : d.opened < 4 && !d.members ? 'ilk oyun eksik' : ''; };
+
   // On = standing in one of that night's slots.
   wrap.innerHTML = GAME_STATUS_GAMES.map(({ game, label }) => `
     <div class="game-status-group">
@@ -9796,7 +9847,7 @@ async function loadGameStatusBoard() {
             <button type="button" class="game-status-day-btn ${isOff ? 'off' : 'on'}${i === 0 ? ' today' : ''}"
                     data-game="${escapeHtml(game)}" data-date="${escapeHtml(iso)}" data-off="${isOff ? '1' : '0'}">
               <span class="gsd-label">${escapeHtml(gameStatusDayLabel(iso, i))}</span>
-              <span class="gsd-state">${isOff ? 'Kapalı' : (idx + 1) + '. yuva'}</span>
+              <span class="gsd-state">${isOff ? 'Kapalı' : (idx + 1) + '. yuva' + (game === 'ikilem' && ikWarn(iso) ? ' · ' + ikWarn(iso) : '')}</span>
             </button>
           `;
         }).join('')}
@@ -11185,6 +11236,177 @@ async function deleteBulmacaPuzzle(date) {
 // of this block runs at parse time against DOM already on the page.
 bzRenderGrid();
 bzRenderClues();
+
+// ══════════════════════════════════════════
+// İKİLEM — four this-or-that polls a day (db/ikilem.sql)
+// The tables have no policies: every read and write here is an
+// admin_ikilem_* function. A question used again is the same row in the
+// bank, which is how the game and the post know what it got last time.
+// ══════════════════════════════════════════
+let ikBank = [], ikDays = [], ikIds = [null, null, null, null];
+const ikEl = (id) => document.getElementById(id);
+const ikShare = (n) => (n[0] + n[1] ? Math.round(n[0] / (n[0] + n[1]) * 100) : 50);
+const ikFields = ['q_tr', 'a_tr', 'b_tr', 'q_en', 'a_en', 'b_en'];
+const ikMissing = (e) => ['PGRST202', '42883', '42P01', 'PGRST205'].includes(e && e.code);
+const ikError = (e) => (ikMissing(e) ? 'Önce db/ikilem.sql çalıştırılmalı.'
+  : /ikilem_played/.test(e.message) ? 'Bu günü oynayanlar var, sorular artık değiştirilemez.'
+  : /ikilem_twice/.test(e.message) ? 'Aynı soru iki kez var.' : e.message);
+
+ikEl('ik-polls').innerHTML = [0, 1, 2, 3].map(k => `
+  <div class="tcb-row" data-ik="${k}">
+    <label style="margin-top:0;">${k + 1}. soru</label>
+    <input type="text" data-f="q_tr" maxlength="60" placeholder="Karşıya neyle geçilir?">
+    <div style="display:flex;gap:8px;margin-top:6px;">
+      <input type="text" data-f="a_tr" maxlength="24" placeholder="Vapur" aria-label="Soldaki cevap">
+      <input type="text" data-f="b_tr" maxlength="24" placeholder="Marmaray" aria-label="Sağdaki cevap">
+    </div>
+    <div class="tcb-acts"><span>Senin oyun:</span><button type="button" data-ik-open="0">Soldaki</button><button type="button" data-ik-open="1">Sağdaki</button></div>
+    <details style="margin-top:8px;font-size:0.78rem;"><summary>İngilizcesi (isteğe bağlı)</summary>
+      <input type="text" data-f="q_en" maxlength="60" placeholder="How do you cross?" style="margin-top:6px;">
+      <div style="display:flex;gap:8px;margin-top:6px;">
+        <input type="text" data-f="a_en" maxlength="24" placeholder="Ferry" aria-label="Soldaki cevap, İngilizce">
+        <input type="text" data-f="b_en" maxlength="24" placeholder="Marmaray" aria-label="Sağdaki cevap, İngilizce">
+      </div></details>
+  </div>`).join('');
+const ikRow = (k) => ikEl('ik-polls').querySelector('[data-ik="' + k + '"]');
+function ikPaintOpen(k) {
+  const row = ikRow(k), open = row.dataset.open;
+  row.querySelectorAll('[data-ik-open]').forEach((b, s) => {
+    b.textContent = row.querySelector(`[data-f="${s ? 'b_tr' : 'a_tr'}"]`).value.trim() || (s ? 'Sağdaki' : 'Soldaki');
+    b.classList.toggle('on', open === String(s));
+  });
+}
+function ikFillRow(k, p) {
+  const row = ikRow(k);
+  ikIds[k] = p ? p.id : null;
+  ikFields.forEach(f => { row.querySelector('[data-f="' + f + '"]').value = (p && p[f]) || ''; });
+  row.dataset.open = p && p.open != null ? String(p.open) : '';
+  ikPaintOpen(k);
+}
+ikEl('ik-polls').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-ik-open]');
+  if (!b) return;
+  const row = b.closest('[data-ik]');
+  row.dataset.open = b.dataset.ikOpen;
+  ikPaintOpen(+row.dataset.ik);
+});
+ikEl('ik-polls').addEventListener('input', (e) => { const r = e.target.closest('[data-ik]'); if (r) ikPaintOpen(+r.dataset.ik); });
+
+function ikSay(text, ok) {
+  ikEl('ik-status').textContent = text;
+  ikEl('ik-status').className = 'status-msg ' + (ok ? 'ok' : 'err');
+}
+function ikClear(date) {
+  ikEl('ik-date').value = date || '';
+  ikEl('ik-theme-tr').value = ikEl('ik-theme-en').value = '';
+  ikEl('ik-played').hidden = true;
+  [0, 1, 2, 3].forEach(k => ikFillRow(k, null));
+}
+// The form follows its date: a day that exists opens as it is, an empty
+// one keeps whatever is being written.
+async function ikOpenDay(date) {
+  const { data, error } = await sb.rpc('admin_ikilem_day', { p_date: date });
+  if (error) { ikSay(ikError(error), false); return; }
+  ikEl('ik-date').value = date;
+  ikEl('ik-played').hidden = !(data && data.members);
+  if (!data) return;
+  ikEl('ik-theme-tr').value = data.theme_tr;
+  ikEl('ik-theme-en').value = data.theme_en || '';
+  (data.polls || []).forEach(p => ikFillRow(p.slot, p));
+}
+ikEl('ik-date').addEventListener('change', () => { if (ikEl('ik-date').value) ikOpenDay(ikEl('ik-date').value); });
+ikEl('ik-clear').addEventListener('click', () => { ikClear(ikNextDay()); ikSay('', true); });
+// The first day from today on that has no polls yet.
+function ikNextDay() {
+  for (let i = 0; i < 60; i++) { const d = sozcelIstanbulDateISO(i); if (!ikDays.some(x => x.puzzle_date === d)) return d; }
+  return sozcelIstanbulDateISO(0);
+}
+ikEl('ik-save').addEventListener('click', async () => {
+  const date = ikEl('ik-date').value, theme = ikEl('ik-theme-tr').value.trim();
+  const polls = [0, 1, 2, 3].map(k => {
+    const row = ikRow(k), p = { id: ikIds[k], open: row.dataset.open === '' ? null : Number(row.dataset.open) };
+    ikFields.forEach(f => { p[f] = row.querySelector('[data-f="' + f + '"]').value.trim(); });
+    return p;
+  });
+  if (!date) return ikSay('Oyun gününü seç.', false);
+  if (!theme) return ikSay('Ortak konuyu yaz.', false);
+  const bad = polls.findIndex(p => !p.q_tr || !p.a_tr || !p.b_tr);
+  if (bad >= 0) return ikSay((bad + 1) + '. sorunun kendisi ve iki cevabı da yazılmalı.', false);
+  const shut = polls.findIndex(p => p.open == null);
+  if (shut >= 0 && ikEl('ik-played').hidden) return ikSay((shut + 1) + '. soruda senin oyun eksik. Günü sen açıyorsun.', false);
+  const btn = ikEl('ik-save');
+  btn.disabled = true;
+  const { error } = await sb.rpc('admin_ikilem_save', { p_date: date, p_theme_tr: theme, p_theme_en: ikEl('ik-theme-en').value.trim(), p_polls: polls });
+  btn.disabled = false;
+  if (error) return ikSay(ikError(error), false);
+  let on = false;
+  try { on = (await gameLineup(date)).includes('ikilem'); } catch (e) { on = true; }
+  await loadIkilem();
+  await ikOpenDay(date);
+  ikSay('Kaydedildi.' + (on ? '' : ' Ama o günün oyunları arasında İkilem yok; yukarıdaki takvimden aç.'), true);
+  loadGameStatusBoard();
+});
+
+const ikDate = (iso) => new Date(iso + 'T12:00:00Z').toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+function ikRenderBank() {
+  const q = ikEl('ikb-q').value.trim().toLocaleLowerCase('tr-TR'), sort = ikEl('ikb-sort').value;
+  // Votes other than the admin's own first one are what a split is worth.
+  const last = (x) => x.used.find(u => u.n[0] + u.n[1] > 1);
+  const off = (x) => (last(x) ? Math.abs(ikShare(last(x).n) - 50) : 99);
+  const rows = ikBank.filter(x => !q || ikFields.some(f => (x[f] || '').toLocaleLowerCase('tr-TR').includes(q)));
+  rows.sort((a, b) => (sort === 'close' ? off(a) - off(b) : ((a.used[0] || {}).date || '').localeCompare((b.used[0] || {}).date || '')));
+  ikEl('ikb-count').textContent = '(' + ikBank.length + ')';
+  ikEl('ikb-list').innerHTML = rows.slice(0, 80).map(x => `
+    <div class="tcb-row">
+      <div class="tcb-body">${escapeHtml(x.q_tr)}</div>
+      <div class="tcb-meta">${escapeHtml(x.a_tr)} / ${escapeHtml(x.b_tr)}</div>
+      <div class="tcb-meta">${x.used.length ? x.used.slice(0, 4).map(u => {
+        const s = ikShare(u.n), n = u.n[0] + u.n[1];
+        return escapeHtml(ikDate(u.date)) + (n > 1 ? ` · %${s} – %${100 - s} (${n} oy)` : '') + (n > 1 && Math.abs(s - 50) <= 5 ? ' <b class="tcb-used">başa baş</b>' : '');
+      }).join('<br>') : 'Hiç sorulmadı'}</div>
+      <div class="tcb-acts"><span>Forma koy:</span>${[1, 2, 3, 4].map(k => `<button type="button" data-ik-use="${x.id}" data-k="${k - 1}">${k}</button>`).join('')}
+        ${x.used.length ? '' : `<button type="button" class="tcb-end" data-ik-forget="${x.id}">Sil</button>`}</div>
+    </div>`).join('') || '<div class="empty-state">Sorduğun her soru buraya kendiliğinden girer.</div>';
+}
+ikEl('ikb-q').addEventListener('input', ikRenderBank);
+ikEl('ikb-sort').addEventListener('change', ikRenderBank);
+ikEl('ikb-list').addEventListener('click', async (e) => {
+  const use = e.target.closest('[data-ik-use]'), del = e.target.closest('[data-ik-forget]');
+  if (use) {
+    ikFillRow(+use.dataset.k, ikBank.find(x => x.id === use.dataset.ikUse));
+    ikRow(+use.dataset.k).scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+  if (del && confirm('Soru bankadan silinsin mi?')) {
+    const { error } = await sb.rpc('admin_ikilem_forget', { p_id: del.dataset.ikForget });
+    if (error) alert(ikError(error)); else loadIkilem();
+  }
+});
+ikEl('ik-days').addEventListener('click', async (e) => {
+  const edit = e.target.closest('[data-ik-edit]'), del = e.target.closest('[data-ik-del]');
+  if (edit) { await ikOpenDay(edit.dataset.ikEdit); ikEl('ik-date').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  if (del && confirm(del.dataset.ikDel + ' gününün anketleri silinsin mi? Sorular bankada kalır.')) {
+    const { error } = await sb.rpc('admin_ikilem_delete', { p_date: del.dataset.ikDel });
+    if (error) alert(ikError(error)); else { await loadIkilem(); loadGameStatusBoard(); }
+  }
+});
+async function loadIkilem() {
+  const [days, bank] = await Promise.all([sb.rpc('admin_ikilem_days'), sb.rpc('admin_ikilem_bank')]);
+  const error = days.error || bank.error;
+  if (error) { ikEl('ik-days').innerHTML = '<div class="empty-state">' + escapeHtml(ikError(error)) + '</div>'; ikEl('ikb-list').innerHTML = ''; return; }
+  ikDays = days.data || [];
+  ikBank = bank.data || [];
+  ikRenderBank();
+  ikEl('ik-days').innerHTML = ikDays.map(d => `
+    <div class="article-card">
+      <div class="a-neighborhood">${escapeHtml(ikDate(d.puzzle_date))} · ${d.members ? d.members + ' üye oynadı' : 'henüz oynanmadı'}${d.opened < 4 && !d.members ? ' · İLK OYUN EKSİK (' + d.opened + '/4)' : ''}</div>
+      <h4>${escapeHtml(d.theme_tr)}</h4>
+      <div class="card-actions">
+        <button class="btn-edit" data-ik-edit="${d.puzzle_date}">Aç</button>
+        ${d.members ? '' : `<button class="btn-del" data-ik-del="${d.puzzle_date}">Sil</button>`}
+      </div>
+    </div>`).join('') || '<div class="empty-state">Henüz gün eklenmemiş.</div>';
+  if (!ikEl('ik-date').value) ikEl('ik-date').value = ikNextDay();
+}
 
 // ══════════════════════════════════════════
 // GÜNCEL — nine events on a 3×3, four of them yesterday's
