@@ -2620,8 +2620,9 @@ opaque, a transparent drawing floods with the darkest tone on its ladder.
 corners, a thin white line round the whole figure and a heavier black one outside it (`WHITE_LINE` /
 `BLACK_LINE`), standing straight and facing you on a plain ground. The owner chose it over the square
 by square drawing that came before, and over a leaning figure, one-line drawings and a hard side
-light. **The face stays quiet**: level brows, upright eyes, a small mouth, a nose that is only a shade;
-slanted and sharpened it read as sly. There are no picture files. A figure is a pile of polygons on
+light. **The face is two eyes and nothing else**, two tall bars a little below the middle (`EYES`,
+shorter behind glasses): every brow, nose and mouth that was tried gave the figure a look nobody had
+chosen, so none is drawn. There are no picture files. A figure is a pile of polygons on
 the petek's hexagon (100 wide, 115.5 tall): hair behind, neck, shirt, head, hair, face, a politician's
 jail bars; `outline()` grows all of them together for the two lines, so any hair goes with any shirt.
 The tones are fills in frames.css ("THE AVATAR IS DRAWN"), all mixed from `--av-paper` and `--av-ink`,

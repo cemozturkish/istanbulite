@@ -16,7 +16,7 @@
 // The tones are in frames.css ("THE AVATAR IS DRAWN"), all mixed out of
 // --av-paper and --av-ink, so the figure follows both palettes and the
 // night by itself: on (the white line, the white shirt), skin, shade (the
-// neck), nose, ink.
+// neck), ink.
 //
 // profiles.avatar_hair / avatar_shirt / avatar_accessory / avatar_hat hold
 // what is worn. avatar_url is an old whole-picture override nothing writes
@@ -34,14 +34,13 @@
   const NECK_SHADE = [[-10, 74], [10, 74], [11, 87], [0, 91], [-11, 87]];
   const TORSO = [[-11, 84], [0, 97], [11, 84], [31, 90], [42, 101], [47, 125], [-47, 125], [-42, 101], [-31, 90]];
 
-  // The face is quiet on purpose: level brows, upright eyes, a small mouth
-  // and a nose that is only a shade. Slanted or sharpened, it turned sly.
+  // THE FACE IS TWO EYES and nothing else: two tall bars, a little below the
+  // middle. No brows, nose or mouth: every one that was drawn gave the
+  // figure a look of its own that nobody had chosen. Behind glasses the
+  // bars are shorter, so they stand clear of the rim.
   const box = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
-  const EYES = [['ink', box(-12.6, 50.1, 4, 6.6)], ['ink', box(8.6, 50.1, 4, 6.6)]];
-  const NOSE = [['nose', [[0.4, 54], [3, 61.6], [-1.4, 61.6]]]];
-  const MOUTH = [['ink', [[-7.4, 66.5], [-5.6, 64.7], [-3.1, 67.3], [3.1, 67.3], [5.6, 64.7], [7.4, 66.5], [4.1, 69.9], [-4.1, 69.9]]]];
-  // Hidden behind glasses.
-  const BROWS = [['ink', box(-15, 43, 8.6, 2.5)], ['ink', box(6.4, 43, 8.6, 2.5)]];
+  const eyes = (y, h) => [['ink', box(-11.2, y, 3.8, h)], ['ink', box(7.4, y, 3.8, h)]];
+  const EYES = eyes(51.2, 9.4), EYES_BEHIND = eyes(52.7, 6.6);
 
   // NOBODY IS BARE-CHESTED: a member with no shirt recorded (null) wears the
   // white one. The picker stores white as null, so every row is dressed.
@@ -62,8 +61,8 @@
     buzz: { front: [[-24, 47], [-24, 31], [-17, 19], [-7, 14], [8, 14], [18, 19], [24, 31], [24, 47], [16, 41], [14, 31], [6, 29], [-6, 29], [-14, 31], [-16, 41]] },
     short: { front: [[-23, 51], [-26, 33], [-20, 19], [-9, 13], [0, 15], [7, 10], [16, 11], [14, 16], [22, 18], [27, 27], [25, 38], [23, 51], [18, 43], [17, 34], [5, 38], [9, 30], [-7, 36], [-3, 30], [-16, 36], [-19, 44]] },
     long: {
-      back: [[-26, 30], [26, 30], [36, 90], [30, 101], [-30, 101], [-36, 90]],
-      front: [[1, 9], [18, 14], [27, 29], [29, 58], [37, 92], [27, 86], [25, 98], [19, 80], [20, 50], [12, 36], [1, 21], [-9, 37], [-20, 48], [-19, 80], [-25, 98], [-27, 86], [-37, 92], [-29, 58], [-27, 28], [-16, 13]],
+      back: [[-26, 30], [26, 30], [34, 88], [-34, 88]],
+      front: [[1, 9], [18, 14], [27, 29], [29, 58], [38, 95], [24, 99], [19, 80], [20, 50], [12, 36], [1, 21], [-9, 37], [-20, 48], [-19, 80], [-24, 99], [-38, 95], [-29, 58], [-27, 28], [-16, 13]],
     },
     'curly-long': {
       back: [[-27, 30], [27, 30], [29, 92], [-29, 92]],
@@ -71,14 +70,14 @@
     },
   };
 
-  const lens = x => [[x - 7.2, 46.6], [x + 7.2, 46.6], [x + 6, 59], [x - 6, 59]];
-  const rim = x => [[x - 8.7, 45.2], [x + 8.7, 45.2], [x + 7.2, 60.4], [x - 7.2, 60.4]];
-  const inner = x => lens(x).map(([a, b]) => [x + (a - x) * 0.82, 52.8 + (b - 52.8) * 0.79]);
+  const lens = x => [[x - 6.8, 49.8], [x + 6.8, 49.8], [x + 5.6, 62.2], [x - 5.6, 62.2]];
+  const rim = x => [[x - 8.2, 48.4], [x + 8.2, 48.4], [x + 6.8, 63.6], [x - 6.8, 63.6]];
+  const inner = x => lens(x).map(([a, b]) => [x + (a - x) * 0.84, 56 + (b - 56) * 0.81]);
   const ACCESSORIES = {
     glasses: [
-      ['ink', rim(-10.6)], ['ink', rim(10.6)], ['ink', box(-3, 48.7, 6, 2.7)],
-      ['ink', [[-22, 47], [-18, 48.2], [-18, 51], [-22, 49.8]]], ['ink', [[22, 47], [18, 48.2], [18, 51], [22, 49.8]]],
-      ['on', inner(-10.6)], ['on', inner(10.6)],
+      ['ink', rim(-9.9)], ['ink', rim(9.9)], ['ink', box(-3, 52, 6, 2.6)],
+      ['ink', [[-21.5, 50.2], [-16.5, 51.4], [-16.5, 54.2], [-21.5, 53]]], ['ink', [[21.5, 50.2], [16.5, 51.4], [16.5, 54.2], [21.5, 53]]],
+      ['on', inner(-9.9)], ['on', inner(9.9)],
     ],
   };
 
@@ -132,7 +131,7 @@
       return outline('ink', WHITE_LINE + BLACK_LINE, all) + outline('on', WHITE_LINE, all) + [
         ...back.map(p => ['ink', p]), ['skin', NECK], ['shade', NECK_SHADE], ...SHIRTS[shirt],
         ['skin', HEAD], ...front.map(p => ['ink', p]),
-        ...(ACCESSORIES[acc] || BROWS), ...EYES, ...NOSE, ...MOUTH, ...(HATS[hat] || []),
+        ...(ACCESSORIES[acc] || []), ...(acc === 'glasses' ? EYES_BEHIND : EYES), ...(HATS[hat] || []),
       ].map(fill).join('');
     };
     return `<span class="ist-avatar-stack">${paint([hair, hat, acc, shirt, inJail ? 1 : 0].join('|'), figure, bars)}</span>`;
