@@ -1,0 +1,51 @@
+/* ══════════════════════════════════════════════════════════════
+   petek-rings.css — the petek at the end of a game (petek-rings.js):
+   who played on one line, the honeycomb in the room that is left, and
+   the slider that lets the next rings in.
+   ══════════════════════════════════════════════════════════════ */
+.pr.pr { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.pr > * { flex: none; }
+.pr-cap {
+  margin: 0; text-align: center;
+  font: 800 0.62rem/1.3 var(--font-ui); letter-spacing: 0.14em; color: var(--muted);
+}
+.pr > .pr-stage { flex: 1 1 0; min-height: 0; position: relative; overflow: hidden;
+  /* A ring on its way in or out fades at the edge instead of being cut. */
+  -webkit-mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent);
+  mask-image: linear-gradient(transparent, #000 14px, #000 calc(100% - 14px), transparent);
+}
+.pr-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* Three names on one line, down to a 320px phone. */
+.pr .ui-stops-names { font-size: min(0.66rem, 2.75vw); letter-spacing: 0.06em; }
+
+/* A hexagon grows out of its own middle and goes a little past its size. */
+.pr-pop {
+  transform: scale(0); transform-origin: 0 0;
+  transition: transform 0.18s ease-in var(--out, 0ms);
+}
+.pr-pop.in { transform: scale(1); transition: transform 0.42s cubic-bezier(0.3, 1.45, 0.55, 1) var(--in, 0ms); }
+.pr-still .pr-pop { transition: none; }
+
+/* Ink: all of it. Outlined: played, not all of it. Faint: not played yet.
+   Fainter still: a place nobody stands in. Red: the reader. */
+.pr-pop path { fill: color-mix(in srgb, var(--muted) 24%, transparent); stroke: none; }
+.pr-ghost path { fill: color-mix(in srgb, var(--muted) 9%, transparent); }
+.pr-full path { fill: var(--ink); }
+.pr-part path { fill: var(--lit-hi, #fff); stroke: var(--ink); stroke-width: 5; transform: scale(0.95); }
+.pr-me path { fill: var(--ink-red); }
+.pr-pop text {
+  font-family: var(--font-ui); font-weight: 900; text-anchor: middle; dominant-baseline: central;
+  fill: var(--ink); transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.pr-pop .pr-n { font-weight: 800; }
+.pr-none .pr-n { fill: color-mix(in srgb, var(--ink) 62%, transparent); }
+.pr-full text { fill: var(--lit-hi, #fff); }
+.pr-me text { fill: #fff; }
+/* Drawn too small to be read: the names go, then the numbers. */
+.pr-far .pr-n, .pr-tiny .pr-v { opacity: 0; }
+/* With its name gone the number stands in the middle. */
+.pr-far .pr-v { transform: translateY(9px); }
+.pr-pop.author-link { cursor: pointer; }
+
+@media (max-height: 540px) { .pr { gap: 3px; } .pr .ui-stops { gap: 2px; } }
+@media (prefers-reduced-motion: reduce) { .pr-pop, .pr-pop.in, .pr-pop text { transition: none; } }

@@ -1,0 +1,176 @@
+// ══════════════════════════════════════════════════════════════
+// petek-rings.js — the reader's petek at the end of a game, and the
+// slider under it: PETEĞİM · PETEĞİMİN PETEĞİ · BÜYÜK PETEK. Sözcel and
+// Güncel both stand it in their third tab.
+//
+// It is the petek itself: everybody where they really stand (hive_map's
+// q and r, the reader at 0,0), what the night left them with on their own
+// hexagon. The slider follows the finger: the drawing steps back as the
+// thumb moves, and each ring pops in, one hexagon after another, as it
+// passes half way to the next stop; coming back, the outermost go first.
+// Distance is counted in cells, as everywhere else: one ring, two rings,
+// then everybody on the map.
+//
+//   const view = IstPetekRings.mount(box, {
+//     cells: [{ id, q, r, name, text, state: 'full'|'part'|'none', me, link }],
+//     caption: (near) => '…',   // the members the slider takes in
+//     onStop: (n) => {}, en });
+//   view.enter();               // the tab has just been opened
+// ══════════════════════════════════════════════════════════════
+(function (global) {
+  // The petek's packing (profile-card.js): a regular pointy-top hexagon,
+  // R to its corner, a gap of 0.064 of a hexagon between two.
+  const R = 50, W = R * Math.sqrt(3), SX = W * 1.064, SY = SX * Math.sqrt(3) / 2;
+  const HEX = 'M0 ' + -R + 'L' + W / 2 + ' ' + -R / 2 + 'V' + R / 2 + 'L0 ' + R + 'L' + -W / 2 + ' ' + R / 2 + 'V' + -R / 2 + 'Z';
+  const CELL_MAX = 112;        // a hexagon's widest, in px
+  const GHOST_RINGS = 6;       // how far the empty places are drawn
+  const POP = 0.5;             // how far towards a stop its rings come in
+  const NAME_PX = 5.5, NUM_PX = 6;
+  const STEP = 26, RING_GAP = 90;
+
+  const esc = (s) => String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const ringOf = (q, r) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
+  const stopOf = (d) => d <= 1 ? 0 : d === 2 ? 1 : 2;
+  const xy = (q, r) => ({ x: (q + r / 2) * SX, y: r * SY });
+  const still = () => !!(global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // A name in capitals, set to the hexagon: smaller for a long one, cut
+  // only when it would be too small to read.
+  function nameHTML(name, y) {
+    let t = String(name || '').trim().toLocaleUpperCase('tr-TR');
+    if (t.length > 11) t = t.slice(0, 10) + '…';
+    const size = Math.min(14, 72 / (Math.max(1, t.length) * 0.7));
+    return '<text class="pr-n" y="' + y + '" font-size="' + size.toFixed(1) + '">' + esc(t) + '</text>';
+  }
+
+  function mount(box, opts) {
+    if (box._petekRings) box._petekRings.stop();
+    const cells = opts.cells.map(c => Object.assign({ d: ringOf(c.q, c.r) }, c));
+    const others = cells.filter(c => !c.me);
+    const far = others.reduce((m, c) => Math.max(m, c.d), 0);
+    const names = opts.en ? ['My petek', "My petek's petek", 'Whole petek'] : ['Peteğim', 'Peteğimin peteği', 'Büyük petek'];
+
+    // The places nobody stands in, so there is a honeycomb to see at every
+    // stop, however few people are on it.
+    const taken = new Set(cells.map(c => c.q + ',' + c.r));
+    const all = cells.slice(), G = Math.max(3, Math.min(far, GHOST_RINGS));
+    for (let q = -G; q <= G; q++) for (let r = -G; r <= G; r++) {
+      const d = ringOf(q, r);
+      if (d && d <= G && !taken.has(q + ',' + r)) all.push({ q, r, d, ghost: true });
+    }
+    // Inside out and clockwise from the top: the order they pop in.
+    const turn = (c) => { const p = xy(c.q, c.r); return (Math.atan2(p.x, -p.y) + 2 * Math.PI) % (2 * Math.PI); };
+    all.sort((a, b) => a.d - b.d || turn(a) - turn(b));
+    // How far into its stop's own wave each one is.
+    const first = [0, 2, 3], count = {};
+    all.forEach(c => {
+      const n = count[c.d] = (count[c.d] || 0) + 1;
+      c.stop = stopOf(c.d);
+      c.nth = n - 1;
+    });
+    all.forEach(c => {
+      const ring = Math.max(0, c.d - first[c.stop]);
+      // A big ring takes no longer to go round than a small one.
+      c.wait = Math.min(ring, 5) * RING_GAP + c.nth * Math.min(STEP, 260 / count[c.d]);
+    });
+    const waveLen = [0, 1, 2].map(s => all.reduce((m, c) => c.stop === s ? Math.max(m, c.wait) : m, 0));
+
+    // What each stop has to fit: its rings, whole; at the last one,
+    // everybody, wherever they stand.
+    const hexBox = (n) => ({ x0: -n * SX - W / 2, x1: n * SX + W / 2, y0: -n * SY - R, y1: n * SY + R });
+    const fits = [hexBox(1), hexBox(2), hexBox(3)];
+    others.forEach(c => {
+      const p = xy(c.q, c.r), f = fits[2];
+      f.x0 = Math.min(f.x0, p.x - W / 2); f.x1 = Math.max(f.x1, p.x + W / 2);
+      f.y0 = Math.min(f.y0, p.y - R); f.y1 = Math.max(f.y1, p.y + R);
+    });
+
+    box.innerHTML = '<div class="pr" lang="' + (opts.en ? 'en' : 'tr') + '">' +
+      '<p class="pr-cap" id="pr-cap" aria-live="polite"></p>' +
+      '<div class="pr-stage"><svg aria-hidden="true">' + all.map(c => {
+        const p = xy(c.q, c.r);
+        const cls = c.ghost ? 'pr-ghost' : c.me ? 'pr-me' : 'pr-' + (c.state || 'none');
+        const link = c.link && c.id;
+        return '<g transform="translate(' + p.x.toFixed(2) + ' ' + p.y.toFixed(2) + ')">' +
+          '<g class="pr-pop ' + cls + (link ? ' author-link" data-user-id="' + esc(c.id) : '') + '"' +
+          ' style="--in:' + Math.round(c.wait) + 'ms;--out:' + Math.round((waveLen[c.stop] - c.wait) * 0.35) + 'ms"><path d="' + HEX + '"/>' +
+          (c.ghost ? '' : c.text ? '<text class="pr-v" y="-8" font-size="' + (c.text.length > 1 ? 27 : 36) + '">' + esc(c.text) + '</text>' + nameHTML(c.name, 20) : nameHTML(c.name, 0)) +
+          '</g></g>';
+      }).join('') + '</svg></div>' +
+      global.IstStops.html(names, 0, { id: 'pr-stops', labelId: 'pr-cap' }) + '</div>';
+    const stage = box.querySelector('.pr-stage'), svg = stage.firstChild, cap = box.querySelector('.pr-cap');
+    svg.querySelectorAll('.pr-pop').forEach((g, i) => { all[i].el = g; });
+
+    let to = 0, at = 0, raf = 0, last = 0, w = 0, h = 0;
+
+    const caption = (n) => {
+      const near = others.filter(c => c.stop <= n);
+      const t = near.length ? opts.caption(near)
+        : opts.en ? ['Nobody beside you yet', "Nobody on your petek's petek yet", 'Nobody on the petek yet'][n]
+          : ['Yanında henüz kimse yok', 'Peteğinin peteğinde henüz kimse yok', 'Petekte henüz kimse yok'][n];
+      cap.textContent = t.toLocaleUpperCase(opts.en ? 'en' : 'tr-TR');
+    };
+    // Which rings are in, for where the thumb is.
+    const rings = () => all.forEach(c => c.el.classList.toggle('in', c.stop === 0 || to >= c.stop - 1 + POP));
+    // The camera: between two stops, part way between what each has to fit.
+    const draw = () => {
+      if (!w || !h) return;
+      const pose = (f) => ({
+        s: Math.min(w / (f.x1 - f.x0 + 8), (h - 16) / (f.y1 - f.y0), CELL_MAX / W),
+        x: (f.x0 + f.x1) / 2, y: (f.y0 + f.y1) / 2,
+      });
+      const i = Math.min(1, Math.floor(at)), k = at - i, a = pose(fits[i]), b = pose(fits[i + 1]);
+      const s = a.s * Math.pow(b.s / a.s, k), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
+      svg.setAttribute('viewBox', [x - w / s / 2, y - h / s / 2, w / s, h / s].map(v => v.toFixed(2)).join(' '));
+      svg.classList.toggle('pr-far', 11 * s < NAME_PX);
+      svg.classList.toggle('pr-tiny', 27 * s < NUM_PX);
+    };
+    // The drawing trails the thumb a little, so a press on a stop and a
+    // drag are one smooth movement. A frozen frame delays it, never skips it.
+    const tick = (t) => {
+      const dt = Math.min(34, last ? t - last : 16);
+      last = t;
+      at += (to - at) * (1 - Math.exp(-dt / 95));
+      if (Math.abs(to - at) < 0.002) at = to;
+      draw();
+      raf = at === to ? 0 : requestAnimationFrame(tick);
+    };
+    const go = () => {
+      if (still()) { at = to; draw(); return; }
+      if (!raf) { last = 0; raf = requestAnimationFrame(tick); }
+    };
+    const measure = () => {
+      if (stage.clientWidth === w && stage.clientHeight === h) return;
+      w = stage.clientWidth; h = stage.clientHeight; draw();
+    };
+    global.IstStops.wire(box.querySelector('.ui-stops'), names, (n) => {
+      caption(n);
+      if (opts.onStop) opts.onStop(n);
+    }, (v) => { to = v; rings(); go(); });
+
+    const watch = global.ResizeObserver ? new ResizeObserver(measure) : null;
+    if (watch) watch.observe(stage); else global.addEventListener('resize', measure);
+    caption(0);
+    const view = {
+      // The tab has been opened: everybody in the stop it stands at pops in.
+      enter() {
+        measure();
+        svg.classList.add('pr-still');
+        all.forEach(c => c.el.classList.remove('in'));
+        svg.getBoundingClientRect();
+        svg.classList.remove('pr-still');
+        requestAnimationFrame(() => requestAnimationFrame(rings));
+      },
+      stop() {
+        cancelAnimationFrame(raf);
+        if (watch) watch.disconnect(); else global.removeEventListener('resize', measure);
+      },
+    };
+    box._petekRings = view;
+    if (box.clientHeight) view.enter();
+    return view;
+  }
+
+  global.IstPetekRings = { mount };
+})(window);
