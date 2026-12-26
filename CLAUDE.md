@@ -1768,11 +1768,11 @@ coordinates that say where each paper hangs.
   on every opening, so it is the petek "so far".
 - **It plays like a game and LOOKS like the house and the Instagram post** (the owner's call:
   the cards look like the app's buttons). Square corners everywhere — nothing in guncel.html has
-  a `border-radius` — a 2px ink frame on a heavier foot, a red flag down the leading edge of every
-  card (the deck's, the results', the petek's, the intro's, the HUD's), spaced red capitals for
+  a `border-radius` — a 2px ink frame on a heavier foot, no coloured edge, spaced red capitals for
   every label, a rule run out from a section's kicker, flat fills and no glows or soft shadows.
-  The three buttons are the house's: old news and the pass are ghosts, the pick inked on a black foot with the red
-  flag (the home screen's game buttons). **The game's name is a black headline, "Güncel"** — on
+  The three buttons are the house's: old news and the pass are ghosts, the pick inked on a black foot.
+  **Each thing is said once**: the three ways to throw are on the buttons alone, the picks and cards left in the HUD alone,
+  and the line at the foot speaks only when a passed card comes round again. **The game's name is a black headline, "Güncel"** — on
   the intro and on the sheet's top line — never the GÜN/CEL hexagons it had. Motion stays: a
   **HUD** bar under the question (a hexagon per pick, inked as a spark flies into it, then red or
   faded on the reveal; the cards left), the deck **dealt** in when the intro is put away, the
@@ -2255,7 +2255,7 @@ button:
 | `.ui-btn` (`.ui-ghost`, `.ui-danger`, `.ui-small`, `.ui-block`) | every button: 0.78rem / 800 / 0.14em. Plain is the primary — one per screen |
 | `.ui-link` | a button that is only words (the way back) |
 | `.ui-chips` > `.ui-chip` (`.on` / `aria-checked`) | one choice out of a few; the chosen one is inked |
-| `.ui-box` (`.ui-foot`, `.ui-rail`) · `.ui-empty` | the card · the dashed "nothing here" |
+| `.ui-box` (`.ui-foot`) · `.ui-empty` | the card · the dashed "nothing here". **No coloured edge down a card's side**: red is for today, a choice made and somebody going |
 | `.ui-rows` > `.ui-row` > `.ui-row-k` + `.ui-row-v` | a list of facts in a box, hairline between |
 | `.ui-step` | a value walked with two arrows (the avatar's rows) |
 | `.ui-stops` | one value out of a few that lie ALONG something, dragged on a rail (a plan's reach); behaviour is `stops.js` (`IstStops`) |

@@ -13,7 +13,7 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="router.js?v=15"></script>
-  <script src="i18n.js?v=50"></script>
+  <script src="i18n.js?v=51"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=6"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
@@ -21,7 +21,7 @@
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="palette.css?v=23">
-  <link rel="stylesheet" href="ui.css?v=3">
+  <link rel="stylesheet" href="ui.css?v=4">
   <link rel="stylesheet" href="profile-card.css?v=133">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=6" defer></script>
@@ -1140,7 +1140,7 @@
 
     /* ── The card a dot opens ──
        The app's own card (the .fb-box idiom: lit paper, a 2px ink rule,
-       a chunky foot, the red rail) pinned to its dot by a short tail. */
+       a chunky foot) pinned to its dot by a short tail. */
     .fb-evcard {
       position: absolute;
       width: min(300px, calc(100% - 2 * var(--fb-inset, 16px)));
@@ -1160,13 +1160,6 @@
     /* A sideways throw turns the file's page (wireHomeCardSwipe). */
     .fb-evcard { touch-action: pan-y; }
     .fb-evcard-pager button:disabled { opacity: 0.25; cursor: default; }
-    .fb-evcard::before {
-      content: '';
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 4px;
-      background: var(--ink-red, #B93631);
-    }
     .fb-evcard-tail {
       position: absolute;
       width: 12px; height: 12px;
@@ -1521,9 +1514,6 @@
     .fb-note-what { resize: vertical; min-height: 2.8em; font-family: inherit; }
     .fb-note-compose .ui-err { grid-column: 1 / -1; margin: 0; }
     .fb-note-count { text-align: right; margin-top: -2px; }
-    .fb-note-where { display: flex; align-items: baseline; gap: 10px; padding: 2px 0 4px; }
-    .fb-note-where b { font-size: 1rem; font-weight: 900; letter-spacing: 0.06em; }
-    .fb-note-where span { font-size: 0.8rem; color: var(--muted); }
     .fbl-adds { display: flex; gap: 14px; flex: none; }
     body.fb-note-on #member-sheet { z-index: 520; }
 
@@ -2003,7 +1993,7 @@
        something in it, one row per evening, the hour on the left in the
        same type the card's corner uses, and what the reader is to it on
        the right. The rows are the house's box with its foot and its red
-       rail (.ui-box.ui-foot.ui-rail), because each one is pressed: an
+       rail (.ui-box.ui-foot), because each one is pressed: an
        evening opens on the map, a plan of the reader's own opens for
        editing. */
     .fb-week-sub { margin: -4px 0 4px; }
@@ -2132,8 +2122,9 @@
     .fb-month-day { display: grid; gap: 6px; scroll-margin-top: 56px; }
     .fb-month-day .fb-week-dh { color: var(--ink); }
     .fb-month-day.t .fb-week-dh { color: var(--ink-red, #B93631); }
-    .fb-month-row:not([data-id]) { cursor: default; }
-    .fb-month-row:not([data-id]):active { border-bottom-width: 5px; transform: none; }
+    /* Only listed, nothing to press: no foot under it. */
+    .fb-month-row:not([data-id]) { cursor: default; border-bottom-width: 2px; }
+    .fb-month-row:not([data-id]):active { transform: none; }
     .fb-month-flash { animation: fb-month-flash 0.9s ease; }
     @keyframes fb-month-flash {
       0%, 40% { background: color-mix(in srgb, var(--ink-red, #B93631) 14%, transparent); }
@@ -2224,13 +2215,6 @@
       -webkit-tap-highlight-color: transparent;
       transition: border-bottom-width 0.1s ease, transform 0.1s ease;
     }
-    .fb-gbtn::before {
-      content: '';
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 4px;
-      background: var(--ink-red, #B93631);
-    }
     .fb-gbtn:active { border-bottom-width: 2px; transform: translateY(3px); }
     /* Both lines are sized to the SCREEN as well as the type scale, and
        never wrap: three buttons share a 320px screen, and a name that
@@ -2262,10 +2246,8 @@
       color: var(--lit-hi, #fff);
     }
     .fb-gbtn.done { border-color: var(--muted); color: var(--muted); }
-    .fb-gbtn.done::before { width: 1px; }
     .fb-gbtn.done .st { background: none; padding: 3px 0; color: var(--ink-red, #B93631); }
     .fb-gbtn.off { border-style: dashed; border-bottom-width: 2px; cursor: default; color: var(--muted); }
-    .fb-gbtn.off::before { display: none; }
     .fb-gbtn.off .st { background: none; padding: 3px 0; color: var(--muted); }
     /* An empty slot is a PLACE, not a button: dashed, nothing to press. */
     .fb-gbtn.fb-sozbtn { background: transparent; }
@@ -7854,6 +7836,11 @@ async function sendNoteReply(e) {
 
 // ── The form: where, and what ──
 function noteMineCount() { return (homeNotes.rows || []).filter(n => n._mine).length; }
+function noteSubLine() {
+  if (!homeMeNb) return tEv('note.sub0');
+  const nb = nbName(homeMeNb);
+  return tEv('note.sub').replace('{yer}', noteEnglish() ? nb : trIn(nb));
+}
 function noteWhoLine(idx) {
   if (!homeData.reachOpen) return esc(tEv('note.nq'));
   const r = PLAN_REACH[idx] || 'petek';
@@ -7889,12 +7876,9 @@ function openNoteForm() {
   body.innerHTML =
     '<form class="fb-plan" id="fb-note-form" novalidate lang="' + (noteEnglish() ? 'en' : 'tr') + '">' +
       '<h2 class="ui-h fb-plan-h">' + esc(tEv('note.title')) + '</h2>' +
-      '<p class="ui-sub">' + esc(tEv('note.sub')) + '</p>' +
       // No district to pick: a note stands where its writer lives (the
-      // database stamps it, map_notes_stamp).
-      '<div class="ui-label fb-plan-lab">' + esc(tEv('note.where')) + '</div>' +
-      '<div class="fb-note-where"><b lang="tr">' + esc(homeMeNb ? noteUp(nbName(homeMeNb)) : '—') + '</b>' +
-        '<span>' + esc(tEv('note.where.mine')) + '</span></div>' +
+      // database stamps it, map_notes_stamp), so the line only says where.
+      '<p class="ui-sub">' + esc(noteSubLine()) + '</p>' +
       '<label class="ui-label fb-plan-lab" for="fb-note-what">' + esc(tEv('note.what')) + '</label>' +
       '<textarea class="ui-field fb-note-what" id="fb-note-what" rows="3" maxlength="' + NOTE_BODY_MAX + '"' +
         ' placeholder="' + esc(tEv('note.what.ph')) + '">' + esc(d.what || '') + '</textarea>' +
@@ -8194,7 +8178,7 @@ function planWeekDaysHTML() {
         const sees = own && homeData.reachOpen ? tEv('plan.sees.' + PLAN_REACH[planReachIndex(ev.reach)]) : '';
         const title = ev._plan ? ev.title : newsText(ev, 'title');
         const tag = own ? tEv('plan.week.mine') : tEv('plan.week.going');
-        return '<button type="button" class="ui-box ui-foot ui-rail fb-week-row' + (own ? ' own' : '') + '"' +
+        return '<button type="button" class="ui-box ui-foot fb-week-row' + (own ? ' own' : '') + '"' +
           ' data-act="' + (own ? 'edit' : 'show') + '" data-id="' + esc(ev.id) + '"' +
           ' data-k="' + (ev._plan ? 'p' : 'c') + '" data-d="' + esc(ev.neighborhood || 'istanbul') + '">' +
           '<span class="fb-week-tm">' + esc(eventTimeOnly(ev.event_date)) + '</span>' +
@@ -8787,11 +8771,11 @@ function monthSheetHTML(rows, failed) {
           // on is only listed -- the map has no mark for it yet.
           const open = week.has(String(ev.id));
           const tag = ev._plan ? 'PLAN' : '';
-          return '<button type="button" class="ui-box ui-foot ui-rail fb-week-row fb-month-row"' +
+          return '<button type="button" class="ui-box ui-foot fb-week-row fb-month-row"' +
             (open ? ' data-id="' + esc(ev.id) + '" data-k="' + (ev._plan ? 'p' : 'c') + '" data-d="' + esc(ev.neighborhood || 'istanbul') + '"' : '') + '>' +
             '<span class="fb-week-tm">' + esc(eventTimeOnly(ev.event_date)) + '</span>' +
             '<span class="fb-week-tx"><b>' + esc(title || '') + '</b><i>' + esc(where) + '</i></span>' +
-            '<span class="fb-week-st">' + esc(tag) + (open ? '<em>' + esc(en ? 'Map' : 'Harita') + ' ›</em>' : '') + '</span>' +
+            '<span class="fb-week-st">' + esc(tag) + '</span>' +
           '</button>';
         }).join('') +
       '</section>';
