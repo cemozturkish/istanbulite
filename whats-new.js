@@ -59,6 +59,13 @@
                    en: 'Press the logo to see everybody as their avatar. Press one and their name stands at the top.' },
         },
         {
+          at: 'games',
+          k:     { tr: 'Oyunlar', en: 'Games' },
+          title: { tr: 'Oyunlarda logo sonuçları açar', en: 'At the games, the logo opens the results' },
+          body:  { tr: 'Oyunlara in, logoya bas: peteğindekilerin bugün ne yaptığı altıgenlerinde görünür. Bir daha bas, adlar geri gelir.',
+                   en: 'Go down to the games and press the logo: how your petek did today shows on their hexagons. Press again for the names.' },
+        },
+        {
           at: 'me',
           k:     { tr: 'Avatar', en: 'Avatar' },
           title: { tr: 'Avatarın yeniden çizildi', en: 'Your avatar is redrawn' },
@@ -68,16 +75,9 @@
         {
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
-          title: { tr: 'Yeni rozetler', en: 'New badges' },
-          body:  { tr: 'İlçelerin, 10 kez Sözcü olanın, 10 kişiye kefil olanın ve 1000 puanın rozeti var. Kişiselleştir’den tak, profilde basıp oku.',
-                   en: 'For districts, 10 times Sözcü, vouching for 10 people and 1000 points. Wear yours under Customize, press one to read it.' },
-        },
-        {
-          at: 'me',
-          k:     { tr: 'Rozetler', en: 'Badges' },
-          title: { tr: 'Burcunu tak', en: 'Wear your star sign' },
-          body:  { tr: 'Rozetlerde BURÇ’a gir, birine bas ve doğum gününü yaz. Kendi burcun açılır. Tarihi öbür üyeler görmez.',
-                   en: 'Open Star Sign under the badges, press one and enter your birthday. Your own sign opens. Other members do not see the date.' },
+          title: { tr: 'Yeni rozetler, burcun da var', en: 'New badges, your star sign too' },
+          body:  { tr: 'İlçelerin, 10 kez Sözcü olanın, 1000 puanın ve burçların rozeti var. Kişiselleştir’den tak. Burcun için doğum gününü yazarsın, öbür üyeler görmez.',
+                   en: 'For districts, 10 times Sözcü, 1000 points and the star signs. Wear yours under Customize. Your sign asks for your birthday; other members do not see it.' },
         },
       ],
     },
