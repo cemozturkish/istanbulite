@@ -309,6 +309,8 @@ under project.html).
 ├── router.js             # Shared shell: single Supabase client, the two tabs + the zoom stack, virtual navigation, clock
 ├── ui.css                # THE HOUSE COMPONENTS: the type scale and the controls every member
 │                         surface is built from — see "Site-wide defaults"
+├── stops.js              # A slider with named stops (ui.css's .ui-stops): the plan's reach, the petek below
+├── petek-rings.js/.css   # The petek at the end of Sözcel and Güncel, its rings let in by that slider
 ├── sheet.css/.js         # THE sheet: the one page that rises from the bottom — see "Site-wide defaults"
 ├── profile-card.js/.css  # Profile bar, the petek, avatar, badges — shared across pages
 ├── profile-bar.css       # THE TOP BAR's own styles — each page's <link media> says which widths
@@ -1750,14 +1752,14 @@ coordinates that say where each paper hangs.
   carries a red › after its text; one with none says nothing more was written. The poll is
   answered once (`guncel_card_poll_votes`, insert-only, readable by the voter and the admin,
   `db/guncel_card_polls.sql`) and then shows the split (`guncel_card_poll_results`, counts only).
-- **The third tab is the reader's PETEK's board** (`#gr-petek`, `loadPetek` /
-  `petekHTML`), said the way the day's Instagram post says it for the whole city: the four
-  answers, most picked first, each saying **how many of the people in the ring picked it, out of
-  everybody standing there** ("2/6 BİLDİ" — counts, never percentages), with a red bar along its
-  top that long, then the wrong card most of them fell for (gray, "GEÇMİŞ HABER · GEÇEN AY",
-  "1/6 SEÇTİ"), and under them the stat line "OYNAYAN 2/6 · HEPSİNİ BULAN 1". Two tabs: **Peteğim** (ring 1) and
-  **Peteğimin peteği** (rings 1–2), counted on the grid like a plan's reach. **Never İstanbul** —
-  the city's numbers are the Instagram post's. The reader is not counted. **No migration**: who is where comes from
+- **The third tab is the reader's PETEK, drawn as the petek** (`renderPetek`, `petek-rings.js`,
+  shared with Sözcel): everybody on their own hexagon with how many of the four they found, and under it
+  a slider, **PETEĞİM · PETEĞİMİN PETEĞİ · BÜYÜK PETEK** (ring 1, rings 1–2, everybody on the reader's
+  map). The drawing steps back with the thumb and each ring pops in as it is reached, outermost first on
+  the way back. Ink: all four; outlined: played; faint: not played; red: the reader. The line over it
+  counts who played and who found all four, out of the members the slider takes in, the reader left out.
+  How many of the members beside the reader picked a card is on that card's own page (`petekPickHTML`).
+  **Never the city's numbers** — those are the Instagram post's. **No migration**: who is where comes from
   `hive_map()` (blocked members already out), and what each picked from their `game_results.guesses`
   — the board in its own order, the same for everybody (`boardOrder`), `correct` a right pick,
   `present` a wrong one — which every member can already read and the petek already draws. Re-read
@@ -1842,11 +1844,9 @@ coordinates that say where each paper hangs.
   the Instagram post splits it (`srSyllables`: the night's stored `syllables`, else one vowel per
   syllable with two vowels side by side parted, GU-ATR — not `syllabifyTr`), its meanings, the Sözcü's
   own meaning, SÖZCÜ / KÖKENİ; `fitSrWord` shrinks the hexagons, then drops the second and third
-  meanings, then the type. **Peteğin** (`renderSrPetek`; Peteğim / Peteğimin peteği — `hive_map()` rings
-  1 and 1–2 plus each member's `game_results` row for tonight): a line per guess, 1–6 and X, with the
-  names of who found it there (`.author-link`), the reader's own line in red, "OYNAYAN n/m · BULAN k";
-  never İstanbul, never the letters. Everybody's rows as colours are on the petek itself (the logo, at
-  the games stop). **Sözcü ol**: an assigned day opens the word screen (the tab reads SÖZCÜSÜN, in red),
+  meanings, then the type. **Peteğin** (`renderSrPetek`): Güncel's own drawing and slider (`petek-rings.js`, see `guncel.html`),
+  each hexagon carrying the guess that member found it on, X for one it beat; pressing one opens their
+  profile; never the letters. **Sözcü ol**: an assigned day opens the word screen (the tab reads SÖZCÜSÜN, in red),
   today's own word says so, otherwise a member offers a word to the pool (`sozcel_word_suggestions`,
   3–12 letters, 2–3 syllables, one standing offer, Vazgeç) and is told how many nights they have been
   the Sözcü. On the Sözcü's own night it opens on Peteğin. It opens when a board ends, from the share button, at once when a finished board is opened again, and when the
@@ -2224,7 +2224,7 @@ button:
 | `.ui-box` (`.ui-foot`, `.ui-rail`) · `.ui-empty` | the card · the dashed "nothing here" |
 | `.ui-rows` > `.ui-row` > `.ui-row-k` + `.ui-row-v` | a list of facts in a box, hairline between |
 | `.ui-step` | a value walked with two arrows (the avatar's rows) |
-| `.ui-stops` | one value out of a few that lie ALONG something, dragged on a rail (a plan's reach); behaviour is the page's (`wireStops`) |
+| `.ui-stops` | one value out of a few that lie ALONG something, dragged on a rail (a plan's reach); behaviour is `stops.js` (`IstStops`) |
 | `.ui-code` | a code that is read out or copied |
 
 Three things about it:
@@ -3336,7 +3336,7 @@ the people who know them finding out.
   `homeAttached`, the `bonded` cells of the reader's own map — exactly who `event_readable()` lets
   in).
 - **How far a plan travels** (`db/events_v4_plan_reach.sql`, `events.reach`, `PLAN_REACH`). The
-  form's **KİM GÖRSÜN** is a three-stop slider (ui.css's `.ui-stops`, wired by `wireStops`):
+  form's **KİM GÖRSÜN** is a three-stop slider (ui.css's `.ui-stops`, wired by `stops.js`):
   **Peteğim** (`'petek'`, ring 1 — the members standing next to the creator on the grid),
   **Peteğimin peteği** (`'petek2'`, the two rings around them) and **İstanbul** (`'istanbul'`,
   everybody on the creator's petek, however far). İstanbul is NOT every member: a member standing

@@ -59,6 +59,9 @@
   <link rel="stylesheet" href="profile-bar.css?v=7" media="(max-width: 768px)">
   <script src="profile-card.js?v=146" defer></script>
   <script src="sheet.js?v=8"></script>
+  <script src="stops.js?v=1"></script>
+  <script src="petek-rings.js?v=1"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=1">
   <link rel="stylesheet" href="sheet.css?v=11">
   <style>
     :root {
@@ -1662,8 +1665,8 @@
        score card (the verdict, the line, the reader's own rows as colours,
        the points), three tabs, the one pane that is open, and the
        buttons. The panes are KELİME (the word and what it means), PETEĞİN
-       (how the reader's petek did on it, from hive_map() and game_results:
-       names and counts, never the letters) and SÖZCÜ (picking a night's
+       (how the reader's petek did on it, from hive_map() and game_results,
+       drawn as the petek itself: petek-rings.js) and SÖZCÜ (picking a night's
        word). The pane takes the height that is left and the word's fits
        itself into it (fitSrWord); only a screen too short for that (a
        small phone with the page zoomed) scrolls inside the pane. It
@@ -1775,34 +1778,6 @@
     .sr-word.tight { gap: 10px; }
     .sr-word.tight .sr-entry { gap: 6px; }
     .sr-word.tight .sr-e-def { font-size: 0.88rem; line-height: 1.3; }
-    /* PETEĞİN: which ring, then a line per guess with who found it there. */
-    .sr-petek { gap: 8px; }
-    .sr-rings { flex: none; display: flex; gap: 18px; }
-    .sr-ring {
-      padding: 4px 0 3px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
-      font: 800 0.62rem/1.2 var(--font-ui); letter-spacing: 0.1em; cursor: pointer; -webkit-tap-highlight-color: transparent;
-    }
-    .sr-ring[aria-pressed="true"] { color: var(--ink); border-color: var(--ink-red); }
-    .sr-dist {
-      flex: 0 1 330px; min-height: 196px; box-sizing: border-box; position: relative;
-      display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr);
-      padding: 6px 12px 6px 19px;
-      background: var(--lit-hi, #fff); border: 2px solid var(--ink); border-bottom-width: 5px;
-    }
-    .sr-dist::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink-red); }
-    .sr-dist-row { display: grid; grid-template-columns: 14px minmax(0, 1fr) 18px; align-items: center; gap: 10px; }
-    .sr-dist-l { font: 900 0.8rem/1 var(--font-ui); color: var(--ink); text-align: center; }
-    .sr-dist-m { min-width: 0; display: grid; gap: 4px; }
-    .sr-dist-who { min-width: 0; font: 800 0.68rem/1.2 var(--font-ui); letter-spacing: 0.06em; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .sr-dist-who:empty { display: none; }
-    .sr-dist-who .author-link { cursor: pointer; }
-    .sr-dist-who em { font-style: normal; color: var(--ink-red); }
-    .sr-dist-bar { height: 5px; background: color-mix(in srgb, var(--muted) 18%, transparent); position: relative; }
-    .sr-dist-bar::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: var(--p, 0%); background: var(--ink); }
-    .sr-dist-row.x .sr-dist-bar::after { background: var(--muted); }
-    .sr-dist-n { font: 800 0.72rem/1 var(--font-ui); color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
-    .sr-dist-row.you .sr-dist-l { color: var(--ink-red); }
-    .sr-pk-stat { flex: none; font: 800 0.6rem/1.3 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); margin: 0; }
     /* SÖZCÜ. */
     .sr-sz-card { position: relative; background: var(--lit-hi, #fff); border: 2px solid var(--ink); padding: 14px; border-bottom-width: 5px; display: flex; flex-direction: column; gap: 8px; }
     .sr-sz-t { font: 900 1rem/1.2 var(--font-ui); letter-spacing: -0.01em; margin: 0; }
@@ -1837,9 +1812,6 @@
     @media (max-height: 540px) {
       .sr-next { display: none; }
       .sr-inner { gap: 8px; padding-bottom: 12px; }
-      .sr-petek { gap: 5px; }
-      .sr-dist { min-height: 176px; }
-      .sr-dist-m { gap: 2px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .sz-results, .sr-score { transition: none !important; }
@@ -3117,7 +3089,7 @@
         <div class="sr-board" id="sr-word" aria-hidden="true"></div>
         <div class="sr-entry" id="sr-entry"></div>
       </div>
-      <div class="sr-pane sr-petek" id="sr-petek" data-pane="petek" role="tabpanel" hidden></div>
+      <div class="sr-pane" id="sr-petek" data-pane="petek" role="tabpanel" hidden></div>
       <div class="sr-pane" id="sr-sz-box" data-pane="sozcu" role="tabpanel" hidden></div>
       <div class="sr-foot">
         <div class="sr-btns">
@@ -8245,12 +8217,12 @@ async function loadMySuggestions() {
 // relative to them, blocked members already left out) and what each of
 // them did from game_results -- readable by every member, and already
 // what the petek's hexagons draw (paintHiveGameStates). Counts and
-// colours, never the letters guessed. Ring 1 is Peteğim, rings 1-2
-// Peteğimin peteği; the whole city is the Instagram post's.
+// colours, never the letters guessed. Drawn as the petek itself with a
+// slider under it: Peteğim, Peteğimin peteği, Büyük petek (petek-rings.js).
 let SR_SOZCU_STATUS = null;   // checkSozcuTakeoverStatus(), from init
 let SR_OWN_WORD = false;      // tonight's word is the reader's own pick
 let SR_ELSEWHERE = false;     // finished on another device (gameStorage.finishedElsewhere)
-let srRing = 1;
+let srPetek = null;           // the drawing, once mounted
 let srData = null;            // { me, members, boards: Map } or 'off'
 let srPromise = null;
 let srPane = 'word';          // which of the three tabs is up
@@ -8285,13 +8257,15 @@ function loadSrData() {
       const uid = session.user.id;
       const { data: cells, error } = await sb.rpc('hive_map');
       const members = error ? [] : (cells || [])
-        .map(c => ({ id: c.member_id, d: srHexDist(c.q || 0, c.r || 0), name: c.first_name || '', nb: c.neighborhood || '' }))
-        .filter(c => c.id && c.id !== uid && c.d >= 1 && c.d <= 2);
+        .map(c => ({ id: c.member_id, q: c.q || 0, r: c.r || 0, d: srHexDist(c.q || 0, c.r || 0), name: c.first_name || '', nb: c.neighborhood || '' }))
+        .filter(c => c.id && c.id !== uid && c.d >= 1);
       const ids = members.map(m => m.id).concat([uid]);
-      const { data: rows, error: e2 } = await sb.from('game_results')
+      let q = sb.from('game_results')
         .select('user_id, won, attempts, guesses, created_at')
-        .eq('game', 'sozcel').eq('date', dailySeed).gte('attempts', 1)
-        .in('user_id', ids);
+        .eq('game', 'sozcel').eq('date', dailySeed).gte('attempts', 1);
+      // A petek too big to be named in one address asks for the night whole.
+      if (ids.length <= 100) q = q.in('user_id', ids);
+      const { data: rows, error: e2 } = await q;
       if (e2) { srData = { me: null, members, boards: new Map(), failed: true }; return; }
       const boards = new Map();
       let me = null;
@@ -8306,43 +8280,27 @@ function loadSrData() {
   return srPromise;
 }
 
-// How many found it on which guess, and who: a line per guess, X for the
-// ones it beat, the reader's own line saying so.
+// The petek as it stands on tonight's word: on each hexagon the guess that
+// member found it on, X for one it beat, only a name for one who has not
+// played. Pressing one opens their profile.
 function renderSrPetek() {
   const d = srData;
   if (!d || d === 'off') return;
-  const box = document.getElementById('sr-petek');
-  const ring = (n, tr, en) => '<button type="button" class="sr-ring" data-ring="' + n + '" aria-pressed="' + (srRing === n) + '">' +
-    escapeHtml(srUp(srL(tr, en))) + '</button>';
-  const rings = '<div class="sr-rings">' + ring(1, 'Peteğim', 'My petek') + ring(2, 'Peteğimin peteği', "My petek's petek") + '</div>';
-  const members = d.members.filter(m => m.d <= srRing);
-  const empty = (tr, en) => rings + '<p class="ui-empty">' + escapeHtml(srL(tr, en)) + '</p>';
-  if (!members.length) {
-    box.innerHTML = srRing === 1
-      ? empty('Peteğinde henüz kimse yok. Birini yanına çağır, burada nasıl oynadığını görürsün.', 'Nobody on your petek yet. Invite someone to stand beside you and see how they play here.')
-      : empty('Peteğinin peteğinde henüz kimse yok.', "Nobody on your petek's petek yet.");
-    return;
-  }
-  const played = members.filter(m => d.boards.has(m.id)).sort((a, b) => a.d - b.d);
-  if (!played.length) { box.innerHTML = empty('Henüz kimse oynamadı. Oynadıkça burada görünecek.', 'Nobody has played yet. It shows here as they do.'); return; }
   const mine = SR_OWN_WORD ? null : srMine();
-  const myKey = mine ? (mine.won ? mine.attempts : 'x') : null;
-  const keys = [1, 2, 3, 4, 5, 6, 'x'];
-  const on = (k) => played.filter(m => { const b = d.boards.get(m.id); return k === 'x' ? !b.won : b.won && b.attempts === k; });
-  const top = Math.max(1, ...keys.map(k => on(k).length));
-  const found = played.filter(m => d.boards.get(m.id).won).length;
-  box.innerHTML = rings + '<div class="sr-dist">' + keys.map(k => {
-    const who = on(k);
-    const names = (k === myKey ? ['<em>' + escapeHtml(srUp(srL('Sen', 'You'))) + '</em>'] : [])
-      .concat(who.map(m => '<span class="author-link" data-user-id="' + escapeHtml(m.id) + '">' +
-        escapeHtml(String(m.name || srL('Anonim', 'Anonymous')).toLocaleUpperCase('tr-TR')) + '</span>'));
-    return '<div class="sr-dist-row' + (k === myKey ? ' you' : '') + (k === 'x' ? ' x' : '') + '">' +
-      '<span class="sr-dist-l">' + (k === 'x' ? 'X' : k) + '</span>' +
-      '<span class="sr-dist-m"><span class="sr-dist-who">' + names.join(', ') + '</span>' +
-      '<span class="sr-dist-bar" style="--p:' + Math.round(100 * who.length / top) + '%"></span></span>' +
-      '<span class="sr-dist-n">' + (who.length || '') + '</span></div>';
-  }).join('') + '</div><p class="sr-pk-stat">' +
-    escapeHtml(srUp(srL('Oynayan ', 'Played ') + played.length + '/' + members.length + ' · ' + srL('Bulan ', 'Found it ') + found)) + '</p>';
+  const cells = d.members.map(m => {
+    const b = d.boards.get(m.id);
+    return { id: m.id, q: m.q, r: m.r, name: m.name || srL('Anonim', 'Anonymous'), link: true,
+      state: b ? (b.won ? 'full' : 'part') : 'none', text: b ? (b.won ? String(b.attempts) : 'X') : '' };
+  });
+  cells.push({ q: 0, r: 0, me: true, name: srL('Sen', 'You'), text: mine ? (mine.won ? String(mine.attempts) : 'X') : '' });
+  srPetek = IstPetekRings.mount(document.getElementById('sr-petek'), {
+    cells, en: srEn(),
+    caption: (near) => {
+      const played = near.filter(c => c.state !== 'none').length;
+      return srL('Oynayan ', 'Played ') + played + '/' + near.length + ' · ' +
+        srL('Bulan ', 'Found it ') + near.filter(c => c.state === 'full').length;
+    },
+  });
 }
 // The three tabs: one pane at a time.
 function showSrPane(key) {
@@ -8353,6 +8311,7 @@ function showSrPane(key) {
   });
   document.querySelectorAll('#sz-results [data-pane]').forEach(p => { p.hidden = p.dataset.pane !== key; });
   if (key === 'word') fitSrWord();
+  if (key === 'petek' && srPetek) srPetek.enter();
 }
 
 // The score box: the verdict, the line and the points.
@@ -8639,12 +8598,6 @@ function closeSozcelResults() {
   document.getElementById('sr-tabs').addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-pane-tab]');
     if (b) showSrPane(b.dataset.paneTab);
-  });
-  document.getElementById('sr-petek').addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('.sr-ring');
-    if (!b) return;
-    srRing = Number(b.dataset.ring);
-    renderSrPetek();
   });
   window.addEventListener('resize', () => { if (!panel.hidden) fitSrWord(); });
   document.getElementById('sr-share').addEventListener('click', async () => {

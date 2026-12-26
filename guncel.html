@@ -33,6 +33,9 @@
   <script src="palette.js?v=6"></script>
   <link rel="stylesheet" href="palette.css?v=23">
   <link rel="stylesheet" href="ui.css?v=3">
+  <script src="stops.js?v=1"></script>
+  <script src="petek-rings.js?v=1"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=1">
   <script src="game-locks.js?v=4" defer></script>
   <script src="game-help.js?v=8" data-game="guncel" defer></script>
   <script src="game-switch.js?v=1" data-game="guncel" defer></script>
@@ -477,7 +480,6 @@
     .gr-pane.fit4 { gap: 4px; }
     .gr-pane.fit4 .gr-item { padding-top: 3px; padding-bottom: 3px; border-bottom-width: 2px; }
     .gr-pane.fit4 .gr-t { margin-top: 1px; }
-    .gr-pane.fit4 .gr-pk-stat { display: none; }
     /* A card as the post draws it: what it was on the top line (when it
        happened, in red capitals) and what the reader made of it at the
        other end; the sentence under it. */
@@ -615,31 +617,10 @@
     .gr-foot .ui-btn { font-family: var(--font-ui); text-transform: none; }
     .gr-next { font: 800 0.58rem/1.3 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
 
-    /* ── THE PETEK'S BOARD (#gr-petek, the third tab) ──
-       How the reader's own petek played tonight, said the way the day's
-       Instagram post says it for the whole city (instagram.html, the
-       Güncel preset): the answers, most picked first, each saying how
-       many of the people in the ring picked it ("2/6 BİLDİ", out of
-       everybody standing there, played or not) with a red bar along its
-       top edge as long as that, then the wrong card most of them fell
-       for, set apart in gray, and who played under them. The members
-       touching the reader (Peteğim) or two rings out (Peteğimin peteği).
-       The whole city is not offered: that is the Instagram post's. The
-       reader is not counted -- this is the others. The cards are the
-       results' own (.gr-item), so they fit the pane the same way. */
-    .gr-rings { display: flex; gap: 18px; }
-    .gr-ring {
-      padding: 4px 0 3px; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
-      font: 800 0.62rem/1.2 var(--font-ui); letter-spacing: 0.1em; cursor: pointer; -webkit-tap-highlight-color: transparent;
-    }
-    .gr-ring[aria-pressed="true"] { color: var(--ink); border-color: var(--ink-red); }
-    .gr-pk-bar { position: absolute; left: 0; top: 0; height: 4px; width: var(--p, 0%); background: var(--ink-red); }
-    .gr-petek .gr-item.told { border-style: solid; }
-    .gr-petek .gr-item.told .gr-pk-bar { background: var(--muted); }
-    .gr-petek .gr-v { color: var(--ink); }
-    .gr-petek .gr-item.told .gr-v { color: var(--muted); }
-    .gr-petek .gr-v b { font: 900 0.95rem/1 var(--font-ui); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; margin-right: 4px; }
-    .gr-pk-stat { margin: 0; font: 800 0.6rem/1.3 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
+    /* PETEĞİN, the third tab, is petek-rings.css's drawing. How many of
+       them picked a card is on that card's own page. */
+    .gm-petek { margin-top: 14px; font: 800 0.66rem/1.4 var(--font-ui); letter-spacing: 0.1em; color: var(--muted); }
+    .gm-petek b { color: var(--ink); font-weight: 900; }
 
     /* A night with no board, or a game switched off: one dashed frame
        in the middle of the page, the site's own "nothing here". */
@@ -1934,7 +1915,7 @@ function gmBodyHTML(i) {
   const sub = isTema() ? (w.note || '') : shortDate(c.date);
   let h = '<div class="gm-when">' + esc(upper(w.stamp)) + '</div>' +
     '<h2 class="gm-t" id="gm-t">' + esc(cardText(c)) + '</h2>' +
-    (sub ? '<div class="gm-d">' + esc(sub) + '</div>' : '');
+    (sub ? '<div class="gm-d">' + esc(sub) + '</div>' : '') + petekPickHTML(i);
   const more = String(pick2(c.more, c.more_en) || '').trim();
   if (more) h += '<div class="gm-more">' + more.split(/\n+/).map(p => '<p>' + esc(p.trim()) + '</p>').join('') + '</div>';
   const src = (Array.isArray(c.sources) ? c.sources : []).map(x => ({ label: x && x.label, url: gmSafeUrl(x && x.url) })).filter(x => x.url);
@@ -2191,6 +2172,7 @@ function showPane(key) {
   });
   $('gn-results').querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== key; });
   fitPane();
+  if (key === 'petek' && petekView) petekView.enter();
 }
 function fitPane() {
   const pane = $('gn-results').querySelector('[data-pane]:not([hidden])');
@@ -2217,9 +2199,10 @@ window.addEventListener('resize', fitPane);
 // right pick, 'present' a wrong one, 'absent' not picked -- and that
 // order is the same for everybody (boardOrder). game_results is readable
 // by every member and the petek already draws each neighbour's grid
-// (profile-card.js), so this tells nothing the petek does not; it only
-// adds it up. Counts, no names. Ring 1 is Peteğim, ring 2 Peteğimin peteği.
-let petekRing = 1;
+// (profile-card.js), so this tells nothing the petek does not. Drawn as
+// the petek itself, each hexagon with how many that member found, and a
+// slider under it: Peteğim, Peteğimin peteği, Büyük petek (petek-rings.js).
+let petekView = null;   // the drawing, once mounted
 let petekData = null;   // { members: [{ id, d }], boards: Map(id -> { d, picked: Set, found }) } or 'none' / 'off'
 let petekPromise = null;
 function hexDist(q, r) { return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2; }
@@ -2231,20 +2214,23 @@ function loadPetek() {
       if (!session) { petekData = 'off'; return; }
       const { data: cells, error } = await sb.rpc('hive_map');
       if (error) { petekData = 'off'; return; }
-      const members = (cells || []).map(c => ({ id: c.member_id, d: hexDist(c.q || 0, c.r || 0) }))
-        .filter(c => c.id && c.id !== session.user.id && c.d >= 1 && c.d <= 2);
+      const members = (cells || []).map(c => ({ id: c.member_id, name: c.first_name || '', q: c.q || 0, r: c.r || 0, d: hexDist(c.q || 0, c.r || 0) }))
+        .filter(c => c.id && c.id !== session.user.id && c.d >= 1);
       const boards = new Map();
       if (members.length) {
-        const { data: rows, error: e2 } = await sb.from('game_results')
+        let q = sb.from('game_results')
           .select('user_id, guesses, created_at')
-          .eq('game', GAME).eq('date', SEED).gte('attempts', 1)
-          .in('user_id', members.map(m => m.id));
+          .eq('game', GAME).eq('date', SEED).gte('attempts', 1);
+        // A petek too big to be named in one address asks for the day whole.
+        if (members.length <= 100) q = q.in('user_id', members.map(m => m.id));
+        const { data: rows, error: e2 } = await q;
         if (e2) { petekData = 'off'; return; }
         const ring = new Map(members.map(m => [m.id, m.d]));
         // The newest finished row per member; one the board cannot be read
         // off (no guesses, or the old press-order list) is left out.
         (rows || []).slice().sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')))
           .forEach(r => {
+            if (!ring.has(r.user_id)) return;
             const flat = Array.isArray(r.guesses) ? r.guesses.flat() : [];
             if (flat.length !== order.length || flat.some(x => typeof x !== 'string')) return;
             const picked = new Set();
@@ -2261,58 +2247,32 @@ function loadPetek() {
   })();
   return petekPromise;
 }
-function petekHTML() {
-  const d = petekData;
-  const ring = (n, tr, eng) => '<button type="button" class="gr-ring" data-ring="' + n + '" aria-pressed="' + (petekRing === n) + '">' +
-    esc(upper(L(tr, eng))) + '</button>';
-  const rings = '<div class="gr-rings">' + ring(1, 'Peteğim', 'My petek') + ring(2, 'Peteğimin peteği', "My petek's petek") + '</div>';
-  const empty = (tr, eng) => rings + '<p class="ui-empty">' + esc(L(tr, eng)) + '</p>';
-  const members = d.members.filter(m => m.d <= petekRing);
-  if (!members.length) {
-    return petekRing === 1
-      ? empty('Peteğinde henüz kimse yok. Birini yanına çağır, burada nasıl oynadığını görürsün.', 'Nobody on your petek yet. Invite someone to stand beside you and see how they play here.')
-      : empty('Peteğinin peteğinde henüz kimse yok.', "Nobody on your petek's petek yet.");
-  }
-  const boards = [...d.boards.values()].filter(b => b.d <= petekRing);
-  const n = boards.length, all = boards.filter(b => b.found >= target()).length;
-  if (!n) return empty('Henüz kimse oynamadı. Oynadıkça burada görünecek.', 'Nobody has played yet. It shows here as they do.');
-  // How many of the people in the ring picked it -- 2/6 -- out of
-  // everybody the reader is standing with, played or not.
-  const m = members.length;
-  const cnt = (i) => boards.filter(b => b.picked.has(i)).length;
-  const most = (a, b) => cnt(b) - cnt(a) || order.indexOf(a) - order.indexOf(b);
-  // The answers, most picked first; then the wrong card most picked, if
-  // anybody fell for one.
-  const ans = order.filter(isAnswer).sort(most);
-  const trap = order.filter(i => !isAnswer(i) && cnt(i) > 0).sort(most)[0];
-  const item = (i, isTrap) => {
-    const c = puzzle.cards[i];
-    const w = cardWhen(c);
-    // The top line as the post's: when it happened (the trap: the pass
-    // word and when it really did) and, at the other end, n/m.
-    const when = isTrap ? [swipeWords().no, isTema() ? '' : w.stamp].filter(Boolean).map(upper).join(' · ') : upper(w.stamp);
-    const verb = isTrap ? L('Seçti', 'Picked it') : L('Bildi', 'Got it');
-    return '<div class="gr-item' + (isTrap ? ' told' : '') + '" lang="' + (en() && c.text_en ? 'en' : 'tr') + '" style="cursor:default">' +
-      '<span class="gr-pk-bar" style="--p:' + Math.round(100 * cnt(i) / m) + '%"></span>' +
-      '<span class="gr-top"><span class="gr-when">' + esc(when) + '</span>' +
-        '<span class="gr-v"><b>' + cnt(i) + '/' + m + '</b>' + esc(upper(verb)) + '</span></span>' +
-      '<span class="gr-t">' + esc(cardText(c)) + '</span></div>';
-  };
-  // Who played, as the post's stat line, under the cards.
-  return rings + ans.map(i => item(i, false)).join('') + (trap != null ? item(trap, true) : '') +
-    '<p class="gr-pk-stat">' + esc(upper(L('Oynayan ', 'Played ') + n + '/' + m + ' · ' + L('Hepsini bulan ', 'Found all ') + all)) + '</p>';
-}
 function renderPetek() {
-  $('gr-petek').innerHTML = petekHTML();
-  fitPane();
+  const d = petekData;
+  const cells = d.members.map(m => {
+    const b = d.boards.get(m.id);
+    return { id: m.id, q: m.q, r: m.r, name: m.name || L('Anonim', 'Anonymous'),
+      state: b ? (b.found >= target() ? 'full' : 'part') : 'none', text: b ? b.found + '/' + target() : '' };
+  });
+  cells.push({ q: 0, r: 0, me: true, name: L('Sen', 'You'), text: found() + '/' + target() });
+  petekView = IstPetekRings.mount($('gr-petek'), {
+    cells, en: en(),
+    onStop: (n) => Sfx.play('tick', n),
+    caption: (near) => L('Oynayan ', 'Played ') + near.filter(c => c.state !== 'none').length + '/' + near.length + ' · ' +
+      L('Hepsini bulan ', 'Found all ') + near.filter(c => c.state === 'full').length,
+  });
 }
-$('gr-petek').addEventListener('click', (e) => {
-  const b = e.target.closest('.gr-ring');
-  if (!b) return;
-  petekRing = Number(b.dataset.ring);
-  Sfx.play('tick', petekRing);
-  renderPetek();
-});
+// On a card's own page: how many of the people standing beside the reader
+// picked it, out of everybody there, played or not.
+function petekPickHTML(i) {
+  const d = petekData;
+  if (!d || d === 'off') return '';
+  const near = d.members.filter(m => m.d === 1);
+  if (!near.length || !near.some(m => d.boards.has(m.id))) return '';
+  const n = near.filter(m => d.boards.has(m.id) && d.boards.get(m.id).picked.has(i)).length;
+  return '<div class="gm-petek">' + esc(upper(L('Peteğinde', 'On your petek'))) + ' <b>' + n + '/' + near.length + '</b> ' +
+    esc(upper(isAnswer(i) ? L('kişi bildi', 'got it') : L('kişi bunu seçti', 'picked it'))) + '</div>';
+}
 
 function renderAll() {
   renderHead();
