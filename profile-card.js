@@ -733,8 +733,8 @@
     boga: [
       ...badgeRows(8, [
         '..ooo.......oooo......',
-        '.o..oo...oooooooooo...',
-        'o...ooooooooooo+oooo..',
+        '.oo.oo...oooooooooo...',
+        'oo..ooooooooooo+oooo..',
         'o..oooooooooooo+oooo..',
         'oo.ooooooooooooo+oooo.',
         '.ooooo+ooooooooo+ooo.=',
@@ -769,12 +769,12 @@
         '......+oooooo+++ooo.',
         '......+ooooooooooo..',
         '......+ooooooooooo..',
-        '......+ooooooo.==...',
-        '......+oooooo=.==...',
-        '......+ooooo==.==...',
-        '......+ooooo=.==....',
-        '......+oooo==.==....',
-        '....ooooooo=.==.....',
+        '......+ooooooo====..',
+        '......+ooooooo====..',
+        '......+oooooo====...',
+        '......+ooooo====....',
+        '......+ooooo====....',
+        '....ooooooo====.....',
       ]),
       ['on', -9, 27, 18, 5],
     ],
@@ -870,7 +870,7 @@
         '..+oo+=o==o=+oo+..',
         '..+oo+=o==o=+oo+..',
         '..+oo+=o==o=+oo+..',
-        '.=o=o=o=oo=o=o=o=.',
+        '.================.',
         '.oooooooooooooooo.',
         '..+==++====++==+..',
         '..+oo++=oo=++oo+..',
@@ -968,12 +968,12 @@
       ...badgeRows(6, [
         '......oooooo......',
         '.....oo====oo.....',
-        '.....o====++o.....',
-        '.+++.o====++o.+++.',
-        '+++++o====++o+++++',
-        '+++++oo==++oo+++++',
-        '+++++.oooooo.+++++',
-        '.+++.oo====oo.+++.',
+        '..++.o======o.++..',
+        '.++++o======o++++.',
+        '.++++o======o++++.',
+        '.++++oo====oo++++.',
+        '..++..oo==oo..++..',
+        '.....ooo==ooo.....',
         '....oo=====+oo....',
         '.+++o======++o+++.',
         '++++o======++o++++',
@@ -1035,6 +1035,93 @@
     BADGE_ART['burc-' + k] = art.map(([tone, x, y, w, h]) =>
       [tone, n(x - mx), +(n(y - my) + HEX_MID_Y).toFixed(3), n(w), n(h)]);
   });
+  // THE SQUARES ARE CUT BEFORE THEY ARE DRAWN. A badge is still written in
+  // squares above; on the way to the screen every staircase in it becomes
+  // one straight slope, so it has the avatar's sharp edges and keeps its own
+  // shape. A step is an edge of one square whose two corners turn opposite
+  // ways, and it is cut only between short neighbours: a ledge on a long
+  // wall is a ledge, not a slope. Three layers, each under the next: the
+  // whole figure in ink, the shade, the lit part.
+  const badgeCuts = {};
+  function badgeCutHTML(art) {
+    if (badgeCuts[art]) return badgeCuts[art];
+    const blocks = BADGE_ART[art];
+    // Half a square is the finest a drawing is placed by; the star signs
+    // are drawn at a scale of their own (SIGN_SCALE).
+    const half = (art.startsWith('burc-') ? SIGN_SCALE : 1) / 2;
+    const left = Math.min(...blocks.map(b => b[1])), top = Math.min(...blocks.map(b => b[2]));
+    const cells = new Map(), key = (x, y) => x + ',' + y, at = k => k.split(',').map(Number);
+    blocks.forEach(([tone, x, y, w, h]) => {
+      const [i, j, n, m] = [x - left, y - top, w, h].map(v => Math.round(v / half));
+      for (let b = j; b < j + m; b++) for (let a = i; a < i + n; a++) cells.set(key(a, b), tone);
+    });
+    // The outlines of a set of cells, as corners in order, inside on the right.
+    // Two cells touching only at a corner: `join` runs them on as one line
+    // (a strand of light), otherwise they stay two shapes (the figure).
+    const outlines = (set, join) => {
+      const from = new Map();
+      const edge = (a, b) => { const k = key(...a); if (!from.has(k)) from.set(k, []); from.get(k).push(b); };
+      set.forEach(k => {
+        const [x, y] = at(k), free = (i, j) => !set.has(key(x + i, y + j));
+        if (free(0, -1)) edge([x, y], [x + 1, y]);
+        if (free(1, 0)) edge([x + 1, y], [x + 1, y + 1]);
+        if (free(0, 1)) edge([x + 1, y + 1], [x, y + 1]);
+        if (free(-1, 0)) edge([x, y + 1], [x, y]);
+      });
+      const loops = [];
+      while (from.size) {
+        const start = from.keys().next().value, pts = [];
+        let cur = at(start), dir = [0, 0];
+        do {
+          const k = key(...cur), next = from.get(k);
+          const n = Math.max(0, next.length > 1 ? next.findIndex(b => (dir[0] * (b[1] - cur[1]) - dir[1] * (b[0] - cur[0]) < 0) === join) : 0);
+          const to = next.splice(n, 1)[0];
+          if (!next.length) from.delete(k);
+          pts.push(cur);
+          dir = [to[0] - cur[0], to[1] - cur[1]];
+          cur = to;
+        } while (key(...cur) !== start);
+        loops.push(pts.filter((p, i) => {
+          const a = pts[(i + pts.length - 1) % pts.length], c = pts[(i + 1) % pts.length];
+          return (p[0] - a[0]) * (c[1] - p[1]) !== (p[1] - a[1]) * (c[0] - p[0]);
+        }));
+      }
+      return loops;
+    };
+    const slope = p => {
+      const n = p.length;
+      if (n <= 4) return p;
+      const go = i => (i + n) % n;
+      const len = i => Math.abs(p[go(i + 1)][0] - p[go(i)][0]) + Math.abs(p[go(i + 1)][1] - p[go(i)][1]);
+      const turn = i => {
+        const a = p[go(i - 1)], b = p[go(i)], c = p[go(i + 1)];
+        return Math.sign((b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]));
+      };
+      const step = i => turn(i) !== turn(i + 1) && len(i) <= 2 && len(i - 1) <= 6 && len(i + 1) <= 6;
+      return p.flatMap((a, i) => {
+        const b = p[go(i + 1)];
+        if (step(i)) return [[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]];
+        return step(i - 1) ? [] : [a];
+      });
+    };
+    const layer = (cls, set, join) => {
+      const d = outlines(set, join).map(slope).map(p =>
+        'M' + p.map(([x, y]) => +(x * half + left).toFixed(2) + ' ' + +(y * half + top).toFixed(2)).join('L') + 'Z').join('');
+      return d ? `<path class="${cls}" fill-rule="evenodd" d="${d}"/>` : '';
+    };
+    const of = tone => new Set([...cells.keys()].filter(k => cells.get(k) === tone));
+    // The figure: the ink and every part touching it, so no gap can open
+    // between two cuts. What stands apart from the ink (a "10") is not in it.
+    const figure = of('ink'), queue = [...figure];
+    while (queue.length) {
+      const [x, y] = at(queue.pop());
+      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => {
+        const k = key(x + i, y + j);
+        if (cells.has(k) && !figure.has(k)) { figure.add(k); queue.push(k); }
+      });
+    }
+    return (badgeCuts[art] = layer('ink', figure, false) + layer('shade', of('shade'), true) + layer('on', of('on'), true));
+  }
   const BADGE_PLACES = 4;
   const BADGES = [
     { id: 'haftabirincisi', art: 'haftabirincisi', label: 'Hafta Birincisi', en: 'Week Winner', week: true },
@@ -1219,8 +1306,7 @@
   function badgeHexHTML(badge) {
     const kind = !badge ? ' po-bdg-free' : ' po-bdg-mark';
     const inside = !badge ? '<b>+</b>'
-      : `<svg class="po-bdg-draw" viewBox="-14 0 28 32.02" shape-rendering="crispEdges">${
-          BADGE_ART[badge.art].map(([tone, x, y, w, h]) => `<rect class="${tone}" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</svg>`;
+      : `<svg class="po-bdg-draw" viewBox="-14 0 28 32.02">${badgeCutHTML(badge.art)}</svg>`;
     return `
             <span class="po-bdg${kind}" aria-hidden="true">
               <svg class="po-bdg-hex" viewBox="-40 -40 1080 1235"><path d="${HIVE_FLAT_PATH}"/></svg>

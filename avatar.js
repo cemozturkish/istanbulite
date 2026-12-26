@@ -1,23 +1,22 @@
-// THE AVATAR, DRAWN SQUARE BY SQUARE.
+// THE AVATAR, CUT WITH STRAIGHT EDGES.
 //
-// The same hand as the badges (BADGE_ART in profile-card.js): flat blocks
-// on a 32-wide grid, a few tones, a dark outline round the whole figure.
-// There are no picture files. A figure is a pile of layers, each a list of
-// blocks [tone, x, y, w, h] with x counted from the middle and y from the
-// top of the grid:
+// The logo's own hand: flat shapes with sharp corners, one thin white line
+// round the whole figure and a heavier black one outside it, standing
+// straight and facing you. There are no picture files. A figure is a pile
+// of polygons on the petek's hexagon (100 wide, 115.5 tall, x counted from
+// the middle, y from the top):
 //
-//     hair behind the head → head → shirt → accessory → hair → jail
+//     the two lines → hair behind → neck → shirt → head → hair → face → jail
 //
-// Later layers cover earlier ones, then everything drawn gets a one-square
-// outline (paint()), so any hair goes with any shirt. Glasses lie UNDER
-// the hair, whose sides hide the temples. A new hair, shirt or accessory is
-// one more entry below, its option in profile-card.js, and a value the
-// column's check constraint accepts (db/avatar_*.sql).
+// The lines are the outline of everything under them (`outline` below), so
+// any hair goes with any shirt. A new hair, shirt or accessory is one more
+// entry here, its option in profile-card.js, and a value the column's
+// check constraint accepts (db/avatar_*.sql).
 //
-// The tones are fills in frames.css ("THE AVATAR IS DRAWN"), all mixed out
-// of --av-paper and --av-ink, so the figure follows both palettes and the
-// night by itself: on (skin, white shirt), shade, mid (the black shirt,
-// the shine on hair), ink.
+// The tones are in frames.css ("THE AVATAR IS DRAWN"), all mixed out of
+// --av-paper and --av-ink, so the figure follows both palettes and the
+// night by itself: on (the white line, the white shirt), skin, shade (the
+// neck), nose, ink.
 //
 // profiles.avatar_hair / avatar_shirt / avatar_accessory / avatar_hat hold
 // what is worn. avatar_url is an old whole-picture override nothing writes
@@ -25,76 +24,61 @@
 //
 // Dependency-free (no Supabase, no i18n), so any page can load just this.
 (function (global) {
-  const GRID = '-16 -3.6 32 36.96';   // the hexagon's own 1000 : 1155
+  const GRID = '-50 0 100 115.5';
+  // How much of the hexagon the figure takes, and the height it is held by.
+  const POSE = 'translate(0 60) scale(.88) translate(0 -56.5)';
+  const WHITE_LINE = 1.8, BLACK_LINE = 3.5;
 
-  const HEAD = [
-    ['shade', -3, 20, 6, 5],
-    ['on', -5, 8, 10, 1], ['on', -6, 9, 12, 9], ['on', -5, 18, 10, 1], ['on', -4, 19, 8, 1], ['on', -3, 20, 6, 1],
-    ['on', -7, 13, 1, 3], ['shade', 6, 13, 1, 3],
-    ['shade', 4, 9, 2, 9], ['shade', 4, 18, 1, 1], ['shade', 3, 19, 1, 1],
-    // eyes, nose, a small smile
-    ['ink', -4, 13, 1, 2], ['ink', 3, 13, 1, 2], ['shade', -1, 15, 2, 1],
-    ['ink', -2, 18, 4, 1], ['ink', -3, 17, 1, 1], ['ink', 2, 17, 1, 1],
-  ];
-  // Hidden behind glasses, which would otherwise swallow the eyes.
-  const BROWS = [['ink', -5, 11, 3, 1], ['ink', 2, 11, 3, 1]];
+  const HEAD = [[-8, 17], [8, 17], [17, 22], [21, 30], [22, 51], [18, 65], [9, 77], [-9, 77], [-18, 65], [-22, 51], [-21, 30], [-17, 22]];
+  const NECK = [[-10, 66], [10, 66], [11, 90], [0, 98], [-11, 90]];
+  const NECK_SHADE = [[-10, 74], [10, 74], [11, 87], [0, 91], [-11, 87]];
+  const TORSO = [[-11, 84], [0, 97], [11, 84], [31, 90], [42, 101], [47, 125], [-47, 125], [-42, 101], [-31, 90]];
+
+  // The face is quiet on purpose: level brows, upright eyes, a small mouth
+  // and a nose that is only a shade. Slanted or sharpened, it turned sly.
+  const box = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
+  const EYES = [['ink', box(-12.6, 50.1, 4, 6.6)], ['ink', box(8.6, 50.1, 4, 6.6)]];
+  const NOSE = [['nose', [[0.4, 54], [3, 61.6], [-1.4, 61.6]]]];
+  const MOUTH = [['ink', [[-7.4, 66.5], [-5.6, 64.7], [-3.1, 67.3], [3.1, 67.3], [5.6, 64.7], [7.4, 66.5], [4.1, 69.9], [-4.1, 69.9]]]];
+  // Hidden behind glasses.
+  const BROWS = [['ink', box(-15, 43, 8.6, 2.5)], ['ink', box(6.4, 43, 8.6, 2.5)]];
 
   // NOBODY IS BARE-CHESTED: a member with no shirt recorded (null) wears the
   // white one. The picker stores white as null, so every row is dressed.
   const DEFAULT_SHIRT = 'white';
   const SHIRTS = {
     white: [
-      ['on', -6, 24, 12, 1], ['on', -9, 25, 18, 1], ['on', -11, 26, 22, 9],
-      ['shade', 6, 25, 3, 1], ['shade', 7, 26, 4, 9],
-      ['shade', -3, 23, 6, 2], ['ink', -4, 24, 1, 1], ['ink', 3, 24, 1, 1], ['ink', -3, 25, 6, 1],
+      ['on', TORSO],
+      ['ink', [[-14.5, 85.5], [-11, 83.5], [0, 96.5], [11, 83.5], [14.5, 85.5], [1.6, 100], [1.6, 125], [-1.6, 125], [-1.6, 100]]],
     ],
     black: [
-      ['mid', -6, 24, 12, 1], ['mid', -9, 25, 18, 1], ['mid', -11, 26, 22, 9],
-      ['ink', 6, 25, 3, 1], ['ink', 7, 26, 4, 9],
-      ['shade', -3, 23, 6, 2], ['ink', -4, 24, 1, 1], ['ink', 3, 24, 1, 1], ['ink', -3, 25, 6, 1],
+      ['ink', TORSO],
+      ['on', [[-16, 87.4], [-11, 84], [0, 97], [11, 84], [16, 87.4], [0, 102.4]]],
     ],
   };
 
   // `back` hangs behind the head, `front` lies over it. No entry is kel.
   const HAIRS = {
-    buzz: { front: [
-      ['ink', -4, 6, 8, 1], ['ink', -6, 7, 12, 2], ['ink', -7, 9, 2, 2], ['ink', 5, 9, 2, 2],
-      ['ink', -7, 11, 1, 2], ['ink', 6, 11, 1, 2],
-    ] },
-    short: { front: [
-      ['ink', -4, 4, 9, 1], ['ink', -6, 5, 13, 1], ['ink', -7, 6, 14, 3], ['ink', -7, 9, 5, 1], ['ink', 1, 9, 6, 1],
-      ['ink', -7, 10, 2, 1], ['ink', 4, 10, 3, 1], ['ink', -7, 11, 1, 2], ['ink', 6, 11, 1, 2],
-      ['mid', -4, 6, 4, 1], ['mid', -5, 7, 1, 1],
-    ] },
+    buzz: { front: [[-24, 47], [-24, 31], [-17, 19], [-7, 14], [8, 14], [18, 19], [24, 31], [24, 47], [16, 41], [14, 31], [6, 29], [-6, 29], [-14, 31], [-16, 41]] },
+    short: { front: [[-23, 51], [-26, 33], [-20, 19], [-9, 13], [0, 15], [7, 10], [16, 11], [14, 16], [22, 18], [27, 27], [25, 38], [23, 51], [18, 43], [17, 34], [5, 38], [9, 30], [-7, 36], [-3, 30], [-16, 36], [-19, 44]] },
     long: {
-      back: [['ink', -8, 8, 16, 17], ['ink', -9, 12, 18, 13]],
-      front: [
-        ['ink', -4, 4, 8, 1], ['ink', -6, 5, 12, 1], ['ink', -7, 6, 14, 3], ['ink', -8, 8, 3, 3], ['ink', -7, 9, 5, 1],
-        ['ink', 1, 9, 6, 1], ['ink', 4, 10, 4, 1], ['ink', -8, 11, 2, 14], ['ink', 6, 11, 2, 14],
-        ['ink', -9, 14, 2, 12], ['ink', 7, 14, 2, 12],
-        ['mid', -4, 6, 4, 1], ['mid', -5, 7, 1, 1], ['mid', -8, 13, 1, 7], ['mid', 7, 15, 1, 6],
-      ],
+      back: [[-26, 30], [26, 30], [36, 90], [30, 101], [-30, 101], [-36, 90]],
+      front: [[1, 9], [18, 14], [27, 29], [29, 58], [37, 92], [27, 86], [25, 98], [19, 80], [20, 50], [12, 36], [1, 21], [-9, 37], [-20, 48], [-19, 80], [-25, 98], [-27, 86], [-37, 92], [-29, 58], [-27, 28], [-16, 13]],
     },
     'curly-long': {
-      back: [['ink', -8, 8, 16, 15]],
-      front: [
-        ['ink', -3, 3, 6, 1], ['ink', -6, 4, 13, 1], ['ink', -7, 5, 14, 3], ['ink', -9, 7, 18, 2],
-        ['ink', -8, 9, 4, 1], ['ink', -2, 9, 3, 1], ['ink', 3, 9, 6, 1],
-        ['ink', -10, 10, 4, 3], ['ink', 6, 10, 4, 3], ['ink', -9, 13, 3, 1], ['ink', 6, 13, 3, 1],
-        ['ink', -10, 14, 4, 3], ['ink', 6, 14, 4, 3], ['ink', -9, 17, 3, 1], ['ink', 6, 17, 3, 1],
-        ['ink', -10, 18, 5, 3], ['ink', 5, 18, 5, 3], ['ink', -9, 21, 4, 3], ['ink', 5, 21, 4, 3],
-        ['mid', -4, 5, 2, 1], ['mid', -5, 6, 1, 1], ['mid', 1, 6, 2, 1], ['mid', 3, 7, 1, 1],
-        ['mid', -8, 11, 1, 1], ['mid', -9, 15, 2, 1], ['mid', -8, 19, 2, 1],
-        ['mid', 7, 11, 2, 1], ['mid', 8, 15, 1, 1], ['mid', 6, 19, 2, 1],
-      ],
+      back: [[-27, 30], [27, 30], [29, 92], [-29, 92]],
+      front: [[-27.8, 51.8], [-33.9, 44.5], [-29, 36.3], [-30.3, 26.9], [-21.7, 22.5], [-17.7, 13.8], [-8, 14.4], [-0, 9], [8, 14.4], [17.7, 13.8], [21.7, 22.5], [30.3, 26.9], [29, 36.3], [33.9, 44.5], [27.8, 51.8], [35, 64], [29, 71], [33, 82], [20, 84], [19, 62], [20, 46], [14, 41], [11, 34], [4, 38], [0, 32], [-6, 38], [-10, 33], [-14, 41], [-20, 46], [-19, 62], [-20, 84], [-33, 82], [-29, 71], [-35, 64]],
     },
   };
 
+  const lens = x => [[x - 7.2, 46.6], [x + 7.2, 46.6], [x + 6, 59], [x - 6, 59]];
+  const rim = x => [[x - 8.7, 45.2], [x + 8.7, 45.2], [x + 7.2, 60.4], [x - 7.2, 60.4]];
+  const inner = x => lens(x).map(([a, b]) => [x + (a - x) * 0.82, 52.8 + (b - 52.8) * 0.79]);
   const ACCESSORIES = {
     glasses: [
-      ['ink', -6, 12, 5, 1], ['ink', -6, 15, 5, 1], ['ink', -6, 12, 1, 4], ['ink', -2, 12, 1, 4],
-      ['ink', 1, 12, 5, 1], ['ink', 1, 15, 5, 1], ['ink', 1, 12, 1, 4], ['ink', 5, 12, 1, 4],
-      ['ink', -1, 13, 2, 1], ['ink', -7, 13, 1, 1], ['ink', 6, 13, 1, 1],
+      ['ink', rim(-10.6)], ['ink', rim(10.6)], ['ink', box(-3, 48.7, 6, 2.7)],
+      ['ink', [[-22, 47], [-18, 48.2], [-18, 51], [-22, 49.8]]], ['ink', [[22, 47], [18, 48.2], [18, 51], [22, 49.8]]],
+      ['on', inner(-10.6)], ['on', inner(10.6)],
     ],
   };
 
@@ -104,41 +88,23 @@
   const SOZCU_REQUIRED_COUNT = 10;
 
   // Admin-only (politicians.in_jail), never something a member can wear.
-  // Over everything, and outside the outline.
-  const JAIL = [-12, -7, -1, 5, 10].map(x => ['jail', x, -4, 2, 38]);
+  // Over everything, and outside the lines.
+  const JAIL = [-36, -19, -2, 15, 32].map(x => ['jail', box(x, 0, 5, 116)]);
 
-  // The layers flattened onto the grid, outlined, and written as one path
-  // per tone. The same few figures are drawn over and over, so they are kept.
+  const path = pts => 'M' + pts.map(p => p.join(' ')).join('L') + 'Z';
+  const fill = ([tone, pts]) => `<path class="av-${tone}" d="${path(pts)}"/>`;
+  // Every shape of the figure grown by `by` and filled as one: what the
+  // shapes over it leave showing is a line of that width round them all.
+  // Fill and stroke are the same tone (frames.css), the corners stay sharp.
+  const outline = (tone, by, shapes) =>
+    `<path class="av-${tone} av-line" stroke-width="${2 * by}" stroke-miterlimit="3" d="${shapes.map(path).join('')}"/>`;
+
+  // The same few figures are drawn over and over, so they are kept.
   const drawn = {};
-  function paint(key, layers, bars) {
+  function paint(key, figure, bars) {
     if (drawn[key]) return drawn[key];
-    const at = new Map();
-    layers.forEach(([tone, x, y, w, h]) => {
-      for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) at.set(i + ',' + j, tone);
-    });
-    [...at.keys()].forEach(k => {
-      const [x, y] = k.split(',').map(Number);
-      [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([i, j]) => {
-        const n = (x + i) + ',' + (y + j);
-        if (!at.has(n)) at.set(n, 'ink');
-      });
-    });
-    const paths = {};
-    for (let y = -4; y < 37; y++) {
-      for (let x = -16; x < 16;) {
-        const tone = at.get(x + ',' + y);
-        let w = 1;
-        while (x + w < 16 && at.get((x + w) + ',' + y) === tone) w++;
-        if (tone) paths[tone] = (paths[tone] || '') + `M${x} ${y}h${w}v1h-${w}z`;
-        x += w;
-      }
-    }
-    const body = Object.keys(paths).map(t => `<path class="av-${t}" d="${paths[t]}"/>`).join('')
-      + bars.map(([t, x, y, w, h]) => `<path class="av-${t}" d="M${x} ${y}h${w}v${h}h-${w}z"/>`).join('');
-    return (drawn[key] = svg(body));
-  }
-  function svg(body) {
-    return `<svg class="ist-avatar-px" viewBox="${GRID}" preserveAspectRatio="xMidYMid slice" shape-rendering="crispEdges" aria-hidden="true">${body}</svg>`;
+    return (drawn[key] = `<svg class="ist-avatar-px" viewBox="${GRID}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${
+      figure ? `<g transform="${POSE}">${figure()}</g>` : ''}${bars.map(fill).join('')}</svg>`);
   }
 
   function esc(s) {
@@ -156,16 +122,20 @@
     if (avatarUrl) {
       const src = (global.Palette && global.Palette.avatarSrc) ? global.Palette.avatarSrc(avatarUrl) : avatarUrl;
       const img = `<img src="${esc(src)}" alt="">`;
-      return inJail ? `<span class="ist-avatar-stack">${img}${paint('|jail', [], bars)}</span>` : img;
+      return inJail ? `<span class="ist-avatar-stack">${img}${paint('|jail', null, bars)}</span>` : img;
     }
     const hair = own(HAIRS, avatarHair), hat = own(HATS, avatarHat);
     const acc = own(ACCESSORIES, avatarAccessory), shirt = own(SHIRTS, avatarShirt) || DEFAULT_SHIRT;
-    const h = HAIRS[hair] || {};
-    const layers = [
-      ...(h.back || []), ...HEAD, ...(acc === 'glasses' ? [] : BROWS), ...SHIRTS[shirt],
-      ...(ACCESSORIES[acc] || []), ...(h.front || []), ...(HATS[hat] || []),
-    ];
-    return `<span class="ist-avatar-stack">${paint([hair, hat, acc, shirt, inJail ? 1 : 0].join('|'), layers, bars)}</span>`;
+    const h = HAIRS[hair] || {}, back = h.back ? [h.back] : [], front = h.front ? [h.front] : [];
+    const figure = () => {
+      const all = [...back, HEAD, NECK, TORSO, ...front];
+      return outline('ink', WHITE_LINE + BLACK_LINE, all) + outline('on', WHITE_LINE, all) + [
+        ...back.map(p => ['ink', p]), ['skin', NECK], ['shade', NECK_SHADE], ...SHIRTS[shirt],
+        ['skin', HEAD], ...front.map(p => ['ink', p]),
+        ...(ACCESSORIES[acc] || BROWS), ...EYES, ...NOSE, ...MOUTH, ...(HATS[hat] || []),
+      ].map(fill).join('');
+    };
+    return `<span class="ist-avatar-stack">${paint([hair, hat, acc, shirt, inJail ? 1 : 0].join('|'), figure, bars)}</span>`;
   }
 
   global.IstAvatar = { SOZCU_REQUIRED_COUNT, DEFAULT_SHIRT, html };

@@ -2608,16 +2608,19 @@ and adding another is a row in that table. The avatar used to be one of them and
 (next paragraph). **The alpha row of `feColorMatrix` must PASS ALPHA THROUGH** (`0 0 0 1 0`): forced
 opaque, a transparent drawing floods with the darkest tone on its ladder.
 
-**The avatar is drawn square by square** (`avatar.js`), in the badges' own hand: flat blocks on a
-32-wide grid, facing you, on a plain ground, with a one-square dark outline round the whole figure.
-There are no picture files. A figure is a pile of layers (hair behind, head, shirt, accessory, hair
-in front, a politician's jail bars), each a list of `[tone, x, y, w, h]`; `paint()` lays them on the
-grid, outlines them and writes one path per tone, so any hair goes with any shirt. The tones are
-fills in frames.css ("THE AVATAR IS DRAWN"), all mixed from `--av-paper` and `--av-ink`, and the
-ground is `--av-backdrop`, so it follows both palettes and the night by itself. A new hair, shirt or
-accessory is an entry in avatar.js, its option in profile-card.js, and a value the column's check
-constraint accepts (`db/avatar_*.sql`). The avatar steps down only a little at night: dimmed with
-the page, nobody could read it.
+**The avatar is cut with straight edges** (`avatar.js`), in the logo's hand: flat shapes with sharp
+corners, a thin white line round the whole figure and a heavier black one outside it (`WHITE_LINE` /
+`BLACK_LINE`), standing straight and facing you on a plain ground. The owner chose it over the square
+by square drawing that came before, and over a leaning figure, one-line drawings and a hard side
+light. **The face stays quiet**: level brows, upright eyes, a small mouth, a nose that is only a shade;
+slanted and sharpened it read as sly. There are no picture files. A figure is a pile of polygons on
+the petek's hexagon (100 wide, 115.5 tall): hair behind, neck, shirt, head, hair, face, a politician's
+jail bars; `outline()` grows all of them together for the two lines, so any hair goes with any shirt.
+The tones are fills in frames.css ("THE AVATAR IS DRAWN"), all mixed from `--av-paper` and `--av-ink`,
+and the ground is `--av-backdrop`, so it follows both palettes and the night by itself. A new hair,
+shirt or accessory is an entry in avatar.js, its option in profile-card.js, and a value the column's
+check constraint accepts (`db/avatar_*.sql`). The avatar steps down only a little at night: dimmed
+with the page, nobody could read it.
 
 **Nobody is bare-chested, so the shirt is the one layer with no "none"** (`DEFAULT_SHIRT` in
 avatar.js). A member with no shirt recorded wears the white one, and picking Beyaz stores **`null`**;
@@ -5740,8 +5743,10 @@ stickers any more: nothing is dragged onto the avatar.
   (`IstScoreboard.memberRecord` → `weeksWon`, asked once per opening; the list says so while it is being
   read). **Bir Yıllık Üye** (`year`, "365") is for anybody whose first year as a member is over,
   counted in İstanbul calendar days from `joined_at` (`memberYear`); it is the one locked badge that
-  answers a press: its line turns into how many months and days are left and the date. **Boğa Heykeli** is for members LIVING in Kadıköy (`lives`), **Kartal Heykeli** Beşiktaş, **Boğaziçi Üniversitesi** Sarıyer, **Bomonti Fabrikası** Şişli, **Atatürk Havalimanı** Bakırköy, **Ayasofya** Fatih; **Kız Kulesi** is for members BORN in Üsküdar, **Galata Kulesi** Beyoğlu, **Valens Kemeri** for those born in Fatih, **Atatürk Müzesi** Şişli, **Yeşilköy Feneri** Bakırköy (`born`, `birth_place`); **Haydarpaşa Garı**, where people arrived in the city, is for members born outside İstanbul (`born: 'istanbul_disi'`). **10 Kez Sözcü** (`sozcu: 10`, a megaphone) counts the member's Sözcü days up to today, the band's own number; locked, it says how many they have. **10 Kişiye Kefil** (`kefil: 10`, one figure with two behind, over a 10) counts the members they vouched for (`kefaletCount`, `profiles.referred_by`). **1000 Puan** (`points: 1000`, "1K") reads the band's total (`memberRecord().points`), asked together with the weeks won. **Badges are our own drawings now** (`BADGE_ART`): flat, lightly stepped blocks on a grid of 2px
-  squares, a tower coming up from the foot of the hexagon on the house red, in the sheet's own tokens so it
+  answers a press: its line turns into how many months and days are left and the date. **Boğa Heykeli** is for members LIVING in Kadıköy (`lives`), **Kartal Heykeli** Beşiktaş, **Boğaziçi Üniversitesi** Sarıyer, **Bomonti Fabrikası** Şişli, **Atatürk Havalimanı** Bakırköy, **Ayasofya** Fatih; **Kız Kulesi** is for members BORN in Üsküdar, **Galata Kulesi** Beyoğlu, **Valens Kemeri** for those born in Fatih, **Atatürk Müzesi** Şişli, **Yeşilköy Feneri** Bakırköy (`born`, `birth_place`); **Haydarpaşa Garı**, where people arrived in the city, is for members born outside İstanbul (`born: 'istanbul_disi'`). **10 Kez Sözcü** (`sozcu: 10`, a megaphone) counts the member's Sözcü days up to today, the band's own number; locked, it says how many they have. **10 Kişiye Kefil** (`kefil: 10`, one figure with two behind, over a 10) counts the members they vouched for (`kefaletCount`, `profiles.referred_by`). **1000 Puan** (`points: 1000`, "1K") reads the band's total (`memberRecord().points`), asked together with the weeks won. **Badges are our own drawings now** (`BADGE_ART`): flat blocks written on a grid of 2px
+  squares and **cut on the way to the screen** (`badgeCutHTML`): every staircase becomes one straight slope, so a badge
+  has the avatar's sharp edges while its drawing stays squares anybody can edit (never draw one as polygons; look at a new
+  one cut, not as written). A tower coming up from the foot of the hexagon on the house red, in the sheet's own tokens so it
   follows both palettes and the night. A statue is drawn square by square in
   ink (`badgeRows`), a number in light squares with an ink shadow (`badgeText`). A new one is an entry in `BADGE_ART` and a line in `BADGES`. The rule is checked in the client only.
 
