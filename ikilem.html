@@ -17,11 +17,11 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
-  <script src="i18n.js?v=50"></script>
+  <script src="i18n.js?v=51"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=6"></script>
   <link rel="stylesheet" href="palette.css?v=24">
-  <link rel="stylesheet" href="ui.css?v=3">
+  <link rel="stylesheet" href="ui.css?v=4">
   <script src="stops.js?v=1"></script>
   <script src="petek-rings.js?v=2"></script>
   <link rel="stylesheet" href="petek-rings.css?v=2">
@@ -55,7 +55,6 @@
 
     /* The house card: ink on three sides, a heavier foot, the red flag. */
     .ik-card { position: relative; background: var(--lit-hi, #fff); border: 2px solid var(--ink); border-bottom-width: 5px; text-align: left; }
-    .ik-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--ink-red); }
     .ik-k { font: 800 0.62rem/1 var(--font-ui); letter-spacing: 0.14em; white-space: nowrap; }
 
     /* ── The page ── */
@@ -79,8 +78,7 @@
     .ik-brand { font: 900 1.25rem/38px var(--font-ui); letter-spacing: -0.03em; }
     @media (max-width: 380px) { .ik-brand { visibility: hidden; } }
     .ik-head h1 { font-size: min(1.3rem, 5.4vw); font-weight: 900; letter-spacing: -0.02em; line-height: 1.2; }
-    .ik-hud { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 12px 5px 16px; background: var(--lit-hi, #fff); border: 2px solid var(--ink); border-bottom-width: 4px; color: var(--ink-red); }
-    .ik-hud::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ink-red); }
+    .ik-hud { position: relative; display: flex; align-items: center; gap: 10px; padding: 6px 12px 5px; background: var(--lit-hi, #fff); border: 2px solid var(--ink); border-bottom-width: 4px; color: var(--ink-red); }
     .ik-gems { display: flex; gap: 5px; }
     .ik-gem { width: 16px; height: 18px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: color-mix(in srgb, var(--ink) 16%, transparent); transition: background 0.25s ease; }
     .ik-gem.ok { background: var(--ink-red); }
@@ -93,8 +91,7 @@
     /* ── The four polls ── nothing on one changes size when it is answered,
        so the others never move under the finger. */
     .ik-polls { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; flex-direction: column; justify-content: safe center; gap: 9px; }
-    .ik-poll { flex: 0 1 152px; min-height: 118px; display: flex; flex-direction: column; gap: 6px; padding: 8px 11px 7px 19px; transition: border-color 0.3s ease; }
-    .ik-poll::before { transition: background 0.3s ease; }
+    .ik-poll { flex: 0 1 152px; min-height: 118px; display: flex; flex-direction: column; gap: 6px; padding: 8px 11px 7px; transition: border-color 0.3s ease; }
     .ik-up { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; }
     .ik-up h2 { font-size: min(1rem, 4.5vw); font-weight: 900; letter-spacing: -0.015em; line-height: 1.15; }
     .ik-chip { flex: none; padding: 5px 6px 4px; border: 2px solid var(--ink); font: 800 0.58rem/1 var(--font-ui); letter-spacing: 0.1em; white-space: nowrap; }
@@ -120,7 +117,6 @@
     .ik-note.new { animation: ik-clue 0.5s cubic-bezier(0.2, 1, 0.3, 1); }
     @keyframes ik-clue { from { opacity: 0; transform: translateX(-10px); } }
     .ik-poll.miss { border-color: color-mix(in srgb, var(--ink) 55%, transparent); }
-    .ik-poll.miss::before { background: color-mix(in srgb, var(--ink) 45%, transparent); }
     .ik-foot { flex: none; min-height: 46px; display: grid; align-items: center; text-align: center; font-size: 0.86rem; font-weight: 800; }
     .ik-foot .ui-btn { text-transform: none; }
     .ik-empty { flex: 1; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; }
@@ -131,7 +127,7 @@
     html.ik-res .ik-hud, html.ik-res .ik-polls, html.ik-res .ik-foot { display: none; }
     .ik-results { flex: 1 1 0; min-height: 0; max-height: 720px; display: flex; flex-direction: column; gap: 10px; }
     .ik-results > * { flex: none; }
-    .ik-score { padding: 12px 14px 11px 20px; }
+    .ik-score { padding: 12px 14px 11px; }
     .ik-rib { display: flex; align-items: center; gap: 10px; color: var(--ink-red); }
     .ik-rib::after { content: ''; flex: 1; height: 2px; background: currentColor; opacity: 0.85; }
     .ik-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 12px; margin-top: 10px; }
@@ -142,8 +138,7 @@
     .ik-tabs { flex-wrap: nowrap; }
     .ik-tabs .ui-chip { min-width: 0; padding: 11px 4px 10px; font-size: min(0.66rem, 2.9vw); text-transform: none; white-space: nowrap; }
     .ik-results > .ik-pane { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 7px; }
-    .ik-res-poll { flex: 0 1 92px; min-height: 58px; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 6px 12px 5px 18px; }
-    .ik-res-poll.miss::before { background: color-mix(in srgb, var(--ink) 45%, transparent); }
+    .ik-res-poll { flex: 0 1 92px; min-height: 58px; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 6px 12px 5px; }
     .ik-res-poll .q { display: flex; justify-content: space-between; gap: 8px; color: var(--ink-red); overflow: hidden; }
     .ik-res-poll .q span { font: 800 min(0.62rem, 2.7vw)/1.45 var(--font-ui); letter-spacing: 0.1em; white-space: nowrap; }
     .ik-res-poll .q span:first-child { overflow: hidden; text-overflow: ellipsis; }
@@ -175,7 +170,7 @@
     html:not(.ist-inline) #ik-intro { background: var(--paper); }
     #ik-intro.in { opacity: 1; }
     #ik-intro.out { opacity: 0; pointer-events: none; }
-    #ik-intro .ik-card { width: min(100%, 340px); margin: auto; padding: 16px 18px 16px 26px; border-bottom-width: 6px; transform: translateY(22px); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+    #ik-intro .ik-card { width: min(100%, 340px); margin: auto; padding: 16px 18px; border-bottom-width: 6px; transform: translateY(22px); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
     #ik-intro.in .ik-card { transform: none; }
     #ik-intro.out .ik-card { transform: translateY(30px); transition: transform 0.35s ease-in; }
     #ik-intro h1 { font-size: 2.5rem; font-weight: 900; letter-spacing: -0.04em; line-height: 1; }

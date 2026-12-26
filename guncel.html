@@ -28,11 +28,11 @@
   <script src="guncel-kinds.js?v=2"></script>
   <script src="scoreboard.js?v=12"></script>
   <script src="game-storage.js?v=3"></script>
-  <script src="i18n.js?v=50"></script>
+  <script src="i18n.js?v=51"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=6"></script>
   <link rel="stylesheet" href="palette.css?v=24">
-  <link rel="stylesheet" href="ui.css?v=3">
+  <link rel="stylesheet" href="ui.css?v=4">
   <script src="stops.js?v=1"></script>
   <script src="petek-rings.js?v=2"></script>
   <link rel="stylesheet" href="petek-rings.css?v=2">
@@ -144,12 +144,11 @@
       justify-content: center;
       gap: 10px;
       margin: 6px auto 0;
-      padding: 6px 12px 5px 16px;
+      padding: 6px 12px 5px;
       background: var(--lit-hi, #fff);
       border: 2px solid var(--ink);
       border-bottom-width: 4px;
     }
-    .gn-hud::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ink-red); }
     .gn-hud[hidden] { display: none; }
     .gn-hud-k, .gn-hud-n {
       font: 800 0.58rem/1 var(--font-ui);
@@ -213,8 +212,8 @@
       aspect-ratio: 16 / 10;
       display: grid;
       grid-template-columns: minmax(0, 1fr);
-      grid-template-rows: auto minmax(0, 1fr) auto;
-      padding: 12px 16px 10px 24px;
+      grid-template-rows: auto minmax(0, 1fr);
+      padding: 12px 18px;
       background: var(--lit-hi, #fff);
       color: var(--ink);
       border: 2px solid color-mix(in srgb, var(--ink-red) calc(var(--sy, 0) * 100%), var(--ink));
@@ -225,14 +224,6 @@
       -webkit-tap-highlight-color: transparent;
       touch-action: none;
       transition: transform 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.12), opacity 0.3s ease;
-    }
-    /* The flag down the leading edge, as on every card in the app. */
-    .gn-dcard::before {
-      content: '';
-      position: absolute;
-      left: 0; top: 0; bottom: 0;
-      width: 7px;
-      background: var(--ink-red);
     }
     .gn-dcard.d0 { z-index: 4; cursor: grab; }
     .gn-dcard.d1 { z-index: 3; transform: translateY(12px) scale(0.95); }
@@ -269,17 +260,6 @@
       overflow-wrap: normal;
     }
     .gn-dc-t.gn-break { overflow-wrap: anywhere; }
-    .gn-dc-foot {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font: 800 0.56rem/1 var(--font-ui);
-      letter-spacing: 0.14em;
-      color: var(--muted);
-      min-height: 14px;
-    }
-    .gn-dc-foot span { white-space: nowrap; }
-    .gn-dc-foot .y { color: var(--ink-red); }
     .gn-dc-stamp {
       position: absolute;
       top: 12px;
@@ -358,15 +338,13 @@
     .gn-act.pass span { flex: none; white-space: nowrap; overflow-wrap: normal; }
     @media (max-width: 380px) { .gn-act.pass { flex-direction: column; gap: 3px; } }
     .gn-act i { font-style: normal; font-size: 1.15em; line-height: 1; flex: none; }
-    /* The pick is the primary: inked, on a black foot, the red flag down
-       its edge (the home screen's game buttons). */
+    /* The pick is the primary: inked, on a black foot. */
     .gn-act.yes {
       background: var(--ink);
       color: var(--lit-hi, var(--paper));
       border-color: var(--ink);
       border-bottom-color: #000;
     }
-    .gn-act.yes::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--ink-red); }
     .gn-act:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; }
     .gn-act:disabled { opacity: 0.45; cursor: default; }
 
@@ -430,13 +408,12 @@
     .gr-score {
       position: relative;
       flex: none;
-      padding: 12px 14px 11px 20px;
+      padding: 12px 14px 11px;
       background: var(--lit-hi, #fff);
       border: 2px solid var(--ink);
       border-bottom-width: 5px;
       transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 1, 0.3, 1);
     }
-    .gr-score::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink-red); }
     .gr-score.gr-wait { opacity: 0; transform: translateY(14px); }
     /* The verdict is the post's kicker: spaced capitals in red, and a
        rule run out from it to the far edge. */
@@ -486,14 +463,13 @@
        other end; the sentence under it. */
     .gr-item {
       position: relative;
-      padding: 9px 12px 9px 21px;
+      padding: 9px 12px;
       background: var(--lit-hi, #fff);
       color: var(--ink);
       border: 2px solid var(--ink);
       border-bottom-width: 5px;
       transition: color 0.2s ease, border-color 0.2s ease;
     }
-    .gr-item::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink-red); }
     .gr-top {
       display: flex;
       justify-content: space-between;
@@ -516,7 +492,6 @@
       border-color: color-mix(in srgb, var(--muted) 75%, transparent);
       border-bottom-width: 2px;
     }
-    .gr-item.miss::before, .gr-item.told::before { background: color-mix(in srgb, var(--muted) 70%, transparent); }
     .gr-item.miss .gr-top, .gr-item.told .gr-top { color: var(--muted); }
     .gr-item.miss .gr-v { color: var(--ink); }
     .gr-item.told { border-style: dashed; }
@@ -525,7 +500,6 @@
     .gr-item.left .gr-d b { color: var(--ink-red); font-weight: 900; letter-spacing: 0.08em; }
     /* Face down, before the reveal reaches it: the sentence alone. */
     .gr-item.gr-hide { color: var(--ink); border: 2px solid var(--ink); border-bottom-width: 5px; }
-    .gr-item.gr-hide::before { background: var(--ink-red); }
     .gr-item.gr-hide .gr-top, .gr-item.gr-hide .gr-d { visibility: hidden; }
     @keyframes gr-flip {
       0%   { transform: perspective(600px) rotateX(-90deg); }
@@ -555,11 +529,9 @@
       transition: clip-path 0.34s cubic-bezier(0.2, 0.9, 0.25, 1);
     }
     .gm-page[hidden] { display: none; }
-    .gm-page::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink-red); z-index: 1; }
-    .gm-page.miss::before, .gm-page.told::before { background: color-mix(in srgb, var(--muted) 70%, transparent); }
     .gm-head {
       flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 10px 12px 10px 20px; border-bottom: 2px solid color-mix(in srgb, var(--ink) 14%, transparent);
+      padding: 10px 12px 10px 16px; border-bottom: 2px solid color-mix(in srgb, var(--ink) 14%, transparent);
     }
     .gm-back {
       flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0; background: none; border: 0;
@@ -571,7 +543,7 @@
     .gm-page.left .gm-v { color: var(--ink-red); }
     .gm-body {
       flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain;
-      padding: 16px 18px 22px 26px;
+      padding: 16px 16px 22px;
     }
     .gm-when { font: 800 0.62rem/1.2 var(--font-ui); letter-spacing: 0.14em; color: var(--ink-red); }
     .gm-page.miss .gm-when, .gm-page.told .gm-when { color: var(--muted); }
@@ -814,7 +786,7 @@
       box-sizing: border-box;
       width: min(100%, 340px);
       margin: auto;
-      padding: 16px 18px 16px 26px;
+      padding: 16px 18px;
       background: var(--lit-hi, var(--paper-card, #fff));
       border: 2px solid var(--ink);
       border-bottom-width: 6px;
@@ -824,7 +796,6 @@
       transform: translateY(22px);
       transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .gi-card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; background: var(--ink-red); }
     #gn-intro-ov.gi-in .gi-card { transform: none; }
     #gn-intro-ov.gi-out .gi-card { transform: translateY(30px); transition: transform 0.35s ease-in; }
     /* The game's name is a black headline, nothing more. */
@@ -857,7 +828,6 @@
       font: 900 0.52rem/1.1 var(--font-ui);
       letter-spacing: 0.08em;
     }
-    .gi-mini::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--ink-red); }
     .gi-mini b { max-width: 62px; padding: 3px 5px 2px; border: 2px solid; text-align: center; }
     .gi-mini.no b { color: var(--ink); transform: rotate(10deg); }
     .gi-mini.yes b { color: var(--ink-red); transform: rotate(-10deg); }
@@ -1285,10 +1255,9 @@ const dcardEl = (i) => $('gn-deck').querySelector('.gn-dcard[data-i="' + i + '"]
 function dcardHTML(i) {
   const c = puzzle.cards[i];
   const w = swipeWords();
-  return '<div class="gn-dc-top"><span>' + esc(upper(L('Kart', 'Card'))) + ' ' + (order.indexOf(i) + 1) + '/' + CARD_COUNT + '</span>' +
+  return '<div class="gn-dc-top">' +
       '<span class="gn-dc-again"' + (passed.includes(i) ? '' : ' hidden') + '>' + esc(upper(L('Tekrar', 'Again'))) + '</span></div>' +
     '<div class="gn-dc-t">' + esc(cardText(c)) + '</div>' +
-    '<div class="gn-dc-foot"><span>‹ ' + esc(upper(w.no)) + '</span><span>↓ ' + esc(upper(passWord())) + '</span><span class="y">' + esc(upper(w.yes)) + ' ›</span></div>' +
     '<span class="gn-dc-stamp yes" aria-hidden="true">' + esc(upper(w.yes)) + '</span>' +
     '<span class="gn-dc-stamp no" aria-hidden="true">' + esc(upper(w.no)) + '</span>' +
     '<span class="gn-dc-stamp pass" aria-hidden="true">' + esc(upper(passWord())) + '</span>';
@@ -1480,13 +1449,11 @@ async function decide(way, fromY) {
   // The HUD's count and hexagons; a pick's own hexagon is inked by its spark.
   $('gn-left').innerHTML = over ? '' : '<b>' + deck.length + '</b>' + esc(upper(L('kart', deck.length === 1 ? 'card' : 'cards')));
   $('gn-goal').setAttribute('aria-label', L(picks.length + '/' + target() + ' seçildi', picks.length + '/' + target() + ' picked'));
-  // What the foot says: how many picks are left, and when a passed card
-  // comes round again that it is one.
+  // The foot speaks only when a passed card comes round again: how many
+  // picks and cards are left is the HUD's to say.
   if (!over) {
-    const left = target() - picks.length;
     const next = deck[0];
-    setStatus(esc(L(left + ' seçim kaldı.', left + (left === 1 ? ' pick' : ' picks') + ' left.')) +
-      (passed.includes(next) ? '<small>' + esc(L('Bu kart yeniden geldi.', 'This card has come round again.')) + '</small>' : ''));
+    setStatus(passed.includes(next) ? esc(L('Bu kart yeniden geldi.', 'This card has come round again.')) : '');
     // Stuck: the whole deck has gone by and a passed card is back. The
     // other game may unstick it (game-switch.js, once a night).
     if (passed.includes(next) && !firstGame() && window.IstGameSwitch) IstGameSwitch.nudge();
@@ -2047,10 +2014,7 @@ function renderAll() {
   $('gn-results').hidden = true;
   renderDeck(true);
   $('gn-share-top').disabled = true;
-  const left = target() - picks.length;
-  setStatus(moves || picks.length || passed.length
-    ? esc(L(left + ' seçim kaldı.', left + (left === 1 ? ' pick' : ' picks') + ' left.'))
-    : esc(L('Emin değilsen aşağı kaydır, kart arkaya geçer.', 'Not sure? Swipe down and the card goes to the back.')));
+  setStatus('');
 }
 
 // ── Sharing ──

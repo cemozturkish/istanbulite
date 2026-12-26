@@ -815,6 +815,14 @@ sb.from('articles').delete().eq('id', id)
 
 ### `admin.html` — Admin Dashboard
 - Login restricted to ADMIN_EMAIL
+- **The desk is plain, and it is in Turkish** (the sections that are not parked). Sentence case everywhere,
+  never small capitals or letter-spacing; five sizes (0.75 / 0.85 / 1 / 1.2 / 1.6rem); titles in ink, red
+  only for what deletes, what is wrong, today and the "+ Yeni" button; a button says what it does
+  ("Etkinliği ekle", not "Submit"). An explanation is a line or two: no `db/` file names, no history of how it used to
+  work; longer ones fold under "Nasıl çalışır" (`.md-hint`). The parked sections share the look but keep their
+  old, partly English words until they come back.
+- **There is no baskı board and no press bar any more** (a story or an event is up the day it is saved); what is
+  said about them below is history. The game calendar in Oyun is what sets a day's games.
 - **ONLY WHAT THE LAUNCH APP CARRIES STANDS ON THE RAIL** (`ADMIN_PARKED`, see "Launch
   state"): Etkinlik, Oyun, Üyeler and Renkler. `railPark()` moves every parked button, under a
   copy of the group heading it stood beneath, into one folded **Parktakiler** list at the foot
@@ -1768,11 +1776,11 @@ coordinates that say where each paper hangs.
   on every opening, so it is the petek "so far".
 - **It plays like a game and LOOKS like the house and the Instagram post** (the owner's call:
   the cards look like the app's buttons). Square corners everywhere — nothing in guncel.html has
-  a `border-radius` — a 2px ink frame on a heavier foot, a red flag down the leading edge of every
-  card (the deck's, the results', the petek's, the intro's, the HUD's), spaced red capitals for
+  a `border-radius` — a 2px ink frame on a heavier foot, no coloured edge, spaced red capitals for
   every label, a rule run out from a section's kicker, flat fills and no glows or soft shadows.
-  The three buttons are the house's: old news and the pass are ghosts, the pick inked on a black foot with the red
-  flag (the home screen's game buttons). **The game's name is a black headline, "Güncel"** — on
+  The three buttons are the house's: old news and the pass are ghosts, the pick inked on a black foot.
+  **Each thing is said once**: the three ways to throw are on the buttons alone, the picks and cards left in the HUD alone,
+  and the line at the foot speaks only when a passed card comes round again. **The game's name is a black headline, "Güncel"** — on
   the intro and on the sheet's top line — never the GÜN/CEL hexagons it had. Motion stays: a
   **HUD** bar under the question (a hexagon per pick, inked as a spark flies into it, then red or
   faded on the reveal; the cards left), the deck **dealt** in when the intro is put away, the
@@ -2255,7 +2263,7 @@ button:
 | `.ui-btn` (`.ui-ghost`, `.ui-danger`, `.ui-small`, `.ui-block`) | every button: 0.78rem / 800 / 0.14em. Plain is the primary — one per screen |
 | `.ui-link` | a button that is only words (the way back) |
 | `.ui-chips` > `.ui-chip` (`.on` / `aria-checked`) | one choice out of a few; the chosen one is inked |
-| `.ui-box` (`.ui-foot`, `.ui-rail`) · `.ui-empty` | the card · the dashed "nothing here" |
+| `.ui-box` (`.ui-foot`) · `.ui-empty` | the card · the dashed "nothing here". **No coloured edge down a card's side**: red is for today, a choice made and somebody going |
 | `.ui-rows` > `.ui-row` > `.ui-row-k` + `.ui-row-v` | a list of facts in a box, hairline between |
 | `.ui-step` | a value walked with two arrows (the avatar's rows) |
 | `.ui-stops` | one value out of a few that lie ALONG something, dragged on a rail (a plan's reach); behaviour is `stops.js` (`IstStops`) |
