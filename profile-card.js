@@ -3743,11 +3743,12 @@
       </span>`;
   }
 
-  // THE FACE, on the whole petek only (the logo; .ist-hive-whole): the
-  // member's own drawn avatar, in place of their name. It is in every
+  // THE FACE, on the whole petek (the logo; .ist-hive-whole) and on the
+  // layered home's petek stop: the member's own drawn avatar, in place of
+  // their name. It is in every
   // cell from the start and only faded in there, so opening the whole
   // petek builds nothing in the press frame (see "THE FACES" in
-  // profile-card.css). At rest a hexagon is a name.
+  // profile-card.css). Anywhere else a hexagon is a name.
   function hiveFaceHTML(url, hair, hat, accessory, shirt) {
     return window.IstAvatar
       ? `<span class="ist-hive-face" aria-hidden="true">${IstAvatar.html(url, hair, hat, accessory, shirt)}</span>` : '';
@@ -5822,6 +5823,25 @@
     h.text.textContent = label;
     h.text.style.fontSize = (Math.min(0.17, 0.8 / (Math.max(1, label.length) * 0.7)) * h.w).toFixed(2) + 'px';
   }
+  // The avatar in place of the name, when that is what the petek under the
+  // stage is showing (asked of the petek itself, so the two always agree).
+  function callFace(h, avatar) {
+    const st = _call && _call.stage;
+    if (!st || !st.faces || !global.IstAvatar || avatar[0]) return h;
+    const box = document.createElement('div');
+    box.innerHTML = IstAvatar.html(...avatar);
+    const art = box.querySelector('svg');
+    if (!art) return h;
+    // The tones are the class's; its width and height are not wanted here.
+    const g = svgEl('g', { class: 'ist-avatar-px', 'clip-path': 'url(#hc-face-clip)' }, h.g);
+    art.removeAttribute('class');
+    const [w, t] = [96.6, 111.54];
+    Object.entries({ x: -w / 2, y: -t / 2, width: w, height: t }).forEach(([k, v]) => art.setAttribute(k, v));
+    g.appendChild(art);
+    h.at.classList.add('hc-faced');
+    return h;
+  }
+  const memberAvatar = (c) => [c.avatar_url, c.avatar_hair, c.avatar_hat, c.avatar_accessory, c.avatar_shirt];
   function callAnim(node, frames, ms, easing) {
     const a = node.animate(frames, { duration: callStill() ? 1 : ms, easing: easing || 'cubic-bezier(.2,.8,.25,1)', fill: 'forwards' });
     return a.finished.catch(() => {});
@@ -5841,6 +5861,10 @@
     svg.innerHTML = '';
     const cam = svgEl('g', { class: 'hc-cam' }, svg);
     const stage = call.stage = { svg, cam, known: new Map(), seats: [], hot: null };
+    const worn = document.querySelector('#po-hive-plane .ist-hive-me .ist-hive-face');
+    stage.faces = !!worn && Number(getComputedStyle(worn).opacity) > 0.5;
+    svgEl('polygon', { points: '0,-55.77 48.3,-27.89 48.3,27.89 0,55.77 -48.3,27.89 -48.3,-27.89' },
+      svgEl('clipPath', { id: 'hc-face-clip' }, svg));
     const p = (_hive && _hive.profile) || {};
     const taken = new Set();
     const put = (q, r, label, cls, sub) => { const [x, y] = callXY(q, r); return callHex(cam, x, y, label, cls, 100, sub); };
@@ -5852,7 +5876,7 @@
     hiveCellsNow().forEach(c => {
       if (hiveRing(c.q, c.r) !== 1) return;
       taken.add(c.q + ',' + c.r);
-      stage.known.set(String(c.member_id), put(c.q, c.r, hiveMemberFirstName(c), 'hc-near', hiveMemberDistrict(c)));
+      stage.known.set(String(c.member_id), callFace(put(c.q, c.r, hiveMemberFirstName(c), 'hc-near', hiveMemberDistrict(c)), memberAvatar(c)));
     });
     HIVE_DIRS.forEach(([q, r], d) => {
       if (taken.has(q + ',' + r)) return;
@@ -5865,6 +5889,7 @@
       if (d === call.dir) h.at.classList.add('hc-given');
     });
     stage.me = put(0, 0, capitalizeName(String(p.first_name || '').trim()) || callT('profile.hive.level.self'), 'hc-me');
+    callFace(stage.me, [_hive && _hive.avatarUrl, _hive && _hive.avatarHair, _hive && _hive.avatarHat, _hive && _hive.avatarAccessory, _hive && _hive.avatarShirt]);
     if (call.dir != null) {
       const [q, r] = HIVE_DIRS[call.dir];
       stage.u = callXY(q, r);
@@ -6280,10 +6305,10 @@
     });
     cells.filter(c => !before.has(String(c.member_id)) && c !== them && hiveRing(c.q, c.r) < 4)
       .forEach(c => {
-        const h = callHex(g, ...callXY(c.q, c.r), hiveMemberFirstName(c), 'hc-far', 100, hiveMemberDistrict(c));
+        const h = callFace(callHex(g, ...callXY(c.q, c.r), hiveMemberFirstName(c), 'hc-far', 100, hiveMemberDistrict(c)), memberAvatar(c));
         if (hiveRing(c.q, c.r) > 1) st.past.push(h);
       });
-    if (them) callHex(g, u[0], u[1], hiveMemberFirstName(them), 'hc-near', 100, hiveMemberDistrict(them));
+    if (them) callFace(callHex(g, u[0], u[1], hiveMemberFirstName(them), 'hc-near', 100, hiveMemberDistrict(them)), memberAvatar(them));
     const at = (f) => `translate(${u[0] * f}px, ${u[1] * f}px)`;
     await callAnim(g, [{ transform: at(2.4), opacity: 0 }, { transform: at(1.9), opacity: 1, offset: 0.25 }, { transform: at(0.7), opacity: 1 }], 1100);
     await callWait(callStill() ? 0 : 350);
