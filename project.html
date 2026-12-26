@@ -4397,7 +4397,8 @@
       /* The three levels, down the left edge under the top bar. Tiles in
          the house style: ink border on paper, the one the reader is on
          inked (as a chosen .ui-chip is), a hairline joining them. Under
-         the drawers, gone with the whole petek or a game. */
+         the drawers, gone with a game. While the whole petek is up it stands
+         over that too, moved out of #fb-home for as long (railOverWhole). */
       .fbl-levels {
         position: absolute;
         left: 0;
@@ -4450,7 +4451,8 @@
       .fbl-lv.on { color: var(--lit-hi, #fff); transform: translateX(0); }
       .fbl-lv.on::before { background: var(--ink); }
       .fbl-lv:not(.on):active { transform: translateX(-6px); }
-      .fb.fb-layers:is(.fb-whole-wash, .fb-ingame) .fbl-levels { opacity: 0; pointer-events: none; }
+      .fb.fb-layers.fb-ingame .fbl-levels { opacity: 0; pointer-events: none; }
+      .fb.fb-layers > .fbl-levels { z-index: 7; }   /* over the whole petek (6) */
       /* Behind whatever is open, not only faded: the marks layer (and a
          note's window in it) is an earlier sibling inside #fb-home, so
          the rail has to drop under it to let the window stand in front. */
@@ -10278,8 +10280,17 @@ function ensureLevels() {
   }
   el.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('.fbl-lv');
-    if (!b || !layersOn() || layersLocked()) return;
+    if (!b || !layersOn()) return;
     const stop = Number(b.dataset.stop);
+    // Over the whole petek: it closes first, and the walk starts once it
+    // has gone (wholeGone). The tab is inked at once, so the press is seen.
+    if (hiveWhole) {
+      hl.afterWhole = stop;
+      el.querySelectorAll('.fbl-lv').forEach(x => x.classList.toggle('on', x === b));
+      if (petekIsOpen()) closePetek();
+      return;
+    }
+    if (layersLocked()) return;
     if (homeOpen) closeHomeCard();
     if (hl.agenda) agendaTo(0);
     if (Math.round(hl.pos) !== stop) layersGo(stop);
@@ -15119,6 +15130,26 @@ function petekResetClock(on) {
   petekResetTimer = setInterval(paintPetekReset, 1000);
 }
 
+// The level rail stands over the whole petek. It lives in #fb-home, which
+// is under the wash, so it is lifted out into the book while the petek is
+// up and put back once it has gone. Same place on the screen either way.
+function railOverWhole(up) {
+  const rail = document.getElementById('fb-levels');
+  const home = document.getElementById('fb-home');
+  const to = up && layersOn() ? box : home;
+  if (rail && to && rail.parentNode !== to) to.appendChild(rail);
+}
+// The whole petek has gone: the rail goes home, and a level pressed on it
+// meanwhile is walked to.
+function wholeGone() {
+  railOverWhole(false);
+  const stop = hl.afterWhole;
+  hl.afterWhole = null;
+  hl.shownLevel = null;
+  if (stop != null && layersOn() && Math.round(hl.pos) !== stop) layersGo(stop);
+  else if (layersOn()) layersRender();
+}
+
 function setHiveWhole(on) {
   on = !!on;
   const card = window.IstProfileCard;
@@ -15129,6 +15160,9 @@ function setHiveWhole(on) {
   if (on) {
     // Whatever card stood open is about the screen being washed out.
     if (homeOpen) closeHomeCard();
+    hl.afterWhole = null;
+    hl.shownLevel = null;
+    railOverWhole(true);
     // ── The wash goes first, on a frame of its own ──
     // Growing the window and lifting the field is the heavy half (style
     // for every ring, a re-fit), and on WebKit a heavy press frame is
@@ -15173,6 +15207,7 @@ function setHiveWhole(on) {
     box.classList.remove('fb-whole-wash');
     if (vmapOn()) layersWhole(false); else closeShores();
     hiveWhole = false;
+    wholeGone();
     return;
   }
   // The wash leaves AFTER the field, never before it (its own delay, in
@@ -15201,6 +15236,7 @@ function setHiveWhole(on) {
     // The layered home's window stands on the bar it measured (layersLayout).
     if (layersOn()) layersLayout(); else if (deskVmapOn()) deskVmapLayout();
     if (card && card.releaseHiveAnchor) card.releaseHiveAnchor();
+    wholeGone();
   }, Math.max(ms || 0, washMs));
 }
 
