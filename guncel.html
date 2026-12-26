@@ -27,7 +27,7 @@
   <script src="ist-date.js?v=9"></script>
   <script src="guncel-kinds.js?v=2"></script>
   <script src="scoreboard.js?v=11"></script>
-  <script src="game-storage.js?v=2"></script>
+  <script src="game-storage.js?v=3"></script>
   <script src="i18n.js?v=50"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=6"></script>
@@ -2637,7 +2637,7 @@ const gnReady = new Promise(r => { gnReadyResolve = r; });
 async function init() {
   // A board already finished opens straight on its results: pressing
   // Güncel again after leaving is how the score screen is looked at.
-  try { await initBoard(); } finally { gnReadyResolve(); if (over) skipGuncelIntro(); else fillGuncelIntro(); }
+  try { await initBoard(); } finally { gnReadyResolve(); if (over) skipGuncelIntro(); else fillGuncelIntro(); if (gnIntroSkipped) document.documentElement.classList.remove('gn-intro-on'); }
 }
 async function initBoard() {
   let session = null, isAdmin = false;
@@ -2707,10 +2707,11 @@ async function initBoard() {
 if (window.I18N && I18N.onChange) I18N.onChange(() => { paintSound(); if (puzzle) renderAll(); });
 
 
-// ── THE INTRO: the night's front page, on every opening ──
+// ── THE INTRO: the night's front page, until the board is finished ──
 // See "THE INTRO" in the stylesheet. Opened at once, filled in once the
 // board has loaded (init), closed by a tap, the button, Enter or Space.
 let gnIntroClosed = false;
+let gnIntroSkipped = false;   // put away unseen: the board was finished
 let gnIntroAt = 0;
 function paintGuncelIntro() {
   const ov = $('gn-intro-ov');
@@ -2798,7 +2799,7 @@ function fillGuncelIntro() {
 function closeGuncelIntro() {
   if (gnIntroClosed) return;
   // The press that opened the game must not also close its intro.
-  if (performance.now() - gnIntroAt < 400) return;
+  if (!$('gn-intro-ov').classList.contains('gi-in') || performance.now() - gnIntroAt < 400) return;
   gnIntroClosed = true;
   const ov = $('gn-intro-ov');
   const root = document.documentElement;
@@ -2823,11 +2824,12 @@ function closeGuncelIntro() {
 // Put away at once, unseen: a finished board has nothing to introduce.
 function skipGuncelIntro() {
   if (gnIntroClosed) return;
-  gnIntroClosed = true;
+  // gn-intro-on stays until init has drawn the results (init takes it
+  // off), so the empty board is never seen under it.
+  gnIntroClosed = gnIntroSkipped = true;
   const ov = $('gn-intro-ov');
   ov.classList.remove('gi-in');
   ov.hidden = true;
-  document.documentElement.classList.remove('gn-intro-on');
 }
 (function openGuncelIntro() {
   const ov = $('gn-intro-ov');
@@ -2837,8 +2839,13 @@ function skipGuncelIntro() {
   ov.hidden = false;
   gnIntroAt = performance.now();
   // It comes in once the board is known (or after a moment, if that is
-  // slow), so a finished board is never shown an intro it then drops.
-  Promise.race([gnReady, wait(900)]).then(() => {
+  // slow), and never before it is known that tonight is not finished: a
+  // finished board opens on its results with no intro at all.
+  const finished = Promise.race([
+    gameStorage.finishedToday({ key: SAVE_KEY, game: GAME, date: SEED, over: st => !!st.over }),
+    wait(2000),
+  ]).then(done => { if (done) skipGuncelIntro(); });
+  Promise.all([finished, Promise.race([gnReady, wait(900)])]).then(() => {
     if (gnIntroClosed) return;
     gnIntroAt = performance.now();
     requestAnimationFrame(() => requestAnimationFrame(() => { if (!gnIntroClosed) ov.classList.add('gi-in'); }));

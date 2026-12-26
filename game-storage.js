@@ -66,10 +66,23 @@
       } catch (e) { return false; }
     }
 
+    // Whether tonight's board is already finished, asked as early as a page
+    // can: this browser's own save first, then the result row. It is what
+    // decides that a game opens on its results with no intro, so it must not
+    // wait for the word or the cards. `over` reads the game's own save.
+    async function finishedToday({ key, game, date, over }) {
+      try {
+        const raw = await access('get', key);
+        if (raw && over(JSON.parse(raw))) return true;
+      } catch (e) { /* an unreadable save says nothing */ }
+      return finishedElsewhere(game, date);
+    }
+
     return {
       session,
       loadBoard,
       finishedElsewhere,
+      finishedToday,
       get: key => access('get', key),
       set: (key, value) => access('set', key, value),
       remove: key => access('remove', key),
