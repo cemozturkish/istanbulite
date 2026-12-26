@@ -1661,17 +1661,18 @@
 
     /* ── THE RESULTS (#sz-results) ──────────────────────────────────
        The end screen, laid out the way Güncel's is (guncel.html, THE
-       RESULTS), and ONE SCREEN: it does not scroll. Top to bottom: the
-       score card (the verdict, the line, the reader's own rows as colours,
-       the points), three tabs, the one pane that is open, and the
-       buttons. The panes are KELİME (the word and what it means), PETEĞİN
-       (how the reader's petek did on it, from hive_map() and game_results,
-       drawn as the petek itself: petek-rings.js) and SÖZCÜ (picking a night's
-       word). The pane takes the height that is left and the word's fits
-       itself into it (fitSrWord); only a screen too short for that (a
-       small phone with the page zoomed) scrolls inside the pane. It
-       stands over the game (html.sz-res-on puts the board, band and
-       keyboard away); "Tahta" lets the board back. */
+       RESULTS), and ONE SCREEN. Top to bottom: SÖZCÜ OL as one wide button
+       (picking a night's word: pressed, its card takes the screen under it,
+       pressed again the results are back), the score card laid out the way
+       the Instagram word post is (the verdict and the date, the word as
+       its syllable staircase, the dictionary entry, then the reader's own
+       night), and under it the reader's PETEK on tonight's word, from
+       hive_map() and game_results (petek-rings.js). No tabs, no share
+       button of its own (the arrow at the top shares) and no way back to
+       the board: the owner's call. The card gives way to the petek
+       (fitSrCard); only a screen too short for both scrolls. It stands
+       over the game (html.sz-res-on puts the board, band and keyboard
+       away). */
     .sz-results {
       position: fixed;
       /* Under the floating buttons' line, so what scrolls is cut off there
@@ -1696,7 +1697,8 @@
       box-sizing: border-box;
       width: min(100%, 520px);
       height: 100%;
-      max-height: 720px;
+      max-height: 860px;
+      overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
       margin: 0 auto;
       /* The foot clears the logo, which stands a little over the bar. */
       padding: 4px var(--screen-inset, 16px) 16px;
@@ -1716,9 +1718,10 @@
       position: relative;
       background: var(--lit-hi, #fff); color: var(--ink);
       border: 2px solid var(--ink); border-bottom-width: 5px;
-      padding: 12px 14px 11px;
+      padding: 14px 16px 12px;
       transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.2, 1, 0.3, 1);
     }
+    .sr-score[hidden] { display: none; }
     .sr-score.sr-wait { opacity: 0; transform: translateY(14px); }
     .sr-ig-k {
       display: flex; align-items: center; gap: 10px;
@@ -1727,10 +1730,13 @@
     }
     .sr-ig-k i { flex: 1 1 auto; height: 2px; background: currentColor; opacity: 0.85; }
     .sr-ig-k #sr-date { color: var(--muted); }
-    .sr-row { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+    .sr-row {
+      display: flex; align-items: center; gap: 12px; margin-top: 12px; padding-top: 11px;
+      border-top: 2px solid color-mix(in srgb, var(--ink) 18%, transparent);
+    }
     .sr-line {
       flex: 1 1 auto; min-width: 0;
-      font: 900 min(1.25rem, 5.4vw)/1.1 var(--font-ui); letter-spacing: -0.02em; color: var(--ink);
+      font: 900 min(1.2rem, 4.7vw)/1.1 var(--font-ui); letter-spacing: -0.03em; color: var(--ink);
     }
     .sr-pts { display: flex; align-items: baseline; gap: 5px; flex: none; }
     .sr-pts[hidden] { display: none; }
@@ -1738,27 +1744,26 @@
     .sr-pts small { font: 800 0.58rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
     .sr-grid { --sq: 7px; flex: none; line-height: 0; }
     .sr-grid:empty { display: none; }
-    /* The three tabs: ui.css's chips, sharing the line. */
-    .sr-tabs { flex-wrap: nowrap; }
-    .sr-tabs .ui-chip { min-width: 0; padding: 11px 4px 10px; font-size: min(0.66rem, 2.9vw); text-transform: none; white-space: nowrap; font-family: var(--font-ui); }
-    .sr-tabs .ui-chip[hidden] { display: none; }
-    /* A Sözcü day of the reader's own is waiting behind that tab. */
-    .sr-tabs .ui-chip.due:not(.on) { color: var(--ink-red); border-color: var(--ink-red); }
-    /* The one pane that is open: everything that is left of the height. */
-    .sr-inner > .sr-pane {
-      flex: 1 1 0; min-height: 0; box-sizing: border-box;
-      display: flex; flex-direction: column;
-      overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
+    /* SÖZCÜ OL: one wide button over the card. */
+    .sr-sz-open {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      width: 100%; box-sizing: border-box; padding: 11px 14px 9px;
+      background: var(--lit-hi, #fff); color: var(--ink);
+      border: 2px solid var(--ink); border-bottom-width: 5px; border-radius: 0;
+      font: 800 min(0.74rem, 3.4vw)/1.2 var(--font-ui); letter-spacing: 0.14em; text-align: left;
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
     }
-    .sr-inner > .sr-pane[hidden] { display: none; }
-    .sr-pane > .ui-empty { margin: 0; }
-    /* KELİME. The word as Sözcel draws it: a syllable per level, each
-       stepped right by (2·len − 3) half-columns (renderSrBoard). */
-    .sr-word { align-items: center; gap: 16px; text-align: center; }
-    /* Centred by margins: too tall, it starts at the top instead of losing it. */
-    .sr-word > :first-child { margin-top: auto; }
-    .sr-word > :last-child { margin-bottom: auto; }
-    .sr-board { position: relative; flex: none; }
+    .sr-sz-open::after { content: '›'; font-size: 1.2rem; line-height: 0.7; }
+    /* A Sözcü day of the reader's own is waiting behind it. */
+    .sr-sz-open.due { color: var(--ink-red); }
+    .sr-sz-open[aria-expanded="true"] { background: var(--ink); color: var(--lit-hi, #fff); border-bottom-width: 2px; margin-top: 3px; }
+    .sr-sz-open[aria-expanded="true"]::after { content: '×'; }
+    /* The petek takes what the card leaves. */
+    .sr-inner > .sr-petek { flex: 1 1 0; min-height: 224px; display: flex; flex-direction: column; }
+    .sr-inner > .sr-petek[hidden] { display: none; }
+    /* The word as Sözcel draws it: a syllable per level, each stepped
+       right by (2·len − 3) half-columns (renderSrBoard). */
+    .sr-board { position: relative; margin: 14px auto 0; }
     .sr-board > b {
       position: absolute;
       width: calc(var(--hw) * 0.94); height: calc(var(--hw) * 0.94 * 1.1547);
@@ -1767,16 +1772,23 @@
       display: flex; align-items: center; justify-content: center;
       font: 900 calc(var(--hw) * 0.44)/1 var(--font-ui);
     }
-    .sr-word.low .sr-board > b { background: var(--ink-red); }
-    .sr-entry { flex: none; max-width: 100%; display: flex; flex-direction: column; gap: 9px; }
+    .sr-score.low .sr-board > b { background: var(--ink-red); }
+    .sr-entry { margin-top: 13px; display: flex; flex-direction: column; gap: 7px; }
     .sr-entry:empty { display: none; }
-    .sr-e-def { margin: 0; font: 600 1rem/1.35 var(--font-ui); letter-spacing: -0.01em; }
-    .sr-e-def i { font-style: normal; color: var(--muted); }
+    .sr-e-head { display: flex; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+    .sr-e-word { font: 900 min(1.6rem, 7vw)/1 var(--font-ui); letter-spacing: -0.03em; }
+    .sr-e-kind { font: 600 0.85rem/1 var(--font-ui); color: var(--muted); }
+    .sr-e-syl { margin-left: auto; font: 800 0.62rem/1 var(--font-ui); letter-spacing: 0.2em; color: var(--muted); }
+    .sr-e-def { margin: 0; font: 600 0.94rem/1.3 var(--font-ui); letter-spacing: -0.01em; }
+    .sr-e-facts { display: flex; flex-wrap: wrap; gap: 3px 16px; }
     .sr-e-fact { font: 800 0.6rem/1.4 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
     .sr-e-fact b { color: var(--ink); font-weight: 800; margin-left: 6px; }
-    .sr-word.tight { gap: 10px; }
-    .sr-word.tight .sr-entry { gap: 6px; }
-    .sr-word.tight .sr-e-def { font-size: 0.88rem; line-height: 1.3; }
+    .sr-score.tight { padding: 10px 14px 9px; }
+    .sr-score.tight .sr-board, .sr-score.tight .sr-entry { margin-top: 9px; }
+    .sr-score.tight .sr-entry { gap: 5px; }
+    .sr-score.bare .sr-e-head { display: none; }
+    .sr-score.tight .sr-e-def { font-size: 0.86rem; }
+    .sr-score.tight .sr-row { margin-top: 8px; padding-top: 8px; }
     /* SÖZCÜ. */
     .sr-sz-card { position: relative; background: var(--lit-hi, #fff); border: 2px solid var(--ink); padding: 14px; border-bottom-width: 5px; display: flex; flex-direction: column; gap: 8px; }
     .sr-sz-t { font: 900 1rem/1.2 var(--font-ui); letter-spacing: -0.01em; margin: 0; }
@@ -1802,16 +1814,6 @@
     .sr-sz-msg { font: 700 0.72rem/1.3 var(--font-ui); color: var(--muted); margin: 0; }
     .sr-sz-msg.err { color: var(--ink-red); }
     .sr-sz-msg:empty { display: none; }
-    .sr-foot { display: grid; gap: 9px; text-align: center; }
-    .sr-btns { display: flex; gap: 8px; }
-    .sr-btns .ui-btn { flex: 1 1 0; font-family: var(--font-ui); text-transform: none; }
-    .sr-btns .ui-btn[hidden] { display: none; }
-    .sr-next { font: 800 0.58rem/1.3 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
-    /* A short screen: the pane takes the countdown's line. */
-    @media (max-height: 540px) {
-      .sr-next { display: none; }
-      .sr-inner { gap: 8px; padding-bottom: 12px; }
-    }
     @media (prefers-reduced-motion: reduce) {
       .sz-results, .sr-score { transition: none !important; }
     }
@@ -3067,36 +3069,23 @@
   </aside>
 
   <!-- THE RESULTS (#sz-results): the end screen, as Güncel has one. How
-       the night went, then one of three panes: the word and what it
-       means, how the reader's petek did on it, and being a Sözcü. -->
+       the night went with the word and what it means, how the reader's
+       petek did on it, and being a Sözcü behind the button on top. -->
   <section class="sz-results" id="sz-results" hidden aria-labelledby="sr-ribbon">
-    <div class="sr-inner">
+    <div class="sr-inner" id="sr-inner">
+      <button type="button" class="sr-sz-open" id="sr-sz-open" aria-expanded="false" aria-controls="sr-sz-box"></button>
+      <div class="sr-sz-box" id="sr-sz-box" hidden></div>
       <div class="sr-score" id="sr-score">
         <div class="sr-ig-k"><span id="sr-ribbon"></span><i aria-hidden="true"></i><span id="sr-date"></span></div>
+        <div class="sr-board" id="sr-word" aria-hidden="true"></div>
+        <div class="sr-entry" id="sr-entry"></div>
         <div class="sr-row">
           <div class="sr-grid" id="sr-grid" aria-hidden="true"></div>
           <div class="sr-line" id="sr-line"></div>
           <div class="sr-pts" id="sr-pts-box"><b id="sr-pts">0</b><small id="sr-pts-label">PUAN</small></div>
         </div>
       </div>
-      <div class="ui-chips ui-fill sr-tabs" id="sr-tabs" role="tablist">
-        <button type="button" class="ui-chip" role="tab" data-pane-tab="word" aria-controls="sr-pane-word"></button>
-        <button type="button" class="ui-chip" role="tab" data-pane-tab="petek" aria-controls="sr-petek" hidden></button>
-        <button type="button" class="ui-chip" role="tab" data-pane-tab="sozcu" aria-controls="sr-sz-box"></button>
-      </div>
-      <div class="sr-pane sr-word" id="sr-pane-word" data-pane="word" role="tabpanel">
-        <div class="sr-board" id="sr-word" aria-hidden="true"></div>
-        <div class="sr-entry" id="sr-entry"></div>
-      </div>
-      <div class="sr-pane" id="sr-petek" data-pane="petek" role="tabpanel" hidden></div>
-      <div class="sr-pane" id="sr-sz-box" data-pane="sozcu" role="tabpanel" hidden></div>
-      <div class="sr-foot">
-        <div class="sr-btns">
-          <button type="button" class="ui-btn" id="sr-share"></button>
-          <button type="button" class="ui-btn ui-ghost" id="sr-back"></button>
-        </div>
-        <div class="sr-next" id="sr-next"></div>
-      </div>
+      <div class="sr-petek" id="sr-petek"></div>
     </div>
   </section>
   <div class="share-toast" id="share-toast"></div>
@@ -6713,7 +6702,9 @@ function showShareToast(msg) {
   const shareBtn = document.getElementById('share-btn');
   if (shareBtn) shareBtn.addEventListener('click', () => {
     if (shareBtn.disabled) return;
-    openSozcelResults(false);
+    // With the results up it shares them; over the board it opens them.
+    if (document.documentElement.classList.contains('sz-res-on')) shareSozcelResult();
+    else openSozcelResults(false);
   });
   // The help button (#help-btn) is wired by game-help.js: one page that
   // describes all four games, Sözcel first.
@@ -7066,6 +7057,7 @@ async function loadSozcuOfTheDay() {
     const nbName = (typeof neighborhoodNames !== 'undefined' && neighborhoodNames[nbId]) || nbId || '';
     const label = nbName ? `${turkishLocative(nbName)} ${firstName}` : firstName;
     TODAY_SOZCU_LABEL = label;
+    if (document.documentElement.classList.contains('sz-res-on')) fitSrCard();
     if (typeof fillSozcelIntro === 'function') fillSozcelIntro();
     // Played on the home screen, the Sözcü is named on the app's own top
     // bar (project.html, setBarMember with a "Sözcü" prefix).
@@ -8224,7 +8216,6 @@ let SR_ELSEWHERE = false;     // finished on another device (gameStorage.finishe
 let srPetek = null;           // the drawing, once mounted
 let srData = null;            // { me, members, boards: Map } or 'off'
 let srPromise = null;
-let srPane = 'word';          // which of the three tabs is up
 function srEn() { return typeof I18N !== 'undefined' && I18N.lang === 'more_english'; }
 function srL(tr, en) { return srEn() ? en : tr; }
 function srUp(t) { return String(t || '').toLocaleUpperCase(srEn() ? 'en' : 'tr-TR'); }
@@ -8301,19 +8292,19 @@ function renderSrPetek() {
     },
   });
 }
-// The three tabs: one pane at a time.
-function showSrPane(key) {
-  srPane = key;
-  document.querySelectorAll('#sr-tabs [data-pane-tab]').forEach(b => {
-    b.classList.toggle('on', b.dataset.paneTab === key);
-    b.setAttribute('aria-selected', b.dataset.paneTab === key);
-  });
-  document.querySelectorAll('#sz-results [data-pane]').forEach(p => { p.hidden = p.dataset.pane !== key; });
-  if (key === 'word') fitSrWord();
-  if (key === 'petek' && srPetek) srPetek.enter();
+// SÖZCÜ OL, on or off: its card stands in for the score card and the petek.
+function showSrSozcu(on) {
+  document.getElementById('sr-sz-open').setAttribute('aria-expanded', on);
+  document.getElementById('sr-sz-box').hidden = !on;
+  document.getElementById('sr-score').hidden = on;
+  document.getElementById('sr-petek').hidden = on || srData === 'off';
+  document.getElementById('sr-inner').scrollTop = 0;
+  if (on) return;
+  fitSrCard();
+  if (srPetek) srPetek.enter();
 }
 
-// The score box: the verdict, the line and the points.
+// The score card: the verdict, the word, the line and the points.
 // "21 ARALIK": the night the word belongs to, the post's own top-right.
 function srNightLabel() {
   const [, m, d] = String(sozcelGameNight()).split('-').map(Number);
@@ -8351,8 +8342,8 @@ function renderSrBoard(el, word, maxW) {
   const minHc = Math.min(...starts);
   const maxHc = Math.max(...syl.map((x, i) => starts[i] + 2 * (x.length - 1)));
   const cols = (maxHc - minHc) / 2 + 1;
-  // The pane is as wide as the card: min(100%, 520px) less the inset.
-  const avail = Math.max(120, Math.min(window.innerWidth, 520) - 36);
+  // The card is min(100%, 520px) less the inset and its own padding.
+  const avail = Math.max(120, Math.min(window.innerWidth, 520) - 72);
   const w = Math.max(24, Math.min(maxW || 64, avail / cols));
   const h = w * 1.1547;
   el.style.setProperty('--hw', w + 'px');
@@ -8381,7 +8372,7 @@ function renderSrScore(anim) {
     line = srL('Bulamadın', 'You did not find it');
     pts = gamePoints(7, false);
   }
-  document.getElementById('sr-pane-word').classList.toggle('low', !SR_OWN_WORD && !(mine && mine.won));
+  document.getElementById('sr-score').classList.toggle('low', !SR_OWN_WORD && !(mine && mine.won));
   document.getElementById('sr-ribbon').textContent = srUp(ribbon);
   document.getElementById('sr-date').textContent = srNightLabel();
   document.getElementById('sr-line').textContent = line;
@@ -8393,9 +8384,9 @@ function renderSrScore(anim) {
   return pts;
 }
 
-// The word's pane: the staircase, its meanings (at most `max` of the
-// dictionary's), the Sözcü's own meaning signed with their name, and
-// where the word comes from.
+// The dictionary entry, as the Instagram post prints it: the word, its kind
+// and its syllables, its meanings (at most `max` of the dictionary's), the
+// Sözcü's own meaning, the Sözcü, and where the word comes from.
 function renderSrDict(max) {
   let dict = null;
   const raw = TODAY_DEFINITION;
@@ -8403,29 +8394,36 @@ function renderSrDict(max) {
   else if (raw && typeof raw === 'object') dict = raw;
   const defs = ((dict && dict.defs) || []).filter(d => d && d.text).slice(0, max);
   const own = dict && dict.own ? String(dict.own).trim() : '';
-  let h = defs.map((d, i) => '<p class="sr-e-def">' +
-    (i === 0 && d.cls ? '<i>' + escapeHtml(String(d.cls).toLocaleLowerCase('tr-TR')) + '</i> ' : '') +
-    (defs.length > 1 ? (i + 1) + '. ' : '') + escapeHtml(d.text) + '</p>').join('');
+  const word = TARGET_WORD.toLocaleUpperCase('tr-TR');
+  const kind = defs.length && defs[0].cls ? String(defs[0].cls).toLocaleLowerCase('tr-TR') : '';
+  let facts = '', h = '<div class="sr-e-head"><span class="sr-e-word">' + escapeHtml(word) + '</span>' +
+    (kind ? '<span class="sr-e-kind">' + escapeHtml(kind) + '</span>' : '') +
+    '<span class="sr-e-syl">' + escapeHtml(srSyllables(word).join(' · ')) + '</span></div>' +
+    defs.map((d, i) => '<p class="sr-e-def">' +
+      (defs.length > 1 ? (i + 1) + '. ' : '') + escapeHtml(d.text) + '</p>').join('');
   if (own) h += '<p class="sr-e-def">“' + escapeHtml(own) + '”</p>';
   const fact = (k, v) => '<div class="sr-e-fact">' + escapeHtml(srUp(k)) + '<b>' + escapeHtml(srUp(v)) + '</b></div>';
-  if (TODAY_SOZCU_LABEL) h += fact('Sözcü', TODAY_SOZCU_LABEL);
+  if (TODAY_SOZCU_LABEL) facts += fact('Sözcü', TODAY_SOZCU_LABEL);
   if (dict && dict.root) {
     const r = String(dict.root), c = r.indexOf(':');
-    h += fact(c > 0 ? r.slice(0, c).trim() : srL('Kökeni', 'Origin'), (c > 0 ? r.slice(c + 1) : r).trim());
+    facts += fact(c > 0 ? r.slice(0, c).trim() : srL('Kökeni', 'Origin'), (c > 0 ? r.slice(c + 1) : r).trim());
   }
-  document.getElementById('sr-entry').innerHTML = h;
+  document.getElementById('sr-entry').innerHTML = h + (facts ? '<div class="sr-e-facts">' + facts + '</div>' : '');
 }
-// Fits the word's pane to the height it has: the hexagons give first, then
-// the second and third meanings, then the type.
-function fitSrWord() {
-  const pane = document.getElementById('sr-pane-word');
-  if (!TARGET_WORD || !pane || pane.hidden || !pane.clientHeight) return;
+// Fits the card over the petek: the hexagons give a little, then the
+// entry's heading goes (the hexagons have said the word), then the second
+// and third meanings, then the type.
+function fitSrCard() {
+  const inner = document.getElementById('sr-inner'), card = document.getElementById('sr-score');
+  if (!TARGET_WORD || card.hidden || !inner.clientHeight) return;
   const word = TARGET_WORD.toLocaleUpperCase('tr-TR');
-  for (const [hex, defs, tight] of [[64, 3], [50, 3], [42, 2], [42, 1], [36, 1, 1], [28, 1, 1]]) {
-    pane.classList.toggle('tight', !!tight);
+  // how big a hexagon, how many meanings, then 1: no heading, 2: small type.
+  for (const [hex, defs, cut] of [[54, 3, 0], [46, 3, 0], [46, 3, 1], [46, 2, 1], [46, 1, 1], [46, 1, 2], [36, 1, 2], [28, 1, 2]]) {
+    card.classList.toggle('bare', cut > 0);
+    card.classList.toggle('tight', cut > 1);
     renderSrBoard(document.getElementById('sr-word'), word, hex);
     renderSrDict(defs);
-    if (pane.scrollHeight <= pane.clientHeight) break;
+    if (inner.scrollHeight <= inner.clientHeight) break;
   }
 }
 
@@ -8470,7 +8468,7 @@ async function renderSrSozcu() {
   let pending = null, picks = 0;
   try {
     const r = await getMyPending();
-    if (!r.session) { box.innerHTML = ''; return; }
+    if (!r.session) { box.innerHTML = ''; document.getElementById('sr-sz-open').hidden = true; return; }
     pending = r.pending;
     const { count } = await sb.from('sozcel_used_answers')
       .select('used_on', { count: 'exact', head: true }).eq('sozcul_id', r.session.user.id);
@@ -8548,28 +8546,20 @@ async function openSozcelResults(animate) {
   // A board finished elsewhere has no rows here: wait for its own row.
   if (!guessResults.length && !SR_OWN_WORD) await data;
   const pts = renderSrScore(anim);
-  document.getElementById('sr-share').textContent = srUp(srL('Paylaş', 'Share'));
-  document.getElementById('sr-share').hidden = SR_OWN_WORD || !guessResults.length;
-  document.getElementById('sr-back').textContent = srUp(srL('Tahta', 'The board'));
-  document.getElementById('sr-next').textContent = srUp(getTimeUntilNextNight());
   document.getElementById('sr-score').classList.toggle('sr-wait', anim);
-  const tab = (key) => document.querySelector('#sr-tabs [data-pane-tab="' + key + '"]');
-  tab('word').textContent = srUp(srL('Kelime', 'The word'));
-  tab('petek').textContent = srUp(srL('Peteğin', 'Your petek'));
-  tab('sozcu').textContent = srUp(SR_SOZCU_STATUS && SR_SOZCU_STATUS.mode === 'pending-input' ? srL('Sözcüsün', "You're Sözcü") : srL('Sözcü ol', 'Be Sözcü'));
-  tab('sozcu').classList.toggle('due', !!(SR_SOZCU_STATUS && SR_SOZCU_STATUS.mode === 'pending-input'));
+  const due = !!(SR_SOZCU_STATUS && SR_SOZCU_STATUS.mode === 'pending-input');
+  const szBtn = document.getElementById('sr-sz-open');
+  szBtn.textContent = srUp(due ? srL('Sözcüsün, kelimeni seç', "You're Sözcü, pick your word") : srL('Sözcü ol', 'Be Sözcü'));
+  szBtn.classList.toggle('due', due);
   panel.hidden = false;
-  showSrPane('word');
+  showSrSozcu(false);
   root.classList.add('sz-res-on');
   requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('sr-in')));
   renderSrSozcu();
   data.then(() => {
     if (panel.hidden) return;
-    if (!srData || srData === 'off') return;
+    if (!srData || srData === 'off') { document.getElementById('sr-petek').hidden = true; fitSrCard(); return; }
     renderSrPetek();
-    tab('petek').hidden = false;
-    // The Sözcü's own night: what they came to see is how people did on it.
-    if (SR_OWN_WORD && srPane === 'word') showSrPane('petek');
   });
   if (!anim) return;
   setTimeout(() => {
@@ -8583,32 +8573,24 @@ async function openSozcelResults(animate) {
     })(performance.now());
   }, 120);
 }
-function closeSozcelResults() {
-  const panel = document.getElementById('sz-results');
-  panel.classList.remove('sr-in');
-  document.documentElement.classList.remove('sz-res-on');
-  setTimeout(() => { if (!panel.classList.contains('sr-in')) panel.hidden = true; }, 300);
-  if (typeof requestGameLayout === 'function') requestGameLayout();
-}
 (function wireSozcelResults() {
-  const panel = document.getElementById('sz-results');
-  if (!panel) return;
-  document.getElementById('sr-back').addEventListener('click', closeSozcelResults);
-  document.getElementById('sr-tabs').addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('[data-pane-tab]');
-    if (b) showSrPane(b.dataset.paneTab);
-  });
-  window.addEventListener('resize', () => { if (!panel.hidden) fitSrWord(); });
-  document.getElementById('sr-share').addEventListener('click', async () => {
-    const text = buildShareText();
-    try {
-      if (navigator.share) await navigator.share({ text });
-      else { await navigator.clipboard.writeText(text); showShareToast(srL('Kopyalandı!', 'Copied!')); }
-    } catch (e) {
-      try { await navigator.clipboard.writeText(text); showShareToast(srL('Kopyalandı!', 'Copied!')); } catch (_) {}
-    }
-  });
+  const btn = document.getElementById('sr-sz-open');
+  if (!btn) return;
+  btn.addEventListener('click', () => showSrSozcu(btn.getAttribute('aria-expanded') !== 'true'));
+  window.addEventListener('resize', () => { if (!document.getElementById('sz-results').hidden) fitSrCard(); });
 })();
+// The arrow at the top, once the results are up.
+async function shareSozcelResult() {
+  if (!guessResults.length) return;
+  const text = buildShareText();
+  try {
+    if (navigator.share) await navigator.share({ text });
+    else { await navigator.clipboard.writeText(text); showShareToast(srL('Kopyalandı!', 'Copied!')); }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    try { await navigator.clipboard.writeText(text); showShareToast(srL('Kopyalandı!', 'Copied!')); } catch (_) {}
+  }
+}
 
 // ── Disable browser zoom (Ctrl+wheel, Ctrl+=/-/0, pinch gestures) ──
 window.addEventListener('wheel', (e) => {
