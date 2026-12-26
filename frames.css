@@ -1217,9 +1217,12 @@ html:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
 .ist-avatar-px { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .ist-avatar-px .av-on { fill: var(--av-paper, #f9f9f9); }
 .ist-avatar-px .av-shade { fill: var(--av-ground, #b9b9b9); fill: color-mix(in srgb, var(--av-paper) 70%, var(--av-ink)); }
-.ist-avatar-px .av-mid { fill: var(--av-jail, #5b5b5b); fill: color-mix(in srgb, var(--av-paper) 26%, var(--av-ink)); }
+.ist-avatar-px .av-skin { fill: var(--av-paper, #dedede); fill: color-mix(in srgb, var(--av-paper) 88%, var(--av-ink)); }
 .ist-avatar-px .av-ink { fill: var(--av-ink, #181818); }
 .ist-avatar-px .av-jail { fill: var(--av-jail, #5b5b5b); }
+/* The two lines round the figure: fill and stroke are one tone. */
+.ist-avatar-px .av-on.av-line { stroke: var(--av-paper, #f9f9f9); }
+.ist-avatar-px .av-ink.av-line { stroke: var(--av-ink, #181818); }
 /* A photograph (a politician's) fills the hexagon instead of standing
    at the foot of a tall canvas it was never drawn on. */
 html:root :is(.hexframe, .ist-pc-cover-avatar, .library-card .avatar, .avatar,
