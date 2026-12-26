@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>İkilem prototipi</title>
+<meta name="claude:search" content="A playable prototype of İkilem, a daily this-or-that game in Turkish. Five two-way questions; press or swipe a side, see how the city split, then bring midnight to settle the points. An Instagram post of the five splits is drawn beside it. Ink, paper and burnt orange, square corners. The votes are made up.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- İKİLEM, THE PROTOTYPE. One file, invented votes, no database: it exists
+     to try the game before any of it is wired into project.html, admin.html
+     and instagram.html. Every number is in QUESTIONS and RULES below.
+
+     The one idea in the drawing: the line between the two choices IS the
+     poll. It stands in the middle while you think, leans under the finger,
+     and runs to where the city really stands once you have picked. -->
+<style>
+/* Published on its own the page finds the fonts beside it; here, up in assets/. */
+@font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: url("../../assets/fonts/inter-latin-ext.woff2") format("woff2"); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF; }
+@font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: url("../../assets/fonts/inter-latin.woff2") format("woff2"); }
+:root { color-scheme: only light; --ground: #CB5A16; --on-ground: #fff; --paper: #eddbd0; --card: #fbf3ec; --ink: #4C382A; --muted: #7c6453; --red: #B94E10; --foot: #2c1f16; }
+:root[data-theme="dark"] { --ground: #241a12; --on-ground: #f0dcc4; --paper: #a88e72; --card: #d8bb93; --ink: #241a12; --muted: #4f3c2c; --red: #93390a; --foot: #0d0906; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ground: #241a12; --on-ground: #f0dcc4; --paper: #a88e72; --card: #d8bb93; --ink: #241a12; --muted: #4f3c2c; --red: #93390a; --foot: #0d0906; } }
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; background: var(--ground); color: var(--on-ground); font: 500 16px/1.45 Inter, system-ui, sans-serif; overflow-x: clip; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+[hidden] { display: none !important; }
+
+.wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 40px; display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 20px 56px; justify-content: center; }
+.game { grid-row: 1 / 3; }
+
+/* ── The phone's screen ── */
+.game { height: min(780px, calc(100svh - 40px)); min-height: 470px; background: var(--paper); color: var(--ink); border: 2px solid var(--foot); display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.bar { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 2px solid var(--ink); }
+.bar h1 { margin: 0; font-size: 1.35rem; font-weight: 900; letter-spacing: -.01em; line-height: 1.1; }
+.pips { display: flex; gap: 5px; }
+.pip { width: 17px; height: 19px; background: var(--ink); opacity: .22; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.pip.now { opacity: 1; } .pip.done { opacity: 1; background: var(--red); }
+.view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+.btn { display: block; width: 100%; padding: 14px 16px 12px; border: 0; border-bottom: 5px solid var(--foot); border-radius: 0; background: var(--ink); color: var(--card); font-size: .82rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2; }
+.btn:active { transform: translateY(3px); border-bottom-width: 2px; margin-bottom: 3px; }
+
+/* the intro */
+.intro .halves { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; font-weight: 900; font-size: clamp(3rem, 17vw, 4.6rem); letter-spacing: -.04em; line-height: 1; align-items: center; }
+.intro .halves span { height: 100%; display: flex; align-items: center; }
+.intro .halves span:first-child { background: var(--card); justify-content: flex-end; }
+.intro .halves span:last-child { background: var(--ink); color: var(--card); }
+.intro .say { padding: 18px 16px 16px; border-top: 2px solid var(--ink); display: grid; gap: 14px; }
+.say p { margin: 0; }
+.say .lead { font-size: 1.12rem; font-weight: 800; line-height: 1.3; }
+.say .sub { color: var(--muted); font-size: .92rem; }
+
+/* one question */
+.q { flex: none; padding: 16px 16px 14px; }
+.q h2 { margin: 0; font-size: 1.5rem; font-weight: 900; letter-spacing: -.015em; line-height: 1.12; text-wrap: balance; }
+.q p { margin: 6px 0 0; font-size: .86rem; color: var(--muted); }
+.duel { flex: 1; min-height: 0; display: flex; border-block: 2px solid var(--ink); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.side { flex: 0 0 auto; width: 50%; container-type: inline-size; border: 0; border-radius: 0; padding: 0; background: var(--card); color: var(--ink); overflow: hidden; transition: width .75s cubic-bezier(.22, .9, .3, 1), background-color .25s, color .25s; }
+.side.b { background: var(--ink); color: var(--card); }
+.duel.drag .side { transition: none; }
+.side.mine { background: var(--ground); color: #fff; }
+:root[data-theme="dark"] .side.mine { background: #93390a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .side.mine { background: #93390a; } }
+.side:disabled { cursor: default; opacity: 1; }
+.side:focus-visible { outline-offset: -6px; }
+.side .in { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; padding: 0 5cqi; }
+.side b { font-size: min(2.6rem, calc(142cqi / var(--n))); font-weight: 900; letter-spacing: -.02em; line-height: 1.05; }
+.side i { font-style: normal; font-weight: 900; font-size: min(3.4rem, 34cqi); letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; opacity: 0; height: 0; transition: opacity .3s .25s; }
+.told .side i { opacity: 1; height: auto; }
+.after { flex: none; min-height: 158px; padding: 14px 16px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
+.after .v { font-size: 1.08rem; font-weight: 800; line-height: 1.25; margin: 0; }
+.after .h { font-size: .88rem; color: var(--muted); margin: 3px 0 0; }
+.after .hint { margin: auto; color: var(--muted); font-size: .9rem; text-align: center; }
+
+/* the end */
+.end { overflow-y: auto; }
+.score { padding: 16px; border-bottom: 2px solid var(--ink); }
+.score h2 { margin: 0; font-size: 2.1rem; font-weight: 900; letter-spacing: -.025em; line-height: 1.05; }
+.score p { margin: 8px 0 0; font-size: .92rem; color: var(--muted); }
+.score p b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.rows { flex: 1; padding: 4px 16px 12px; }
+.row { padding: 11px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); }
+.row:last-child { border: 0; }
+.row .t { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; font-size: .95rem; line-height: 1.25; }
+.row .t span { font-weight: 500; opacity: .8; } .row .t .me { opacity: 1; font-weight: 900; color: var(--red); }
+.split { display: flex; height: 16px; margin: 6px 0; border: 2px solid var(--ink); background: var(--ink); }
+.split div { background: var(--card); border-right: 2px solid var(--ink); transition: width 1.1s cubic-bezier(.22, .9, .3, 1); }
+.row .r { font-size: .84rem; color: var(--muted); }
+.row .r b { color: var(--ink); } .row .r .win { color: var(--red); }
+
+/* ── Beside it: the time of day, and the post ── */
+.desk h2 { margin: 0 0 6px; font-size: 1.5rem; font-weight: 900; letter-spacing: -.015em; line-height: 1.1; }
+.desk p { margin: 0 0 14px; max-width: 46ch; }
+.tools { display: flex; flex-wrap: wrap; gap: 10px; }
+.tools .btn { width: auto; background: var(--card); color: var(--ink); --foot: rgba(0, 0, 0, .45); }
+.tools .btn:disabled { opacity: .5; cursor: default; }
+.tools .plain { border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; padding: 10px 6px; font-weight: 700; min-height: 44px; }
+canvas { display: block; width: min(100%, 420px); aspect-ratio: 3 / 4; }
+.swatches { display: flex; gap: 8px; margin: 12px 0 0; }
+.swatches button { min-height: 44px; padding: 0 14px; border: 2px solid currentColor; border-radius: 0; background: none; font-weight: 700; font-size: .9rem; }
+.swatches button[aria-pressed="true"] { background: var(--card); color: var(--ink); border-color: var(--card); }
+.small { font-size: .84rem; opacity: .85; margin-top: 14px !important; }
+@media (max-width: 760px) {
+  .wrap { grid-template-columns: minmax(0, 1fr); padding: 0 0 32px; gap: 28px; }
+  .game { grid-row: auto; height: calc(100svh - 24px); border-width: 0 0 2px; }
+  .desk { padding: 0 16px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <section class="game" id="game" aria-label="İkilem">
+    <header class="bar"><h1>İkilem</h1><div class="pips" id="pips" aria-hidden="true"></div></header>
+
+    <div class="view intro" id="v-intro">
+      <div class="halves" aria-hidden="true"><span>İKİ</span><span>LEM</span></div>
+      <div class="say">
+        <p class="lead">Beş soru, ikişer seçenek. Çoğunlukla aynı tarafta kalırsan puan alırsın.</p>
+        <p class="sub">Herkes aynı şeyi düşünüyor: İstanbul hangisini seçer?</p>
+        <button class="btn" id="go">Başla</button>
+      </div>
+    </div>
+
+    <div class="view" id="v-play" hidden>
+      <div class="q"><h2 id="q-t"></h2><p>Çoğunluk hangi taraftaysa puan orada.</p></div>
+      <div class="duel" id="duel">
+        <button class="side a" data-s="0"><span class="in"><b></b><i></i></span></button>
+        <button class="side b" data-s="1"><span class="in"><b></b><i></i></span></button>
+      </div>
+      <div class="after" id="after" aria-live="polite"></div>
+    </div>
+
+    <div class="view end" id="v-end" hidden>
+      <div class="score" id="score" aria-live="polite"></div>
+      <div class="rows" id="rows"></div>
+    </div>
+  </section>
+
+  <section class="desk">
+    <h2>Gece yarısı</h2>
+    <p>Gün içinde gördüğün oranlar geçici. Puanı, günün son sayımı belirler. Beş soruyu bitir, sonra saati ileri al.</p>
+    <div class="tools">
+      <button class="btn" id="midnight" disabled>Gece yarısını getir</button>
+      <button class="plain" id="again">Baştan oyna</button>
+    </div>
+  </section>
+
+  <section class="desk">
+    <h2>Instagram postu</h2>
+    <p id="post-say"></p>
+    <canvas id="post" width="1080" height="1440" role="img" aria-label="Beş sorunun sonuçlarını gösteren Instagram postu"></canvas>
+    <div class="swatches" id="sw" role="group" aria-label="Postun rengi">
+      <button data-c="red">Kırmızı</button><button data-c="light">Açık</button><button data-c="dark">Koyu</button>
+    </div>
+    <p class="small">Prototip: oylar ve eski sonuçlar uydurma, hiçbir şey kaydedilmiyor.</p>
+  </section>
+</main>
+
+<script>
+{
+const $ = (id) => document.getElementById(id);
+
+/* ── What is being tried ── `now` is the count when you play, `end` the count
+   at midnight, both without your own vote. `was` is the last time the same
+   question was asked: [when, percent for A, percent for B]. */
+const RULES = { perMatch: 3, close: 5 };   // points a match; within 5 of 50 counts as "split in two"
+const QUESTIONS = [
+  { q: 'Karşıya neyle geçersin?',           a: 'Vapur',   b: 'Marmaray', now: [15, 8],  end: [36, 25], was: ['Ekim', 71, 29] },
+  { q: 'Cumartesi akşamı nerede buluşulur?', a: 'Kadıköy', b: 'Beşiktaş', now: [14, 9],  end: [28, 33] },
+  { q: 'Simidin yanına ne gider?',          a: 'Çay',     b: 'Ayran',    now: [19, 4],  end: [49, 12] },
+  { q: 'Buluşmaya nasıl gidersin?',         a: 'Erken',   b: 'Geç',      now: [9, 14],  end: [27, 34] },
+  { q: 'Gece acıktın. Hangisi?',            a: 'Midye',   b: 'Kokoreç',  now: [10, 13], end: [32, 29], was: ['Kasım', 42, 58] },
+];
+
+let st = { i: -1, picks: [], night: false, color: 'red' };
+
+const counts = (n, night = st.night) => {
+  const c = [...QUESTIONS[n][night ? 'end' : 'now']];
+  if (st.picks[n] != null) c[st.picks[n]]++;
+  return c;
+};
+const pct = ([a, b]) => { const p = Math.round(a / (a + b) * 100); return [p, 100 - p]; };
+// 0 or 1, or -1 for a tie, where both sides score.
+const winner = ([a, b]) => a === b ? -1 : a > b ? 0 : 1;
+const matched = (n, night) => { const w = winner(counts(n, night)); return w === -1 || w === st.picks[n]; };
+const name = (n, s) => QUESTIONS[n][s ? 'b' : 'a'];
+
+function draw() {
+  const total = QUESTIONS.length, over = st.i >= total;
+  $('v-intro').hidden = st.i !== -1;
+  $('v-play').hidden = st.i < 0 || over;
+  $('v-end').hidden = !over;
+  $('pips').innerHTML = QUESTIONS.map((_, k) => `<span class="pip${k < st.picks.length ? ' done' : k === st.i ? ' now' : ''}"></span>`).join('');
+  $('midnight').disabled = !over || st.night;
+  if (over) drawEnd(); else if (st.i >= 0) drawQuestion();
+  drawPost();
+}
+
+/* ── A question ── */
+const duel = $('duel'), sides = [...duel.querySelectorAll('.side')];
+const lean = (a) => { sides[0].style.width = a + '%'; sides[1].style.width = (100 - a) + '%'; };
+
+function drawQuestion() {
+  const Q = QUESTIONS[st.i], mine = st.picks[st.i], told = mine != null;
+  $('q-t').textContent = Q.q;
+  duel.classList.toggle('told', told);
+  const c = counts(st.i), p = pct(c);
+  sides.forEach((el, s) => {
+    const word = name(st.i, s);
+    el.querySelector('b').textContent = word;
+    el.style.setProperty('--n', Math.max(4, word.length));
+    el.querySelector('i').textContent = told ? '%' + p[s] : '';
+    el.classList.toggle('mine', told && mine === s);
+    el.disabled = told;
+  });
+  // The narrow side keeps room for its word; the printed number is the true one.
+  lean(told ? Math.min(76, Math.max(24, p[0])) : 50);
+  if (!told) { $('after').innerHTML = '<p class="hint">Bir tarafa bas ya da o yana kaydır.</p>'; return; }
+  const n = c[0] + c[1], w = winner(c);
+  $('after').innerHTML = `<div><p class="v">${w === -1 ? 'Şu an berabere.' : w === mine ? 'Şu an çoğunluktasın.' : 'Şu an azınlıktasın.'}</p>
+    <p class="h">Bugün ${n} kişi oy verdi.${Q.was ? ` ${Q.was[0]} ayında ${name(st.i, Q.was[1] > Q.was[2] ? 0 : 1)} %${Math.max(Q.was[1], Q.was[2])} almıştı.` : ' İlk kez soruluyor.'}</p></div>
+    <button class="btn" id="next">${st.i === QUESTIONS.length - 1 ? 'Sonuca bak' : 'Sıradaki'}</button>`;
+  $('next').onclick = next;
+}
+function pick(s) { if (st.i < 0 || st.i >= QUESTIONS.length || st.picks[st.i] != null) return; st.picks[st.i] = s; draw(); }
+function next() {
+  st.i++;
+  // The next pair starts in the middle; it does not slide there from the last split.
+  duel.classList.add('drag'); draw(); void duel.offsetWidth; duel.classList.remove('drag');
+}
+
+let from = null, swiped = false;
+duel.addEventListener('pointerdown', (e) => { swiped = false; if (st.picks[st.i] == null) from = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false }; });
+addEventListener('pointermove', (e) => {
+  if (!from || e.pointerId !== from.id) return;
+  const dx = e.clientX - from.x;
+  if (!from.on && Math.abs(dx) < 8) return;
+  from.on = swiped = true; duel.classList.add('drag');
+  lean(50 - Math.max(-22, Math.min(22, dx / duel.clientWidth * 60)));   // the side you pull towards grows
+});
+const drop = (e) => {
+  if (!from || e.pointerId !== from.id) return;
+  const dx = e.clientX - from.x, on = from.on; from = null; duel.classList.remove('drag');
+  if (!on) return;
+  if (e.type === 'pointerup' && Math.abs(dx) > duel.clientWidth * .2) pick(dx > 0 ? 1 : 0); else lean(50);
+};
+addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+sides.forEach(el => el.addEventListener('click', () => { if (swiped) { swiped = false; return; } pick(+el.dataset.s); }));
+addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft') pick(0); else if (e.key === 'ArrowRight') pick(1);
+});
+
+/* ── The end: by day a standing, at midnight a score ── */
+function drawEnd() {
+  const N = QUESTIONS.length, hit = QUESTIONS.filter((_, n) => matched(n, st.night)).length;
+  $('score').innerHTML = st.night
+    ? `<h2>${hit * RULES.perMatch} puan</h2><p>Gün bitti. ${N} sorunun <b>${hit}</b>’${suffix(hit)} çoğunlukla aynı taraftaydın.</p>`
+    : `<h2>Şu an ${N}’te ${hit}</h2><p>Puanlar gece yarısı kesinleşir. O zamana kadar oranlar değişebilir.</p>`;
+  if (!$('rows').children.length) $('rows').innerHTML = QUESTIONS.map(() =>
+    '<div class="row"><div class="t"><span></span><span></span></div><div class="split"><div></div></div><div class="r"></div></div>').join('');
+  [...$('rows').children].forEach((row, n) => {
+    const p = pct(counts(n)), mine = st.picks[n], ok = matched(n, st.night);
+    row.querySelectorAll('.t span').forEach((el, s) => { el.textContent = s ? `%${p[1]} ${name(n, 1)}` : `${name(n, 0)} %${p[0]}`; el.classList.toggle('me', s === mine); });
+    row.querySelector('.split div').style.width = p[0] + '%';
+    const turned = st.night && winner(counts(n, false)) !== winner(counts(n, true));
+    row.querySelector('.r').innerHTML = st.night
+      ? (ok ? `<b class="win">+${RULES.perMatch} puan</b>` : '<b>Azınlıkta kaldın</b>') + (turned ? ` · Akşam ${name(n, winner(counts(n)))} öne geçti` : '')
+      : `Sen ${name(n, mine)} dedin · ${ok ? 'çoğunluktasın' : 'azınlıktasın'}`;
+  });
+}
+
+/* ── The Instagram post ── 1080×1440, in instagram.html's own three colours. */
+const THEMES = {
+  red:   { bg: '#B93631', head: '#fff',    fg: '#f3f2ee', sub: 'rgba(243,242,238,.78)', win: '#f3f2ee', lose: '#8d2622' },
+  light: { bg: '#f3f2ee', head: '#000',    fg: '#161616', sub: '#6b6b6b',               win: '#B93631', lose: '#cbc7be' },
+  dark:  { bg: '#2e2e2e', head: '#fff',    fg: '#f3f2ee', sub: 'rgba(243,242,238,.68)', win: '#B93631', lose: '#565656' },
+};
+const inTwo = () => QUESTIONS.filter((_, n) => Math.abs(pct(counts(n))[0] - 50) <= RULES.close).length;
+// 0'ında, 1'inde, 2'sinde…
+const suffix = (n) => ['ında', 'inde', 'sinde', 'ünde', 'ünde', 'inde'][n];
+
+function drawPost() {
+  const cv = $('post'), x = cv.getContext('2d'), t = THEMES[st.color], M = 72, W = 1080;
+  const text = (s, px, py, size, weight, color, align = 'left', track = 0) => {
+    x.font = `${weight} ${size}px Inter, sans-serif`; x.fillStyle = color; x.textAlign = align;
+    if ('letterSpacing' in x) x.letterSpacing = track + 'px';
+    x.fillText(s, px, py);
+  };
+  x.fillStyle = t.bg; x.fillRect(0, 0, W, 1440);
+  text('İKİLEM', M, 112, 30, 800, t.sub, 'left', 5);
+  text('26 ARALIK', W - M, 112, 30, 800, t.sub, 'right', 3);
+  const k = inTwo();
+  const head = !st.night ? ['İstanbul bugün', 'hangisini seçiyor?'] : k ? ['İstanbul bugün 5 sorunun', `${k}’${suffix(k)} ikiye bölündü.`] : ['İstanbul bugün', 'kararını verdi.'];
+  head.forEach((l, i) => text(l, M, 208 + i * 76, 70, 900, t.head, 'left', -2));
+
+  const top = 372, step = 188, barW = W - M * 2;
+  QUESTIONS.forEach((Q, n) => {
+    const y = top + n * step, p = pct(counts(n)), known = st.picks[n] != null, w = known ? winner(counts(n)) : -1,
+      cut = Math.round(barW * (known ? p[0] : 50) / 100);   // a question not answered yet gives nothing away
+    text(Q.q, M, y, 27, 600, t.sub);
+    if (Q.was && known) { const s = w === 1 ? 1 : 0, d = p[s] - Q.was[1 + s]; text(`${Q.was[0]}’dan beri ${name(n, s)} ${d === 0 ? 'aynı' : (d > 0 ? '+' : '−') + Math.abs(d)}`.replace('Ekim’dan', 'Ekim’den'), W - M, y, 27, 800, t.fg, 'right'); }
+    [0, 1].forEach(s => {
+      const big = w === s || w === -1, col = big ? t.head : t.sub, px = s ? W - M : M;
+      text(!known ? name(n, s) : s ? `%${p[1]}  ${Q.b}` : `${Q.a}  %${p[0]}`, px, y + 60, 48, big ? 900 : 600, col, s ? 'right' : 'left', -1);
+    });
+    x.fillStyle = w === 1 ? t.lose : t.win; x.fillRect(M, y + 80, cut - 4, 30);
+    x.fillStyle = w === 0 ? t.lose : t.win; x.fillRect(M + cut + 4, y + 80, barW - cut - 4, 30);
+  });
+  const voters = counts(0)[0] + counts(0)[1];
+  text(`${voters} KİŞİ OYNADI`, M, 1362, 28, 800, t.sub, 'left', 2);
+  text('ISTANBULITE.NET', W - M, 1362, 28, 800, t.sub, 'right', 2);
+  $('post-say').textContent = st.night
+    ? 'Günün son hali. Tekrar sorulan sorularda, geçen seferden bu yana değişim de yazıyor.'
+    : 'Sen cevapladıkça doluyor. Gece yarısı günün son haliyle hazır olacak.';
+  [...$('sw').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.c === st.color));
+}
+
+$('go').onclick = next;
+$('midnight').onclick = () => { st.night = true; draw(); $('v-end').scrollTop = 0; if (innerWidth <= 760) $('game').scrollIntoView({ behavior: 'smooth' }); };
+$('again').onclick = () => { st = { ...st, i: -1, picks: [], night: false }; $('rows').innerHTML = ''; draw(); $('game').scrollIntoView(); };
+$('sw').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.color = b.dataset.c; drawPost(); } };
+
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => st);
+const start = (d) => { if (d && Array.isArray(d.picks)) st = { ...st, ...d }; draw(); };
+if (hot?.ready) hot.ready(start); else start(hot?.data);
+// The canvas does not wait for a webfont by itself.
+Promise.all(['600', '800', '900'].map(w => document.fonts.load(`${w} 40px Inter`, 'İşa'))).then(drawPost, () => {});
+}
+</script>
+</body>
+</html>
