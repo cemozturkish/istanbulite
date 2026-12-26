@@ -36,9 +36,9 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=24">
-  <script src="onboarding.js?v=50" defer></script>
+  <script src="onboarding.js?v=51" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
-  <script src="whats-new.js?v=20" defer></script>
+  <script src="whats-new.js?v=21" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=5">
@@ -4367,6 +4367,10 @@
         display: block; margin-top: 8px; font-style: normal;
         font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; color: var(--muted);
       }
+      .fbl-gcap i.fbl-gcap-rest { margin-top: 0; }
+      .fbl-gcap > * { animation: fbl-gcap-in 0.28s ease; }
+      @keyframes fbl-gcap-in { from { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .fbl-gcap > * { animation: none; } }
       /* OYUNA DÜRT: under the caption, the one thing in it that is pressed. */
       /* Out of flow, under the caption (placeGcap counts its room), so a
          note or the button arriving never moves the words above it. */
@@ -9945,7 +9949,7 @@ const hl = {
   geo: null,           // measured: see layersLayout
   popId: 0,
   popOut: false,       // the guest list is popping back out
-  gamesOn: false,      // tonight's board is painted on the petek
+  gamesOn: false,      // tonight's board is painted on the petek (the logo, at the games stop)
   swallow: false,
   shown: { pos: null },
 };
@@ -10513,9 +10517,9 @@ function layersPlaceDots(geo) {
 const LAYER_FRAME_MAX = 1000 / 30;
 function layersGo(target, ms) {
   target = Math.max(-1, Math.min(1, Math.round(target)));
-  // The board is decided as the move STARTS, not when it lands: drawn on
-  // the way in, it crossfades with the move instead of snapping after it.
-  layersBoard(target === 1);
+  // Decided as the move STARTS, not when it lands: the caption comes in
+  // with the move, and the board's results crossfade out with it.
+  layersAtGames(target === 1);
   const from = hl.pos, id = ++hl.anim;
   let dur = ms == null ? 420 : ms;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) dur = 0;
@@ -10549,7 +10553,7 @@ function layersArrived() {
     layersRender();
   }
   // Tonight's board belongs to the games stop and to nowhere else.
-  layersBoard(stop === 1);
+  layersAtGames(stop === 1);
   // A mark left as an edge tag at one stop may be on the drawing at the
   // next: the marks are re-laid on arrival (from the cached week).
   if (stop === -1) renderHomeDots();
@@ -10558,15 +10562,48 @@ function layersArrived() {
 // Every game on tonight, on the petek (paintHiveGamesStates): one game
 // reads as Sözcel's own scoreboard petek does; two cut every hexagon in
 // half, left for the first game in the drawer and right for the second.
-// On or off, once: the board is turned on as the reader heads for the
-// games stop and off as they leave it (layersGo, the drag crossing the
-// middle), and arriving only confirms it.
-function layersBoard(on) {
-  if (on) { if (!hl.gamesOn) layersPaintGames(); return; }
-  if (!hl.gamesOn) return;
+// THE LOGO TURNS IT ON (logoPressed): at this stop the logo does not open
+// the whole petek, it puts everybody's results on the hexagons, and
+// pressed again the names come back. Until then the caption only says so.
+// The logo stands full of the sea while the board is up, as it does over
+// the whole petek, because it is the way back out.
+// `stay`: the reader is still at the games, so the caption goes back too.
+function layersBoard(on, stay) {
+  on = !!on;
+  if (on === hl.gamesOn) return;
+  if (on) {
+    const picked = document.querySelector('#fb-petek .ist-hive-picked');
+    poke.picked = (picked && picked.dataset.memberId) || null;
+    layersPaintGames();
+    if (hl.gamesOn) petekFillTo(true);
+    return;
+  }
   hl.gamesOn = false;
   poke.picked = null;
+  poke.msg = '';
+  petekFillTo(false);
   if (!homeOpen && window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
+  if (stay) gcapRest();
+}
+// The reader is at (or on the way to) the games stop, or is leaving it.
+// Asked as a move starts, as a drag crosses the middle, and on arrival.
+// On the way out the caption keeps its words, so it fades with the move.
+function layersAtGames(at) {
+  if (!at) layersBoard(false);
+  else if (!hl.gamesOn) gcapRest();
+}
+// The caption while the board is not up: what the logo does here.
+function gcapRest() {
+  const cap = document.getElementById('fb-gcap');
+  if (!cap) return;
+  const en = planEnglish();
+  const key = 'rest-' + (en ? 'en' : 'tr');
+  if (cap.dataset.heads === key) return;
+  cap.dataset.heads = key;
+  cap.lang = en ? 'en' : 'tr';
+  cap.innerHTML = '<i class="fbl-gcap-rest">' + esc(en ? 'PRESS THE LOGO TO SEE HOW THEY DID' : 'KİM NE YAPTI? LOGOYA BAS') + '</i>';
+  placeGcap();
+  layersRender();
 }
 // Which games tonight's board is about, and the night's key.
 function boardGames(st) {
@@ -10600,7 +10637,13 @@ async function layersPaintGames() {
   const games = boardGames(st);
   if (!games.length) {
     const cap = document.getElementById('fb-gcap');
-    if (cap) cap.innerHTML = '';
+    // Nothing on today: no board to put up, and the caption says so.
+    layersBoard(false);
+    if (cap) {
+      cap.dataset.heads = 'none';
+      cap.innerHTML = '<i class="fbl-gcap-rest">' + (planEnglish() ? 'NO GAMES TODAY' : 'BUGÜN OYUN YOK') + '</i>';
+      placeGcap();
+    }
     return;
   }
   const seed = boardSeed();
@@ -11135,7 +11178,7 @@ function layersDrawerAway(on) {
 function layersCardShown() {
   if (!layersOn()) return;
   if (Math.round(hl.pos) !== -1 || hl.drag) layersGo(-1);
-  if (hl.gamesOn) hl.gamesOn = false;
+  layersBoard(false);
   if (!hl.cardUp || hl.popOut) {
     hl.cardUp = true;
     hl.fp = null;
@@ -11385,7 +11428,7 @@ function layersMove(e) {
   if (p > 1) p = 1 + (1 - 1 / (1 + (p - 1) * 2)) * 0.12;
   hl.pos = p;
   if (p > 0.05) layersWarmGames();
-  layersBoard(p > 0.5);
+  layersAtGames(p > 0.5);
   layersRender();
 }
 function layersUp(e) {
@@ -11525,6 +11568,7 @@ function syncLayers() {
   box.classList.toggle('fb-dvmap', desk);
   seatHomeParts();
   if (!on) {
+    layersBoard(false);
     // Everything the poses wrote, taken back.
     const pe = document.getElementById('fb-petek');
     if (pe) { pe.style.transform = ''; pe.style.opacity = ''; pe.style.pointerEvents = ''; pe.style.transformOrigin = ''; }
@@ -15300,6 +15344,16 @@ function paintBarLit(on) {
   document.documentElement.classList.toggle('fb-bar-lit', !!on);
 }
 
+// ── What a press on the logo does, stop by stop ──
+// At the games stop it turns tonight's board on and off (layersBoard) and
+// there is no whole petek. Everywhere else, and on a desktop, it opens the
+// whole petek, where every member is their avatar.
+function logoPressed() {
+  if (petekIsOpen()) { closePetek(); return; }
+  if (layersOn() && !hiveWhole && Math.round(hl.pos) === 1) { layersBoard(!hl.gamesOn, true); return; }
+  openPetek();
+}
+
 function openPetek() { petekFlag = true; goHome(); setHiveWhole(true); petekFillTo(true); paintBarLit(true); }
 
 // ── SÖZCEL, PLAYED ON THE HOME SCREEN ──
@@ -15326,6 +15380,8 @@ function openInlineGame(key, file) {
   inlineGameTimer = 0;
   if (homeOpen) closeHomeCard();
   if (petekIsOpen()) closePetek();
+  // The logo is the game's way out now, and the board would be stale by then.
+  layersBoard(false, true);
   if (window.IstProfileCard && IstProfileCard.clearBarMember) IstProfileCard.clearBarMember();
   inlineGame = key;
   // Only the petek fades (.fb-ingame); the map, the bars and the logo are
@@ -15890,6 +15946,7 @@ function openGameOverlay(href, center) {
   // Before the open, so the window's own resting pose is the one the
   // first frame transitions from.
   layer.classList.toggle('fb-game-center', !!center);
+  layersBoard(false, true);
   frame.src = href;
   IstSheet.open(layer);
   // ── A reader at a keyboard types the word ──
@@ -16389,7 +16446,7 @@ function wireMap() {
       if (pageOv && !pageOv.hidden) { dismissFbPage(); return; }
       // A game standing on the home screen: the logo is its way out.
       if (inlineGame) { closeInlineGame(); return; }
-      petekIsOpen() ? closePetek() : openPetek();
+      logoPressed();
     });
     btn.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btn.click(); }
@@ -16415,7 +16472,9 @@ function wireMap() {
   if (!document.body.dataset.fbPetekEsc) {
     document.body.dataset.fbPetekEsc = '1';
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && petekIsOpen()) closePetek();
+      if (e.key !== 'Escape') return;
+      if (petekIsOpen()) closePetek();
+      else if (hl.gamesOn && !layersLocked()) layersBoard(false, true);
     });
   }
 }
