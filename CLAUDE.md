@@ -815,6 +815,14 @@ sb.from('articles').delete().eq('id', id)
 
 ### `admin.html` — Admin Dashboard
 - Login restricted to ADMIN_EMAIL
+- **The desk is plain, and it is in Turkish** (the sections that are not parked). Sentence case everywhere,
+  never small capitals or letter-spacing; five sizes (0.75 / 0.85 / 1 / 1.2 / 1.6rem); titles in ink, red
+  only for what deletes, what is wrong, today and the "+ Yeni" button; a button says what it does
+  ("Etkinliği ekle", not "Submit"). An explanation is a line or two: no `db/` file names, no history of how it used to
+  work; longer ones fold under "Nasıl çalışır" (`.md-hint`). The parked sections share the look but keep their
+  old, partly English words until they come back.
+- **There is no baskı board and no press bar any more** (a story or an event is up the day it is saved); what is
+  said about them below is history. The game calendar in Oyun is what sets a day's games.
 - **ONLY WHAT THE LAUNCH APP CARRIES STANDS ON THE RAIL** (`ADMIN_PARKED`, see "Launch
   state"): Etkinlik, Oyun, Üyeler and Renkler. `railPark()` moves every parked button, under a
   copy of the group heading it stood beneath, into one folded **Parktakiler** list at the foot
