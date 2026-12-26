@@ -3,137 +3,172 @@
 <head>
 <meta charset="utf-8">
 <title>İkilem prototipi</title>
-<meta name="claude:search" content="A playable prototype of İkilem, a daily this-or-that game in Turkish. Five two-way questions; press or swipe a side, see how the city split, then bring midnight to settle the points. An Instagram post of the five splits is drawn beside it. Ink, paper and burnt orange, square corners. The votes are made up.">
+<meta name="claude:search" content="A playable prototype of İkilem, a daily this-or-that game in Turkish. Five question cards in a deck; press the left or the right answer, see how the city split, then bring midnight to settle the points. An Instagram post of the five splits is drawn beside it. Black and white with one red, square cards on a heavy foot. The votes are made up.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- İKİLEM, THE PROTOTYPE. One file, invented votes, no database: it exists
      to try the game before any of it is wired into project.html, admin.html
      and instagram.html. Every number is in QUESTIONS and RULES below.
 
-     The one idea in the drawing: the line between the two choices IS the
-     poll. It stands in the middle while you think, leans under the finger,
-     and runs to where the city really stands once you have picked. -->
+     It is Güncel's screen (guncel.html): the question line, the HUD, the
+     deck, the buttons, the result cards, all with its own numbers. What is
+     different is the answer. Nothing is thrown: the two buttons ARE the two
+     answers, and a press on the left or the right one (or on that side of
+     the card) gives it. Then both fill to the city's split. -->
 <style>
 /* Published on its own the page finds the fonts beside it; here, up in assets/. */
 @font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: url("../../assets/fonts/inter-latin-ext.woff2") format("woff2"); unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF; }
 @font-face { font-family: Inter; font-weight: 100 900; font-display: swap; src: url("../../assets/fonts/inter-latin.woff2") format("woff2"); }
-:root { color-scheme: only light; --ground: #CB5A16; --on-ground: #fff; --paper: #eddbd0; --card: #fbf3ec; --ink: #4C382A; --muted: #7c6453; --red: #B94E10; --foot: #2c1f16; }
-:root[data-theme="dark"] { --ground: #241a12; --on-ground: #f0dcc4; --paper: #a88e72; --card: #d8bb93; --ink: #241a12; --muted: #4f3c2c; --red: #93390a; --foot: #0d0906; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ground: #241a12; --on-ground: #f0dcc4; --paper: #a88e72; --card: #d8bb93; --ink: #241a12; --muted: #4f3c2c; --red: #93390a; --foot: #0d0906; } }
+/* The app's black-and-white palette, by day and by night. */
+:root { color-scheme: only light; --ground: #ebebeb; --face: #fff; --ink: #000; --muted: #6b6b6b; --red: #B93631; --bar: #404040; --foot: #000; }
+:root[data-theme="dark"] { --ground: #b3b3b3; --face: #c8c8c8; --ink: #101010; --muted: #3d3d3d; --red: #9E2E2A; --bar: #333; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ground: #b3b3b3; --face: #c8c8c8; --ink: #101010; --muted: #3d3d3d; --red: #9E2E2A; --bar: #333; } }
 * { box-sizing: border-box; min-width: 0; }
-body { margin: 0; background: var(--ground); color: var(--on-ground); font: 500 16px/1.45 Inter, system-ui, sans-serif; overflow-x: clip; }
-button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-button:focus-visible { outline: 3px solid var(--red); outline-offset: 3px; }
+body { margin: 0; background: var(--ground); color: var(--ink); font: 500 16px/1.45 Inter, system-ui, sans-serif; overflow-x: clip; }
+button { font: inherit; color: inherit; cursor: pointer; border-radius: 0; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
 [hidden] { display: none !important; }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 40px; display: grid; grid-template-columns: minmax(0, 393px) minmax(0, 1fr); gap: 20px 56px; justify-content: center; }
 
-.wrap { max-width: 1040px; margin: 0 auto; padding: 20px 16px 40px; display: grid; grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 20px 56px; justify-content: center; }
-.game { grid-row: 1 / 3; }
+/* The spaced capitals every label on this screen is set in. */
+.k, .gn-hud, .btn, .stamp { font-weight: 800; letter-spacing: .14em; line-height: 1.2; }
+.k { display: flex; align-items: center; gap: 10px; font-size: .64rem; color: var(--red); white-space: nowrap; }
+.k::after { content: ''; flex: 1; height: 2px; background: currentColor; }
+/* The house card: ink on three sides, a heavier foot, the red flag. */
+.card { position: relative; background: var(--face); border: 2px solid var(--ink); border-bottom-width: 6px; text-align: left; }
+.card::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; background: var(--red); }
 
 /* ── The phone's screen ── */
-.game { height: min(780px, calc(100svh - 40px)); min-height: 470px; background: var(--paper); color: var(--ink); border: 2px solid var(--foot); display: flex; flex-direction: column; position: relative; overflow: hidden; }
-.bar { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 2px solid var(--ink); }
-.bar h1 { margin: 0; font-size: 1.35rem; font-weight: 900; letter-spacing: -.01em; line-height: 1.1; }
-.pips { display: flex; gap: 5px; }
-.pip { width: 17px; height: 19px; background: var(--ink); opacity: .22; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
-.pip.now { opacity: 1; } .pip.done { opacity: 1; background: var(--red); }
-.view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.game { grid-row: 1 / 3; height: min(780px, calc(100svh - 40px)); min-height: 480px; display: flex; flex-direction: column; position: relative; overflow: hidden; outline: 2px solid var(--bar); }
+.top { flex: none; height: 14px; background: var(--bar); }
+.page { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 18px 12px; }
+.head { flex: none; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.head h2 { margin: 0; font-size: min(1.4rem, 6.1vw); font-weight: 900; letter-spacing: -.02em; line-height: 1.2; }
+.gn-hud { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 12px 6px 17px; background: var(--face); border: 2px solid var(--ink); border-bottom-width: 4px; font-size: .62rem; color: var(--red); white-space: nowrap; }
+.gn-hud::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--red); }
+.gems { display: flex; gap: 5px; }
+.gem { width: 16px; height: 18px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: color-mix(in srgb, var(--ink) 16%, transparent); transition: background .25s; }
+.gem.on { background: var(--ink); } .gem.ok { background: var(--red); }
+.gem.new { animation: pop .4s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes pop { 0% { transform: scale(.3); } 60% { transform: scale(1.35); } }
+.gn-hud span:last-child { color: var(--muted); } .gn-hud b { font-size: .84rem; font-weight: 900; color: var(--ink); letter-spacing: 0; margin-right: 4px; }
 
-.btn { display: block; width: 100%; padding: 14px 16px 12px; border: 0; border-bottom: 5px solid var(--foot); border-radius: 0; background: var(--ink); color: var(--card); font-size: .82rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; line-height: 1.2; }
-.btn:active { transform: translateY(3px); border-bottom-width: 2px; margin-bottom: 3px; }
+/* the deck */
+.deck { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.dcard { grid-area: 1 / 1; width: min(100%, calc((100cqh - 30px) * 1.6)); aspect-ratio: 16 / 10; padding: 13px 16px 11px 24px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; transition: transform .34s cubic-bezier(.2, .9, .3, 1.12), opacity .3s; }
+.dcard > * { transition: opacity .2s; }
+.dcard.d0 { z-index: 4; cursor: pointer; }
+.dcard.d1 { z-index: 3; transform: translateY(12px) scale(.95); } .dcard.d2 { z-index: 2; transform: translateY(24px) scale(.9); opacity: .7; }
+.dcard.d1 > *, .dcard.d2 > * { opacity: 0; }
+.dcard.gone { z-index: 5; pointer-events: none; opacity: 0; transition: transform .34s cubic-bezier(.45, 0, .85, .55), opacity .34s ease-in; transform: translateX(calc(var(--to) * 120%)) rotate(calc(var(--to) * 9deg)); }
+.dcard.deal { animation: deal .5s cubic-bezier(.2, .9, .3, 1.1) both; }
+@keyframes deal { from { transform: translateY(70%) rotate(-6deg); opacity: 0; } }
+.dc-row { display: flex; justify-content: space-between; gap: 10px; font-size: .62rem; font-weight: 800; letter-spacing: .14em; line-height: 1.3; color: var(--red); }
+.dc-row.ft { color: var(--ink); }
+.dc-t { align-self: center; font-size: min(1.55rem, 9.5cqh); font-size: clamp(1.05rem, 7cqw, 1.6rem); font-weight: 800; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+.stamp { position: absolute; right: 12px; top: 10px; padding: 6px 10px 5px; border: 3px solid; background: var(--face); font-size: 1rem; font-weight: 900; letter-spacing: .1em; transform: rotate(8deg); animation: stamp .3s .35s cubic-bezier(.3, 1.4, .5, 1) both; }
+.stamp.yes { color: var(--red); }
+@keyframes stamp { from { opacity: 0; transform: rotate(8deg) scale(1.8); } }
+
+/* the two answers */
+.acts { flex: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.act { position: relative; overflow: hidden; height: 84px; padding: 0 8px 0 10px; border: 2px solid var(--ink); border-bottom-width: 5px; background: var(--face); transition: transform .1s, border-bottom-width .1s; }
+.act.b { background: var(--ink); color: var(--face); border-bottom-color: var(--foot); }
+.act.b::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--red); z-index: 1; }
+.act:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; }
+.act:disabled { cursor: default; color: var(--ink); }
+.act.b:disabled { color: var(--face); }
+.act > span { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; height: 100%; }
+.act b { font-size: min(1.12rem, 4.7vw); font-weight: 900; letter-spacing: -.01em; line-height: 1.1; }
+.act i { font-style: normal; font-size: .62rem; font-weight: 800; letter-spacing: .14em; line-height: 1; opacity: .7; }
+.act .fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: color-mix(in srgb, currentColor 20%, transparent); transition: height .7s cubic-bezier(.2, 1, .3, 1); }
+.told .act i { font-size: 1.5rem; font-weight: 900; letter-spacing: -.03em; opacity: 1; font-variant-numeric: tabular-nums; }
+.told .act b { font-size: min(.95rem, 4.2vw); }
+.act.mine, .act.mine:disabled { border-color: var(--red); background: var(--red); color: #fff; }
+.act.mine::before { display: none; }
+.act.mine .fill { background: rgba(0, 0, 0, .22); }
+
+/* the line under them: a hint, then the way on. One height for both. */
+.under { flex: none; height: 50px; display: grid; place-items: center; text-align: center; font-size: .86rem; font-weight: 800; }
+.btn { display: block; width: 100%; padding: 14px 14px 12px; border: 0; border-bottom: 5px solid var(--foot); background: var(--ink); color: var(--face); font-size: .8rem; transition: transform .1s, border-bottom-width .1s; }
+.btn:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; }
 
 /* the intro */
-.intro .halves { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; font-weight: 900; font-size: clamp(3rem, 17vw, 4.6rem); letter-spacing: -.04em; line-height: 1; align-items: center; }
-.intro .halves span { height: 100%; display: flex; align-items: center; }
-.intro .halves span:first-child { background: var(--card); justify-content: flex-end; }
-.intro .halves span:last-child { background: var(--ink); color: var(--card); }
-.intro .say { padding: 18px 16px 16px; border-top: 2px solid var(--ink); display: grid; gap: 14px; }
-.say p { margin: 0; }
-.say .lead { font-size: 1.12rem; font-weight: 800; line-height: 1.3; }
-.say .sub { color: var(--muted); font-size: .92rem; }
+.intro { position: absolute; inset: 14px 0 0; z-index: 10; display: flex; padding: 16px 18px; overflow-y: auto; background: var(--ground); }
+.intro .card { width: min(100%, 340px); margin: auto; padding: 16px 18px 16px 26px; }
+.intro h1 { margin: 0; font-size: 2.5rem; font-weight: 900; letter-spacing: -.04em; line-height: 1; }
+.intro h2 { margin: 10px 0 0; padding-top: 10px; border-top: 2px solid var(--ink); font-size: 1.1rem; font-weight: 900; letter-spacing: -.015em; line-height: 1.25; }
+.intro p { margin: 6px 0 0; font-size: .88rem; font-weight: 600; line-height: 1.4; color: var(--muted); }
+.legend { margin: 12px 0 14px; padding: 12px 0 0; border-top: 2px solid var(--ink); display: grid; grid-template-columns: 1fr 1fr; gap: 10px; text-align: center; font-size: .6rem; font-weight: 800; letter-spacing: .14em; }
+.legend i { display: grid; place-items: center; height: 40px; margin-bottom: 7px; border: 2px solid var(--ink); border-bottom-width: 5px; font: 900 1.1rem/1 Inter, sans-serif; animation: press 2.4s .8s infinite; }
+.legend span:last-child i { background: var(--ink); color: var(--face); animation-delay: 2s; }
+@keyframes press { 0%, 40%, 62%, 100% { transform: none; border-bottom-width: 5px; } 48%, 54% { transform: translateY(3px); border-bottom-width: 2px; } }
 
-/* one question */
-.q { flex: none; padding: 16px 16px 14px; }
-.q h2 { margin: 0; font-size: 1.5rem; font-weight: 900; letter-spacing: -.015em; line-height: 1.12; text-wrap: balance; }
-.q p { margin: 6px 0 0; font-size: .86rem; color: var(--muted); }
-.duel { flex: 1; min-height: 0; display: flex; border-block: 2px solid var(--ink); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
-.side { flex: 0 0 auto; width: 50%; container-type: inline-size; border: 0; border-radius: 0; padding: 0; background: var(--card); color: var(--ink); overflow: hidden; transition: width .75s cubic-bezier(.22, .9, .3, 1), background-color .25s, color .25s; }
-.side.b { background: var(--ink); color: var(--card); }
-.duel.drag .side { transition: none; }
-.side.mine { background: var(--ground); color: #fff; }
-:root[data-theme="dark"] .side.mine { background: #93390a; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .side.mine { background: #93390a; } }
-.side:disabled { cursor: default; opacity: 1; }
-.side:focus-visible { outline-offset: -6px; }
-.side .in { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; height: 100%; padding: 0 5cqi; }
-.side b { font-size: min(2.6rem, calc(142cqi / var(--n))); font-weight: 900; letter-spacing: -.02em; line-height: 1.05; }
-.side i { font-style: normal; font-weight: 900; font-size: min(3.4rem, 34cqi); letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; opacity: 0; height: 0; transition: opacity .3s .25s; }
-.told .side i { opacity: 1; height: auto; }
-.after { flex: none; min-height: 158px; padding: 14px 16px 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 12px; }
-.after .v { font-size: 1.08rem; font-weight: 800; line-height: 1.25; margin: 0; }
-.after .h { font-size: .88rem; color: var(--muted); margin: 3px 0 0; }
-.after .hint { margin: auto; color: var(--muted); font-size: .9rem; text-align: center; }
-
-/* the end */
-.end { overflow-y: auto; }
-.score { padding: 16px; border-bottom: 2px solid var(--ink); }
-.score h2 { margin: 0; font-size: 2.1rem; font-weight: 900; letter-spacing: -.025em; line-height: 1.05; }
-.score p { margin: 8px 0 0; font-size: .92rem; color: var(--muted); }
-.score p b { color: var(--ink); font-variant-numeric: tabular-nums; }
-.rows { flex: 1; padding: 4px 16px 12px; }
-.row { padding: 11px 0; border-bottom: 1px solid color-mix(in srgb, var(--ink) 28%, transparent); }
-.row:last-child { border: 0; }
-.row .t { display: flex; justify-content: space-between; gap: 10px; font-weight: 800; font-size: .95rem; line-height: 1.25; }
-.row .t span { font-weight: 500; opacity: .8; } .row .t .me { opacity: 1; font-weight: 900; color: var(--red); }
-.split { display: flex; height: 16px; margin: 6px 0; border: 2px solid var(--ink); background: var(--ink); }
-.split div { background: var(--card); border-right: 2px solid var(--ink); transition: width 1.1s cubic-bezier(.22, .9, .3, 1); }
-.row .r { font-size: .84rem; color: var(--muted); }
-.row .r b { color: var(--ink); } .row .r .win { color: var(--red); }
+/* the results */
+.results { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 9px; margin: 0 -2px; padding: 4px 2px 10px; }
+.results > * { flex: none; }
+.score { padding: 13px 16px 13px 24px; }
+.score .line { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-top: 11px; font-size: min(1.65rem, 6.4vw); font-weight: 900; letter-spacing: -.035em; line-height: 1; }
+.score .line span { color: var(--red); } .score small { font-size: .6rem; font-weight: 800; letter-spacing: .14em; color: var(--muted); margin-left: 5px; }
+.score p { margin: 9px 0 0; font-size: .82rem; font-weight: 600; line-height: 1.35; color: var(--muted); }
+.results > .k { margin-top: 8px; }
+.item { padding: 10px 12px 10px 21px; border-bottom-width: 5px; }
+.item .up { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 19px; font-size: .78rem; font-weight: 700; line-height: 1.25; color: var(--muted); }
+.item .chip { flex: none; font-size: .58rem; font-weight: 800; letter-spacing: .12em; line-height: 1; padding: 4px 6px 3px; color: var(--ink); }
+.item.hit .chip { background: var(--red); color: #fff; }
+.item .two { display: flex; justify-content: space-between; gap: 10px; margin-top: 5px; font-size: .98rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; color: var(--muted); }
+.item .two .me { font-weight: 900; color: var(--ink); } .item.hit .two .me { color: var(--red); }
+.split { display: flex; gap: 3px; height: 10px; margin-top: 7px; }
+.split div { background: color-mix(in srgb, var(--ink) 22%, transparent); transition: width 1s cubic-bezier(.2, 1, .3, 1); } .split div:last-child { flex: 1; }
+.split .me { background: var(--ink); } .item.hit .split .me { background: var(--red); }
+.item.miss { border-color: color-mix(in srgb, var(--muted) 75%, transparent); border-bottom-width: 2px; } .item.miss::before { background: color-mix(in srgb, var(--muted) 70%, transparent); }
+.item .why { margin-top: 6px; font-size: .74rem; font-weight: 700; line-height: 1.3; }
+.item.flip { animation: flip .4s cubic-bezier(.2, .9, .3, 1.1) both; animation-delay: calc(var(--i) * .22s + .15s); }
+@keyframes flip { from { transform: perspective(600px) rotateX(-90deg); } 65% { transform: perspective(600px) rotateX(8deg); } }
 
 /* ── Beside it: the time of day, and the post ── */
-.desk h2 { margin: 0 0 6px; font-size: 1.5rem; font-weight: 900; letter-spacing: -.015em; line-height: 1.1; }
+.desk h2 { margin: 0 0 6px; font-size: 1.35rem; font-weight: 900; letter-spacing: -.015em; line-height: 1.15; }
 .desk p { margin: 0 0 14px; max-width: 46ch; }
 .tools { display: flex; flex-wrap: wrap; gap: 10px; }
-.tools .btn { width: auto; background: var(--card); color: var(--ink); --foot: rgba(0, 0, 0, .45); }
-.tools .btn:disabled { opacity: .5; cursor: default; }
+.tools .btn { width: auto; }
+.tools .btn:disabled { opacity: .4; cursor: default; }
 .tools .plain { border: 0; background: none; text-decoration: underline; text-underline-offset: 4px; padding: 10px 6px; font-weight: 700; min-height: 44px; }
 canvas { display: block; width: min(100%, 420px); aspect-ratio: 3 / 4; }
 .swatches { display: flex; gap: 8px; margin: 12px 0 0; }
-.swatches button { min-height: 44px; padding: 0 14px; border: 2px solid currentColor; border-radius: 0; background: none; font-weight: 700; font-size: .9rem; }
-.swatches button[aria-pressed="true"] { background: var(--card); color: var(--ink); border-color: var(--card); }
-.small { font-size: .84rem; opacity: .85; margin-top: 14px !important; }
+.swatches button { min-height: 44px; padding: 0 14px; border: 2px solid var(--ink); background: none; font-weight: 700; font-size: .9rem; }
+.swatches button[aria-pressed="true"] { background: var(--ink); color: var(--face); }
+.small { font-size: .84rem; color: var(--muted); margin-top: 14px !important; }
 @media (max-width: 760px) {
   .wrap { grid-template-columns: minmax(0, 1fr); padding: 0 0 32px; gap: 28px; }
-  .game { grid-row: auto; height: calc(100svh - 24px); border-width: 0 0 2px; }
-  .desk { padding: 0 16px; }
+  .game { grid-row: auto; height: calc(100svh - 24px); outline: 0; border-bottom: 14px solid var(--bar); }
+  .desk { padding: 0 18px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-height: 600px) { .act { height: 66px; } .told .act i { font-size: 1.2rem; } .page { gap: 7px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
 <main class="wrap">
   <section class="game" id="game" aria-label="İkilem">
-    <header class="bar"><h1>İkilem</h1><div class="pips" id="pips" aria-hidden="true"></div></header>
-
-    <div class="view intro" id="v-intro">
-      <div class="halves" aria-hidden="true"><span>İKİ</span><span>LEM</span></div>
-      <div class="say">
-        <p class="lead">Beş soru, ikişer seçenek. Çoğunlukla aynı tarafta kalırsan puan alırsın.</p>
-        <p class="sub">Herkes aynı şeyi düşünüyor: İstanbul hangisini seçer?</p>
-        <button class="btn" id="go">Başla</button>
+    <div class="top"></div>
+    <div class="intro" id="v-intro"><div class="card">
+      <h1>İkilem</h1>
+      <h2>İstanbul hangisini seçer?</h2>
+      <p>Beş soru, ikişer cevap. Çoğunlukla aynı tarafta kalırsan puan alırsın.</p>
+      <div class="legend" aria-hidden="true"><span><i>‹</i>SOLA BAS</span><span><i>›</i>SAĞA BAS</span></div>
+      <button class="btn" id="go">BAŞLA</button>
+    </div></div>
+    <div class="page">
+      <header class="head">
+        <h2>İstanbul hangisini seçer?</h2>
+        <div class="gn-hud"><span id="hud-k"></span><div class="gems" id="gems" aria-hidden="true"></div><span id="left"></span></div>
+      </header>
+      <div class="deck" id="deck" aria-live="polite"></div>
+      <div class="acts" id="acts">
+        <button class="act a" data-s="0"><div class="fill"></div><span><b></b><i></i></span></button>
+        <button class="act b" data-s="1"><div class="fill"></div><span><b></b><i></i></span></button>
       </div>
-    </div>
-
-    <div class="view" id="v-play" hidden>
-      <div class="q"><h2 id="q-t"></h2><p>Çoğunluk hangi taraftaysa puan orada.</p></div>
-      <div class="duel" id="duel">
-        <button class="side a" data-s="0"><span class="in"><b></b><i></i></span></button>
-        <button class="side b" data-s="1"><span class="in"><b></b><i></i></span></button>
-      </div>
-      <div class="after" id="after" aria-live="polite"></div>
-    </div>
-
-    <div class="view end" id="v-end" hidden>
-      <div class="score" id="score" aria-live="polite"></div>
-      <div class="rows" id="rows"></div>
+      <div class="under" id="under"></div>
+      <div class="results" id="results" hidden></div>
     </div>
   </section>
 
@@ -141,7 +176,7 @@ canvas { display: block; width: min(100%, 420px); aspect-ratio: 3 / 4; }
     <h2>Gece yarısı</h2>
     <p>Gün içinde gördüğün oranlar geçici. Puanı, günün son sayımı belirler. Beş soruyu bitir, sonra saati ileri al.</p>
     <div class="tools">
-      <button class="btn" id="midnight" disabled>Gece yarısını getir</button>
+      <button class="btn" id="midnight" disabled>GECE YARISINI GETİR</button>
       <button class="plain" id="again">Baştan oyna</button>
     </div>
   </section>
@@ -186,96 +221,113 @@ const winner = ([a, b]) => a === b ? -1 : a > b ? 0 : 1;
 const matched = (n, night) => { const w = winner(counts(n, night)); return w === -1 || w === st.picks[n]; };
 const name = (n, s) => QUESTIONS[n][s ? 'b' : 'a'];
 
+const up = (t) => t.toLocaleUpperCase('tr-TR');
+
 function draw() {
-  const total = QUESTIONS.length, over = st.i >= total;
+  const N = QUESTIONS.length, over = st.i >= N, on = Math.max(0, st.i);
   $('v-intro').hidden = st.i !== -1;
-  $('v-play').hidden = st.i < 0 || over;
-  $('v-end').hidden = !over;
-  $('pips').innerHTML = QUESTIONS.map((_, k) => `<span class="pip${k < st.picks.length ? ' done' : k === st.i ? ' now' : ''}"></span>`).join('');
+  $('deck').hidden = $('acts').hidden = $('under').hidden = over;
+  $('results').hidden = !over;
+  // A hexagon per question: inked while the majority is only the day's, red
+  // once midnight has made it yours.
+  $('hud-k').textContent = 'ÇOĞUNLUKTA';
+  $('gems').innerHTML = QUESTIONS.map((_, n) => {
+    const hit = st.picks[n] != null && matched(n, st.night);
+    return `<span class="gem${hit ? st.night ? ' ok' : ' on' : ''}${hit && !over && n === st.i ? ' new' : ''}"></span>`;
+  }).join('');
+  $('left').innerHTML = over ? '' : `<b>${N - st.picks.length}</b>SORU`;
+  $('left').hidden = over;
   $('midnight').disabled = !over || st.night;
-  if (over) drawEnd(); else if (st.i >= 0) drawQuestion();
+  if (over) drawEnd(); else drawQuestion(on);
   drawPost();
 }
 
-/* ── A question ── */
-const duel = $('duel'), sides = [...duel.querySelectorAll('.side')];
-const lean = (a) => { sides[0].style.width = a + '%'; sides[1].style.width = (100 - a) + '%'; };
-
-function drawQuestion() {
-  const Q = QUESTIONS[st.i], mine = st.picks[st.i], told = mine != null;
-  $('q-t').textContent = Q.q;
-  duel.classList.toggle('told', told);
-  const c = counts(st.i), p = pct(c);
-  sides.forEach((el, s) => {
-    const word = name(st.i, s);
-    el.querySelector('b').textContent = word;
-    el.style.setProperty('--n', Math.max(4, word.length));
-    el.querySelector('i').textContent = told ? '%' + p[s] : '';
+/* ── The deck and the two answers ── */
+function drawDeck(on) {
+  const box = $('deck');
+  [...box.children].forEach(c => { if (+c.dataset.n < on && !c.classList.contains('gone')) c.remove(); });
+  for (let k = 2; k >= 0; k--) {
+    const n = on + k; if (n >= QUESTIONS.length) continue;
+    let c = box.querySelector(`[data-n="${n}"]`);
+    if (!c) {
+      c = document.createElement('div'); c.dataset.n = n;
+      c.innerHTML = `<div class="dc-row"><span>SORU ${n + 1}/${QUESTIONS.length}</span></div><div class="dc-t"></div><div class="dc-row ft"><span></span><span></span></div>`;
+      c.querySelector('.dc-t').textContent = QUESTIONS[n].q;
+      box.append(c);
+    }
+    c.className = `card dcard d${k}`;
+  }
+}
+function drawQuestion(n) {
+  drawDeck(n);
+  const Q = QUESTIONS[n], mine = st.picks[n], told = mine != null, c = counts(n), p = pct(c), w = winner(c);
+  const card = $('deck').querySelector('.d0'), ft = card.querySelectorAll('.ft span');
+  $('acts').classList.toggle('told', told);
+  document.querySelectorAll('.act').forEach((el, s) => {
+    el.querySelector('b').textContent = name(n, s);
+    el.querySelector('i').textContent = told ? '%' + p[s] : s ? 'SAĞ ›' : '‹ SOL';
+    el.querySelector('.fill').style.height = told ? p[s] + '%' : 0;
     el.classList.toggle('mine', told && mine === s);
     el.disabled = told;
   });
-  // The narrow side keeps room for its word; the printed number is the true one.
-  lean(told ? Math.min(76, Math.max(24, p[0])) : 50);
-  if (!told) { $('after').innerHTML = '<p class="hint">Bir tarafa bas ya da o yana kaydır.</p>'; return; }
-  const n = c[0] + c[1], w = winner(c);
-  $('after').innerHTML = `<div><p class="v">${w === -1 ? 'Şu an berabere.' : w === mine ? 'Şu an çoğunluktasın.' : 'Şu an azınlıktasın.'}</p>
-    <p class="h">Bugün ${n} kişi oy verdi.${Q.was ? ` ${Q.was[0]} ayında ${name(st.i, Q.was[1] > Q.was[2] ? 0 : 1)} %${Math.max(Q.was[1], Q.was[2])} almıştı.` : ' İlk kez soruluyor.'}</p></div>
-    <button class="btn" id="next">${st.i === QUESTIONS.length - 1 ? 'Sonuca bak' : 'Sıradaki'}</button>`;
+  if (!told) {
+    ft[0].textContent = '‹ ' + up(Q.a); ft[1].textContent = up(Q.b) + ' ›';
+    $('under').textContent = 'Sola ya da sağa bas.';
+    return;
+  }
+  const say = document.createElement('div');
+  say.className = 'stamp' + (w === mine || w === -1 ? ' yes' : '');
+  say.textContent = w === -1 ? 'BERABERE' : w === mine ? 'ÇOĞUNLUK' : 'AZINLIK';
+  card.append(say);
+  const big = Q.was && (Q.was[1] > Q.was[2] ? 0 : 1);
+  ft[0].textContent = `BUGÜN ${c[0] + c[1]} OY`;
+  ft[1].textContent = Q.was ? up(`${Q.was[0]}: ${name(n, big)} %${Q.was[1 + big]}`) : 'İLK KEZ';
+  $('under').innerHTML = `<button class="btn" id="next">${n === QUESTIONS.length - 1 ? 'SONUCA BAK' : 'SIRADAKİ ›'}</button>`;
   $('next').onclick = next;
 }
 function pick(s) { if (st.i < 0 || st.i >= QUESTIONS.length || st.picks[st.i] != null) return; st.picks[st.i] = s; draw(); }
 function next() {
-  st.i++;
-  // The next pair starts in the middle; it does not slide there from the last split.
-  duel.classList.add('drag'); draw(); void duel.offsetWidth; duel.classList.remove('drag');
+  if (st.i >= 0) {   // the card leaves on the side that was pressed
+    const c = $('deck').querySelector('.d0');
+    c.style.setProperty('--to', st.picks[st.i] ? 1 : -1); c.classList.add('gone');
+    setTimeout(() => c.remove(), 360);
+  }
+  st.i++; draw();
 }
-
-let from = null, swiped = false;
-duel.addEventListener('pointerdown', (e) => { swiped = false; if (st.picks[st.i] == null) from = { x: e.clientX, y: e.clientY, id: e.pointerId, on: false }; });
-addEventListener('pointermove', (e) => {
-  if (!from || e.pointerId !== from.id) return;
-  const dx = e.clientX - from.x;
-  if (!from.on && Math.abs(dx) < 8) return;
-  from.on = swiped = true; duel.classList.add('drag');
-  lean(50 - Math.max(-22, Math.min(22, dx / duel.clientWidth * 60)));   // the side you pull towards grows
+document.querySelectorAll('.act').forEach(el => el.addEventListener('click', () => pick(+el.dataset.s)));
+// The card answers too, by the half that is pressed.
+$('deck').addEventListener('click', (e) => {
+  const c = e.target.closest('.d0:not(.gone)'); if (!c) return;
+  const r = c.getBoundingClientRect(); pick(e.clientX > r.left + r.width / 2 ? 1 : 0);
 });
-const drop = (e) => {
-  if (!from || e.pointerId !== from.id) return;
-  const dx = e.clientX - from.x, on = from.on; from = null; duel.classList.remove('drag');
-  if (!on) return;
-  if (e.type === 'pointerup' && Math.abs(dx) > duel.clientWidth * .2) pick(dx > 0 ? 1 : 0); else lean(50);
-};
-addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
-sides.forEach(el => el.addEventListener('click', () => { if (swiped) { swiped = false; return; } pick(+el.dataset.s); }));
-addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowLeft') pick(0); else if (e.key === 'ArrowRight') pick(1);
-});
+addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') pick(0); else if (e.key === 'ArrowRight') pick(1); });
 
-/* ── The end: by day a standing, at midnight a score ── */
+/* ── The results: by day a standing, at midnight a score ── */
 function drawEnd() {
   const N = QUESTIONS.length, hit = QUESTIONS.filter((_, n) => matched(n, st.night)).length;
-  $('score').innerHTML = st.night
-    ? `<h2>${hit * RULES.perMatch} puan</h2><p>Gün bitti. ${N} sorunun <b>${hit}</b>’${suffix(hit)} çoğunlukla aynı taraftaydın.</p>`
-    : `<h2>Şu an ${N}’te ${hit}</h2><p>Puanlar gece yarısı kesinleşir. O zamana kadar oranlar değişebilir.</p>`;
-  if (!$('rows').children.length) $('rows').innerHTML = QUESTIONS.map(() =>
-    '<div class="row"><div class="t"><span></span><span></span></div><div class="split"><div></div></div><div class="r"></div></div>').join('');
-  [...$('rows').children].forEach((row, n) => {
-    const p = pct(counts(n)), mine = st.picks[n], ok = matched(n, st.night);
-    row.querySelectorAll('.t span').forEach((el, s) => { el.textContent = s ? `%${p[1]} ${name(n, 1)}` : `${name(n, 0)} %${p[0]}`; el.classList.toggle('me', s === mine); });
-    row.querySelector('.split div').style.width = p[0] + '%';
-    const turned = st.night && winner(counts(n, false)) !== winner(counts(n, true));
-    row.querySelector('.r').innerHTML = st.night
-      ? (ok ? `<b class="win">+${RULES.perMatch} puan</b>` : '<b>Azınlıkta kaldın</b>') + (turned ? ` · Akşam ${name(n, winner(counts(n)))} öne geçti` : '')
-      : `Sen ${name(n, mine)} dedin · ${ok ? 'çoğunluktasın' : 'azınlıktasın'}`;
-  });
+  const verdict = ['BU SEFER OLMADI', 'ZOR GÜN', 'FENA DEĞİL!', 'FENA DEĞİL!', 'HARİKA!', 'KUSURSUZ!'][hit];
+  $('results').innerHTML = `<div class="card score"><div class="k">${st.night ? verdict : 'ŞU AN'}</div>
+      <div class="line">${N}'te ${hit} çoğunluk${st.night ? `<span>+${hit * RULES.perMatch}<small>PUAN</small></span>` : ''}</div>
+      <p>${st.night ? 'Gün bitti, son sayım bu.' : 'Puanlar gece yarısı kesinleşir. O zamana kadar oranlar değişebilir.'}</p></div>
+    <div class="k">CEVAPLARIN</div>` + QUESTIONS.map((Q, n) => {
+    const p = pct(counts(n)), mine = st.picks[n], ok = matched(n, st.night), w = winner(counts(n));
+    const turned = st.night && winner(counts(n, false)) !== w && w !== -1;
+    return `<div class="card item ${ok ? 'hit' : 'miss'}${st.night ? ' flip' : ''}" style="--i:${n}">
+      <div class="up"><span>${Q.q}</span><span class="chip">${ok ? '✓ ÇOĞUNLUK' : '✕ AZINLIK'}</span></div>
+      <div class="two"><span class="${mine ? '' : 'me'}">${Q.a} %${p[0]}</span><span class="${mine ? 'me' : ''}">%${p[1]} ${Q.b}</span></div>
+      <div class="split"><div class="${mine ? '' : 'me'}" style="width:${p[0]}%"></div><div class="${mine ? 'me' : ''}"></div></div>
+      ${turned ? `<div class="why">Gün içinde ${name(n, 1 - w)} öndeydi, sonra ${name(n, w)} geçti.</div>` : ''}</div>`;
+  }).join('');
 }
 
-/* ── The Instagram post ── 1080×1440, in instagram.html's own three colours. */
+/* ── The Instagram post ── 1080×1440, as instagram.html draws Güncel's: the
+   kicker with its rule, the headline, house cards, the wordmark. */
 const THEMES = {
-  red:   { bg: '#B93631', head: '#fff',    fg: '#f3f2ee', sub: 'rgba(243,242,238,.78)', win: '#f3f2ee', lose: '#8d2622' },
-  light: { bg: '#f3f2ee', head: '#000',    fg: '#161616', sub: '#6b6b6b',               win: '#B93631', lose: '#cbc7be' },
-  dark:  { bg: '#2e2e2e', head: '#fff',    fg: '#f3f2ee', sub: 'rgba(243,242,238,.68)', win: '#B93631', lose: '#565656' },
+  red:   { bg: '#B93631', head: '#fff', kick: 'rgba(243,242,238,.92)', rule: 'rgba(243,242,238,.55)', foot: 'rgba(243,242,238,.85)', flag: '#161616', edge: '#161616', logo: ['#fff', '#6e1f1b'] },
+  light: { bg: '#f3f2ee', head: '#000', kick: '#B93631', rule: '#161616', foot: '#161616', flag: '#B93631', edge: '#161616', logo: ['#B93631', '#161616'] },
+  dark:  { bg: '#2e2e2e', head: '#fff', kick: '#B93631', rule: 'rgba(243,242,238,.22)', foot: 'rgba(243,242,238,.7)', flag: '#B93631', edge: '#0d0d0d', logo: ['#B93631', '#0d0d0d'] },
 };
+const MASKS = ['../../assets/social/wordmark-ring.png', '../../assets/social/wordmark-fill.png'].map(src => { const m = new Image(); m.onload = () => drawPost(); m.src = src; return m; });
 const inTwo = () => QUESTIONS.filter((_, n) => Math.abs(pct(counts(n))[0] - 50) <= RULES.close).length;
 // 0'ında, 1'inde, 2'sinde…
 const suffix = (n) => ['ında', 'inde', 'sinde', 'ünde', 'ünde', 'inde'][n];
@@ -288,28 +340,39 @@ function drawPost() {
     x.fillText(s, px, py);
   };
   x.fillStyle = t.bg; x.fillRect(0, 0, W, 1440);
-  text('İKİLEM', M, 112, 30, 800, t.sub, 'left', 5);
-  text('26 ARALIK', W - M, 112, 30, 800, t.sub, 'right', 3);
+  const spaced = (s, px, py, size, color, align) => { text(s, px, py, size, 800, color, align, size * .2); return x.measureText(s).width; };
+  const lw = spaced('İKİLEM', M, 132, 25, t.kick), rw = spaced('26 ARALIK', W - M, 132, 25, t.kick, 'right');
+  x.fillStyle = t.rule; x.fillRect(M + lw + 20, 122, W - 2 * M - lw - rw - 40, 3);
   const k = inTwo();
   const head = !st.night ? ['İstanbul bugün', 'hangisini seçiyor?'] : k ? ['İstanbul bugün 5 sorunun', `${k}’${suffix(k)} ikiye bölündü.`] : ['İstanbul bugün', 'kararını verdi.'];
-  head.forEach((l, i) => text(l, M, 208 + i * 76, 70, 900, t.head, 'left', -2));
+  head.forEach((l, i) => text(l, M, 236 + i * 76, 76, 900, t.head, 'left', -2.7));
 
-  const top = 372, step = 188, barW = W - M * 2;
+  const RED = '#B93631', INK = '#161616', GRAY = '#6b6b6b', w0 = W - 2 * M, h = 166, tx = M + 40, right = W - M - 28, bw = right - tx;
   QUESTIONS.forEach((Q, n) => {
-    const y = top + n * step, p = pct(counts(n)), known = st.picks[n] != null, w = known ? winner(counts(n)) : -1,
-      cut = Math.round(barW * (known ? p[0] : 50) / 100);   // a question not answered yet gives nothing away
-    text(Q.q, M, y, 27, 600, t.sub);
-    if (Q.was && known) { const s = w === 1 ? 1 : 0, d = p[s] - Q.was[1 + s]; text(`${Q.was[0]}’dan beri ${name(n, s)} ${d === 0 ? 'aynı' : (d > 0 ? '+' : '−') + Math.abs(d)}`.replace('Ekim’dan', 'Ekim’den'), W - M, y, 27, 800, t.fg, 'right'); }
-    [0, 1].forEach(s => {
-      const big = w === s || w === -1, col = big ? t.head : t.sub, px = s ? W - M : M;
-      text(!known ? name(n, s) : s ? `%${p[1]}  ${Q.b}` : `${Q.a}  %${p[0]}`, px, y + 60, 48, big ? 900 : 600, col, s ? 'right' : 'left', -1);
-    });
-    x.fillStyle = w === 1 ? t.lose : t.win; x.fillRect(M, y + 80, cut - 4, 30);
-    x.fillStyle = w === 0 ? t.lose : t.win; x.fillRect(M + cut + 4, y + 80, barW - cut - 4, 30);
+    const y = 372 + n * (h + 16), known = st.picks[n] != null, p = pct(counts(n)), w = known ? winner(counts(n)) : -1;
+    x.fillStyle = t.edge; x.fillRect(M, y, w0, h + 4);
+    x.fillStyle = '#f3f2ee'; x.fillRect(M + 3, y + 3, w0 - 6, h - 5);
+    x.fillStyle = t.flag; x.fillRect(M + 3, y + 3, 10, h - 5);
+    // A question not answered yet gives nothing away.
+    spaced(up(Q.q), tx, y + 42, 19, RED);
+    if (Q.was && known) {
+      const s = w === 1 ? 1 : 0, d = p[s] - Q.was[1 + s];
+      spaced(`${up(Q.was[0])} %${Q.was[1 + s]} ${d === 0 ? '=' : d > 0 ? '↑' : '↓'}`, right, y + 42, 19, INK, 'right');
+    }
+    [0, 1].forEach(s => text(!known ? name(n, s) : s ? `%${p[1]} ${Q.b}` : `${Q.a} %${p[0]}`, s ? right : tx, y + 98, 42, w === s || w === -1 ? 900 : 600, w === s || w === -1 ? INK : GRAY, s ? 'right' : 'left', -1));
+    const cut = Math.round(bw * (known ? p[0] : 50) / 100);
+    x.fillStyle = known && w !== 1 ? RED : '#c9c6bf'; x.fillRect(tx, y + 120, cut - 3, 22);
+    x.fillStyle = known && w !== 0 ? RED : '#c9c6bf'; x.fillRect(tx + cut + 3, y + 120, bw - cut - 3, 22);
   });
   const voters = counts(0)[0] + counts(0)[1];
-  text(`${voters} KİŞİ OYNADI`, M, 1362, 28, 800, t.sub, 'left', 2);
-  text('ISTANBULITE.NET', W - M, 1362, 28, 800, t.sub, 'right', 2);
+  spaced(`${voters} KİŞİ OYNADI`, M, 1362, 22, t.foot);
+  // The wordmark: two masks, each tinted on a sheet of its own.
+  MASKS.forEach((m, k) => {
+    if (!m.naturalWidth) return;
+    const c = document.createElement('canvas'); c.width = m.naturalWidth; c.height = m.naturalHeight;
+    const g = c.getContext('2d'); g.drawImage(m, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = t.logo[1 - k]; g.fillRect(0, 0, c.width, c.height);
+    const lw = 250; x.drawImage(c, W - M - lw, 1374 - lw * c.height / c.width, lw, lw * c.height / c.width);
+  });
   $('post-say').textContent = st.night
     ? 'Günün son hali. Tekrar sorulan sorularda, geçen seferden bu yana değişim de yazıyor.'
     : 'Sen cevapladıkça doluyor. Gece yarısı günün son haliyle hazır olacak.';
@@ -317,8 +380,8 @@ function drawPost() {
 }
 
 $('go').onclick = next;
-$('midnight').onclick = () => { st.night = true; draw(); $('v-end').scrollTop = 0; if (innerWidth <= 760) $('game').scrollIntoView({ behavior: 'smooth' }); };
-$('again').onclick = () => { st = { ...st, i: -1, picks: [], night: false }; $('rows').innerHTML = ''; draw(); $('game').scrollIntoView(); };
+$('midnight').onclick = () => { st.night = true; draw(); if (innerWidth <= 760) $('game').scrollIntoView({ behavior: 'smooth' }); };
+$('again').onclick = () => { st = { ...st, i: -1, picks: [], night: false }; $('deck').innerHTML = ''; draw(); $('game').scrollIntoView(); };
 $('sw').onclick = (e) => { const b = e.target.closest('button'); if (b) { st.color = b.dataset.c; drawPost(); } };
 
 const hot = window.claude?.hot;
