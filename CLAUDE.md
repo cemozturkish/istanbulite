@@ -1728,8 +1728,11 @@ coordinates that say where each paper hangs.
   finger that stopped before letting go is not a flick). The three buttons under the deck
   (left, GEÇ in the middle, right) and the arrow keys (← ↓ →) throw too. **Nothing is told while playing**: which four are picked first does not
   matter, and the game ends at the **fourth pick** (or when the cards left can only be the picks) — there are no lives. Then the **results
-  screen** (`#gn-results`, `showResults`): the four picks are turned over one by one, then the
-  other five. Each card's top line says when it really happened (DÜN, GEÇEN AY…) and, at the
+  screen** (`#gn-results`, `showResults`), **ONE SCREEN, never a scroll** (the owner's call): the
+  score card, three tabs (**Seçtiklerin · Öbürleri · Peteğin**, `showPane`), the one open pane, and
+  Paylaş. `fitPane` shortens the cards' text until they fit the pane (`fit1`–`fit4`); a new thing
+  goes behind a tab or not at all. The four picks are turned over one by one; the other five wait,
+  already turned, behind their tab. Each card's top line says when it really happened (DÜN, GEÇEN AY…) and, at the
   other end, ✓ DOĞRU on a red chip, ✕ YANLIŞ (the card steps back, its flag gray) or KAÇIRDIN for
   an answer never picked. Then the score box rises: the verdict as its kicker (KUSURSUZ! / HARİKA! /
   FENA DEĞİL! / ZOR GÜN / BU SEFER OLMADI), "4'te 3 doğru" as its headline, the points counting
@@ -1747,15 +1750,14 @@ coordinates that say where each paper hangs.
   carries a red › after its text; one with none says nothing more was written. The poll is
   answered once (`guncel_card_poll_votes`, insert-only, readable by the voter and the admin,
   `db/guncel_card_polls.sql`) and then shows the split (`guncel_card_poll_results`, counts only).
-- **Under the reveal stands the reader's PETEK's board** (`#gr-petek`, `loadPetek` /
-  `petekBodyHTML`), said the way the day's Instagram post says it for the whole city: the four
+- **The third tab is the reader's PETEK's board** (`#gr-petek`, `loadPetek` /
+  `petekHTML`), said the way the day's Instagram post says it for the whole city: the four
   answers, most picked first, each saying **how many of the people in the ring picked it, out of
   everybody standing there** ("2/6 BİLDİ" — counts, never percentages), with a red bar along its
   top that long, then the wrong card most of them fell for (gray, "GEÇMİŞ HABER · GEÇEN AY",
   "1/6 SEÇTİ"), and under them the stat line "OYNAYAN 2/6 · HEPSİNİ BULAN 1". Two tabs: **Peteğim** (ring 1) and
   **Peteğimin peteği** (rings 1–2), counted on the grid like a plan's reach. **Never İstanbul** —
-  the city's numbers are the Instagram post's. The reader is not counted. A link in the score box
-  ("PETEĞİNDEN 2 KİŞİ OYNADI ↓") scrolls to it. **No migration**: who is where comes from
+  the city's numbers are the Instagram post's. The reader is not counted. **No migration**: who is where comes from
   `hive_map()` (blocked members already out), and what each picked from their `game_results.guesses`
   — the board in its own order, the same for everybody (`boardOrder`), `correct` a right pick,
   `present` a wrong one — which every member can already read and the petek already draws. Re-read
@@ -1833,25 +1835,23 @@ coordinates that say where each paper hangs.
   A desktop keeps the game sheet, with the same screen inside it.
 - 6 attempts, color-coded feedback
 - **The end screen is THE RESULTS** (`#sz-results`, `openSozcelResults`, "THE RESULTS" in
-  sozcel.html), built like Güncel's and replacing the old result popup. **Its score card is laid out
-  like the Instagram word post, in the PALETTE's colours** (`.sr-score`, a house box with the red
-  flag): the verdict as a spaced kicker with a rule out to the night's date, the word as the
-  hexagon syllable staircase split the way the post splits it (`srSyllables`: the night's stored
-  `syllables`, else one vowel per syllable with two vowels side by side parted, GU-ATR — not
-  `syllabifyTr`), the dictionary entry inside the card (`renderSrDict` → `#sr-entry`: the word and
-  its kind, "GU · ATR", the meaning, the Sözcü's own meaning signed, KÖKENİ / SÖZCÜ), then over a
-  hairline the reader's line, their rows as colours and the points. No wordmark or
-  ISTANBULITE.NET. Then, under a line saying everything below is only the people the reader is
-  connected to (the whole city is the Instagram post's, `#sr-pk-only`), **the petek's board** (Peteğim / Peteğimin peteği — `hive_map()` rings 1 and
-  1–2 plus each member's `game_results` row for tonight: a 1–6/X distribution with the reader's
-  own row in red, then everybody who played, best first, name as `.author-link` and their rows as
-  colours, never letters; "OYNAYAN n/m · BULAN k"; never İstanbul); and **SÖZCÜ** (no weekly
-  board here: the week's board is the Instagram post's) — an assigned day opens the word screen, today's own
-  word says so, otherwise a member offers a word to the pool (`sozcel_word_suggestions`, 3–12
-  letters, 2–3 syllables, one standing offer, Vazgeç) and is told how many nights they have been
-  the Sözcü. It opens when a board ends, from the share button, at once when a finished board is opened again, and when the
+  sozcel.html), built like Güncel's and **ONE SCREEN, never a scroll** (the owner's call: there was
+  too much on it). The score card (the verdict and the night's date, the reader's rows as colours, the
+  line, the points), three tabs (`showSrPane`), the one open pane, then Paylaş and Tahta. A new thing
+  goes behind a tab or not at all. **Kelime**: the word as the hexagon syllable staircase, split the way
+  the Instagram post splits it (`srSyllables`: the night's stored `syllables`, else one vowel per
+  syllable with two vowels side by side parted, GU-ATR — not `syllabifyTr`), its meanings, the Sözcü's
+  own meaning, SÖZCÜ / KÖKENİ; `fitSrWord` shrinks the hexagons, then drops the second and third
+  meanings, then the type. **Peteğin** (`renderSrPetek`; Peteğim / Peteğimin peteği — `hive_map()` rings
+  1 and 1–2 plus each member's `game_results` row for tonight): a line per guess, 1–6 and X, with the
+  names of who found it there (`.author-link`), the reader's own line in red, "OYNAYAN n/m · BULAN k";
+  never İstanbul, never the letters. Everybody's rows as colours are on the petek itself (the logo, at
+  the games stop). **Sözcü ol**: an assigned day opens the word screen (the tab reads SÖZCÜSÜN, in red),
+  today's own word says so, otherwise a member offers a word to the pool (`sozcel_word_suggestions`,
+  3–12 letters, 2–3 syllables, one standing offer, Vazgeç) and is told how many nights they have been
+  the Sözcü. On the Sözcü's own night it opens on Peteğin. It opens when a board ends, from the share button, at once when a finished board is opened again, and when the
   intro of the Sözcü's own night (where the petek's board is how people did on their word) is
-  put away ("Sonuçlara bak"); "Tahtaya dön" lets the board back (`html.sz-res-on` hides it while
+  put away ("Sonuçlara bak"); "Tahta" lets the board back (`html.sz-res-on` hides it while
   the results stand). A board finished on another device reads the reader's own row.
 - **Until the board is finished, every opening starts with the night's intro** (`#sz-intro`, "THE INTRO"
   in sozcel.html; not onboarding, which is said once). **A finished board never shows it** and opens
