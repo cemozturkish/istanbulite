@@ -22,13 +22,14 @@
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="palette.css?v=23">
   <link rel="stylesheet" href="ui.css?v=3">
-  <link rel="stylesheet" href="profile-card.css?v=132">
+  <link rel="stylesheet" href="profile-card.css?v=133">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=6" defer></script>
-  <script src="profile-card.js?v=146" defer></script>
+  <script src="profile-card.js?v=147" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=8"></script>
+  <script src="stops.js?v=1"></script>
   <script src="sea.js?v=7" defer></script>
   <script src="scoreboard.js?v=11" defer></script>
   <link rel="stylesheet" href="sheet.css?v=11">
@@ -36,9 +37,9 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=24">
-  <script src="onboarding.js?v=50" defer></script>
+  <script src="onboarding.js?v=51" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
-  <script src="whats-new.js?v=20" defer></script>
+  <script src="whats-new.js?v=22" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=5">
@@ -4367,6 +4368,10 @@
         display: block; margin-top: 8px; font-style: normal;
         font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; color: var(--muted);
       }
+      .fbl-gcap i.fbl-gcap-rest { margin-top: 0; }
+      .fbl-gcap > * { animation: fbl-gcap-in 0.28s ease; }
+      @keyframes fbl-gcap-in { from { opacity: 0; } }
+      @media (prefers-reduced-motion: reduce) { .fbl-gcap > * { animation: none; } }
       /* OYUNA DÜRT: under the caption, the one thing in it that is pressed. */
       /* Out of flow, under the caption (placeGcap counts its room), so a
          note or the button arriving never moves the words above it. */
@@ -4383,11 +4388,17 @@
       /* The free "+" sides are the petek stop's alone. */
       .fb.fb-layers #fb-petek .ist-hive-empty { transition: opacity 0.25s ease; }
       .fb.fb-layers.fbl-seats-off #fb-petek .ist-hive-empty { opacity: 0; pointer-events: none; }
+      /* And at that stop everybody is their avatar, the logo pressed or
+         not ("THE FACES" in profile-card.css). A guest list and the games
+         stop have something to say on the hexagon, so there it is names. */
+      .fb.fb-layers:not(.fbl-seats-off) #fb-petek .ist-hive-face { opacity: 1; }
+      .fb.fb-layers:not(.fbl-seats-off) #fb-petek .ist-hive-name.ist-hive-name-in { opacity: 0; transition-delay: 0s; }
 
       /* The three levels, down the left edge under the top bar. Tiles in
          the house style: ink border on paper, the one the reader is on
          inked (as a chosen .ui-chip is), a hairline joining them. Under
-         the drawers, gone with the whole petek or a game. */
+         the drawers, gone with a game. While the whole petek is up it stands
+         over that too, moved out of #fb-home for as long (railOverWhole). */
       .fbl-levels {
         position: absolute;
         left: 0;
@@ -4440,7 +4451,8 @@
       .fbl-lv.on { color: var(--lit-hi, #fff); transform: translateX(0); }
       .fbl-lv.on::before { background: var(--ink); }
       .fbl-lv:not(.on):active { transform: translateX(-6px); }
-      .fb.fb-layers:is(.fb-whole-wash, .fb-ingame) .fbl-levels { opacity: 0; pointer-events: none; }
+      .fb.fb-layers.fb-ingame .fbl-levels { opacity: 0; pointer-events: none; }
+      .fb.fb-layers > .fbl-levels { z-index: 7; }   /* over the whole petek (6) */
       /* Behind whatever is open, not only faded: the marks layer (and a
          note's window in it) is an earlier sibling inside #fb-home, so
          the rail has to drop under it to let the window stand in front. */
@@ -8116,98 +8128,9 @@ function planSendKey(idx) {
   return r === 'petek' ? 'plan.send' : 'plan.send.' + r;
 }
 
-// ── A slider of stops (ui.css's .ui-stops) ──
-// Dragged, pressed near a stop, or walked with the arrow keys. A press
-// that turns into a vertical move is the sheet's scroll and changes
-// nothing (touch-action: pan-y hands it to the page, and a value is only
-// taken once the move is clearly sideways or the finger lifts where it
-// went down). While it is dragged the thumb follows the finger and the
-// nearest stop is taken live -- onInput fires each time it changes, so
-// what the form says about it moves with the thumb -- and on release it
-// settles onto that stop.
-function stopsHTML(names, idx, { id, cls, labelId }) {
-  const n = names.length;
-  return '<div class="ui-stops' + (cls ? ' ' + cls : '') + '" id="' + id + '" role="slider" tabindex="0" aria-labelledby="' + labelId + '"' +
-      ' aria-valuemin="0" aria-valuemax="' + (n - 1) + '" aria-valuenow="' + idx + '"' +
-      ' aria-valuetext="' + esc(names[idx]) + '" data-value="' + idx + '"' +
-      ' style="--ui-stops-n: ' + n + '; --ui-stops-at: ' + idx + '">' +
-    '<div class="ui-stops-rail" aria-hidden="true"><i class="ui-stops-fill"></i>' +
-      names.map((_, i) => '<i class="ui-stops-tick' + (i <= idx ? ' on' : '') + '" style="--i: ' + i + '"></i>').join('') +
-      '<b class="ui-stops-thumb"></b></div>' +
-    '<div class="ui-stops-names" aria-hidden="true">' +
-      names.map((nm, i) => '<span class="ui-stops-name' + (i === idx ? ' on' : '') + '" style="--i: ' + i + '">' + esc(nm) + '</span>').join('') +
-    '</div>' +
-  '</div>';
-}
-function wireStops(el, names, onInput) {
-  if (!el) return;
-  const n = names.length;
-  const rail = el.querySelector('.ui-stops-rail');
-  const ticks = el.querySelectorAll('.ui-stops-tick');
-  const labels = el.querySelectorAll('.ui-stops-name');
-  let value = Number(el.dataset.value) || 0;
-  let press = null;
-  const clamp = (v) => Math.max(0, Math.min(n - 1, v));
-  const paint = (at) => {
-    el.style.setProperty('--ui-stops-at', String(at));
-    const v = Math.round(at);
-    ticks.forEach((t, i) => t.classList.toggle('on', i <= at + 0.001));
-    labels.forEach((l, i) => l.classList.toggle('on', i === v));
-  };
-  const take = (v) => {
-    v = clamp(v);
-    if (v === value) return;
-    value = v;
-    el.dataset.value = String(v);
-    el.setAttribute('aria-valuenow', String(v));
-    el.setAttribute('aria-valuetext', names[v]);
-    if (onInput) onInput(v);
-  };
-  const atX = (x) => {
-    const r = rail.getBoundingClientRect();
-    const pad = parseFloat(getComputedStyle(el).getPropertyValue('--ui-stops-pad')) || 15;
-    const span = Math.max(1, r.width - 2 * pad);
-    return clamp((x - r.left - pad) / span * (n - 1));
-  };
-  const settle = () => { el.classList.remove('ui-stops-drag'); paint(value); };
-  el.addEventListener('pointerdown', (e) => {
-    if (e.button != null && e.button > 0) return;
-    press = { id: e.pointerId, x: e.clientX, y: e.clientY, drag: false };
-  });
-  el.addEventListener('pointermove', (e) => {
-    if (!press || e.pointerId !== press.id) return;
-    if (!press.drag) {
-      const dx = Math.abs(e.clientX - press.x), dy = Math.abs(e.clientY - press.y);
-      if (dx < 5 || dx < dy) return;
-      press.drag = true;
-      el.classList.add('ui-stops-drag');
-      try { el.setPointerCapture(e.pointerId); } catch (_) {}
-    }
-    const at = atX(e.clientX);
-    paint(at);
-    take(Math.round(at));
-  });
-  const end = (e, commit) => {
-    if (!press || e.pointerId !== press.id) return;
-    const wasDrag = press.drag;
-    press = null;
-    if (!wasDrag && commit) take(Math.round(atX(e.clientX)));
-    settle();
-  };
-  el.addEventListener('pointerup', (e) => end(e, true));
-  el.addEventListener('pointercancel', (e) => end(e, false));
-  el.addEventListener('keydown', (e) => {
-    const step = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key];
-    let v = null;
-    if (step) v = value + step;
-    else if (e.key === 'Home') v = 0;
-    else if (e.key === 'End') v = n - 1;
-    if (v == null) return;
-    e.preventDefault();
-    take(v);
-    settle();
-  });
-}
+// ── A slider of stops: stops.js, shared with the games' end screens ──
+function stopsHTML(names, idx, opts) { return IstStops.html(names, idx, opts); }
+function wireStops(el, names, onInput) { IstStops.wire(el, names, onInput); }
 
 // ── BU HAFTAM: what the plan button opens ──
 // The button used to open the form straight away. It opens the reader's
@@ -9945,7 +9868,7 @@ const hl = {
   geo: null,           // measured: see layersLayout
   popId: 0,
   popOut: false,       // the guest list is popping back out
-  gamesOn: false,      // tonight's board is painted on the petek
+  gamesOn: false,      // tonight's board is painted on the petek (the logo, at the games stop)
   swallow: false,
   shown: { pos: null },
 };
@@ -10357,8 +10280,17 @@ function ensureLevels() {
   }
   el.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('.fbl-lv');
-    if (!b || !layersOn() || layersLocked()) return;
+    if (!b || !layersOn()) return;
     const stop = Number(b.dataset.stop);
+    // Over the whole petek: it closes first, and the walk starts once it
+    // has gone (wholeGone). The tab is inked at once, so the press is seen.
+    if (hiveWhole) {
+      hl.afterWhole = stop;
+      el.querySelectorAll('.fbl-lv').forEach(x => x.classList.toggle('on', x === b));
+      if (petekIsOpen()) closePetek();
+      return;
+    }
+    if (layersLocked()) return;
     if (homeOpen) closeHomeCard();
     if (hl.agenda) agendaTo(0);
     if (Math.round(hl.pos) !== stop) layersGo(stop);
@@ -10513,9 +10445,9 @@ function layersPlaceDots(geo) {
 const LAYER_FRAME_MAX = 1000 / 30;
 function layersGo(target, ms) {
   target = Math.max(-1, Math.min(1, Math.round(target)));
-  // The board is decided as the move STARTS, not when it lands: drawn on
-  // the way in, it crossfades with the move instead of snapping after it.
-  layersBoard(target === 1);
+  // Decided as the move STARTS, not when it lands: the caption comes in
+  // with the move, and the board's results crossfade out with it.
+  layersAtGames(target === 1);
   const from = hl.pos, id = ++hl.anim;
   let dur = ms == null ? 420 : ms;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) dur = 0;
@@ -10549,7 +10481,7 @@ function layersArrived() {
     layersRender();
   }
   // Tonight's board belongs to the games stop and to nowhere else.
-  layersBoard(stop === 1);
+  layersAtGames(stop === 1);
   // A mark left as an edge tag at one stop may be on the drawing at the
   // next: the marks are re-laid on arrival (from the cached week).
   if (stop === -1) renderHomeDots();
@@ -10558,15 +10490,48 @@ function layersArrived() {
 // Every game on tonight, on the petek (paintHiveGamesStates): one game
 // reads as Sözcel's own scoreboard petek does; two cut every hexagon in
 // half, left for the first game in the drawer and right for the second.
-// On or off, once: the board is turned on as the reader heads for the
-// games stop and off as they leave it (layersGo, the drag crossing the
-// middle), and arriving only confirms it.
-function layersBoard(on) {
-  if (on) { if (!hl.gamesOn) layersPaintGames(); return; }
-  if (!hl.gamesOn) return;
+// THE LOGO TURNS IT ON (logoPressed): at this stop the logo does not open
+// the whole petek, it puts everybody's results on the hexagons, and
+// pressed again the names come back. Until then the caption only says so.
+// The logo stands full of the sea while the board is up, as it does over
+// the whole petek, because it is the way back out.
+// `stay`: the reader is still at the games, so the caption goes back too.
+function layersBoard(on, stay) {
+  on = !!on;
+  if (on === hl.gamesOn) return;
+  if (on) {
+    const picked = document.querySelector('#fb-petek .ist-hive-picked');
+    poke.picked = (picked && picked.dataset.memberId) || null;
+    layersPaintGames();
+    if (hl.gamesOn) petekFillTo(true);
+    return;
+  }
   hl.gamesOn = false;
   poke.picked = null;
+  poke.msg = '';
+  petekFillTo(false);
   if (!homeOpen && window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
+  if (stay) gcapRest();
+}
+// The reader is at (or on the way to) the games stop, or is leaving it.
+// Asked as a move starts, as a drag crosses the middle, and on arrival.
+// On the way out the caption keeps its words, so it fades with the move.
+function layersAtGames(at) {
+  if (!at) layersBoard(false);
+  else if (!hl.gamesOn) gcapRest();
+}
+// The caption while the board is not up: what the logo does here.
+function gcapRest() {
+  const cap = document.getElementById('fb-gcap');
+  if (!cap) return;
+  const en = planEnglish();
+  const key = 'rest-' + (en ? 'en' : 'tr');
+  if (cap.dataset.heads === key) return;
+  cap.dataset.heads = key;
+  cap.lang = en ? 'en' : 'tr';
+  cap.innerHTML = '<i class="fbl-gcap-rest">' + esc(en ? 'PRESS THE LOGO TO SEE HOW THEY DID' : 'KİM NE YAPTI? LOGOYA BAS') + '</i>';
+  placeGcap();
+  layersRender();
 }
 // Which games tonight's board is about, and the night's key.
 function boardGames(st) {
@@ -10600,7 +10565,13 @@ async function layersPaintGames() {
   const games = boardGames(st);
   if (!games.length) {
     const cap = document.getElementById('fb-gcap');
-    if (cap) cap.innerHTML = '';
+    // Nothing on today: no board to put up, and the caption says so.
+    layersBoard(false);
+    if (cap) {
+      cap.dataset.heads = 'none';
+      cap.innerHTML = '<i class="fbl-gcap-rest">' + (planEnglish() ? 'NO GAMES TODAY' : 'BUGÜN OYUN YOK') + '</i>';
+      placeGcap();
+    }
     return;
   }
   const seed = boardSeed();
@@ -11135,7 +11106,7 @@ function layersDrawerAway(on) {
 function layersCardShown() {
   if (!layersOn()) return;
   if (Math.round(hl.pos) !== -1 || hl.drag) layersGo(-1);
-  if (hl.gamesOn) hl.gamesOn = false;
+  layersBoard(false);
   if (!hl.cardUp || hl.popOut) {
     hl.cardUp = true;
     hl.fp = null;
@@ -11385,7 +11356,7 @@ function layersMove(e) {
   if (p > 1) p = 1 + (1 - 1 / (1 + (p - 1) * 2)) * 0.12;
   hl.pos = p;
   if (p > 0.05) layersWarmGames();
-  layersBoard(p > 0.5);
+  layersAtGames(p > 0.5);
   layersRender();
 }
 function layersUp(e) {
@@ -11525,6 +11496,7 @@ function syncLayers() {
   box.classList.toggle('fb-dvmap', desk);
   seatHomeParts();
   if (!on) {
+    layersBoard(false);
     // Everything the poses wrote, taken back.
     const pe = document.getElementById('fb-petek');
     if (pe) { pe.style.transform = ''; pe.style.opacity = ''; pe.style.pointerEvents = ''; pe.style.transformOrigin = ''; }
@@ -15158,6 +15130,26 @@ function petekResetClock(on) {
   petekResetTimer = setInterval(paintPetekReset, 1000);
 }
 
+// The level rail stands over the whole petek. It lives in #fb-home, which
+// is under the wash, so it is lifted out into the book while the petek is
+// up and put back once it has gone. Same place on the screen either way.
+function railOverWhole(up) {
+  const rail = document.getElementById('fb-levels');
+  const home = document.getElementById('fb-home');
+  const to = up && layersOn() ? box : home;
+  if (rail && to && rail.parentNode !== to) to.appendChild(rail);
+}
+// The whole petek has gone: the rail goes home, and a level pressed on it
+// meanwhile is walked to.
+function wholeGone() {
+  railOverWhole(false);
+  const stop = hl.afterWhole;
+  hl.afterWhole = null;
+  hl.shownLevel = null;
+  if (stop != null && layersOn() && Math.round(hl.pos) !== stop) layersGo(stop);
+  else if (layersOn()) layersRender();
+}
+
 function setHiveWhole(on) {
   on = !!on;
   const card = window.IstProfileCard;
@@ -15168,6 +15160,9 @@ function setHiveWhole(on) {
   if (on) {
     // Whatever card stood open is about the screen being washed out.
     if (homeOpen) closeHomeCard();
+    hl.afterWhole = null;
+    hl.shownLevel = null;
+    railOverWhole(true);
     // ── The wash goes first, on a frame of its own ──
     // Growing the window and lifting the field is the heavy half (style
     // for every ring, a re-fit), and on WebKit a heavy press frame is
@@ -15212,6 +15207,7 @@ function setHiveWhole(on) {
     box.classList.remove('fb-whole-wash');
     if (vmapOn()) layersWhole(false); else closeShores();
     hiveWhole = false;
+    wholeGone();
     return;
   }
   // The wash leaves AFTER the field, never before it (its own delay, in
@@ -15240,6 +15236,7 @@ function setHiveWhole(on) {
     // The layered home's window stands on the bar it measured (layersLayout).
     if (layersOn()) layersLayout(); else if (deskVmapOn()) deskVmapLayout();
     if (card && card.releaseHiveAnchor) card.releaseHiveAnchor();
+    wholeGone();
   }, Math.max(ms || 0, washMs));
 }
 
@@ -15300,6 +15297,16 @@ function paintBarLit(on) {
   document.documentElement.classList.toggle('fb-bar-lit', !!on);
 }
 
+// ── What a press on the logo does, stop by stop ──
+// At the games stop it turns tonight's board on and off (layersBoard) and
+// there is no whole petek. Everywhere else, and on a desktop, it opens the
+// whole petek, where every member is their avatar.
+function logoPressed() {
+  if (petekIsOpen()) { closePetek(); return; }
+  if (layersOn() && !hiveWhole && Math.round(hl.pos) === 1) { layersBoard(!hl.gamesOn, true); return; }
+  openPetek();
+}
+
 function openPetek() { petekFlag = true; goHome(); setHiveWhole(true); petekFillTo(true); paintBarLit(true); }
 
 // ── SÖZCEL, PLAYED ON THE HOME SCREEN ──
@@ -15326,6 +15333,8 @@ function openInlineGame(key, file) {
   inlineGameTimer = 0;
   if (homeOpen) closeHomeCard();
   if (petekIsOpen()) closePetek();
+  // The logo is the game's way out now, and the board would be stale by then.
+  layersBoard(false, true);
   if (window.IstProfileCard && IstProfileCard.clearBarMember) IstProfileCard.clearBarMember();
   inlineGame = key;
   // Only the petek fades (.fb-ingame); the map, the bars and the logo are
@@ -15890,6 +15899,7 @@ function openGameOverlay(href, center) {
   // Before the open, so the window's own resting pose is the one the
   // first frame transitions from.
   layer.classList.toggle('fb-game-center', !!center);
+  layersBoard(false, true);
   frame.src = href;
   IstSheet.open(layer);
   // ── A reader at a keyboard types the word ──
@@ -16389,7 +16399,7 @@ function wireMap() {
       if (pageOv && !pageOv.hidden) { dismissFbPage(); return; }
       // A game standing on the home screen: the logo is its way out.
       if (inlineGame) { closeInlineGame(); return; }
-      petekIsOpen() ? closePetek() : openPetek();
+      logoPressed();
     });
     btn.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); btn.click(); }
@@ -16415,7 +16425,9 @@ function wireMap() {
   if (!document.body.dataset.fbPetekEsc) {
     document.body.dataset.fbPetekEsc = '1';
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && petekIsOpen()) closePetek();
+      if (e.key !== 'Escape') return;
+      if (petekIsOpen()) closePetek();
+      else if (hl.gamesOn && !layersLocked()) layersBoard(false, true);
     });
   }
 }
