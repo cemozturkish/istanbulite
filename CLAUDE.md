@@ -5738,8 +5738,8 @@ stickers any more: nothing is dragged onto the avatar.
 - A badge's rule is `badgeOpen`. **Hafta Birincisi** (`week`, a "1")
   is for anybody who topped the city's board in a finished week — the band's own number
   (`IstScoreboard.memberRecord` → `weeksWon`, asked once per opening; the list says so while it is being
-  read). **10 Kez Haftanın En İyisi** (`week: 10`, a cup over a 10) is the same number at ten;
-  **10 Kez Haftanın En İyi Sözcel / Güncel Oyuncusu** (`week: 10` with `game`) count the finished weeks they were that
+  read). **Oyuncu** (`week: 10`, a console with a 10 on its screen) is the same number at ten;
+  **Sözlük** (Sözcel) and **Gazete** (Güncel), `week: 10` with `game`, count the finished weeks they were that
   game's best player (`memberRecord` → `gameWeeksWon`), with the admin left out of the field, as the week notice names them.
   **Bir Yıllık Üye** (`year`, "365") is for anybody whose first year as a member is over,
   counted in İstanbul calendar days from `joined_at` (`memberYear`); it is the one locked badge that
