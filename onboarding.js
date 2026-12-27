@@ -52,8 +52,8 @@
     },
     // After the first game is finished, while nobody is attached yet.
     alone: {
-      tr: 'Burada logoya basınca peteğindekilerin sonuçlarını görürsün. Şu an kimse yok: bir arkadaşını çağır.',
-      en: 'Press the logo here to see your petek’s results. There is nobody yet: call a friend.',
+      tr: 'Peteğindekilerin sonuçları burada, altıgenlerinde çıkar. Şu an kimse yok: bir arkadaşını çağır.',
+      en: 'Your petek’s results show here, on their hexagons. There is nobody yet: call a friend.',
     },
     // Somebody stands beside the reader now, so the logo has something to
     // show (logoIntroSoon in project.html). Not owed once it was pressed.
@@ -94,8 +94,8 @@
       en: 'This is your İstanbul. Events show on the map; press one to open it.\n\nShare a note from the top left, an event from the top right. To read the notes, press the logo: they stand over the avatars of whoever wrote them.',
     },
     games: {
-      tr: 'Burası oyunlar. Her gece yarısı yenileri gelir; bugün {games} var.\n\nLogoya basınca peteğindekilerin sonuçları altıgenlerinde görünür. Günün skorları da İstanbulite’in Instagram hesabından paylaşılıyor.',
-      en: 'These are the games. New ones every midnight; today it is {games}.\n\nPress the logo and your petek’s results show on their hexagons. The day’s scores are also shared on Istanbulite’s Instagram account.',
+      tr: 'Burası oyunlar. Her gece yarısı yenileri gelir; bugün {games} var.\n\nPeteğindekilerin sonuçları altıgenlerinde görünür; logoya basınca herkesinki. Günün skorları da İstanbulite’in Instagram hesabından paylaşılıyor.',
+      en: 'These are the games. New ones every midnight; today it is {games}.\n\nYour petek’s results show on their hexagons; press the logo for everybody’s. The day’s scores are also shared on Istanbulite’s Instagram account.',
     },
     // A game's cards come once its board is in front of the reader, never
     // over its own front page, and one thing at a time (wireGameMoments in

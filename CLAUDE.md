@@ -2163,7 +2163,7 @@ it, and members did not follow what was about to happen.
 
 ## Oyuna dürt — `db/hive_pokes.sql`
 
-On tonight's board (the layered home's games stop, once the logo has put it up, `layersPaintGames` → `renderPoke` / `doPoke` in
+On tonight's board (the layered home's games stop, `layersPaintGames` → `renderPoke` / `doPoke` in
 project.html) a member may press a friend who has **not finished tonight's games** and poke them to
 play. Under the board's caption: "AYŞE · OYUNA DÜRT".
 
@@ -2933,7 +2933,7 @@ the finger carries them between the poses (`layersRender`, one continuous `hl.po
 |---|---|---|---|
 | **-1 Şehir** (pull down) | full strength, its two shores **joined**, standing **lower** (`hl.mapDrop`, `MAP_CITY_DROP` = 0.6 of the way to centred between the bars) | hidden — until an evening is opened | the reader's **agenda** comes up from behind the bottom bar as a **drawer** (`#fb-evdrawer`): only the evenings they said GİDİYORUM to and their own plans; pulled up it becomes the whole week. Under the top bar the **NOT / ETKİNLİK** buttons (`#fb-home-adds`) step down `ADDS_DROP` (8px, to 10px under the bar) at full strength and are pressable |
 | **0 Petek** (where it opens) | faded (0.38), its two shores **apart** (`VMAP_APART`) — Avrupa a little left and barely up, Anadolu right and well down — with the petek in the water between; the map keeps `MAP_PETEK_DROP` (0.55) of the city's drop, so walking down does not lift it back up | at rest, standing on the floor of its window | tonight's **game buttons** (`#fb-home-games`) stand on the dock line under the petek, **faded with the map** (`GAMES_DORMANT`, `.fbl-dormant`): a press there only walks down to the games stop. The petek's **"+" seats live here and nowhere else** (`.fbl-seats-off` hides them at the other stops and with a file open) — this is the stop where members attach. Under the top bar, leaning on it (`ADDS_GAP`, 2px), the **NOT / ETKİNLİK** buttons stand faded the same way (`ADDS_DORMANT`): a press only walks up to the city. The petek's window starts under them |
-| **+1 Oyunlar** (push up) | fainter still (0.1 — the most transparent the map ever is) | stays where it stands, with names; **the logo** turns it into **tonight's board** — the friends' results on their hexagons — and back | the game buttons step up `GAMES_LIFT` (28px), at full strength, and are pressable |
+| **+1 Oyunlar** (push up) | fainter still (0.1 — the most transparent the map ever is) | stays where it stands, as **tonight's board**: the friends' results on their hexagons | the game buttons step up `GAMES_LIFT` (28px), at full strength, and are pressable |
 
 Letting go settles on the nearest stop (or the next one, past a flick). **Which stop the reader is on is drawn down the left edge** under the top bar (`#fb-levels`, `ensureLevels`): three house-style tiles on a hairline — a map, a petek (the reader's hexagon filled, six around it), a game console — in the order the stops lie, the current one inked; pressing another walks there. It **stays up over the whole petek** (`railOverWhole` lifts it, and the board's caption, out of `#fb-home` meanwhile), where it changes the whole petek's floor. It is a `div` with `role="navigation"`, never a `<nav>`: the book's own nav rules stretch a nav across the screen, over the game buttons. The marks are the city's:
 they fade out by the petek stop so a mark never sits on a hexagon.
@@ -3105,21 +3105,26 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   (`.fb-fl-down`, `layersAtGames` turns the board on by itself, its caption and poke in a box under
   the top bar, `.fbl-gcap-whole`). It opens on the floor the reader is on (the notes from the city)
   and closing it leaves them on the stop of the floor they were on (`wholeGone`). The stops' intro
-  cards wait until then. A change of floor glides a dragged petek back round the reader (`centerHive`). A desktop has no floors: its whole petek is the avatars with the notes over them.
-- **The logo does a different thing per stop** (`logoPressed`). At the petek and the city it opens the
-  whole petek, everybody as their avatar. **At the games stop there is no whole petek**: it turns
-  tonight's board on and off (`layersBoard`). Until it is pressed the hexagons keep their names and the
-  caption says so (`gcapRest`). The logo stays full of the sea while the board is up; leaving the stop,
-  opening a game, Escape or the logo again puts it away.
-- **Tonight's board** (`layersPaintGames`, `IstProfileCard.paintHiveGamesStates`): with it up,
+  cards wait until then. **The drawing stands still for a change of floor**: it can be
+  dragged up or down only when somebody stands past the window's top or foot (`panUp` / `panDown` in
+  `fitHive`), and what answers the pull is the rail. It used to give under the finger and spring back,
+  with its cut foot showing over the bottom bar. A tall petek dragged up or down glides back to the
+  reader's line on the way (`centerHive`). A desktop has no floors: its whole petek is the avatars with the notes over them.
+- **Three floors, each in two versions: six screens and no more** (`logoPressed`). Up and down moves
+  between the floors; the logo switches the floor the reader is on between its two and never moves
+  them off it. City: the map / everybody with their notes. Petek: your own, as avatars / everybody's
+  avatars. Games: your own with tonight's results / everybody's results. Do not give the logo a
+  different job on one floor.
+- **Tonight's board** (`layersPaintGames`, `IstProfileCard.paintHiveGamesStates`): always there on the games
+  floor, pressed or not (`layersAtGames`; it steps aside only for an open game or card),
   every member's result stands on their own hexagon. One game reads exactly as
   Sözcel's scoreboard petek does. **Two games cut every hexagon down the middle**: the LEFT half is
   the left game button's game and the RIGHT half the right one's, each half with its own red edge
   (`.ist-hive-half`) and its own result — Sözcel's guess rows, ✓/✗ and the mistakes for the rest.
   **The names stay on the board** (small, over the results): with them hidden, a night nobody had
   played yet was a petek of blank hexagons with dashes in them. Over the petek a caption
-  (`#fb-gcap`, filled by `layersPaintGames`) names the two halves' games and says how many have
-  played ("OYNAYAN: 2 / 6", or "BU GECE HENÜZ KİMSE OYNAMADI"). The caption is written whole
+  (`#fb-gcap`, filled by `layersPaintGames`) names the two halves' games and says how many of
+  the people shown have played (`countPlayed`; "OYNAYAN: 2 / 6", or "BU GECE HENÜZ KİMSE OYNAMADI"). The caption is written whole
   and once (the line keeps its last text until the count lands) and the poke hangs under it out
   of flow (`placeGcap` counts its room), so nothing in it moves while the reader walks in.
 - **The gesture is the book's, in the CAPTURE phase** (`layersDown/Move/Up`): a press is left
@@ -3614,8 +3619,8 @@ history entry, no `onOpen`, scroll position kept.
 
 ### The petek is behind the logo, and the app map is the middle lane
 
-> **On the one-screen home (`HOME_SCREEN`) the logo opens the WHOLE petek, except at the games stop,
-> where it turns tonight's board on and off (`logoPressed`)** (`setHiveWhole` in
+> **On the one-screen home (`HOME_SCREEN`) the logo opens the WHOLE petek, on the floor the reader
+> is on (`logoPressed`)** (`setHiveWhole` in
 > project.html, `IstProfileCard.setHiveWhole` in profile-card.js). The six-around-you petek is
 > already the home screen, so the logo brings back the parked outermost depth as a switch: the
 > petek's window (`#fb-map`) takes the whole band between the two bars, everybody on the reader's
@@ -5053,7 +5058,7 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `profile` | the reader's own profile sheet first opens | everybody sees it; what writes itself there, and Kişiselleştir for the rest |
 | `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, three questions / only you see it, the app's colours, the kefil code |
 | `badges` | a badge place is first pressed | what the badges say, and why some are faded. Nothing is said about badges earned at evenings: there are none yet |
-| `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the two buttons; that notes are read by pressing the logo / the games, the logo puts results on the petek, scores on Instagram |
+| `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the two buttons; that notes are read by pressing the logo / the games, the petek's results (the logo: everybody's), scores on Instagram |
 | `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on the other two | what to do first |
 | `game.sozcel.red` / `.black` / `.none` | the first time one of the reader's guesses has a red letter / a letter in its place / nothing at all | that colour, told with their own letters |
 | `game.guncel.throw` | the first card is thrown | a card can be passed |

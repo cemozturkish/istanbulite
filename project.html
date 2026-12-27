@@ -37,7 +37,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=24">
-  <script src="onboarding.js?v=53" defer></script>
+  <script src="onboarding.js?v=54" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
   <script src="whats-new.js?v=26" defer></script>
   <script src="invite.js?v=2" defer></script>
@@ -1656,9 +1656,10 @@
     .fb-reset .ru b { font-weight: 900; }
     /* One caption at a time: the countdown is the middle floor's, the
        notes floor says how many notes there are (#fb-ncap), and the games
-       floor has the board's own (.fbl-gcap). */
+       floor has the board's own (.fbl-gcap). The one leaving goes quickly
+       and the next waits for it, so two are never printed over each other. */
     .fb.fb-whole-wash:is(.fb-fl-up, .fb-fl-down) #fb-reset,
-    .fb.fb-whole-wash:not(.fb-fl-up) #fb-ncap { opacity: 0; transform: translate(-50%, -6px); transition-delay: 0s; }
+    .fb.fb-whole-wash:not(.fb-fl-up) #fb-ncap { opacity: 0; transform: translate(-50%, -6px); transition-delay: 0s; transition-duration: 0.08s; }
     .fb-reset .rn { font-size: min(0.86rem, 3.8vw); font-weight: 900; letter-spacing: 0.06em; }
     @media (prefers-reduced-motion: reduce) {
       .fb-reset, .fb.fb-whole-wash .fb-reset { transition: none; transform: translate(-50%, 0); }
@@ -4383,7 +4384,7 @@
       }
       .fbl-poke-btn { pointer-events: auto; }
       .fbl-poke-note {
-        display: block; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.12em;
+        display: block; font-size: min(0.72rem, 2.8vw); font-weight: 800; letter-spacing: 0.12em;
         color: var(--ink-red, #B93631);
       }
 
@@ -9837,7 +9838,7 @@ const hl = {
   geo: null,           // measured: see layersLayout
   popId: 0,
   popOut: false,       // the guest list is popping back out
-  gamesOn: false,      // tonight's board is painted on the petek (the logo, at the games stop)
+  gamesOn: false,      // tonight's board is painted on the petek (the games floor, either version)
   swallow: false,
   shown: { pos: null },
 };
@@ -10183,7 +10184,7 @@ function layersRender() {
   const gcap = document.getElementById('fb-gcap');
   // It follows the stops rather than the board's switch, so leaving the
   // games it fades with the move instead of vanishing as the move starts.
-  if (gcap) gcap.style.opacity = (gcap.childElementCount && !hl.petekFile ? clamp01(p) * (gcap.classList.contains('fbl-gcap-whole') ? hl.whole : 1) : 0).toFixed(3);
+  if (gcap) gcap.style.opacity = (gcap.childElementCount && !hl.petekFile ? (gcap.classList.contains('fbl-gcap-whole') ? clamp01((p - 0.88) * 9) * hl.whole : clamp01(p)) : 0).toFixed(3);
   // Which floor the whole petek is on (its captions, the notes).
   box.classList.toggle('fb-fl-up', p < -0.5);
   box.classList.toggle('fb-fl-down', p > 0.5);
@@ -10457,51 +10458,29 @@ function layersArrived() {
 // Every game on tonight, on the petek (paintHiveGamesStates): one game
 // reads as Sözcel's own scoreboard petek does; two cut every hexagon in
 // half, left for the first game in the drawer and right for the second.
-// THE LOGO TURNS IT ON (logoPressed): at this stop the logo does not open
-// the whole petek, it puts everybody's results on the hexagons, and
-// pressed again the names come back. Until then the caption only says so.
-// The logo stands full of the sea while the board is up, as it does over
-// the whole petek, because it is the way back out.
-// `stay`: the reader is still at the games, so the caption goes back too.
-function layersBoard(on, stay) {
+// It is simply THERE on the bottom floor, on both of that floor's versions:
+// the reader's own petek at the stop, everybody's with the logo pressed
+// (logoPressed). It steps aside only while a game or a card is open.
+function layersBoard(on) {
   on = !!on;
   if (on === hl.gamesOn) return;
   if (on) {
     const picked = document.querySelector('#fb-petek .ist-hive-picked');
     poke.picked = (picked && picked.dataset.memberId) || null;
     layersPaintGames();
-    // Over the whole petek the logo is full already.
-    if (hl.gamesOn && !petekFlag) petekFillTo(true);
     return;
   }
   hl.gamesOn = false;
   poke.picked = null;
   poke.msg = '';
-  if (!petekFlag && petekFill.held) petekFillTo(false);
   if (!homeOpen && window.IstProfileCard && IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
-  if (stay) gcapRest();
 }
 // The reader is at (or on the way to) the games stop, or is leaving it.
-// Asked as a move starts, as a drag crosses the middle, and on arrival.
-// On the way out the caption keeps its words, so it fades with the move.
+// Asked as a move starts, as a drag crosses the middle, on arrival, and
+// when a game closes. On the way out the caption keeps its words, so it
+// fades with the move.
 function layersAtGames(at) {
-  if (!at) layersBoard(false);
-  // On the whole petek's bottom floor everybody's results are simply there.
-  else if (hiveWhole && petekFlag) layersBoard(true);
-  else if (!hl.gamesOn) gcapRest();
-}
-// The caption while the board is not up: what the logo does here.
-function gcapRest() {
-  const cap = document.getElementById('fb-gcap');
-  if (!cap) return;
-  const en = planEnglish();
-  const key = 'rest-' + (en ? 'en' : 'tr');
-  if (cap.dataset.heads === key) return;
-  cap.dataset.heads = key;
-  cap.lang = en ? 'en' : 'tr';
-  cap.innerHTML = '<i class="fbl-gcap-rest">' + esc(en ? 'PRESS THE LOGO TO SEE HOW THEY DID' : 'KİM NE YAPTI? LOGOYA BAS') + '</i>';
-  placeGcap();
-  layersRender();
+  layersBoard(at && layersOn() && !inlineGame && !IstSheet.isOpen('fb-game-overlay'));
 }
 // Which games tonight's board is about, and the night's key.
 function boardGames(st) {
@@ -10536,9 +10515,10 @@ async function layersPaintGames() {
   if (!games.length) {
     const cap = document.getElementById('fb-gcap');
     // Nothing on today: no board to put up, and the caption says so.
-    layersBoard(false);
+    if (IstProfileCard.clearHiveEventStates) IstProfileCard.clearHiveEventStates();
     if (cap) {
       cap.dataset.heads = 'none';
+      cap.lang = planEnglish() ? 'en' : 'tr';
       cap.innerHTML = '<i class="fbl-gcap-rest">' + (planEnglish() ? 'NO GAMES TODAY' : 'BUGÜN OYUN YOK') + '</i>';
       placeGcap();
     }
@@ -10556,8 +10536,8 @@ async function layersPaintGames() {
   // the heads alone and grown later, it jumped twice on the way in.
   if (cap) {
     cap.lang = en ? 'en' : 'tr';
-    if (cap.dataset.heads !== heads || !cap.querySelector('#fb-gcap-line')) {
-      cap.dataset.heads = heads;
+    if (cap.dataset.heads !== cap.lang + heads || !cap.querySelector('#fb-gcap-line')) {
+      cap.dataset.heads = cap.lang + heads;
       cap.innerHTML = heads + '<i id="fb-gcap-line">' + (hl.gcapLine ? esc(hl.gcapLine) : '&nbsp;') + '</i>' +
         '<div id="fb-poke" class="fbl-poke"></div>';
       placeGcap();
@@ -10570,8 +10550,22 @@ async function layersPaintGames() {
       { go: '', none: games.length > 1 ? '—' : (en ? 'Not played' : 'Oynamadı') });
   } catch (_) {}
   if (!hl.gamesOn || !cap) return;
-  // How many of the petek have played tonight, the reader included.
-  const cells = [...document.querySelectorAll('#fb-petek .ist-hive-cell[data-member-id], #fb-petek .ist-hive-cell[data-me]')];
+  countPlayed();
+  poke.games = games;
+  poke.seed = seed;
+  refreshPokeUsed();
+  renderPoke();
+  layersRender();
+}
+
+// How many have played tonight, the reader included, out of the people the
+// board shows: their own petek, or everybody with the logo pressed.
+function countPlayed() {
+  if (!hl.gamesOn || !document.querySelector('#fb-petek .ist-hive-game-on')) return;
+  const en = planEnglish();
+  const up = (t) => String(t || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
+  const cells = [...document.querySelectorAll('#fb-petek .ist-hive-cell[data-member-id], #fb-petek .ist-hive-cell[data-me]')]
+    .filter(c => petekFlag || Number(c.dataset.ring) <= 1);
   // Tonight's Sözcü is not counted as having played for a Sözcel they set.
   const played = cells.filter(c => ['go', 'half', 'kefil'].includes(c.dataset.ev) && !c.dataset.sozcuOnly).length;
   const line = !played ? (en ? 'Nobody has played today yet' : 'Bugün henüz kimse oynamadı')
@@ -10579,11 +10573,6 @@ async function layersPaintGames() {
   hl.gcapLine = up(line);
   const lineEl = document.getElementById('fb-gcap-line');
   if (lineEl) lineEl.textContent = hl.gcapLine;
-  poke.games = games;
-  poke.seed = seed;
-  refreshPokeUsed();
-  renderPoke();
-  layersRender();
 }
 
 // ── OYUNA DÜRT (db/hive_pokes.sql) ──
@@ -13317,13 +13306,14 @@ function refreshOyunColumn() {
   // was, the whole side is re-read together -- the evenings with the
   // games -- rather than the game boxes alone moving to tonight while the
   // evenings beside them stay on last night's paper.
-  if (syncKahvehaneForGames()) return;
+  if (syncKahvehaneForGames()) { layersAtGames(Math.round(hl.pos) === 1); return; }
   gamesStatePromise = null;
   (cast || []).forEach(a => {
     if (!/\bfb-oyun\b/.test(a.def.cls) || !a.def.load) return;
     runActorLoad(a.def.load, a.el);
   });
   if (HOME_SCREEN) renderHomeGames();
+  layersAtGames(Math.round(hl.pos) === 1);
   // A game just finished is also a step off the day's own meter.
   refreshDayMeter();
 }
@@ -15121,16 +15111,16 @@ function inkLevel(stop) {
 // the notes over their writers above, everybody's avatar in the middle,
 // everybody's results tonight below. A petek taller than the screen is
 // dragged first, and only a pull past its end is a walk (profile-card.js
-// says so, ist-hive-over). The drawing gives a little under the finger and
-// the floor it would land on is inked before the finger lets go.
+// says so, ist-hive-over). The drawing itself does NOT move for that pull:
+// it used to give under the finger and spring back, and its cut foot came
+// up off the bottom bar. What answers is the rail: the floor the pull would
+// land on is inked before the finger lets go.
 const WHOLE_PULL_PX = 70;      // a slow pull this far walks
 const WHOLE_FLICK = 0.45;      // px/ms, layersUp's own
-const WHOLE_GIVE_PX = 44;      // the most the drawing gives
 let wholeHist = [];
 function onHiveOver(e) {
   const d = e.detail || {};
-  const pe = document.getElementById('fb-petek');
-  if (!pe || !layersOn()) return;
+  if (!layersOn()) return;
   if (!petekIsOpen()) { wholeHist = []; return; }
   const over = d.over || 0;
   const here = Math.round(hl.pos);
@@ -15139,15 +15129,11 @@ function onHiveOver(e) {
     if (!wholeHist.length) wholeHist.push([d.t0, 0]);
     wholeHist.push([d.t, over]);
     if (wholeHist.length > 6) wholeHist.shift();
-    pe.style.transition = 'none';
-    pe.style.translate = '0 ' + (WHOLE_GIVE_PX * over / (Math.abs(over) + 130)).toFixed(1) + 'px';
     inkLevel(Math.abs(over) >= WHOLE_PULL_PX ? next(over < 0 ? 1 : -1) : here);
     return;
   }
   const h = wholeHist;
   wholeHist = [];
-  pe.style.transition = 'translate 0.3s ease-out';
-  pe.style.translate = '0 0px';
   let dir = 0;
   if (d.phase === 'up' && h.length) {
     const [t0, y0] = h[0], [t1, y1] = h[h.length - 1];
@@ -15176,7 +15162,7 @@ function wholeGone() {
   paintWholeNotes();
   hl.shownLevel = null;
   if (!layersOn()) return;
-  if (hl.gamesOn) layersBoard(false, true);
+  layersAtGames(Math.round(hl.pos) === 1);
   layersRender();
   layersArrived();
 }
@@ -15216,7 +15202,7 @@ function setHiveWhole(on) {
     hiveWhole = true;
     petekResetClock(true);
     paintWholeNotes();
-    if (layersOn()) layersAtGames(Math.round(hl.pos) === 1);
+    if (layersOn()) { layersAtGames(Math.round(hl.pos) === 1); countPlayed(); }
     introFirst('whole', () => hiveWhole);
     hiveWholeRaf = requestAnimationFrame(() => { hiveWholeRaf = requestAnimationFrame(() => {
       hiveWholeRaf = 0;
@@ -15332,15 +15318,15 @@ function paintBarLit(on) {
   document.documentElement.classList.toggle('fb-bar-lit', !!on);
 }
 
-// ── What a press on the logo does, stop by stop ──
-// At the games stop it turns tonight's board on and off (layersBoard) and
-// there is no whole petek. Everywhere else, and on a desktop, it opens the
-// whole petek on the floor the reader is on: the notes at the city, the
-// avatars at the petek (onHiveOver walks between its floors).
+// ── What a press on the logo does ──
+// There are three floors and each has TWO versions, six screens in all.
+// Up and down moves between the floors; the logo switches the floor the
+// reader is on between its two and never moves them off it:
+//   city  -- the map            / everybody, with their notes
+//   petek -- your own, avatars  / everybody's avatars
+//   games -- your own, results  / everybody's results
 function logoPressed() {
-  if (petekIsOpen()) { closePetek(); return; }
-  if (layersOn() && !hiveWhole && Math.round(hl.pos) === 1) { layersBoard(!hl.gamesOn, true); return; }
-  openPetek();
+  if (petekIsOpen()) closePetek(); else openPetek();
 }
 
 // An evening's guest list is the KEFİL's petek, off the reader's own
@@ -15387,8 +15373,8 @@ function openInlineGame(key, file) {
   inlineGameTimer = 0;
   if (homeOpen) closeHomeCard();
   if (petekIsOpen()) closePetek();
-  // The logo is the game's way out now, and the board would be stale by then.
-  layersBoard(false, true);
+  // The board would be stale by the time the game closes.
+  layersBoard(false);
   if (window.IstProfileCard && IstProfileCard.clearBarMember) IstProfileCard.clearBarMember();
   inlineGame = key;
   // Only the petek fades (.fb-ingame); the map, the bars and the logo are
@@ -15472,6 +15458,7 @@ function closePetek() {
   setHiveWhole(false);
   petekFillTo(false);
   paintBarLit(false);
+  countPlayed();
   // A member named on the top bar is named BY the petek (see
   // pickHiveMember in profile-card.js) -- left on it, the bar would go on
   // naming a hexagon that is no longer on the screen.
@@ -15954,7 +15941,7 @@ function openGameOverlay(href, center) {
   // Before the open, so the window's own resting pose is the one the
   // first frame transitions from.
   layer.classList.toggle('fb-game-center', !!center);
-  layersBoard(false, true);
+  layersBoard(false);
   frame.src = href;
   IstSheet.open(layer);
   // ── A reader at a keyboard types the word ──
@@ -16399,6 +16386,7 @@ function refreshAllColumns() {
   // The home screen re-reads its own evenings and games in the new
   // language; an open card follows (renderHomeDots re-renders it).
   if (HOME_SCREEN) { homeEventsPromise = null; loads.push(renderHomeDots(), renderHomeGames()); }
+  if (hl.gamesOn) layersPaintGames();
   refreshDayMeter();
   return Promise.allSettled(loads);
 }
@@ -16496,7 +16484,6 @@ function wireMap() {
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || notePop || IstSheet.isOpen('fb-note-overlay')) return;
       if (petekIsOpen()) closePetek();
-      else if (hl.gamesOn && !layersLocked()) layersBoard(false, true);
     });
   }
 }
