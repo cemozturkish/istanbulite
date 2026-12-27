@@ -1661,9 +1661,10 @@
 
     /* ── THE RESULTS (#sz-results) ──────────────────────────────────
        The end screen, laid out the way Güncel's is (guncel.html, THE
-       RESULTS), and ONE SCREEN. Top to bottom: SÖZCÜ OL as one wide button
-       (picking a night's word: pressed, its card takes the screen under it,
-       pressed again the results are back), the score card laid out the way
+       RESULTS), and ONE SCREEN. SÖZCÜ OL stands on the top line, in the room
+       between the other buttons (placeSrSozcu; pressed, its card takes the
+       screen under it, pressed again the results are back). Under that
+       line, top to bottom: the score card laid out the way
        the Instagram word post is (the verdict and the date, the word as
        its syllable staircase, the dictionary entry, then the reader's own
        night), and under it the reader's PETEK on tonight's word, from
@@ -1701,7 +1702,7 @@
       overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain;
       margin: 0 auto;
       /* The foot clears the logo, which stands a little over the bar. */
-      padding: 4px var(--screen-inset, 16px) 16px;
+      padding: 4px var(--screen-inset, 16px) 20px;
       display: flex;
       flex-direction: column;
       gap: 10px;
@@ -1744,20 +1745,34 @@
     .sr-pts small { font: 800 0.58rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
     .sr-grid { --sq: 7px; flex: none; line-height: 0; }
     .sr-grid:empty { display: none; }
-    /* SÖZCÜ OL: one wide button over the card. */
+    /* SÖZCÜ OL: on the top line, as tall as its neighbours and as wide as
+       the room they leave (placeSrSozcu writes the four numbers). A long
+       label takes two lines rather than running under a neighbour. */
     .sr-sz-open {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      width: 100%; box-sizing: border-box; padding: 11px 14px 9px;
+      position: fixed; left: var(--szo-l, 58px); top: var(--szo-t, 10px);
+      width: var(--szo-w, 120px); height: var(--szo-h, 32px);
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      box-sizing: border-box; padding: 0 5px; margin: 0; overflow: hidden;
       background: var(--lit-hi, #fff); color: var(--ink);
-      border: 2px solid var(--ink); border-bottom-width: 5px; border-radius: 0;
-      font: 800 min(0.74rem, 3.4vw)/1.2 var(--font-ui); letter-spacing: 0.14em; text-align: left;
+      border: 2px solid var(--ink); border-radius: 0;
+      font: 800 0.62rem/1.1 var(--font-ui); letter-spacing: 0.08em; text-align: center;
       cursor: pointer; -webkit-tap-highlight-color: transparent;
+      transition: transform 0.2s ease;
     }
-    .sr-sz-open::after { content: '›'; font-size: 1.2rem; line-height: 0.7; }
+    .sr-sz-open[hidden] { display: none; }
+    .sr-sz-open:active { transform: translateY(2px); }
+    .sr-sz-open.wide { justify-content: space-between; padding: 0 11px; font-size: 0.7rem; letter-spacing: 0.14em; text-align: left; }
+    .sr-sz-open.wide::after { content: '›'; font-size: 1.2rem; line-height: 0.7; }
     /* A Sözcü day of the reader's own is waiting behind it. */
     .sr-sz-open.due { color: var(--ink-red); }
-    .sr-sz-open[aria-expanded="true"] { background: var(--ink); color: var(--lit-hi, #fff); border-bottom-width: 2px; margin-top: 3px; }
-    .sr-sz-open[aria-expanded="true"]::after { content: '×'; }
+    .sr-sz-open[aria-expanded="true"] { background: var(--ink); color: var(--lit-hi, #fff); }
+    .sr-sz-open.wide[aria-expanded="true"]::after { content: '×'; }
+    html.sz-res-on .sz-title { display: none !important; }
+    /* No room for both names: the other game's tile keeps its mark alone. */
+    @media (max-width: 380px) {
+      html.sz-res-on .ist-gswitch { padding: 0 7px; }
+      html.sz-res-on .ist-gswitch span { display: none; }
+    }
     /* The petek takes what the card leaves. */
     .sr-inner > .sr-petek { flex: 1 1 0; min-height: 224px; display: flex; flex-direction: column; }
     .sr-inner > .sr-petek[hidden] { display: none; }
@@ -3070,10 +3085,10 @@
 
   <!-- THE RESULTS (#sz-results): the end screen, as Güncel has one. How
        the night went with the word and what it means, how the reader's
-       petek did on it, and being a Sözcü behind the button on top. -->
+       petek did on it, and being a Sözcü behind the button on the top line. -->
   <section class="sz-results" id="sz-results" hidden aria-labelledby="sr-ribbon">
+    <button type="button" class="sr-sz-open" id="sr-sz-open" aria-expanded="false" aria-controls="sr-sz-box"></button>
     <div class="sr-inner" id="sr-inner">
-      <button type="button" class="sr-sz-open" id="sr-sz-open" aria-expanded="false" aria-controls="sr-sz-box"></button>
       <div class="sr-sz-box" id="sr-sz-box" hidden></div>
       <div class="sr-score" id="sr-score">
         <div class="sr-ig-k"><span id="sr-ribbon"></span><i aria-hidden="true"></i><span id="sr-date"></span></div>
@@ -8410,15 +8425,37 @@ function renderSrDict(max) {
   }
   document.getElementById('sr-entry').innerHTML = h + (facts ? '<div class="sr-e-facts">' + facts + '</div>' : '');
 }
-// Fits the card over the petek: the hexagons give a little, then the
-// entry's heading goes (the hexagons have said the word), then the second
-// and third meanings, then the type.
+// SÖZCÜ OL fills the top line between whatever stands at its two ends: the
+// back arrow (and the other game's tile, when there is one) and the
+// controls. offset* and not the drawn box: the tile arrives with a scale.
+function placeSrSozcu() {
+  const btn = document.getElementById('sr-sz-open');
+  const back = document.querySelector('.game-back-btn'), ctrl = document.querySelector('.game-controls');
+  if (document.getElementById('sz-results').hidden || !back || !ctrl) return;
+  const line = back.getBoundingClientRect(), right = ctrl.getBoundingClientRect().left;
+  let left = line.right;
+  const score = document.getElementById('game-controls-left'), tile = document.querySelector('.ist-gswitch');
+  if (score && score.offsetWidth) left = Math.max(left, score.getBoundingClientRect().right);
+  if (tile) left = Math.max(left, tile.offsetLeft + tile.offsetWidth);
+  const w = Math.min(260, right - left - 20);
+  btn.style.setProperty('--szo-l', (left + 10) + 'px');
+  btn.style.setProperty('--szo-w', w + 'px');
+  btn.style.setProperty('--szo-h', '32px');
+  btn.style.setProperty('--szo-t', (line.top + line.height / 2 - 16) + 'px');
+  btn.classList.toggle('wide', w >= 150);
+}
+// Fits the card over the petek, which is given a good size first: the
+// hexagons give a little, then the entry's heading goes (the hexagons have
+// said the word), then the second and third meanings, then the type.
 function fitSrCard() {
   const inner = document.getElementById('sr-inner'), card = document.getElementById('sr-score');
   if (!TARGET_WORD || card.hidden || !inner.clientHeight) return;
   const word = TARGET_WORD.toLocaleUpperCase('tr-TR');
-  // how big a hexagon, how many meanings, then 1: no heading, 2: small type.
-  for (const [hex, defs, cut] of [[54, 3, 0], [46, 3, 0], [46, 3, 1], [46, 2, 1], [46, 1, 1], [46, 1, 2], [36, 1, 2], [28, 1, 2]]) {
+  const petek = document.getElementById('sr-petek');
+  // how big a hexagon, how many meanings, then 1: no heading, 2: small type,
+  // and the least height the petek may be left with.
+  for (const [hex, defs, cut, room] of [[54, 3, 0, 320], [46, 3, 0, 300], [40, 3, 0, 270], [40, 3, 1, 270], [40, 2, 1, 270], [40, 1, 1, 270], [40, 1, 2, 224], [36, 1, 2, 224], [28, 1, 2, 224]]) {
+    petek.style.minHeight = room + 'px';
     card.classList.toggle('bare', cut > 0);
     card.classList.toggle('tight', cut > 1);
     renderSrBoard(document.getElementById('sr-word'), word, hex);
@@ -8549,11 +8586,12 @@ async function openSozcelResults(animate) {
   document.getElementById('sr-score').classList.toggle('sr-wait', anim);
   const due = !!(SR_SOZCU_STATUS && SR_SOZCU_STATUS.mode === 'pending-input');
   const szBtn = document.getElementById('sr-sz-open');
-  szBtn.textContent = srUp(due ? srL('Sözcüsün, kelimeni seç', "You're Sözcü, pick your word") : srL('Sözcü ol', 'Be Sözcü'));
+  szBtn.textContent = srUp(due ? srL('Kelimeni seç', 'Pick your word') : srL('Sözcü ol', 'Be Sözcü'));
   szBtn.classList.toggle('due', due);
   panel.hidden = false;
   showSrSozcu(false);
   root.classList.add('sz-res-on');
+  placeSrSozcu();
   requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add('sr-in')));
   renderSrSozcu();
   data.then(() => {
@@ -8577,7 +8615,11 @@ async function openSozcelResults(animate) {
   const btn = document.getElementById('sr-sz-open');
   if (!btn) return;
   btn.addEventListener('click', () => showSrSozcu(btn.getAttribute('aria-expanded') !== 'true'));
-  window.addEventListener('resize', () => { if (!document.getElementById('sz-results').hidden) fitSrCard(); });
+  window.addEventListener('resize', () => { if (!document.getElementById('sz-results').hidden) { fitSrCard(); placeSrSozcu(); } });
+  // A neighbour that arrives late: the other game's tile (game-switch.js
+  // says so on <html>), or the Sözcü pencil among the controls.
+  new MutationObserver(placeSrSozcu).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+  if (window.ResizeObserver) new ResizeObserver(placeSrSozcu).observe(document.querySelector('.game-controls'));
 })();
 // The arrow at the top, once the results are up.
 async function shareSozcelResult() {

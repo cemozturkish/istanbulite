@@ -1881,7 +1881,8 @@ coordinates that say where each paper hangs.
 - **The end screen is THE RESULTS** (`#sz-results`, `openSozcelResults`, "THE RESULTS" in
   sozcel.html). **No tabs, no Paylaş, no way back to the board and no countdown** (the owner's call); the
   ↗ at the top right shares once the results are up (`shareSozcelResult`). Top to bottom:
-  - **SÖZCÜ OL**, one wide button (`showSrSozcu`): pressed, its card stands in for everything under it.
+  - **SÖZCÜ OL**, on the top line between the back arrow (and the other game's tile) and the controls
+    (`placeSrSozcu` measures the room; `showSrSozcu`): pressed, its card stands in for everything under it.
     An assigned day opens the word screen (the button says so, in red), today's own word says so,
     otherwise a member offers a word to the pool (`sozcel_word_suggestions`, 3–12 letters, 2–3 syllables,
     one standing offer, Vazgeç) and is told how many nights they have been the Sözcü.
@@ -1893,7 +1894,7 @@ coordinates that say where each paper hangs.
   - **The reader's petek**, directly under it (`renderSrPetek`): Güncel's own drawing and slider
     (`petek-rings.js`, see `guncel.html`), each hexagon carrying the guess that member found it on, X for
     one it beat; pressing one opens their profile; never the letters.
-  `fitSrCard` makes the card give way until both fit one screen (hexagons, the entry's heading, the second and
+  `fitSrCard` makes the card give way until both fit one screen and the petek has a good size (hexagons, the entry's heading, the second and
   third meanings, the type); only a screen too short for that scrolls. It opens when a board ends, from
   the share button, at once when a finished board is opened again, and when the intro of the Sözcü's own
   night is put away ("Sonuçlara bak"). A board finished on another device reads the reader's own row.
