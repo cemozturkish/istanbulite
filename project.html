@@ -13,7 +13,7 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="router.js?v=15"></script>
-  <script src="i18n.js?v=52"></script>
+  <script src="i18n.js?v=53"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=6"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
@@ -1962,7 +1962,6 @@
       color: var(--ink);
     }
     .fb-plan-h { margin-bottom: 6px; }
-    .fb-plan-lab { margin-top: 8px; }
     .fb-plan-two { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 8px; }
     /* Side by side, a 320px screen cut the district to "Bakırkö" and the
        place's own hint to half a word: below 360px they stack. */
@@ -1989,7 +1988,48 @@
     .fb-plan-err[hidden] { display: none; }
     .fb-plan-go { margin-top: 8px; }
     /* The form's way back to the week it was opened from. */
-    .fb-plan-back { justify-self: start; margin: -4px 0 2px; }
+    .fb-plan-back { justify-self: start; }
+
+    /* ── The two forms look like a PROFILE ──
+       The profile sheet's own pieces (profile-card.css: .po-head, .po-band,
+       .po-line): the reader's hexagon on an ink head, a red band saying how
+       many will see it and how long it stays, and each question a stop on
+       the red rail. Only what a form needs differently is stated here. */
+    .fb-fm.po-page { background: transparent; min-height: 0; color: var(--ink); }
+    .fb-fm .po-head { padding-bottom: 14px; }
+    .fb-fm .po-head > .po-in { gap: 8px; }
+    .fb-fm .ist-pc-cover { --ist-cover-frame-w: 62px; gap: 14px; }
+    .fb-fm .ist-pc-cover-name { margin: 0; font-size: clamp(0.95rem, calc((min(100vw, 552px) - 160px) / (var(--w, 6) * 0.76)), 1.4rem); }
+    .fb-fm-sub { margin-top: 5px; font-size: 0.8rem; font-weight: 600; line-height: 1.3; opacity: 0.8; }
+    /* The count answers the slider at the foot of the form, so the band
+       stays in view when a short screen has to scroll. */
+    .fb-fm .po-band { position: sticky; top: 0; z-index: 4; }
+    .fb-fm .po-band > .po-in { padding-top: 8px; padding-bottom: 8px; font-size: min(0.8rem, 3.4vw); gap: 2px 10px; }
+    .fb-fm .po { gap: 0; padding-top: 20px; }
+    .fb-fm .po-line { margin: 0; }
+    .fb-fm .po-stop { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; padding-bottom: 18px; }
+    .fb-fm .po-stop:last-child { padding-bottom: 6px; }
+    /* Beside the rail there is less room for the seven days: BUGÜN and
+       YARIN, the long two, take a wider share of the line. */
+    .fb-fm .fb-plan-days { grid-template-columns: repeat(2, minmax(0, 1.32fr)) repeat(5, minmax(0, 1fr)); }
+    .fb-fm .fb-plan-days .ui-chip { letter-spacing: 0; }
+    .fb-fm .fb-plan-two .ui-field { padding-left: 9px; }
+    .fb-fm .fb-plan-two input.ui-field { padding-right: 6px; }
+    .fb-fm .fb-plan-reach { margin-top: -4px; }
+    .fb-fm .fb-plan-who { margin: 0; }
+    .fb-fm .fb-plan-moved { margin-top: 8px; }
+    .fb-fm .fb-plan-back { color: var(--po-on); opacity: 0.8; }
+    /* Three names under the slider and seven days on a line want the whole
+       width of a narrow screen: the rail steps aside there. */
+    @media (max-width: 360px) {
+      .fb-fm .po-stop { padding-left: 0; }
+      .fb-fm .po-stop::before, .fb-fm .po-node { display: none; }
+    }
+    /* THE sheet they stand in on a desktop: the profile sheet's ink strip. */
+    .ist-sheet.fb-plan-sheet:has(.fb-fm)::before { background: var(--ink); }
+    .fb-plan-sheet:has(.fb-fm) .ist-sheet-close .close-icon { filter: invert(1); }
+    .fb-plan-sheet:has(.fb-fm) > .ist-sheet-body.ist-sheet-body { padding-top: 44px; padding-left: 0; padding-right: 0; }
+    @media (max-width: 768px) { .fb-plan-sheet:has(.fb-fm) > .ist-sheet-body.ist-sheet-body { padding-top: 40px; } }
 
     /* ── BU HAFTAM ──
        The week the plan button opens: one section per day that has
@@ -4534,7 +4574,23 @@
         overscroll-behavior: contain;
         touch-action: none;
       }
-      .fbl-fmscroll .fb-plan { padding: 2px 2px 6px; }
+      /* The head runs edge to edge and up behind the grip. */
+      .fbl-fmfile { margin: -8px -12px 0; }
+      .fbl-fmscroll .fb-fm { padding-bottom: 6px; }
+      .fbl-fmscroll .fb-fm .po-head { padding-top: 8px; }
+      /* The drawer is lit paper at night, not the sheet's street ground:
+         its labels keep the lit red (profile-card.css darkens a .po's). */
+      :root[data-theme="dark"][data-palette] .fbl-fmscroll .po .ui-label { color: var(--ink-red); }
+      .fbl-fmscroll .fb-fm .po { padding-left: 14px; padding-right: 14px; }
+      .fbl-drawer:has(.fbl-fmfile:not([hidden]))::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 22px;
+        background: var(--ink);
+      }
+      .fbl-drawer:has(.fbl-fmfile:not([hidden])) .fbl-grip { position: relative; background: var(--lit-hi, #fff); }
+      .fb.fb-layers .fbl-drawer:has(.fbl-fmfile:not([hidden])) { border-color: var(--ink); }
       /* In the drawer the pressed button above is the way back. */
       .fbl-fmscroll .fb-plan-back { display: none; }
       @media (max-width: 360px) { .fbl-addbox { padding: 5px 8px; letter-spacing: 0.8px; font-size: 0.6rem; } }
@@ -7826,17 +7882,6 @@ async function sendNoteReply(e) {
 
 // ── The form: where, and what ──
 function noteMineCount() { return (homeNotes.rows || []).filter(n => n._mine).length; }
-function noteWhoLine(idx) {
-  if (!homeData.reachOpen) return esc(tEv('note.nq'));
-  const r = PLAN_REACH[idx] || 'petek';
-  const counts = homeData.reachCounts;
-  let n = counts && Number.isFinite(counts[r]) ? counts[r] : null;
-  if (n == null && r === 'petek') n = homeAttached;
-  const say = esc(tEv('plan.reach.say.' + r));
-  if (n == null) return say + ' ' + esc(tEv('note.nq'));
-  if (!n) return say + ' ' + esc(tEv('note.n0'));
-  return say + ' ' + esc(tEv('note.n')).replace('{n}', '<b>' + n + '</b>');
-}
 function readNoteForm() {
   const form = document.getElementById('fb-note-form');
   if (!form) return null;
@@ -7859,22 +7904,26 @@ function openNoteForm() {
   const reachNames = PLAN_REACH.map(r => tEv('plan.reach.' + r));
   const full = noteMineCount() >= NOTE_MAX;
   body.innerHTML =
-    '<form class="fb-plan" id="fb-note-form" novalidate lang="' + (noteEnglish() ? 'en' : 'tr') + '">' +
-      '<h2 class="ui-h fb-plan-h">' + esc(tEv('note.title')) + '</h2>' +
-      '<p class="ui-sub">' + esc(tEv('note.sub')) + '</p>' +
-      '<label class="ui-label fb-plan-lab" for="fb-note-what">' + esc(tEv('note.what')) + '</label>' +
-      '<textarea class="ui-field fb-note-what" id="fb-note-what" rows="3" maxlength="' + NOTE_BODY_MAX + '"' +
-        ' placeholder="' + esc(tEv('note.what.ph')) + '">' + esc(d.what || '') + '</textarea>' +
-      '<div class="ui-note fb-note-count" id="fb-note-count">' + (d.what || '').length + ' / ' + NOTE_BODY_MAX + '</div>' +
-      (homeData.reachOpen
-        ? '<div class="ui-label fb-plan-lab" id="fb-note-reach-lab">' + esc(tEv('plan.reach')) + '</div>' +
-          stopsHTML(reachNames, reach, { id: 'fb-note-reach', cls: 'fb-plan-reach', labelId: 'fb-note-reach-lab' })
-        : '') +
-      '<p class="ui-note fb-plan-who" id="fb-note-who">' + noteWhoLine(reach) + '</p>' +
+    '<form class="fb-fm po-page" id="fb-note-form" novalidate lang="' + (noteEnglish() ? 'en' : 'tr') + '">' +
+      formTopHTML(tEv('note.title'), tEv('note.sub'), reach, 'note.band.stay') +
+      '<div class="po"><ul class="po-line">' +
+      formStopHTML('say',
+        '<label class="ui-label" for="fb-note-what">' + esc(tEv('note.what')) + '</label>' +
+        '<textarea class="ui-field fb-note-what" id="fb-note-what" rows="3" maxlength="' + NOTE_BODY_MAX + '"' +
+          ' placeholder="' + esc(tEv('note.what.ph')) + '">' + esc(d.what || '') + '</textarea>' +
+        '<div class="ui-note fb-note-count" id="fb-note-count">' + (d.what || '').length + ' / ' + NOTE_BODY_MAX + '</div>') +
+      formStopHTML('see',
+        '<div class="ui-label" id="fb-note-reach-lab">' + esc(tEv('plan.reach')) + '</div>' +
+        (homeData.reachOpen
+          ? stopsHTML(reachNames, reach, { id: 'fb-note-reach', cls: 'fb-plan-reach', labelId: 'fb-note-reach-lab' })
+          : '') +
+        '<p class="ui-note fb-plan-who" id="fb-note-who">' + reachSay(reach) + '</p>') +
+      '</ul>' +
       '<p class="ui-note ui-err fb-plan-err" id="fb-note-err" role="alert"' + (full ? '' : ' hidden') + '>' +
         (full ? esc(tEv('note.err.full')) : '') + '</p>' +
       '<button type="submit" class="ui-btn ui-block fb-plan-go" id="fb-note-go"' + (full ? ' disabled' : '') + '>' +
         esc(tEv('note.send')) + '</button>' +
+      '</div>' +
     '</form>';
   const sheetBody = body.closest('.ist-sheet-body') || body;
   sheetBody.scrollTop = 0;
@@ -7882,10 +7931,7 @@ function openNoteForm() {
   const ta = form.querySelector('#fb-note-what');
   const cnt = form.querySelector('#fb-note-count');
   ta.addEventListener('input', () => { cnt.textContent = ta.value.length + ' / ' + NOTE_BODY_MAX; });
-  wireStops(form.querySelector('#fb-note-reach'), reachNames, (v) => {
-    const who = form.querySelector('#fb-note-who');
-    if (who) who.innerHTML = noteWhoLine(v);
-  });
+  wireStops(form.querySelector('#fb-note-reach'), reachNames, (v) => paintFormReach(form, v, 'note.band.stay'));
   form.addEventListener('submit', submitNote);
   if (inDrawer) {
     showDrawerForm('note');
@@ -7908,7 +7954,7 @@ async function submitNote(e) {
   const go = document.getElementById('fb-note-go');
   const errEl = document.getElementById('fb-note-err');
   if (!go || go.disabled) return;
-  const say = (text) => { if (errEl) { errEl.textContent = text; errEl.hidden = false; } };
+  const say = (text) => { if (errEl) { errEl.textContent = text; errEl.hidden = false; refitDrawerForm(); } };
   const v = readNoteForm();
   const what = (v.what || '').trim();
   if (!what) { say(tEv('note.err.what')); return; }
@@ -8085,20 +8131,37 @@ function planDistrictOptions(names, selected) {
 // nearest stop falling back to the petek's own count while the numbers
 // are not in, and the two further ones saying no number rather than a
 // wrong one.
-function planWhoLine(idx) {
-  if (!homeData.reachOpen) {
-    const n = homeAttached;
-    if (!n) return esc(tEv('plan.who0'));
-    return esc(tEv('plan.who')).replace('{n}', '<b>' + n + '</b>');
-  }
-  const r = PLAN_REACH[idx] || 'petek';
-  const counts = homeData.reachCounts;
+// What a stop of the reach means, in words; how many that is, is the band's.
+function reachSay(idx) {
+  return esc(tEv('plan.reach.say.' + (homeData.reachOpen ? PLAN_REACH[idx] || 'petek' : 'petek')));
+}
+// The band under a form's head: how many will see it at this reach (left
+// out while that is not known), and how long it stays up.
+function formBandHTML(idx, stayKey) {
+  const r = homeData.reachOpen ? PLAN_REACH[idx] || 'petek' : 'petek';
+  const counts = homeData.reachOpen && homeData.reachCounts;
   let n = counts && Number.isFinite(counts[r]) ? counts[r] : null;
   if (n == null && r === 'petek') n = homeAttached;
-  const say = esc(tEv('plan.reach.say.' + r));
-  if (n == null) return say + ' ' + esc(tEv('plan.reach.nq'));
-  if (!n) return say + ' ' + esc(tEv('plan.reach.n0'));
-  return say + ' ' + esc(tEv('plan.reach.n')).replace('{n}', '<b>' + n + '</b>');
+  const who = n == null ? '' : n ? esc(tEv('form.band.n')).replace('{n}', '<b>' + n + '</b>') : esc(tEv('form.band.n0'));
+  return (who ? '<span>' + who + '</span>' : '') + '<span>' + esc(tEv(stayKey)) + '</span>';
+}
+// A form's head and band, and one question of it as a stop on the rail:
+// the profile sheet's own drawings (profile-card.js).
+function formTopHTML(title, sub, idx, stayKey, before) {
+  return IstProfileCard.formHeadHTML(title, sub, planEnglish(), before) +
+    '<div class="po-band" aria-live="polite"><div class="po-in">' + formBandHTML(idx, stayKey) + '</div></div>';
+}
+function formStopHTML(icon, body) { return IstProfileCard.stopHTML(icon, body); }
+function paintFormReach(form, idx, stayKey) {
+  form.querySelector('.po-band > .po-in').innerHTML = formBandHTML(idx, stayKey);
+  form.querySelector('.fb-plan-who').innerHTML = reachSay(idx);
+  refitDrawerForm();
+}
+// The drawer stands as high as its form measured: a line more on it (an
+// error, a longer sentence) has to be measured again, or the send button
+// is pushed down behind the bottom bar.
+function refitDrawerForm() {
+  if (hl.form && hl.face === 'form') { layersLayout(); layersRender(); }
 }
 function planSendKey(idx) {
   const r = PLAN_REACH[idx] || 'petek';
@@ -8269,40 +8332,47 @@ function openPlanForm(ev, from, dayK) {
     '<button type="button" role="radio" aria-checked="' + (k === day) + '" data-day="' + k + '"' +
     ' class="ui-chip' + (k === day ? ' on' : '') + '">' + esc(planDayLabel(k)) + '</button>').join('');
   body.innerHTML =
-    '<form class="fb-plan" id="fb-plan-form" novalidate data-fixed-day="' + (fixedDay === null ? '' : fixedDay) + '" lang="' + (planEnglish() ? 'en' : 'tr') + '">' +
-      '<button type="button" class="ui-link fb-plan-back" id="fb-plan-back">' + esc(tEv('plan.back')) + '</button>' +
-      '<h2 class="ui-h fb-plan-h">' + esc(tEv(editing ? 'plan.edit.title' : 'plan.title')) + '</h2>' +
-      '<label class="ui-label fb-plan-lab" for="fb-plan-what">' + esc(tEv('plan.what')) + '</label>' +
-      '<input class="ui-field" id="fb-plan-what" maxlength="80" autocomplete="off" enterkeyhint="next"' +
-        ' placeholder="' + esc(tEv('plan.what.ph')) + '" value="' + esc(d.what || '') + '">' +
-      '<div class="ui-label fb-plan-lab" id="fb-plan-where-lab">' + esc(tEv('plan.where')) + '</div>' +
-      '<div class="fb-plan-two" role="group" aria-labelledby="fb-plan-where-lab">' +
-        '<select class="ui-field" id="fb-plan-nb" aria-label="' + esc(tEv('plan.district')) + '">' +
-          planDistrictOptions(homeNbNames || NB_NAMES, nb) + '</select>' +
-        '<input class="ui-field" id="fb-plan-place" maxlength="80" autocomplete="off" enterkeyhint="done"' +
-          ' placeholder="' + esc(tEv('plan.place.ph')) + '" value="' + esc(d.place || '') + '">' +
-      '</div>' +
-      '<div class="ui-label fb-plan-lab" id="fb-plan-when-lab">' + esc(tEv('plan.when')) + '</div>' +
-      '<div class="fb-plan-when">' +
-        (fixedDay === null
-          ? '<div class="ui-chips fb-plan-days" role="radiogroup" aria-labelledby="fb-plan-when-lab">' + days + '</div>'
-          : '<div class="fb-plan-fixed">' + esc(planWeekDayHead(fixedDay)) + '</div>') +
-        '<input class="ui-field fb-plan-time" id="fb-plan-time" type="time" step="300" required' +
-          ' aria-label="' + esc(tEv('plan.time')) + '" value="' + esc(d.time || planDefaultTime(day)) + '">' +
-      '</div>' +
-      (homeData.reachOpen
-        ? '<div class="ui-label fb-plan-lab" id="fb-plan-reach-lab">' + esc(tEv('plan.reach')) + '</div>' +
-          stopsHTML(reachNames, reach, { id: 'fb-plan-reach', cls: 'fb-plan-reach', labelId: 'fb-plan-reach-lab' })
-        : '') +
-      '<p class="ui-note fb-plan-who" id="fb-plan-who">' +
-        (editing && !homeData.reachOpen ? esc(tEv('plan.edit.moved')) : planWhoLine(reach)) + '</p>' +
-      (editing && homeData.reachOpen
-        ? '<p class="ui-note fb-plan-moved">' + esc(tEv('plan.edit.moved')) + ' ' + esc(tEv('plan.edit.narrow')) + '</p>'
+    '<form class="fb-fm po-page" id="fb-plan-form" novalidate data-fixed-day="' + (fixedDay === null ? '' : fixedDay) + '" lang="' + (planEnglish() ? 'en' : 'tr') + '">' +
+      formTopHTML(tEv(editing ? 'plan.edit.title' : 'plan.title'), '', reach, 'plan.band.stay',
+        '<button type="button" class="ui-link fb-plan-back" id="fb-plan-back">' + esc(tEv('plan.back')) + '</button>') +
+      '<div class="po"><ul class="po-line">' +
+      formStopHTML('write',
+        '<label class="ui-label" for="fb-plan-what">' + esc(tEv('plan.what')) + '</label>' +
+        '<input class="ui-field" id="fb-plan-what" maxlength="80" autocomplete="off" enterkeyhint="next"' +
+          ' placeholder="' + esc(tEv('plan.what.ph')) + '" value="' + esc(d.what || '') + '">') +
+      formStopHTML('place',
+        '<div class="ui-label" id="fb-plan-where-lab">' + esc(tEv('plan.where')) + '</div>' +
+        '<div class="fb-plan-two" role="group" aria-labelledby="fb-plan-where-lab">' +
+          '<select class="ui-field" id="fb-plan-nb" aria-label="' + esc(tEv('plan.district')) + '">' +
+            planDistrictOptions(homeNbNames || NB_NAMES, nb) + '</select>' +
+          '<input class="ui-field" id="fb-plan-place" maxlength="80" autocomplete="off" enterkeyhint="done"' +
+            ' placeholder="' + esc(tEv('plan.place.ph')) + '" value="' + esc(d.place || '') + '">' +
+        '</div>') +
+      formStopHTML('clock',
+        '<div class="ui-label" id="fb-plan-when-lab">' + esc(tEv('plan.when')) + '</div>' +
+        '<div class="fb-plan-when">' +
+          (fixedDay === null
+            ? '<div class="ui-chips fb-plan-days" role="radiogroup" aria-labelledby="fb-plan-when-lab">' + days + '</div>'
+            : '<div class="fb-plan-fixed">' + esc(planWeekDayHead(fixedDay)) + '</div>') +
+          '<input class="ui-field fb-plan-time" id="fb-plan-time" type="time" step="300" required' +
+            ' aria-label="' + esc(tEv('plan.time')) + '" value="' + esc(d.time || planDefaultTime(day)) + '">' +
+        '</div>') +
+      formStopHTML('see',
+        '<div class="ui-label" id="fb-plan-reach-lab">' + esc(tEv('plan.reach')) + '</div>' +
+        (homeData.reachOpen
+          ? stopsHTML(reachNames, reach, { id: 'fb-plan-reach', cls: 'fb-plan-reach', labelId: 'fb-plan-reach-lab' })
+          : '') +
+        '<p class="ui-note fb-plan-who" id="fb-plan-who">' + reachSay(reach) + '</p>') +
+      '</ul>' +
+      (editing
+        ? '<p class="ui-note fb-plan-moved">' + esc(tEv('plan.edit.moved')) +
+            (homeData.reachOpen ? ' ' + esc(tEv('plan.edit.narrow')) : '') + '</p>'
         : '') +
       '<p class="ui-note ui-err fb-plan-err" id="fb-plan-err" role="alert"' + (full ? '' : ' hidden') + '>' +
         (full ? esc(tEv('plan.err.full')) : '') + '</p>' +
       '<button type="submit" class="ui-btn ui-block fb-plan-go" id="fb-plan-go"' + (full ? ' disabled' : '') + '>' +
         esc(tEv(editing ? 'plan.save' : planSendKey(reach))) + '</button>' +
+      '</div>' +
     '</form>';
   const sheetBody = body.closest('.ist-sheet-body') || body;
   sheetBody.scrollTop = 0;
@@ -8330,8 +8400,7 @@ function openPlanForm(ev, from, dayK) {
   // Pulling the plan further out says, as it goes, who that is and how
   // many -- and a new plan's button says where it is being sent.
   wireStops(form.querySelector('#fb-plan-reach'), reachNames, (v) => {
-    const who = form.querySelector('#fb-plan-who');
-    if (who) who.innerHTML = planWhoLine(v);
+    paintFormReach(form, v, 'plan.band.stay');
     const go = form.querySelector('#fb-plan-go');
     if (go && !planEditing && !go.disabled) go.textContent = tEv(planSendKey(v));
   });
@@ -8412,6 +8481,7 @@ async function submitPlan(e) {
     if (!errEl) return;
     errEl.textContent = raw || tEv(key);
     errEl.hidden = false;
+    refitDrawerForm();
   };
   const v = readPlanForm();
   const time = (form.querySelector('#fb-plan-time') || {}).value || '';

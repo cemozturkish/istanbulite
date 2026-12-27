@@ -3041,6 +3041,12 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   or the pulled-up agenda stands, and off the top with the whole petek or a game. The
   drawer's head no longer carries "+ YORUM" / "+ YENİ PLAN" on a phone. The level rail stands
   under the row, lowered with the map (`--fbl-levels-top`, set in `layersLayout`).
+- **The note and plan forms look like a PROFILE** (the owner's call; `.fb-fm`, `formTopHTML` /
+  `formStopHTML`): the reader's hexagon on an ink head with the form's title
+  (`IstProfileCard.formHeadHTML`), the red band saying how many will see it and how long it stays
+  (`formBandHTML`, rewritten as the slider moves; it holds at the top when the form scrolls), and each
+  question a stop on the red rail (`IstProfileCard.stopHTML`, icons in `LINE_ICONS`). At 360px and
+  under the rail steps aside. The same form stands in THE sheet on a desktop.
 - **The drawer is the reader's AGENDA, not the city's listings** (`weekEveningsHTML({ agenda: true })`,
   head "AJANDAM"): its peek lists only what they are going to (`homeData.going`) and their own plans.
   Everything else this week is a mark on the map; saying GİDİYORUM on a mark's card is what puts an

@@ -2548,7 +2548,13 @@
     month: '<path d="M4 18V7.5l4.5 4L12 5l3.5 6.5 4.5-4V18z"/>',
     medal: '<path d="M7.5 3l3 6M16.5 3l-3 6M12 20.5a5.7 5.7 0 1 0 0-11.4 5.7 5.7 0 0 0 0 11.4z"/>',
     year: '<path d="M4 20v-8h16v8zM4 15.5c2.7 2 5.3 2 8 0 2.7 2 5.3 2 8 0M12 12V8M12 4.5h.01"/>',
-    more: '<path d="M6 12h.01M12 12h.01M18 12h.01"/>'
+    more: '<path d="M6 12h.01M12 12h.01M18 12h.01"/>',
+    // The stops of the note and plan forms (project.html).
+    say: '<path d="M4 5h16v11h-8l-4.5 4v-4H4z"/>',
+    write: '<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/>',
+    place: '<path d="M12 21c-4.5-5-6.5-8-6.5-11a6.5 6.5 0 0 1 13 0c0 3-2 6-6.5 11zM12 10.2h.01"/>',
+    clock: '<path d="M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.5V12l3 2"/>',
+    see: '<path d="M2.5 12C5 8 8.5 6 12 6s7 2 9.5 6c-2.5 4-6 6-9.5 6s-7-2-9.5-6zM12 12h.01"/>'
   };
   function lineNodeHTML(icon) {
     return `<svg class="po-node" viewBox="${HIVE_FLAT_VB}" aria-hidden="true"><path class="po-node-hex" d="${HIVE_FLAT_PATH}"/><svg class="po-node-i" x="165" y="242.5" width="670" height="670" viewBox="0 0 24 24">${LINE_ICONS[icon]}</svg></svg>`;
@@ -3211,6 +3217,31 @@
         </div>
       </div>
     `;
+  }
+
+  // The same head over a form the reader puts something up with (a note, a
+  // plan): their own hexagon, and what the form is where the name stands.
+  function formHeadHTML(title, sub, en, before) {
+    const text = String(title || '').toLocaleUpperCase(en ? 'en-US' : 'tr-TR');
+    const longest = Math.max(5, ...text.split(/\s+/).map(w => w.length));
+    const me = _hive || {};
+    return `
+      <div class="po-head">
+        <div class="po-in">
+          ${before || ''}
+          <div class="ist-pc-cover">
+            <div class="ist-pc-cover-picker" aria-hidden="true">
+              <div class="ist-pc-cover-avatar">
+                <div class="ist-pc-cover-art">${coverAvatarHTML(me.avatarUrl, me.avatarHair, me.avatarHat, me.avatarAccessory, me.avatarShirt)}</div>
+              </div>
+            </div>
+            <div class="ist-pc-cover-words">
+              <h2 class="ist-pc-cover-name ui-h" style="--w:${longest}">${esc(text)}</h2>
+              ${sub ? `<div class="fb-fm-sub">${esc(sub)}</div>` : ''}
+            </div>
+          </div>
+        </div>
+      </div>`;
   }
 
   // ══════════════════════════════════════════════════════════════
@@ -7457,6 +7488,8 @@
     paintHiveEventStates,
     prefetchHiveEventStates,
     setHiveEventMine,
+    formHeadHTML,
+    stopHTML,
     clearHiveEventStates,
     paintHiveGameStates,
     paintHiveGamesStates,
