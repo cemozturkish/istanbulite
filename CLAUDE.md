@@ -1851,6 +1851,9 @@ coordinates that say where each paper hangs.
   answered, `ikilem_vote` answers and writes the day's `game_results` row, `ikilem_petek(date)` says
   which side the people on the caller's own map took, on the polls the caller answered (blocks win).
   The city's result is totals only, never names.
+- **An answered poll shows the reader's petek on it**: the people standing next to them (ring 1) who
+  answered too, as avatar hexagons on the side they took (`readPetek` / `facesOn` / `drawFaces`), read again
+  after every answer. Never on a poll still open: the server does not say (it would be the answer sheet).
 - `game_results`: `attempts` = 10 × polls answered + polls with the majority (43 = four answered, three
   right), `won` always false (no first-solver bonus for an opinion). `pointsFor` is `3 * (attempts % 10)`;
   project.html calls it BİTTİ at 40, everything else that asks "played" reads `>= 1`.

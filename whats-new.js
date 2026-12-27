@@ -59,6 +59,13 @@
                    en: 'Press the logo and push up: today’s game results for the whole petek, on their hexagons.' },
         },
         {
+          at: 'games.ikilem',
+          k:     { tr: 'İkilem', en: 'İkilem' },
+          title: { tr: 'Peteğindekiler cevapların üstünde', en: 'Your petek, on the answers' },
+          body:  { tr: 'Bir anketi cevapla: peteğinde senden önce cevaplayanların avatarları seçtikleri tarafta çıkar.',
+                   en: 'Answer a poll: the avatars of those on your petek who answered before you stand on the side they took.' },
+        },
+        {
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
           title: { tr: '10 kez birinci olana rozet', en: 'A badge for coming first 10 times' },
