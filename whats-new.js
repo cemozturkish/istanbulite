@@ -96,8 +96,8 @@
           at: 'games',
           k:     { tr: 'Oyunlar', en: 'Games' },
           title: { tr: 'Sonuçlar altıgenlerin üstünde', en: 'Results on the hexagons' },
-          body:  { tr: 'Oyunlara in: peteğindekilerin bugün ne yaptığı altıgenlerinde. Logoya bas, bütün petektekilerinki gelir.',
-                   en: 'Go down to the games: how your petek did today is on their hexagons. Press the logo for everybody’s, and again for your own.' },
+          body:  { tr: 'Oyunlara in: peteğindekilerin sonucu altıgenlerinde. Logoya bas, herkesinki gelir. Oyun bitince de kim nasıl oynamış, adıyla gör.',
+                   en: 'Go down to the games: how your petek did is on their hexagons. The logo shows everybody’s. Finish a game to see who played how.' },
         },
         {
           at: 'me',
