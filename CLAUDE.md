@@ -93,7 +93,7 @@ regardless of the week's lock and hides each from the other's `hive_map()`
 `hive_hidden_cells()`. Nobody else's petek changes. The rules they enforce are the
 "Topluluk Kuralları" section of `gizlilik.html`, agreed to at signup.
 **How far a plan travels is its creator's choice, per plan**: a three-stop slider in the form —
-**Peteğim · Peteğimin peteği · İstanbul** — counted in rings of the petek's grid, where İstanbul
+**Peteğim · Peteğimin peteği · Koloni** (`'istanbul'` in the database) — counted in rings of the petek's grid, where Koloni
 is everybody standing on the creator's petek, never every member
 (`db/events_v4_plan_reach.sql` + `db/petek_no_bonds.sql`, see "How far a plan travels" under
 "Plans").
@@ -1763,9 +1763,11 @@ coordinates that say where each paper hangs.
   answered once (`guncel_card_poll_votes`, insert-only, readable by the voter and the admin,
   `db/guncel_card_polls.sql`) and then shows the split (`guncel_card_poll_results`, counts only).
 - **The third tab is the reader's PETEK, drawn as the petek** (`renderPetek`, `petek-rings.js`,
-  shared with Sözcel): everybody on their own hexagon with how many of the four they found, and under it
-  a slider, **PETEĞİM · PETEĞİMİN PETEĞİ · BÜYÜK PETEK** (ring 1, rings 1–2, everybody on the reader's
-  map). The drawing steps back with the thumb and each ring pops in as it is reached, outermost first on
+  shared with Sözcel): everybody on their own hexagon, and under it
+  a slider, **PETEĞİM · PETEĞİMİN PETEĞİ · KOLONİ** (ring 1, rings 1–2, everybody on the reader's
+  map). **What a hexagon says goes with its size** (the owner's call): on Peteğim the name and the board they
+  played, as colours; on Peteğimin peteği the name and the score, always out of something ("3/6", "2/4"); on Koloni the
+  score alone, no names. İkilem has no board or score there, so only its names go. The drawing steps back with the thumb and each ring pops in as it is reached, outermost first on
   the way back. Ink: all four; outlined: played; faint: not played; red: the reader. The line over it
   counts who played and who found all four, out of the members the slider takes in, the reader left out.
   How many of the members beside the reader picked a card is on that card's own page (`petekPickHTML`).
@@ -1892,8 +1894,8 @@ coordinates that say where each paper hangs.
     `syllabifyTr`), the dictionary entry, SÖZCÜ / KÖKENİ, then the reader's rows as colours, the line and
     the points.
   - **The reader's petek**, directly under it (`renderSrPetek`): Güncel's own drawing and slider
-    (`petek-rings.js`, see `guncel.html`), each hexagon carrying the guess that member found it on, X for
-    one it beat; pressing one opens their profile; never the letters.
+    (`petek-rings.js`, see `guncel.html`), each hexagon carrying that member's rows, then the guess they found it on (3/6, X/6 for
+    one it beat); pressing one opens their profile; never the letters.
   `fitSrCard` makes the card give way until both fit one screen and the petek has a good size (hexagons, the entry's heading, the second and
   third meanings, the type); only a screen too short for that scrolls. It opens when a board ends, from
   the share button, at once when a finished board is opened again, and when the intro of the Sözcü's own
@@ -3360,10 +3362,10 @@ the people who know them finding out.
   `data-d`, `homeOpen.kind`), and `openHomeCard(kind, d, id)` can open on a given plan.
 - **The card** prints the creator as "KEFİL: BEŞİKTAŞ'TAN AYŞE" for a friend's plan
   (`eventKefilHTML(k, 'plan.kefil')`; "· PETEĞİNDEN" is not said, it is what a friend's plan is) —
-  adding "PETEĞİNİN PETEĞİNDEN" / "BÜYÜK PETEKTEN" when the creator
+  adding "PETEĞİNİN PETEĞİNDEN" / "KOLONİDEN" when the creator
   is not attached to the reader and the plan reached them further out (`planFromKey`; attached
   wins whatever the plan's reach) — and "SENİN PLANIN · PETEĞİN GÖRÜYOR" (or PETEĞİNİN PETEĞİ /
-  İSTANBUL, `planYoursKey`) with DÜZENLE and GERİ AL on the reader's own — the creator does not
+  KOLONİ, `planYoursKey`) with DÜZENLE and GERİ AL on the reader's own — the creator does not
   RSVP to their own plan; their hexagon is painted as its kefil.
 - **+ BİR YERE GİDİYORUM** (`#fb-planbtn`) stands under the petek, above the games (in the games'
   column on a desktop), and only once `homeData.plansOpen`: `.fb-plans-on` on the book takes the
@@ -3383,8 +3385,8 @@ the people who know them finding out.
 - **How far a plan travels** (`db/events_v4_plan_reach.sql`, `events.reach`, `PLAN_REACH`). The
   form's **KİM GÖRSÜN** is a three-stop slider (ui.css's `.ui-stops`, wired by `stops.js`):
   **Peteğim** (`'petek'`, ring 1 — the members standing next to the creator on the grid),
-  **Peteğimin peteği** (`'petek2'`, the two rings around them) and **İstanbul** (`'istanbul'`,
-  everybody on the creator's petek, however far). İstanbul is NOT every member: a member standing
+  **Peteğimin peteği** (`'petek2'`, the two rings around them) and **Koloni** (`'istanbul'` in the
+  database, and İstanbul on the screen until December 2026: everybody on the creator's petek, however far). It is NOT every member: a member standing
   on another petek does not see it; that is what a city evening (`audience = 'city'`) is for.
   - **Distance is counted in CELLS of the grid, never bonds** (`hive_reaches(from, to, hops)`,
     rewritten by `db/petek_no_bonds.sql`; internal, no grant to anyone since it answers about any
@@ -3401,7 +3403,7 @@ the people who know them finding out.
   - **A new plan always starts on Peteğim.** Being seen further is something the reader pulls a
     plan out to, never something inherited from the last plan; only the half-typed draft keeps a
     position. Moving the slider rewrites, live, what the stop means, how many it reaches and the
-    send button (Peteğime / Peteğimin peteğine / İstanbul'a duyur).
+    send button (Peteğime / Peteğimin peteğine / Koloniye duyur).
   - **Narrowing a plan takes back what it gave**: `plan_moved_clear_answers` clears the answers of
     members a changed `reach` no longer reaches (widening clears nothing), or the creator's petek
     would go on showing people as going to an evening they can no longer see. The edit form says so

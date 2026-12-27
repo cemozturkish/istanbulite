@@ -28,13 +28,13 @@
 
 /* Ink: all of it. Outlined: played, not all of it. Faint: not played yet.
    Fainter still: a place nobody stands in. Red: the reader. */
-.pr-pop path { transition: fill 0.25s ease, stroke 0.25s ease; }
-.pr-pop path { fill: color-mix(in srgb, var(--muted) 24%, transparent); stroke: none; }
-.pr-ghost path { fill: color-mix(in srgb, var(--muted) 9%, transparent); }
-.pr-full path { fill: var(--ink); }
-.pr-part path { fill: var(--lit-hi, #fff); stroke: var(--ink); stroke-width: 5; transform: scale(0.95); }
-.pr-me path { fill: var(--ink-red); }
-.pr-me-part path { fill: var(--lit-hi, #fff); stroke: var(--ink-red); stroke-width: 7; transform: scale(0.94); }
+.pr-pop > path { transition: fill 0.25s ease, stroke 0.25s ease; }
+.pr-pop > path { fill: color-mix(in srgb, var(--muted) 24%, transparent); stroke: none; }
+.pr-ghost > path { fill: color-mix(in srgb, var(--muted) 9%, transparent); }
+.pr-full > path { fill: var(--ink); }
+.pr-part > path { fill: var(--lit-hi, #fff); stroke: var(--ink); stroke-width: 5; transform: scale(0.95); }
+.pr-me > path { fill: var(--ink-red); }
+.pr-me-part > path { fill: var(--lit-hi, #fff); stroke: var(--ink-red); stroke-width: 7; transform: scale(0.94); }
 .pr-pop text {
   font-family: var(--font-ui); font-weight: 900; text-anchor: middle; dominant-baseline: central;
   fill: var(--ink); transition: opacity 0.2s ease, transform 0.2s ease;
@@ -44,11 +44,35 @@
 .pr-full text { fill: var(--lit-hi, #fff); }
 .pr-me text { fill: #fff; }
 .pr-me-part text { fill: var(--ink-red); }
+/* What a hexagon says at each stop of the slider (petek-rings.js): the
+   name over the board they played, the name under the score, the score
+   alone. A name with nothing beside it stands in the middle. */
+.pr-t .pr-n { transform: translateY(20px); }
+.pr-t .pr-v { transform: translateY(-8px); }
+/* Two rings are drawn smaller, so their names are set a step larger. */
+.pr-l1 .pr-n { transform: scale(1.15); }
+.pr-l1 .pr-t .pr-n { transform: translateY(21px) scale(1.15); }
+.pr-l0 .pr-hb .pr-n { transform: translateY(-23px); }
+.pr-l0 .pr-hb .pr-v { opacity: 0; }
+.pr-l2 .pr-n { opacity: 0; }
+.pr-l2 .pr-t .pr-v { transform: scale(1.26); }
+.pr-b { opacity: 0; transition: opacity 0.2s ease; }
+.pr-l0 .pr-b { opacity: 1; }
+.pr-b .c { fill: var(--ink); }
+.pr-b .p { fill: var(--ink-red); }
+.pr-b .a { fill: color-mix(in srgb, var(--ink) 20%, transparent); }
+.pr-full .pr-b .c { fill: var(--lit-hi, #fff); }
+.pr-full .pr-b .p { fill: var(--map-red, var(--ink-red)); }
+.pr-full .pr-b .a { fill: color-mix(in srgb, var(--lit-hi, #fff) 26%, transparent); }
+/* The reader's own board is on paper in a red frame: red tiles would be
+   lost on a red hexagon. */
+.pr-l0 .pr-me.pr-hb > path { fill: var(--lit-hi, #fff); stroke: var(--ink-red); stroke-width: 7; transform: scale(0.94); }
+.pr-l0 .pr-me.pr-hb text { fill: var(--ink-red); }
 /* Drawn too small to be read: the names go, then the numbers. */
 .pr-far .pr-n, .pr-tiny .pr-v { opacity: 0; }
 /* With its name gone the number stands in the middle. */
-.pr-far .pr-v { transform: translateY(9px); }
+.pr-far.pr-l1 .pr-t .pr-v { transform: none; }
 .pr-pop.author-link { cursor: pointer; }
 
 @media (max-height: 540px) { .pr { gap: 3px; } .pr .ui-stops { gap: 2px; } }
-@media (prefers-reduced-motion: reduce) { .pr-pop, .pr-pop.in, .pr-pop text { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pr-pop, .pr-pop.in, .pr-pop text, .pr-pop > path, .pr-b { transition: none; } }

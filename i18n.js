@@ -132,12 +132,12 @@
     'plan.err.edit.missing': { default: 'Planı düzenlemek için veritabanı güncellemesi eksik (db/events_v3_plan_edit.sql).', more_english: 'The database update for editing plans is missing (db/events_v3_plan_edit.sql).' },
     // How far a plan travels (db/events_v4_plan_reach.sql): the three
     // stops of the slider in the plan form, counted in rings of the petek's
-    // grid (db/petek_no_bonds.sql). İstanbul is everybody on the creator's
+    // grid (db/petek_no_bonds.sql). Koloni ('istanbul') is everybody on the creator's
     // petek -- never every member.
     'plan.reach':          { default: 'Kim görsün',           more_english: 'Who sees it' },
     'plan.reach.petek':    { default: 'Peteğim',              more_english: 'My petek' },
     'plan.reach.petek2':   { default: 'Peteğimin peteği',     more_english: "My petek's petek" },
-    'plan.reach.istanbul': { default: 'İstanbul',             more_english: 'İstanbul' },
+    'plan.reach.istanbul': { default: 'Koloni',               more_english: 'Colony' },
     'plan.reach.say.petek':    { default: 'Petekte hemen yanında duranlar.', more_english: 'The people standing right beside you on the petek.' },
     'plan.reach.say.petek2':   { default: 'Etrafındaki iki halka: yanındakiler ve onların yanındakiler.', more_english: 'The two rings around you: the people beside you, and the people beside them.' },
     'plan.reach.say.istanbul': { default: 'Peteğinde duran herkes, ne kadar uzakta olursa olsun. Bütün üyeler değil.', more_english: 'Everyone standing on your petek, however far. Not every member.' },
@@ -180,15 +180,15 @@
     'note.ago.h':          { default: '{n} sa önce',          more_english: '{n} h ago' },
     'note.ago.d':          { default: '{n} gün önce',         more_english: '{n} d ago' },
     'plan.send.petek2':    { default: 'Peteğimin peteğine duyur', more_english: "Tell my petek's petek" },
-    'plan.send.istanbul':  { default: 'İstanbul’a duyur',     more_english: 'Tell İstanbul' },
+    'plan.send.istanbul':  { default: 'Koloniye duyur',       more_english: 'Tell the colony' },
     'plan.edit.narrow':    { default: 'Kimin göreceğini daraltırsan, artık göremeyenlerin cevabı silinir.', more_english: 'If you narrow who sees it, the answers of the people who no longer can are cleared.' },
     'plan.yours.petek2':   { default: 'SENİN PLANIN · PETEĞİNİN PETEĞİ GÖRÜYOR', more_english: "YOUR PLAN · YOUR PETEK'S PETEK SEES IT" },
-    'plan.yours.istanbul': { default: 'SENİN PLANIN · İSTANBUL GÖRÜYOR', more_english: 'YOUR PLAN · İSTANBUL SEES IT' },
+    'plan.yours.istanbul': { default: 'SENİN PLANIN · KOLONİ GÖRÜYOR', more_english: 'YOUR PLAN · THE COLONY SEES IT' },
     'plan.sees.petek':     { default: 'Peteğin görüyor',      more_english: 'Your petek sees it' },
     'plan.sees.petek2':    { default: 'Peteğinin peteği görüyor', more_english: "Your petek's petek sees it" },
-    'plan.sees.istanbul':  { default: 'İstanbul görüyor',     more_english: 'İstanbul sees it' },
+    'plan.sees.istanbul':  { default: 'Koloni görüyor',       more_english: 'The colony sees it' },
     'plan.frompetek2':     { default: 'PETEĞİNİN PETEĞİNDEN', more_english: "FROM YOUR PETEK'S PETEK" },
-    'plan.fromistanbul':   { default: 'BÜYÜK PETEKTEN',       more_english: 'FROM THE BIG PETEK' },
+    'plan.fromistanbul':   { default: 'KOLONİDEN',            more_english: 'FROM THE COLONY' },
     // Haberler's three fixed category slots (project.html), same object
     // as a Dünya story's own kicker on the parts-bin pages.
     'news.istanbul':       { default: 'İSTANBUL',              more_english: 'ISTANBUL' },
