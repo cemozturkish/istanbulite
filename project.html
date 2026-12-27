@@ -1614,8 +1614,10 @@
        Over the whole petek (the logo), just under the top bar: how long
        until the petek is cleared and everybody attaches again
        (nextPetekReset). It comes and goes with the wash, takes no press,
-       and is drawn in the petek's own two tones so it reads on its
-       ground by day and by night. */
+       and is a sign on the level tabs' own paper (.fbl-lv): --lit-hi with
+       an ink frame, ink words and a red label, by day and by night. The
+       notes' caption (#fb-ncap) and the board's (.fbl-gcap-whole) are
+       the same sign. */
     .fb-reset {
       position: absolute;
       top: calc(env(safe-area-inset-top) + var(--navbar-h-top, 40px) + 10px);
@@ -1624,9 +1626,9 @@
       transform: translate(-50%, -6px);
       display: flex; flex-direction: column; align-items: center; gap: 3px;
       padding: 6px 14px 7px;
-      background: var(--hive-bg, var(--paper));
-      color: var(--hive-hi, var(--ink));
-      border: 2px solid var(--hive-hi, var(--ink));
+      background: var(--lit-hi, var(--paper));
+      color: var(--ink);
+      border: 2px solid var(--ink);
       border-bottom-width: 4px;
       font-family: var(--font-ui);
       white-space: nowrap;
@@ -1637,11 +1639,8 @@
     .fb.fb-whole-wash .fb-reset { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.35s; }
     .fb-reset .rk {
       font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em;
-      color: var(--hive-red, var(--ink-red));
+      color: var(--lit-red, var(--ink-red));
     }
-    /* On the night ground (the map's land) the red is all but the
-       ground's own brightness, so the label takes the box's light. */
-    :root[data-theme="dark"] .fb-reset .rk { color: inherit; }
     /* One line, every unit in words: "9 GÜN 10 SAAT 5 DAKİKA 37 SANİYE".
        It gives up its size, never its line, on a narrow phone. */
     .fb-reset .rv {
@@ -4382,17 +4381,17 @@
         transform: translate(-50%, 0);
         z-index: 7;
         padding: 7px 14px 8px;
-        background: var(--hive-bg, var(--paper));
-        border: 2px solid var(--hive-hi, var(--ink));
+        background: var(--lit-hi, var(--paper));
+        border: 2px solid var(--ink);
         border-bottom-width: 4px;
       }
-      .fbl-gcap-whole b, .fbl-gcap-whole i { color: var(--hive-hi, var(--ink)); }
+      .fbl-gcap.fbl-gcap-whole b, .fbl-gcap.fbl-gcap-whole i { color: var(--ink); }
+      .fbl-gcap.fbl-gcap-whole .sep { background: var(--lit-red, var(--ink-red)); }
       .fbl-gcap-whole b { font-size: 0.86rem; letter-spacing: 0.12em; }
       .fbl-gcap-whole i { margin-top: 5px; font-size: 0.7rem; }
       .fbl-gcap-whole .fbl-poke { position: static; transform: none; width: auto; max-width: none; margin-top: 6px; }
       .fbl-gcap-whole .fbl-poke:empty { display: none; }
-      .fbl-gcap-whole .fbl-poke-note { font-size: 0.64rem; letter-spacing: 0.08em; }
-      :root[data-theme="dark"] .fbl-gcap-whole .fbl-poke-note { color: inherit; }
+      .fbl-gcap-whole .fbl-poke-note { font-size: 0.64rem; letter-spacing: 0.08em; color: var(--lit-red, var(--ink-red)); }
       /* A short screen: the box gives way before the hexagons under it. */
       @media (max-height: 600px) {
         .fbl-gcap.fbl-gcap-whole { padding: 4px 10px 5px; }
