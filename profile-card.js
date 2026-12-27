@@ -1430,7 +1430,7 @@
     box.querySelectorAll('[data-badge-tell]').forEach(x => x.setAttribute('aria-expanded', String(on && x === btn)));
     const badge = BADGES.find(b => b.id === btn.dataset.badgeTell);
     say.innerHTML = on && badge
-      ? `<div class="ui-title">${esc(badgeName(badge, !!say.dataset.en))}</div><div class="ui-body">${esc(btn.dataset.say)}</div>` : '';
+      ? `<div class="ui-title" lang="${say.dataset.en && badge.en ? 'en' : 'tr'}">${esc(badgeName(badge, !!say.dataset.en))}</div><div class="ui-body">${esc(btn.dataset.say)}</div>` : '';
   });
 
   // The row in the head. On your own sheet every place is a button (the
@@ -6667,6 +6667,10 @@
   }
   function profileIsEn(I18N) { return !!(I18N && I18N.isEnglish && I18N.isEnglish()); }
 
+  // Tags are printed in capitals (CSS), so each says which language it is
+  // cut in: Turkish, unless it is spelled with a letter Turkish lacks.
+  function tagLang(t) { return /[qwx]/i.test(t) && !/[çğıöşüİ]/i.test(t) ? 'en' : 'tr'; }
+
   // The tag row under the cover. Where they were born is a badge's to say.
   function profileTagsHTML(profile) {
     if (!profileExtrasOn(profile)) return '';
@@ -6674,7 +6678,7 @@
     if (!tags.length) return '';
     return `
           <ul class="po-tags">
-            ${tags.map(t => `<li class="po-tag">${esc(t)}</li>`).join('')}
+            ${tags.map(t => `<li class="po-tag" lang="${tagLang(t)}">${esc(t)}</li>`).join('')}
           </ul>`;
   }
 
@@ -6694,8 +6698,8 @@
     // A tag in the row: pressing it at rest opens the editor, where each
     // one carries its own × to take it off.
     const tag = (text, attr) => open
-      ? `<li class="po-tag">${esc(text)}<button type="button" class="po-tag-x" ${attr} aria-label="${esc((en ? 'Remove: ' : 'Kaldır: ') + text)}">×</button></li>`
-      : `<li><button type="button" class="po-tag" data-tags-open>${esc(text)}</button></li>`;
+      ? `<li class="po-tag"><span lang="${tagLang(text)}">${esc(text)}</span><button type="button" class="po-tag-x" ${attr} aria-label="${esc((en ? 'Remove: ' : 'Kaldır: ') + text)}">×</button></li>`
+      : `<li><button type="button" class="po-tag" lang="${tagLang(text)}" data-tags-open>${esc(text)}</button></li>`;
     return `
         <section class="po-sec" id="po-tags-ed">
           <div class="po-ed-head">

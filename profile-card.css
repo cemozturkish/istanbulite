@@ -375,9 +375,8 @@
    A profile reads like a card you could walk up to somebody about: a
    row of tags under the name, then three answers laid between the
    sheet's other blocks. A tag is the house chip, set in the member's own
-   case (never uppercased: it may be Turkish or English, and CSS would
-   fold "hiking" to "HİKİNG" in a lang="tr" document). The birth tag is
-   the one the app writes itself, so it is inked and in capitals. */
+   words, printed in capitals; each tag carries its own lang (tagLang in
+   profile-card.js), which is what decides i → İ or I. */
 .po-tags {
   display: flex;
   flex-wrap: wrap;
@@ -397,8 +396,10 @@
   border: 2px solid var(--ink);
   background: var(--lit-hi, #fff);
   color: var(--ink);
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
@@ -419,6 +420,7 @@
 }
 /* A worn badge, pressed: its name and what it says about them. */
 .po-badge-say:not(:empty) { margin-top: 12px; }
+.po-badge-say .ui-title { text-transform: uppercase; }
 .po-badge-say .ui-title, .po-badge-say .ui-body { color: var(--po-on); }
 .po-bdg { position: relative; display: block; flex: none; width: 56px; aspect-ratio: 1080 / 1235; }
 .po-bdg svg { position: absolute; display: block; }
@@ -669,7 +671,7 @@ button.po-tag { margin: 0; border-radius: 0; font-family: inherit; text-align: l
   cursor: pointer;
 }
 .po-tag-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
-.po-tag-sugg .ui-chip { min-width: 0; text-transform: none; letter-spacing: 0.02em; font-size: 0.75rem; }
+.po-tag-sugg .ui-chip { min-width: 0; letter-spacing: 0.02em; font-size: 0.75rem; }
 /* One prompt at rest: the question small, the answer cut to one line. */
 .po-pl {
   display: grid;
