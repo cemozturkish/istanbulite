@@ -410,7 +410,8 @@
   // their profile. Which ones they may wear is the badge's own rule
   // (badgeOpen): living in the district it names in `lives`, being
   // born in the one it names in `born`, or, for
-  // `week`, having topped the city's board in a finished week, or, for
+  // `week`, having topped the city's board in that many finished weeks (with
+  // `game`, having been that game's best player in them), or, for
   // `year`, a full year as a member, or, for `sozcu`, that many nights as
   // the Sözcü, or, for `points`, that many points in all, or, for `kefil`,
   // that many members vouched for.
@@ -464,6 +465,15 @@
     '...==.==.==....==',
     '=====.=====.=====',
     '====...===..====.',
+  ];
+  const TEN = [
+    '.==...====.',
+    '===..==..==',
+    '.==..==..==',
+    '.==..==..==',
+    '.==..==..==',
+    '.==..==..==',
+    '====..====.',
   ];
   // A number, square by square, with its shadow in ink a square down and right.
   const badgeText = (top, rows) => [
@@ -713,16 +723,89 @@
         '...oo.....oooo......',
         '...ooo......oo......',
       ]),
-      ...badgeRows(19, [
-        '.==...====.',
-        '===..==..==',
-        '.==..==..==',
-        '.==..==..==',
-        '.==..==..==',
-        '.==..==..==',
-        '====..====.',
-      ]),
+      ...badgeRows(19, TEN),
     ],
+    // ten weeks as the best player, each coming up from the foot with its 10
+    // on it: the console (every game), the dictionary (Sözcel), the newspaper (Güncel)
+    oyuncu: badgeRows(8, [
+      '=================..',
+      '=ooooooooooooooo=++',
+      '=oo===ooo=====oo=++',
+      '=o====oo=======o=++',
+      '=o====oo===o===o=++',
+      '=oo===oo===o===o=++',
+      '=oo===oo===o===o=++',
+      '=oo===oo===o===o=++',
+      '=oo===oo===o===o=++',
+      '=o=====o=======o=++',
+      '=o=====oo=====oo=++',
+      '=ooooooooooooooo=++',
+      '=================++',
+      '====o=======oo===++',
+      '====o=======oo===++',
+      '==ooooo==oo======++',
+      '====o====oo======++',
+      '====o============++',
+      '=================++',
+      '=================++',
+      '=================++',
+      '=================++',
+      '=================++',
+      '=================++',
+    ]),
+    sozluk: badgeRows(7, [
+      '.==================.',
+      '++oooooooooooooooo==',
+      '++==================',
+      '++ooooooooooooooooo=',
+      '++ooo===ooo=====ooo=',
+      '++oo====oo=======oo=',
+      '++oo====oo===o===oo=',
+      '++ooo===oo===o===oo=',
+      '++ooo===oo===o===oo=',
+      '++ooo===oo===o===oo=',
+      '++ooo===oo===o===oo=',
+      '++oo=====o=======oo=',
+      '++oo=====oo=====ooo=',
+      '++ooooooooooooooooo=',
+      '++ooo==ooooo====ooo=',
+      '++oo=oo=ooooooo=ooo=',
+      '++oo====o==oo==oooo=',
+      '++oo=oo=oooo=oooooo=',
+      '++oo=oo=oooo====ooo=',
+      '++ooooooooooooooooo=',
+      '++ooooooooooooooooo=',
+      '++ooooooooooooooooo=',
+      '++ooooooooooooooooo=',
+      '++ooooooooooooooooo=',
+      '++ooooooooooooooooo=',
+    ]),
+    gazete: badgeRows(8, [
+      '..=================....',
+      '..=================....',
+      '..==ooooooooooooo==....',
+      '..==ooooooooooooo==....',
+      '..=================++..',
+      '..=================++..',
+      '..===ooo===ooooo===++..',
+      '..==oooo==ooooooo==++..',
+      '..==oooo==ooo=ooo==++..',
+      '..===ooo==ooo=ooo==++..',
+      '..===ooo==ooo=ooo==++..',
+      '..===ooo==ooo=ooo==++..',
+      '..===ooo==ooo=ooo==++..',
+      '..==ooooo=ooooooo==++..',
+      '..==ooooo==ooooo===++..',
+      '..=================++..',
+      '..=================++..',
+      '..==oooooo=oooooo==++..',
+      '..=================++..',
+      '..==oooooo=oooooo==++..',
+      '..=================++..',
+      '..==oooooo=oooooo==++..',
+      '..=================++..',
+      '..=================++..',
+    ]),
     // a thousand points: the figure, on its own shadow, a square down
     // and across (each dot in front moves a row half a square)
     binpuan: [
@@ -1124,7 +1207,10 @@
   }
   const BADGE_PLACES = 4;
   const BADGES = [
-    { id: 'haftabirincisi', art: 'haftabirincisi', label: 'Hafta Birincisi', en: 'Week Winner', week: true },
+    { id: 'haftabirincisi', art: 'haftabirincisi', label: 'Hafta Birincisi', en: 'Week Winner', week: 1 },
+    { id: 'oyuncu', art: 'oyuncu', label: 'Oyuncu', en: 'Player', week: 10 },
+    { id: 'sozluk', art: 'sozluk', label: 'Sözlük', en: 'Dictionary', week: 10, game: 'sozcel' },
+    { id: 'gazete', art: 'gazete', label: 'Gazete', en: 'Newspaper', week: 10, game: 'guncel' },
     { id: 'biryil', art: 'biryil', label: 'Bir Yıllık Üye', en: 'One-Year Member', year: true },
     { id: 'onsozcu',   art: 'sozcu', label: '10 Kez Sözcü', en: 'Sözcü 10 Times', sozcu: 10 },
     { id: 'onkefil',   art: 'kefil', label: '10 Kişiye Kefil', en: 'Vouched for 10', kefil: 10 },
@@ -1170,16 +1256,20 @@
   }
   // Which heading of the list a badge stands under.
   const badgeKind = b => b.born ? 'born' : b.lives ? 'lives' : b.sign ? 'sign' : 'other';
+  const BADGE_GAMES = { sozcel: 'Sözcel', guncel: 'Güncel' };
+  // How many finished weeks count toward a `week` badge.
+  const badgeWeeks = (b, { weeksWon, gameWeeksWon }) => (b.game ? (gameWeeksWon || {})[b.game] : weeksWon) || 0;
   // `weeksWon` and `points` are numbers once the board has answered, null when it could
   // not be read, undefined while it is still being asked.
   // `birth` likewise: 'YYYY-MM-DD', null when none has been given yet, false when it
   // could not be read, undefined while it is being asked.
-  function badgeOpen(badge, { profile, user, weeksWon, points, sozcuCount, kefaletCount, birth }) {
+  function badgeOpen(badge, state) {
+    const { profile, user, points, sozcuCount, kefaletCount, birth } = state;
     if (badge.sign) return !!birth && signOf(birth) === badge.id;
     if (badge.points) return points >= badge.points;
     if (badge.sozcu) return (sozcuCount || 0) >= badge.sozcu;
     if (badge.kefil) return (kefaletCount || 0) >= badge.kefil;
-    if (badge.week) return weeksWon > 0;
+    if (badge.week) return badgeWeeks(badge, state) >= badge.week;
     if (badge.year) { const y = memberYear(profile, user); return !!y && y.done; }
     if (!profile) return false;
     return badge.born ? profile.birth_place === badge.born : profile.neighborhood === badge.lives;
@@ -1318,6 +1408,8 @@
   function badgeSays(b, profile, en) {
     const who = capitalizeName((profile && profile.first_name) || '') || (en ? 'This member' : 'Bu üye');
     if (b.sign) return en ? `${who}'s star sign is ${b.short[1]}.` : `${who} ${b.short[0]} burcundan.`;
+    if (b.game) return en ? `${who} was the week's best ${BADGE_GAMES[b.game]} player at least ${b.week} times.` : `${who} en az ${b.week} kez haftanın en iyi ${BADGE_GAMES[b.game]} oyuncusu oldu.`;
+    if (b.week > 1) return en ? `${who} finished at least ${b.week} weeks first in İstanbul.` : `${who} en az ${b.week} haftayı İstanbul birincisi bitirdi.`;
     if (b.week) return en ? `${who} finished a week first in İstanbul.` : `${who} bir haftayı İstanbul birincisi bitirdi.`;
     if (b.year) return en ? `${who} has been a member for over a year.` : `${who} bir yıldan uzun süredir üye.`;
     if (b.points) return en ? `${who} has reached ${b.points} points.` : `${who} ${b.points} puana ulaştı.`;
@@ -1394,6 +1486,8 @@
         : open ? (en ? 'Press to add it.' : 'Eklemek için bas.')
         : (b.week || b.points) && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
         : (b.week || b.points) && state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
+        : b.game ? (en ? `For those who were the week's best ${BADGE_GAMES[b.game]} player ${b.week} times. You: ${badgeWeeks(b, state)}.` : `${b.week} kez haftanın en iyi ${BADGE_GAMES[b.game]} oyuncusu olanlar takabilir. Sen ${badgeWeeks(b, state)} kez oldun.`)
+        : b.week > 1 ? (en ? `For those who finished ${b.week} weeks first. You: ${badgeWeeks(b, state)}.` : `${b.week} haftayı birinci bitirenler takabilir. Sen ${badgeWeeks(b, state)} kez bitirdin.`)
         : b.week ? (en ? 'For those who finished a week first.' : 'Bir haftayı birinci bitirenler takabilir.')
         : b.points ? (en ? `For those with ${b.points} points in all. You: ${state.points}.` : `Toplam ${b.points} puana ulaşanlar takabilir. Senin puanın: ${state.points}.`)
         : b.sozcu ? (en ? `For those who have been the Sözcü ${b.sozcu} times. You: ${state.sozcuCount || 0}.` : `${b.sozcu} kez Sözcü olanlar takabilir. Sen ${state.sozcuCount || 0} kez oldun.`)
@@ -1549,6 +1643,7 @@
         .catch(() => null)
         .then(rec => {
           state.weeksWon = rec ? rec.weeksWon : null;
+          state.gameWeeksWon = rec ? rec.gameWeeksWon : null;
           state.points = rec ? rec.points : null;
           if (state.badgeSlot != null) paintBadges(state);
         });

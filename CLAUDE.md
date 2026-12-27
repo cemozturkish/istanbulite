@@ -5738,7 +5738,10 @@ stickers any more: nothing is dragged onto the avatar.
 - A badge's rule is `badgeOpen`. **Hafta Birincisi** (`week`, a "1")
   is for anybody who topped the city's board in a finished week — the band's own number
   (`IstScoreboard.memberRecord` → `weeksWon`, asked once per opening; the list says so while it is being
-  read). **Bir Yıllık Üye** (`year`, "365") is for anybody whose first year as a member is over,
+  read). **Oyuncu** (`week: 10`, a console with a 10 on its screen) is the same number at ten;
+  **Sözlük** (Sözcel) and **Gazete** (Güncel), `week: 10` with `game`, count the finished weeks they were that
+  game's best player (`memberRecord` → `gameWeeksWon`), with the admin left out of the field, as the week notice names them.
+  **Bir Yıllık Üye** (`year`, "365") is for anybody whose first year as a member is over,
   counted in İstanbul calendar days from `joined_at` (`memberYear`); it is the one locked badge that
   answers a press: its line turns into how many months and days are left and the date. **Boğa Heykeli** is for members LIVING in Kadıköy (`lives`), **Kartal Heykeli** Beşiktaş, **Boğaziçi Üniversitesi** Sarıyer, **Bomonti Fabrikası** Şişli, **Atatürk Havalimanı** Bakırköy, **Ayasofya** Fatih; **Kız Kulesi** is for members BORN in Üsküdar, **Galata Kulesi** Beyoğlu, **Valens Kemeri** for those born in Fatih, **Atatürk Müzesi** Şişli, **Yeşilköy Feneri** Bakırköy (`born`, `birth_place`); **Haydarpaşa Garı**, where people arrived in the city, is for members born outside İstanbul (`born: 'istanbul_disi'`). **10 Kez Sözcü** (`sozcu: 10`, a megaphone) counts the member's Sözcü days up to today, the band's own number; locked, it says how many they have. **10 Kişiye Kefil** (`kefil: 10`, one figure with two behind, over a 10) counts the members they vouched for (`kefaletCount`, `profiles.referred_by`). **1000 Puan** (`points: 1000`, "1K") reads the band's total (`memberRecord().points`), asked together with the weeks won. **Badges are our own drawings now** (`BADGE_ART`): flat blocks written on a grid of 2px
   squares and **cut on the way to the screen** (`badgeCutHTML`): every staircase becomes one straight slope, so a badge

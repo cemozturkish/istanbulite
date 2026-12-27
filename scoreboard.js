@@ -388,7 +388,7 @@
     const today = isoOf(global.IstDate.now());
     const thisWeek = isoOf(weekCutoff());
     const thisMonth = today.slice(0, 7);
-    const weeks = new Map();              // week -> Map(uid -> { score, nb, last })
+    const weeks = new Map();              // week -> Map(uid -> { score, by: { game: score }, nb, last })
     const months = new Map();             // 'YYYY-MM' -> the same
     try {
       for (const game of ALL_GAMES) {
@@ -416,8 +416,9 @@
             if (!into.has(k)) into.set(k, new Map());
             const at = into.get(k);
             scores.forEach((v, uid) => {
-              const was = at.get(uid) || { score: 0, nb: null, last: null };
+              const was = at.get(uid) || { score: 0, by: {}, nb: null, last: null };
               was.score += v.score;
+              was.by[game] = v.score;
               // The district they last played from in the period, as the board has it.
               if (v.neighborhood && (!was.last || (v.lastDate && v.lastDate >= was.last))) {
                 was.nb = v.neighborhood; was.last = v.lastDate;
@@ -432,7 +433,7 @@
         cut(iso => { const m = String(iso || '').slice(0, 7); return m + '-01' >= HISTORY_START ? m : null; }, months);
       }
     } catch (e) {
-      return { totals: null, weekPlaces: null, monthPlaces: null, error: e };
+      return { totals: null, weekPlaces: null, monthPlaces: null, gameWins: null, error: e };
     }
     const totals = new Map();
     weeks.forEach(wk => wk.forEach((v, uid) => totals.set(uid, (totals.get(uid) || 0) + v.score)));
@@ -457,19 +458,37 @@
       });
       return out;
     };
-    return { totals, weekPlaces: places(weeks, thisWeek), monthPlaces: places(months, thisMonth), error: null };
+    // uid -> { game: finished weeks they were that game's best player }, as
+    // the week notice names them: the admin is left out of the field, so
+    // whoever the notice called the best is who counts. Ties share it.
+    const off = await offPlayers(sb);
+    const gameWins = new Map();
+    weeks.forEach((wk, k) => {
+      if (k >= thisWeek) return;
+      ALL_GAMES.forEach(game => {
+        const field = [...wk].filter(([uid, v]) => v.by[game] > 0 && !off.has(uid));
+        const top = Math.max(...field.map(([, v]) => v.by[game]));
+        field.filter(([, v]) => v.by[game] === top).forEach(([uid]) => {
+          const won = gameWins.get(uid) || {};
+          won[game] = (won[game] || 0) + 1;
+          gameWins.set(uid, won);
+        });
+      });
+    });
+    return { totals, gameWins, weekPlaces: places(weeks, thisWeek), monthPlaces: places(months, thisMonth), error: null };
   }
 
-  // One member's line of the history: { points, weeksWon, weeks, months }
+  // One member's line of the history: { points, weeksWon, gameWeeksWon, weeks, months }
   // or null. `weeks` and `months` are their places (above), a week's key
   // its Monday and a month's 'YYYY-MM'; `weeksWon` counts the weeks they
-  // came first in İstanbul.
+  // came first in İstanbul, `gameWeeksWon` ({ guncel: 3 }) the weeks they were a
+  // game's best player.
   async function memberRecord(sb, uid) {
     const h = await history(sb);
     if (h.error) return null;
     const weeks = h.weekPlaces.get(uid) || [];
     return { points: h.totals.get(uid) || 0, weeksWon: weeks.filter(w => w.place === 1 && !w.nb).length,
-             weeks, months: h.monthPlaces.get(uid) || [] };
+             gameWeeksWon: h.gameWins.get(uid) || {}, weeks, months: h.monthPlaces.get(uid) || [] };
   }
 
   // Names the members on the board and cuts it to the top.
