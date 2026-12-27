@@ -28,14 +28,14 @@
   <script src="guncel-kinds.js?v=2"></script>
   <script src="scoreboard.js?v=13"></script>
   <script src="game-storage.js?v=3"></script>
-  <script src="i18n.js?v=53"></script>
+  <script src="i18n.js?v=54"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=6"></script>
   <link rel="stylesheet" href="palette.css?v=24">
   <link rel="stylesheet" href="ui.css?v=4">
   <script src="stops.js?v=1"></script>
-  <script src="petek-rings.js?v=2"></script>
-  <link rel="stylesheet" href="petek-rings.css?v=2">
+  <script src="petek-rings.js?v=3"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=3">
   <script src="game-feel.js?v=1"></script>
   <script src="game-locks.js?v=5" defer></script>
   <script src="game-help.js?v=9" data-game="guncel" defer></script>
@@ -1933,9 +1933,9 @@ window.addEventListener('resize', fitPane);
 // by every member and the petek already draws each neighbour's grid
 // (profile-card.js), so this tells nothing the petek does not. Drawn as
 // the petek itself, each hexagon with how many that member found, and a
-// slider under it: Peteğim, Peteğimin peteği, Büyük petek (petek-rings.js).
+// slider under it: Peteğim, Peteğimin peteği, Koloni (petek-rings.js).
 let petekView = null;   // the drawing, once mounted
-let petekData = null;   // { members: [{ id, d }], boards: Map(id -> { d, picked: Set, found }) } or 'none' / 'off'
+let petekData = null;   // { members: [{ id, d }], boards: Map(id -> { d, picked: Set, found, rows }) } or 'none' / 'off'
 let petekPromise = null;
 function hexDist(q, r) { return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2; }
 function loadPetek() {
@@ -1971,7 +1971,7 @@ function loadPetek() {
               if (w === 'correct' || w === 'present') picked.add(order[pos]);
               if (w === 'correct') found++;
             });
-            boards.set(r.user_id, { d: ring.get(r.user_id), picked, found });
+            boards.set(r.user_id, { d: ring.get(r.user_id), picked, found, rows: r.guesses });
           });
       }
       petekData = { members, boards };
@@ -1984,9 +1984,9 @@ function renderPetek() {
   const cells = d.members.map(m => {
     const b = d.boards.get(m.id);
     return { id: m.id, q: m.q, r: m.r, name: m.name || L('Anonim', 'Anonymous'),
-      state: b ? (b.found >= target() ? 'full' : 'part') : 'none', text: b ? b.found + '/' + target() : '' };
+      state: b ? (b.found >= target() ? 'full' : 'part') : 'none', text: b ? b.found + '/' + target() : '', rows: b && b.rows };
   });
-  cells.push({ q: 0, r: 0, me: true, name: L('Sen', 'You'), text: found() + '/' + target() });
+  cells.push({ q: 0, r: 0, me: true, name: L('Sen', 'You'), text: found() + '/' + target(), rows: shareGrid() });
   petekView = IstPetekRings.mount($('gr-petek'), {
     cells, en: en(),
     onStop: (n) => Sfx.play('tick', n),

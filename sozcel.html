@@ -45,7 +45,7 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="game-storage.js?v=3"></script>
-  <script src="i18n.js?v=53"></script>
+  <script src="i18n.js?v=54"></script>
   <script src="scoreboard.js?v=13"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=6"></script>
@@ -60,8 +60,8 @@
   <script src="profile-card.js?v=152" defer></script>
   <script src="sheet.js?v=8"></script>
   <script src="stops.js?v=1"></script>
-  <script src="petek-rings.js?v=2"></script>
-  <link rel="stylesheet" href="petek-rings.css?v=2">
+  <script src="petek-rings.js?v=3"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=3">
   <link rel="stylesheet" href="sheet.css?v=11">
   <style>
     :root {
@@ -8224,7 +8224,7 @@ async function loadMySuggestions() {
 // them did from game_results -- readable by every member, and already
 // what the petek's hexagons draw (paintHiveGameStates). Counts and
 // colours, never the letters guessed. Drawn as the petek itself with a
-// slider under it: Peteğim, Peteğimin peteği, Büyük petek (petek-rings.js).
+// slider under it: Peteğim, Peteğimin peteği, Koloni (petek-rings.js).
 let SR_SOZCU_STATUS = null;   // checkSozcuTakeoverStatus(), from init
 let SR_OWN_WORD = false;      // tonight's word is the reader's own pick
 let SR_ELSEWHERE = false;     // finished on another device (gameStorage.finishedElsewhere)
@@ -8285,21 +8285,22 @@ function loadSrData() {
   return srPromise;
 }
 
-// The petek as it stands on tonight's word: on each hexagon the guess that
-// member found it on, X for one it beat, only a name for one who has not
-// played. Pressing one opens their profile.
+// The petek as it stands on tonight's word: beside the reader each member's
+// rows as colours, further out the guess they found it on (3/6, X/6 for one
+// it beat), only a name for one who has not played. Pressing one opens their profile.
 function renderSrPetek() {
   const d = srData;
   if (!d || d === 'off') return;
   const mine = SR_OWN_WORD ? null : srMine();
+  const score = (b) => (b.won ? b.attempts : 'X') + '/6';
   const cells = d.members.map(m => {
     const b = d.boards.get(m.id);
     return { id: m.id, q: m.q, r: m.r, name: m.name || srL('Anonim', 'Anonymous'), link: true,
-      state: b ? (b.won ? 'full' : 'part') : 'none', text: b ? (b.won ? String(b.attempts) : 'X') : '' };
+      state: b ? (b.won ? 'full' : 'part') : 'none', text: b ? score(b) : '', rows: b && b.rows };
   });
-  cells.push({ q: 0, r: 0, me: true, name: srL('Sen', 'You'), text: mine ? (mine.won ? String(mine.attempts) : 'X') : '' });
+  cells.push({ q: 0, r: 0, me: true, name: srL('Sen', 'You'), text: mine ? score(mine) : '', rows: mine && mine.rows });
   srPetek = IstPetekRings.mount(document.getElementById('sr-petek'), {
-    cells, en: srEn(),
+    cells, en: srEn(), hexTiles: true,
     caption: (near) => {
       const played = near.filter(c => c.state !== 'none').length;
       return srL('Oynayan ', 'Played ') + played + '/' + near.length + ' · ' +

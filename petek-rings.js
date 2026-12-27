@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════
 // petek-rings.js — the reader's petek at the end of a game, and the
-// slider under it: PETEĞİM · PETEĞİMİN PETEĞİ · BÜYÜK PETEK. Sözcel and
-// Güncel both stand it in their third tab.
+// slider under it: PETEĞİM · PETEĞİMİN PETEĞİ · KOLONİ (the whole petek).
+// Sözcel, Güncel and İkilem stand it on their results.
 //
 // It is the petek itself: everybody where they really stand (hive_map's
 // q and r, the reader at 0,0), what the night left them with on their own
@@ -11,8 +11,15 @@
 // Distance is counted in cells, as everywhere else: one ring, two rings,
 // then everybody on the map.
 //
+// What a hexagon says goes with the room it has (.pr-l0 / -l1 / -l2):
+//   Peteğim            the name, and the board they played, in colours
+//   Peteğimin peteği   the name and the score ("3/6")
+//   Koloni             the score alone
+//
 //   const view = IstPetekRings.mount(box, {
-//     cells: [{ id, q, r, name, text, state: 'full'|'part'|'none', me, link }],
+//     cells: [{ id, q, r, name, text, rows, state: 'full'|'part'|'none', me, link }],
+//             // text: the score; rows: [['correct'|'present'|'absent']]
+//     hexTiles: true,        // the board's tiles are hexagons (Sözcel)
 //     caption: (near) => '…',   // the members the slider takes in
 //     onStop: (n) => {}, en });
 //   view.enter();               // the tab has just been opened
@@ -26,7 +33,7 @@
   const CELL_MAX = 112;        // a hexagon's widest, in px
   const GHOST_RINGS = 6;       // how far the empty places are drawn
   const POP = 0.5;             // how far towards a stop its rings come in
-  const NAME_PX = 5.5, NUM_PX = 6;
+  const NAME_PX = 6, NUM_PX = 4.5;
   const STEP = 26, RING_GAP = 90;
 
   const esc = (s) => String(s == null ? '' : s)
@@ -38,12 +45,27 @@
 
   // A name in capitals, set to the hexagon: smaller for a long one, cut
   // only when it would be too small to read.
-  function nameHTML(name, y) {
+  function nameHTML(name) {
     let t = String(name || '').trim().toLocaleUpperCase('tr-TR');
     if (t.length > 11) t = t.slice(0, 10) + '…';
     const size = Math.min(14, 72 / (Math.max(1, t.length) * 0.7));
-    return '<text class="pr-n" y="' + y + '" font-size="' + size.toFixed(1) + '">' + esc(t) + '</text>';
+    return '<text class="pr-n" y="0" font-size="' + size.toFixed(1) + '">' + esc(t) + '</text>';
   }
+
+  // The board they played, in the middle of the hexagon under the name:
+  // one path per colour, however many tiles.
+  const HEX_TILE = [[0, -1.08], [0.935, -0.54], [0.935, 0.54], [0, 1.08], [-0.935, 0.54], [-0.935, -0.54]];
+  const SQ_TILE = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+  function boardHTML(rows, hex) {
+    const cols = Math.max(...rows.map(r => r.length)), t = Math.min(13, 60 / cols, 43 / rows.length), k = t * 0.44;
+    const d = { correct: '', present: '', absent: '' };
+    rows.forEach((row, i) => row.forEach((v, j) => {
+      const x = (j - (row.length - 1) / 2) * t, y = 9 + (i - (rows.length - 1) / 2) * t;
+      d[v in d ? v : 'absent'] += 'M' + (hex ? HEX_TILE : SQ_TILE).map(p => (x + p[0] * k).toFixed(2) + ' ' + (y + p[1] * k).toFixed(2)).join('L') + 'Z';
+    }));
+    return '<g class="pr-b"><path class="a" d="' + d.absent + '"/><path class="c" d="' + d.correct + '"/><path class="p" d="' + d.present + '"/></g>';
+  }
+  const hasBoard = (c) => c.d <= 1 && Array.isArray(c.rows) && c.rows.length > 0 && c.rows.every(r => Array.isArray(r) && r.length);
 
   // The reader is red whatever they did; `state` on them (İkilem) says
   // which side they are on: filled, or outlined in red.
@@ -54,7 +76,7 @@
     const cells = opts.cells.map(c => Object.assign({ d: ringOf(c.q, c.r) }, c));
     const others = cells.filter(c => !c.me);
     const far = others.reduce((m, c) => Math.max(m, c.d), 0);
-    const names = opts.names || (opts.en ? ['My petek', "My petek's petek", 'Whole petek'] : ['Peteğim', 'Peteğimin peteği', 'Büyük petek']);
+    const names = opts.names || (opts.en ? ['My petek', "My petek's petek", 'Colony'] : ['Peteğim', 'Peteğimin peteği', 'Koloni']);
 
     // The places nobody stands in, so there is a honeycomb to see at every
     // stop, however few people are on it.
@@ -95,12 +117,13 @@
       '<p class="pr-cap" id="pr-cap" aria-live="polite"></p>' +
       '<div class="pr-stage"><svg aria-hidden="true">' + all.map(c => {
         const p = xy(c.q, c.r);
-        const cls = c.ghost ? 'pr-ghost' : stateClass(c);
+        const cls = c.ghost ? 'pr-ghost' : stateClass(c) + (c.text ? ' pr-t' : '') + (hasBoard(c) ? ' pr-hb' : '');
         const link = c.link && c.id;
         return '<g transform="translate(' + p.x.toFixed(2) + ' ' + p.y.toFixed(2) + ')">' +
           '<g class="pr-pop ' + cls + (link ? ' author-link" data-user-id="' + esc(c.id) : '') + '"' +
           ' style="--in:' + Math.round(c.wait) + 'ms;--out:' + Math.round((waveLen[c.stop] - c.wait) * 0.35) + 'ms"><path d="' + HEX + '"/>' +
-          (c.ghost ? '' : c.text ? '<text class="pr-v" y="-8" font-size="' + (c.text.length > 1 ? 27 : 36) + '">' + esc(c.text) + '</text>' + nameHTML(c.name, 20) : nameHTML(c.name, 0)) +
+          (c.ghost ? '' : (hasBoard(c) ? boardHTML(c.rows, opts.hexTiles) : '') +
+            (c.text ? '<text class="pr-v" y="0" font-size="27">' + esc(c.text) + '</text>' : '') + nameHTML(c.name)) +
           '</g></g>';
       }).join('') + '</svg></div>' +
       global.IstStops.html(names, 0, { id: 'pr-stops', labelId: 'pr-cap' }) + '</div>';
@@ -117,7 +140,12 @@
       cap.textContent = t.toLocaleUpperCase(opts.en ? 'en' : 'tr-TR');
     };
     // Which rings are in, for where the thumb is.
-    const rings = () => all.forEach(c => c.el.classList.toggle('in', c.stop === 0 || to >= c.stop - 1 + POP));
+    // And what each hexagon says, at the same moment.
+    const rings = () => {
+      all.forEach(c => c.el.classList.toggle('in', c.stop === 0 || to >= c.stop - 1 + POP));
+      const level = to >= 1 + POP ? 2 : to >= POP ? 1 : 0;
+      [0, 1, 2].forEach(n => svg.classList.toggle('pr-l' + n, n === level));
+    };
     // The camera: between two stops, part way between what each has to fit.
     const draw = () => {
       if (!w || !h) return;
@@ -128,8 +156,8 @@
       const i = Math.min(1, Math.floor(at)), k = at - i, a = pose(fits[i]), b = pose(fits[i + 1]);
       const s = a.s * Math.pow(b.s / a.s, k), x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k;
       svg.setAttribute('viewBox', [x - w / s / 2, y - h / s / 2, w / s, h / s].map(v => v.toFixed(2)).join(' '));
-      svg.classList.toggle('pr-far', 11 * s < NAME_PX);
-      svg.classList.toggle('pr-tiny', 27 * s < NUM_PX);
+      svg.classList.toggle('pr-far', 16 * s < NAME_PX);
+      svg.classList.toggle('pr-tiny', 34 * s < NUM_PX);
     };
     // The drawing trails the thumb a little, so a press on a stop and a
     // drag are one smooth movement. A frozen frame delays it, never skips it.
@@ -157,6 +185,7 @@
     const watch = global.ResizeObserver ? new ResizeObserver(measure) : null;
     if (watch) watch.observe(stage); else global.addEventListener('resize', measure);
     caption(0);
+    rings();
     const view = {
       // The same people, asked something else: everybody recoloured where
       // they stand, with the slider left where it is.

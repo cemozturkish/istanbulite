@@ -176,12 +176,12 @@
       en: 'Everything on in İstanbul this month: the city’s events, and the ones people on your petek opened to you.\n\nA day with a dot under it has something on. Press the day to find it below. Press one from this week and it opens on the map.',
     },
     note: {
-      tr: 'Peteğe kısa bir not bırak. Büyük petekte avatarının üstünde durur, 24 saat sonra kalkar.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da İstanbul, yani bütün petek.',
-      en: 'Leave a short note on the petek. It stands over your avatar on the whole petek and comes down after 24 hours.\n\nYou set who sees it below: my petek, my petek’s petek, or İstanbul, which is the whole petek.',
+      tr: 'Peteğe kısa bir not bırak. Büyük petekte avatarının üstünde durur, 24 saat sonra kalkar.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da Koloni, yani bütün petek.',
+      en: 'Leave a short note on the petek. It stands over your avatar on the whole petek and comes down after 24 hours.\n\nYou set who sees it below: my petek, my petek’s petek, or the colony, which is the whole petek.',
     },
     plan: {
-      tr: 'Nereye, ne zaman gidiyorsun? Yaz, haritada görünsün.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da İstanbul, yani bütün petek.',
-      en: 'Where are you going, and when? Write it and it shows on the map.\n\nYou set who sees it below: my petek, my petek’s petek, or İstanbul, which is the whole petek.',
+      tr: 'Nereye, ne zaman gidiyorsun? Yaz, haritada görünsün.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da Koloni, yani bütün petek.',
+      en: 'Where are you going, and when? Write it and it shows on the map.\n\nYou set who sees it below: my petek, my petek’s petek, or the colony, which is the whole petek.',
     },
   };
   // The first card a new account meets carries a welcome over it.
