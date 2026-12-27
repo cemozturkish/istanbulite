@@ -1993,60 +1993,37 @@ git diff            # Check changes before committing
 
 ---
 
-#### Notes on the map — a member's few words about a place (`db/map_notes.sql`)
+#### Notes on the petek — a member's few words (`db/map_notes.sql`)
 
-A note ("Moda sahili bu akşam çok güzel") is the plan's sibling: a member leaves it, and **only its
-mark shows on the map** — a small speech bubble (`.fb-ntdot`, `data-k="n"` in `#fb-home-dots`,
-placed by `renderHomeDots` / `layersPlaceDots` like every other mark, standing up and to the right
-of an evening's mark in the same district). Its words are read by pressing it.
+A note ("Moda sahili bu akşam çok güzel") is the plan's sibling: a member leaves it for the people
+around them. **Notes are not on the map** (the owner's call; the table keeps its old name). They stand
+on the **whole petek**, on its top floor, each **over its writer's avatar** (`paintWholeNotes`,
+`.fb-wnote`, "The whole petek's floors" under The layered home): a small paper bubble with the note's
+first words, red-edged until read (`ist_note_seen_<uid>`, `noteMarkSeen`), with a count when a member
+has several. Whoever can read a note has its writer on their own petek (reach is counted on that
+grid), so every note has a hexagon to stand on. With the logo not pressed nothing says notes exist.
 
-- **It stands in its writer's own district**, never a picked one: "Bakırköy'den Cem" writes from
-  Bakırköy. A BEFORE INSERT trigger (`map_notes_stamp`) stamps `profiles.neighborhood` and the
-  24 hours whatever the client sends, and the form only says where it will appear.
-- **An evening's mark is the city's logo; a note's mark is somebody's words** — a speech bubble
-  with a pair of closing quotation marks (”) in it, tails down (`NOTE_QUOTE_PATH`, one glyph drawn twice). **Unread is red (the earth palette's orange, `--fb-home-red`), open is that red a size larger with no light behind it, read
-  is the plain ink bubble at 0.42** (`.seen`, `ist_note_seen_<uid>` in localStorage, `noteMarkSeen`
-  when its window shows) (an evening's mark keeps its light while open). The note
-  stays up its 24 hours because its replies live under it, but what the reader has already seen
-  steps back.
-
-- **Pressed, it opens a small window pinned to the mark** (`#fb-notepop`, `openNotePop` /
-  `selectNote` / `placeNotePop`): who wrote it at the top ("BAKIRKÖY'DEN CEM", a `.kefil-link`,
-  your own note too), the words, and a foot with the age and what can be done about it — **Sil**
-  for your own and nothing on anybody else's: Şikayet et · Engelle stand on the writer's profile
-  sheet (`mountMemberFlag`), not under each note or reply (`report_map_note` is still in the
-  database). On a phone it says nothing about replies (the drawer under it is the replies).
-  It lives inside the marks' own layer, so it fades and stops taking presses with them; leaving
-  the city stop, a press outside it and the drawer, or Escape puts it away. Several notes in one
-  district are paged ‹ 1/2 ›.
-- **On a phone the same press turns the week's drawer over to the note's REPLIES** — and the map
-  bumps up and fades a step exactly as it does for an evening's card (`layersFileTween` in
-  `showNoteFace`). **Only the shore ACROSS from the note steps aside** (`VMAP_OPEN` /
-  `fileShores`): a note on Avrupa sends Anadolu to the right, one on Anadolu sends Avrupa to the
-  left, and the note's own shore never moves sideways, so its mark stays on the screen under the
-  window's tail. An evening's card follows the same rule. The agenda
-  goes down and the replies come up in its place, the way an evening's file does (`#fb-ntfile`,
-  the drawer's third face: `hl.face` is `'list' | 'file' | 'note'`, `showNoteFace`). There is no
-  separate window to open for them. Oldest first, a place to reply (`map_note_replies`, 1–500
-  characters), Sil under your own reply only — a note's author cannot delete what others replied
-  (`db/map_notes_v2_reply_owner.sql`). The face has no head of its own: just YANITLAR; the note's
-  window (×), the map or Escape puts it away. The face scrolls inside itself
-  (`.fbl-ntscroll`, its own scroll container so `pan-y` holds against the drawer's
-  `touch-action: none`; `scrollerAt` knows it). A desktop has no drawer, so there "Yanıtlar ›"
-  opens THE sheet (`#fb-note-overlay`, `openNoteSheet`) instead.
-- **Written from "+ YORUM"** beside "+ YENİ PLAN" (the drawer's head on a phone, the week column's
-  head on a desktop) — `openNoteForm`: words (1–280) and the plan's own reach slider. At most
-  three standing per member; a note and its replies come down after **24 hours** (`expires_at`, and the client also drops
-  anything written more than 24 hours ago and re-reads the map the moment the oldest note runs out,
-  `scheduleNoteExpiry`; v2 clamps rows left from the first seven-day cut),
-  and there are no edits (a rewritten note would make its replies lie).
+- **The hexagon is what is pressed**, not the bubble: it opens a small window pinned to it
+  (`#fb-notepop`, `openNotePop(author, id)` / `placeNotePop`, followed every frame while open by
+  `followNotePop`, since the petek can be dragged): who wrote it, the words, **Yanıtlar ›**, the age,
+  and **Sil** on your own. Several notes by one member are paged ‹ 1/2 ›. The press also names them on
+  the bar, as any hexagon does. A press elsewhere, the hexagon again, Escape or another floor puts it
+  away. Şikayet et · Engelle stand on the writer's profile sheet (`mountMemberFlag`), not here
+  (`report_map_note` is still in the database).
+- **The replies are THE sheet at every width** (`#fb-note-overlay`, `openNoteSheet`): the note, its
+  replies oldest first, a place to reply (`map_note_replies`, 1–500 characters), Sil under your own
+  reply only (`db/map_notes_v2_reply_owner.sql`). The week's drawer has no note face any more.
+- **Written from NOT EKLE** (`openNoteForm`): words (1–280) and the plan's own reach slider. Sent, the
+  whole petek opens on the notes' floor with that note's window up (`showOwnNote`). At most three
+  standing per member; a note and its replies come down after **24 hours** (`expires_at`, and the
+  client also drops anything older and re-reads when the oldest runs out, `scheduleNoteExpiry`), and
+  there are no edits. A BEFORE INSERT trigger (`map_notes_stamp`) stamps the writer's district.
 - **Who sees it is the plan's fence** (`map_note_readable` → `hive_reaches` with the note's reach;
   blocks win). Replies are read by whoever can read the note, minus anybody either side of a block
   with the replier. The admin reads none through the client; reports carry a copy, and
-  admin.html → Üyeler → Şikayetler can take a reported note or reply down
-  (`admin_remove_map_note`).
+  admin.html → Üyeler → Şikayetler can take a reported note or reply down (`admin_remove_map_note`).
 - **Gated on the database**: until `db/map_notes.sql` has been run, the fetch answers an error and
-  there is no mark, no window and no "+ YORUM".
+  there are no bubbles and no NOT EKLE.
 
 ## Öbür oyuna geç — `game-switch.js`
 
@@ -2958,7 +2935,7 @@ the finger carries them between the poses (`layersRender`, one continuous `hl.po
 | **0 Petek** (where it opens) | faded (0.38), its two shores **apart** (`VMAP_APART`) — Avrupa a little left and barely up, Anadolu right and well down — with the petek in the water between; the map keeps `MAP_PETEK_DROP` (0.55) of the city's drop, so walking down does not lift it back up | at rest, standing on the floor of its window | tonight's **game buttons** (`#fb-home-games`) stand on the dock line under the petek, **faded with the map** (`GAMES_DORMANT`, `.fbl-dormant`): a press there only walks down to the games stop. The petek's **"+" seats live here and nowhere else** (`.fbl-seats-off` hides them at the other stops and with a file open) — this is the stop where members attach. Under the top bar, leaning on it (`ADDS_GAP`, 2px), the **NOT / ETKİNLİK** buttons stand faded the same way (`ADDS_DORMANT`): a press only walks up to the city. The petek's window starts under them |
 | **+1 Oyunlar** (push up) | fainter still (0.1 — the most transparent the map ever is) | stays where it stands, with names; **the logo** turns it into **tonight's board** — the friends' results on their hexagons — and back | the game buttons step up `GAMES_LIFT` (28px), at full strength, and are pressable |
 
-Letting go settles on the nearest stop (or the next one, past a flick). **Which stop the reader is on is drawn down the left edge** under the top bar (`#fb-levels`, `ensureLevels`): three house-style tiles on a hairline — a map, a petek (the reader's hexagon filled, six around it), a game console — in the order the stops lie, the current one inked; pressing another walks there. It **stays up over the whole petek** (`railOverWhole` lifts it out of `#fb-home` meanwhile): a press there closes the petek, then walks (`wholeGone`), and so does a vertical pull on the whole petek itself (`onHiveOver`: up is the games, down the city; a petek taller than the screen is dragged to its end first). It is a `div` with `role="navigation"`, never a `<nav>`: the book's own nav rules stretch a nav across the screen, over the game buttons. The marks are the city's:
+Letting go settles on the nearest stop (or the next one, past a flick). **Which stop the reader is on is drawn down the left edge** under the top bar (`#fb-levels`, `ensureLevels`): three house-style tiles on a hairline — a map, a petek (the reader's hexagon filled, six around it), a game console — in the order the stops lie, the current one inked; pressing another walks there. It **stays up over the whole petek** (`railOverWhole` lifts it, and the board's caption, out of `#fb-home` meanwhile), where it changes the whole petek's floor. It is a `div` with `role="navigation"`, never a `<nav>`: the book's own nav rules stretch a nav across the screen, over the game buttons. The marks are the city's:
 they fade out by the petek stop so a mark never sits on a hexagon.
 
 - **The map is VECTORS** (`assets/map/istanbul-map-vector.json`, built by
@@ -3006,7 +2983,7 @@ they fade out by the petek stop so a mark never sits on a hexagon.
     and how strongly a moving coast sends a ring), `drag` / `smooth` (how soon it calms).
   - **Everything else that stands on the sea moves it too** (`seaThings()` in project.html,
     `readThings` / `put` in sea.js): THE sheet, the week's drawer (agenda, form, replies), an
-    evening's card, a note's window, the game buttons, NOT / ETKİNLİK and the petek's hexagons. Same
+    evening's card, the game buttons, NOT / ETKİNLİK and the petek's hexagons. Same
     rule, off the boxes as they stand on the screen that frame, so a tween, a CSS transition and a
     finger are all the same to it. What slides in from an edge (`slides`) pushes the water in front of
     it and draws it back when it goes; what comes up where it stands (`k`, how much of it is there: its
@@ -3039,8 +3016,7 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   and then rides the map like any other point. It is never re-chosen against the screen per frame,
   or a mark slides across the drawing as the stops move it. **An evening already opened steps back**: its mark (and a
   plan's red dot) goes to 0.42 once every evening under it has been opened on the card
-  (`evMarkSeen`, `ist_ev_seen_<uid>` in localStorage, pruned to the map's week), the way a read
-  note's bubble goes to an outline.
+  (`evMarkSeen`, `ist_ev_seen_<uid>` in localStorage, pruned to the map's week), as a read note loses its red edge.
 - **NOT / ETKİNLİK move as the game buttons' mirror, under the top bar** (`ensureAdds` /
   `renderHomeAdds`, `.fbl-adds`), but they LOOK like the old Posta Kutusu box (kutuphane.html's
   `.lib-box`, here `.fbl-addbox`): two small paper boxes, one at each end of the line, a 2px ink
@@ -3054,15 +3030,15 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   profile's Kişiselleştir / Kefalet pose. The other button swaps the form in place, the pressed one
   again, a tap on the map, Escape, a pull DOWN on the form, or walking off the city stop puts it
   away (what was typed is kept, `saveDrawerDraft`), and the agenda comes back. Sent, a plan opens
-  its card and a note its window, as before. A drag that starts on the drawer while a form is up is
+  its card, and a note opens the whole petek on it. A drag that starts on the drawer while a form is up is
   the form's own (`formDrag` / `formRelease`, never a walk between the stops): it scrolls the form
   by hand (`.fbl-fmscroll` is `touch-action: none`, the agenda's reason), and scrolled back to its
   top the same drag takes the paper down — let go past 90px or flicked, the form goes, otherwise it
   springs back. The plan form's "‹ Bu haftam" is hidden in the drawer, and its seven day chips
   stand on ONE line, all the same width (`.fb-plan-days`, a 7-column grid: BUGÜN, YARIN, then the
   weekday's short name), so the plan form is about the note form's size. Each stands only while its table is there (`homeNotes.open`,
-  `homeData.plansOpen`). Gone at the games stop, stepped away while an evening's card, a note's
-  window or the pulled-up agenda stands, and off the top with the whole petek or a game. The
+  `homeData.plansOpen`). Gone at the games stop, stepped away while an evening's card
+  or the pulled-up agenda stands, and off the top with the whole petek or a game. The
   drawer's head no longer carries "+ YORUM" / "+ YENİ PLAN" on a phone. The level rail stands
   under the row, lowered with the map (`--fbl-levels-top`, set in `layersLayout`).
 - **The drawer is the reader's AGENDA, not the city's listings** (`weekEveningsHTML({ agenda: true })`,
@@ -3086,7 +3062,7 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   scrolls its list itself, because a native scroll would claim the folding pull with a
   `pointercancel`. **+ YENİ PLAN** in its head opens the plan form (`#fb-evadd`); the form's
   "‹ Ajanda" just closes the sheet. A desktop keeps the button and the week sheet.
-- **An evening opens as a CARD PINNED TO ITS MARK, the way a note's window does**
+- **An evening opens as a CARD PINNED TO ITS MARK**
   (`layersCardShown/Hidden`, `placeHomeCardOnMap`): the home screen's own card (`#fb-evcard`,
   `renderHomeCard`, RSVP and all) stands over the map above its mark (below it, or held between,
   when there is no room), re-placed every frame the map moves. The map **bumps up** (to
@@ -3121,6 +3097,15 @@ they fade out by the petek stop so a mark never sits on a hexagon.
     Out is faster than in (`POP_STEP_OUT` 55ms, `POP_OUT` 170ms), and the guest-list colours stay
     on until the petek has shrunk away (cleared in `layersPetekPop`'s finish, not in
     `closeHomeCard`), so it never flashes the plain petek on the way out.
+- **The whole petek's floors.** With the logo pressed the petek STAYS OPEN and a vertical pull past its
+  end (`onHiveOver`, `ist-hive-over`; a petek taller than the screen is dragged first), a flick or a
+  tile of the rail changes what it shows, on the stops' own axis (`hl.pos` is the floor while
+  `hiveWhole`): **up, the notes** over their writers' avatars (`.fb-fl-up`, caption `#fb-ncap`); **the
+  middle, everybody's avatar**, with the reset countdown; **down, everybody's results tonight at once**
+  (`.fb-fl-down`, `layersAtGames` turns the board on by itself, its caption and poke in a box under
+  the top bar, `.fbl-gcap-whole`). It opens on the floor the reader is on (the notes from the city)
+  and closing it leaves them on the stop of the floor they were on (`wholeGone`). The stops' intro
+  cards wait until then. A change of floor glides a dragged petek back round the reader (`centerHive`). A desktop has no floors: its whole petek is the avatars with the notes over them.
 - **The logo does a different thing per stop** (`logoPressed`). At the petek and the city it opens the
   whole petek, everybody as their avatar. **At the games stop there is no whole petek**: it turns
   tonight's board on and off (`layersBoard`). Until it is pressed the hexagons keep their names and the
@@ -5068,7 +5053,7 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `profile` | the reader's own profile sheet first opens | everybody sees it; what writes itself there, and Kişiselleştir for the rest |
 | `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, three questions / only you see it, the app's colours, the kefil code |
 | `badges` | a badge place is first pressed | what the badges say, and why some are faded. Nothing is said about badges earned at evenings: there are none yet |
-| `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the notes and evenings on the map and the two buttons that share one / the games, the logo puts results on the petek, scores on Instagram |
+| `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the two buttons; that notes are read by pressing the logo / the games, the logo puts results on the petek, scores on Instagram |
 | `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on the other two | what to do first |
 | `game.sozcel.red` / `.black` / `.none` | the first time one of the reader's guesses has a red letter / a letter in its place / nothing at all | that colour, told with their own letters |
 | `game.guncel.throw` | the first card is thrown | a card can be passed |

@@ -150,15 +150,14 @@
     // a member's few words about a place, shown only when its mark is
     // pressed, with replies under it in THE sheet.
     'note.add':            { default: '+ Yorum',              more_english: '+ Note' },
-    'note.title':          { default: 'Haritaya bir not bırak', more_english: 'Leave a note on the map' },
-    'note.sub':            { default: '{yer} küçük bir işaret olur, basan okur.', more_english: 'A small mark in {yer}; whoever presses it reads this.' },
-    'note.sub0':           { default: 'İlçende küçük bir işaret olur, basan okur.', more_english: 'A small mark in your district; whoever presses it reads this.' },
+    'note.title':          { default: 'Peteğe bir not bırak', more_english: 'Leave a note on the petek' },
+    'note.sub':            { default: 'Büyük petekte avatarının üstünde durur, basan okur.', more_english: 'It stands over your avatar on the whole petek; whoever presses it reads it.' },
     'note.what':           { default: 'Ne diyorsun',          more_english: 'What are you saying' },
     'note.what.ph':        { default: 'Moda sahili bu akşam çok güzel', more_english: 'Moda seafront is lovely tonight' },
     'note.n':              { default: '{n} kişi görecek. 24 saat durur.', more_english: '{n} people will see it. It stays up for 24 hours.' },
     'note.n0':             { default: 'Şimdilik yalnız sen göreceksin. 24 saat durur.', more_english: 'For now only you will see it. It stays up for 24 hours.' },
     'note.nq':             { default: '24 saat durur.', more_english: 'It stays up for 24 hours.' },
-    'note.send':           { default: 'Haritaya koy',         more_english: 'Put it on the map' },
+    'note.send':           { default: 'Peteğe koy',           more_english: 'Put it on the petek' },
     'note.sending':        { default: 'Gönderiliyor…',        more_english: 'Sending…' },
     'note.err':            { default: 'Gönderilemedi, tekrar dene.', more_english: "Couldn't send it, try again." },
     'note.err.what':       { default: 'Bir şey yaz.',         more_english: 'Write something.' },

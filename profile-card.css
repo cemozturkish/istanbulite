@@ -2523,6 +2523,11 @@ button.ist-hive-cell-open .ist-hive-name-in { transform: translate(-50%, -50%) s
 .ist-hive-page.ist-hive-whole .ist-hive-cell .ist-hive-name.ist-hive-name-in,
 .ist-hive-page.ist-hive-whole-out .ist-hive-cell:not([data-ring="0"]):not([data-ring="1"]) .ist-hive-name.ist-hive-name-in { opacity: 0; }
 .ist-hive-page.ist-hive-whole-out .ist-hive-name.ist-hive-name-in { transition-delay: 0s; }
+/* Its bottom floor in project.html is tonight's board (paintHiveGamesStates):
+   there everybody is their name and their result, near or far, and stays so
+   while the whole petek leaves from it. */
+.ist-hive-page:is(.ist-hive-whole, .ist-hive-whole-out).ist-hive-game-on .ist-hive-cell[data-ring] .ist-hive-face { opacity: 0; }
+.ist-hive-page:is(.ist-hive-whole, .ist-hive-whole-out).ist-hive-game-on .ist-hive-cell[data-ring]:not(.ist-hive-ghost) .ist-hive-name.ist-hive-name-in:not(.ist-hive-name-old) { opacity: 1; }
 .ist-hive-page button.ist-hive-cell-pressing .ist-hive-face { transform: translateY(var(--hive-foot)); }
 @media (prefers-reduced-motion: reduce) {
   .ist-hive-face { transition: none; }

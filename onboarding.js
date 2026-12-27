@@ -62,8 +62,8 @@
       en: 'You are not alone on your petek any more. Now press the logo below.\n\nThe people beside you, the people beside them, and the ones beside those: you see them all together.',
     },
     whole: {
-      tr: 'Burası peteğin tamamı: birbirine bir şekilde bağlı herkes.\n\nHer ay başında sıfırlanır; ne kadar kaldığı yukarıda yazar. O güne kadar kurulan bağ bozulmaz. Yanına kimi çağıracağına iyi karar ver, iyi örgütlen.\n\nGeri dönmek için logoya bir daha bas. Basılı tutarsan dil değişir.',
-      en: 'This is the whole petek: everybody joined to one another, one way or another.\n\nIt resets at the start of every month; the time left is at the top. Until then a bond cannot be undone. Choose well who you call beside you, and organise well.\n\nPress the logo again to go back. Hold it down to change the language.',
+      tr: 'Burası peteğin tamamı: birbirine bir şekilde bağlı herkes. Aşağı çekince notlarını, yukarı itince bugünkü oyun sonuçlarını görürsün.\n\nHer ay başında sıfırlanır; ne kadar kaldığı yukarıda yazar. O güne kadar kurulan bağ bozulmaz. Yanına kimi çağıracağına iyi karar ver, iyi örgütlen.\n\nGeri dönmek için logoya bir daha bas. Basılı tutarsan dil değişir.',
+      en: 'This is the whole petek: everybody joined to one another, one way or another. Pull down for their notes, push up for today’s game results.\n\nIt resets at the start of every month; the time left is at the top. Until then a bond cannot be undone. Choose well who you call beside you, and organise well.\n\nPress the logo again to go back. Hold it down to change the language.',
     },
     member: {
       tr: 'Adı yukarıda, çubukta. Ada basarsan profilini görürsün.\n\nİstanbulite’te kimseye mesaj yazılmaz — ama onu dışarıda bulabilirsin.',
@@ -90,8 +90,8 @@
     // Only what the map is. The agenda and who sees what are said when they
     // are reached (going, note, plan), not all at once here.
     city: {
-      tr: 'Burası senin İstanbul’un. Paylaşılan notlar ve etkinlikler haritada görünür; birine bas, aç.\n\nSol üstten not, sağ üstten etkinlik paylaşırsın.',
-      en: 'This is your İstanbul. The notes and events people share show on the map; press one to open it.\n\nShare a note from the top left, an event from the top right.',
+      tr: 'Burası senin İstanbul’un. Etkinlikler haritada görünür; birine bas, aç.\n\nSol üstten not, sağ üstten etkinlik paylaşırsın. Notları okumak için logoya bas: yazanların avatarının üstünde dururlar.',
+      en: 'This is your İstanbul. Events show on the map; press one to open it.\n\nShare a note from the top left, an event from the top right. To read the notes, press the logo: they stand over the avatars of whoever wrote them.',
     },
     games: {
       tr: 'Burası oyunlar. Her gece yarısı yenileri gelir; bugün {games} var.\n\nLogoya basınca peteğindekilerin sonuçları altıgenlerinde görünür. Günün skorları da İstanbulite’in Instagram hesabından paylaşılıyor.',
@@ -176,8 +176,8 @@
       en: 'Everything on in İstanbul this month: the city’s events, and the ones people on your petek opened to you.\n\nA day with a dot under it has something on. Press the day to find it below. Press one from this week and it opens on the map.',
     },
     note: {
-      tr: 'Haritaya kısa bir not bırak. Kendi ilçende görünür, 24 saat sonra kalkar.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da İstanbul, yani bütün petek.',
-      en: 'Leave a short note on the map. It shows in your own district and comes down after 24 hours.\n\nYou set who sees it below: my petek, my petek’s petek, or İstanbul, which is the whole petek.',
+      tr: 'Peteğe kısa bir not bırak. Büyük petekte avatarının üstünde durur, 24 saat sonra kalkar.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da İstanbul, yani bütün petek.',
+      en: 'Leave a short note on the petek. It stands over your avatar on the whole petek and comes down after 24 hours.\n\nYou set who sees it below: my petek, my petek’s petek, or İstanbul, which is the whole petek.',
     },
     plan: {
       tr: 'Nereye, ne zaman gidiyorsun? Yaz, haritada görünsün.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da İstanbul, yani bütün petek.',
@@ -492,21 +492,6 @@
       draw = (c) => {
         laid(c, MARK, box.left, box.top, w, h, 1, 1, 0, 0);
         if (many) pill(c, { left: q.right - 18 * s, right: q.right - 4 * s, top: q.top + 4 * s, bottom: q.top + 18 * s, width: 14 * s, height: 14 * s });
-      };
-    } else if (el.matches('.fb-ntdot') && el.querySelector('.bg')) {
-      under = true;
-      const g = el.querySelector('svg').getBoundingClientRect(), n = el.querySelector('b');
-      const d = el.querySelector('.bg').getAttribute('d');
-      box = g;
-      tag = n ? 'n' : '';
-      draw = (c) => {
-        const p = new Path2D(d);
-        c.save();
-        c.translate(g.left, g.top); c.scale(g.width / 24, g.height / 24);
-        c.lineWidth = 2; c.lineJoin = 'round';
-        c.fill(p); c.stroke(p);
-        c.restore();
-        if (n) pill(c, n.getBoundingClientRect());
       };
     } else if (el.classList.contains('letter-box')) {
       // Sözcel's own hexagon, and the foot the whole word stands on (a

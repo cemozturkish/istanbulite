@@ -2306,6 +2306,14 @@
     return on ? 0 : HIVE_WHOLE_OUT_MS;
   }
 
+  // A drawing the reader dragged glides back to rest round them.
+  function centerHive() {
+    if (!_hive || !_hive.hivePan || (!_hive.hivePan.x && !_hive.hivePan.y)) return;
+    _hive.hivePan = { x: 0, y: 0 };
+    _hive.hiveFitGlide = true;
+    refitHive();
+  }
+
   // Re-fit against whatever size the window is NOW -- the page calls this
   // in the same frame it changes the window, so the anchored drawing never
   // paints a frame in the old place.
@@ -7316,6 +7324,7 @@
     setHiveWhole,
     setHiveFocus,
     refitHive,
+    centerHive,
     releaseHiveAnchor,
     revealHivePage,
     playHiveReveal,
