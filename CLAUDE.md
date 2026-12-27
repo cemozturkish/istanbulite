@@ -5758,7 +5758,7 @@ stickers any more: nothing is dragged onto the avatar.
 ### Tags and prompts — `db/profile_prompts.sql`
 
 A profile reads like a card you could walk up to somebody about. Under the name stands a row of
-**tags** (up to 8, 1–24 characters each, set in the member's own case, never CSS-uppercased). Where somebody was
+**tags** (up to 8, 1–24 characters each, printed in capitals, each with its own `lang` from `tagLang`). Where somebody was
 born is a badge now, not a tag (`show_birthplace` stays in the database and nothing reads it). Then
 **three prompts**, each a question from
 `PROFILE_PROMPTS` in profile-card.js answered in the member's own words (≤160 characters), laid
