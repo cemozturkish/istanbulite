@@ -270,6 +270,8 @@
     if (o.petek !== 'empty') {
       db.events.push(ev('p1', 1, '18:30', 'sisli', 'Kitapçı turu', null, null, null, null, { audience: 'petek', created_by: uid(1), location: 'Osmanbey metro çıkışı', reach: 'petek2', edition_date: null }));
       db.map_notes.push({ id: 'n1', created_by: uid(2), neighborhood: 'kadikoy', body: 'Moda sahili bu akşam çok güzel.', reach: 'petek2', created_at: new Date(+now() - 3 * 3600e3).toISOString(), expires_at: new Date(+now() + 21 * 3600e3).toISOString() });
+      [['n2', 6, 'Kadıköy Rıhtım’da müzik var, yarım saat daha sürer.', 1], ['n3', 6, 'Bugün hava çok güzel.', 5], ['n4', 8, 'Balat’ta yeni açılan fırının simidi bir harika, sabah erken gidin.', 2]].forEach(([id, n, body, h]) =>
+        db.map_notes.push({ id, created_by: uid(n), neighborhood: people[n - 1].neighborhood, body, reach: 'istanbul', created_at: new Date(+now() - h * 3600e3).toISOString(), expires_at: new Date(+now() + (24 - h) * 3600e3).toISOString() }));
       db.map_note_replies.push({ id: 'r1', note_id: 'n1', author_id: uid(3), body: 'Birazdan oradayım.', created_at: new Date(+now() - 2 * 3600e3).toISOString() });
       [['e1', 2], ['e1', 3], ['e2', 1], ['e3', 4], ['p1', 3]].forEach(([event_id, n]) => db.event_rsvps.push({ event_id, user_id: uid(n) }));
       db.event_interest.push({ event_id: 'e1', user_id: uid(5), verdict: 'no' });

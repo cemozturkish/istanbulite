@@ -55,8 +55,8 @@
           at: 'petek',
           k:     { tr: 'Petek', en: 'The petek' },
           title: { tr: 'Avatarlar yeniden çizildi, petekteler', en: 'Avatars drawn anew, and on the petek' },
-          body:  { tr: 'Avatarlar ve rozetler artık logo gibi keskin. Peteğindekilere bas, adları yukarıda yazar; logoya bas, peteğin tamamı açılır.',
-                   en: 'Avatars and badges are now as sharp as the logo. Press somebody for their name at the top, or the logo for the whole petek.' },
+          body:  { tr: 'Avatarlar ve rozetler artık logo gibi keskin. Logoya bas, peteğin tamamı açılır: aşağı çek, notlar avatarların üstünde; yukarı it, herkesin oyun sonuçları.',
+                   en: 'Avatars and badges are now as sharp as the logo. Press the logo for the whole petek: pull down for notes over the avatars, push up for everybody’s game results.' },
         },
         {
           at: 'games',
