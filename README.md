@@ -91,6 +91,8 @@ Or `npm run cap:open` to also relaunch Xcode.
    build number is newer than every entry.
 4. **Only once the App Store is really serving it**, raise `ios.min_build` in `app-version.json` to that
    build and merge. That makes the update required (`app-update.js`) and shows the page on the website too.
+   **Do this for every release**, and rewrite `message_tr` / `message_en` for it: nothing raises the number by
+   itself, and until it is raised the previous version still gets in.
 
 ### Project layout
 
