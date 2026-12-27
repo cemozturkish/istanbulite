@@ -41,6 +41,33 @@
 
   const RELEASES = [
     {
+      build: 18,
+      version: '1.11',
+      items: [
+        {
+          at: 'whole',
+          k:     { tr: 'Notlar', en: 'Notes' },
+          title: { tr: 'Notlar avatarların üstünde', en: 'Notes stand over the avatars' },
+          body:  { tr: 'Haritada artık sadece etkinlikler var. Logoya bas, aşağı çek: not yazanın üstünde bir balon durur. Bas, oku.',
+                   en: 'The map is for events only now. Press the logo and pull down: a bubble stands over whoever left a note. Press it to read.' },
+        },
+        {
+          at: 'whole',
+          k:     { tr: 'Petek', en: 'The petek' },
+          title: { tr: 'Herkesin sonuçları bir arada', en: 'Everybody’s results together' },
+          body:  { tr: 'Logoya bas, yukarı it: bütün peteğin bugünkü oyun sonuçları altıgenlerin üstünde.',
+                   en: 'Press the logo and push up: today’s game results for the whole petek, on their hexagons.' },
+        },
+        {
+          at: 'me',
+          k:     { tr: 'Rozetler', en: 'Badges' },
+          title: { tr: '10 kez birinci olana rozet', en: 'A badge for coming first 10 times' },
+          body:  { tr: '10 hafta İstanbul birincisi olana, 10 hafta Sözcel’in ya da Güncel’in en iyisi olana ayrı rozet var.',
+                   en: 'One each for 10 weeks at the top of İstanbul, and 10 weeks as the best at Sözcel or at Güncel.' },
+        },
+      ],
+    },
+    {
       build: 17,
       version: '1.10',
       items: [
@@ -55,8 +82,8 @@
           at: 'petek',
           k:     { tr: 'Petek', en: 'The petek' },
           title: { tr: 'Avatarlar yeniden çizildi, petekteler', en: 'Avatars drawn anew, and on the petek' },
-          body:  { tr: 'Avatarlar ve rozetler artık logo gibi keskin. Logoya bas, peteğin tamamı açılır: aşağı çek, notlar avatarların üstünde; yukarı it, herkesin oyun sonuçları.',
-                   en: 'Avatars and badges are now as sharp as the logo. Press the logo for the whole petek: pull down for notes over the avatars, push up for everybody’s game results.' },
+          body:  { tr: 'Avatarlar ve rozetler artık logo gibi keskin. Logoya bas, peteğin tamamı açılır.',
+                   en: 'Avatars and badges are now as sharp as the logo. Press the logo for the whole petek.' },
         },
         {
           at: 'games',
@@ -76,8 +103,8 @@
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
           title: { tr: 'Yeni rozetler, burcun da var', en: 'New badges, your star sign too' },
-          body:  { tr: 'İlçelerin, burçların, 10 kez haftanın en iyisi olmanın rozeti var; Kişiselleştir’den tak. Burcun için doğum gününü yazarsın, öbür üyeler görmez.',
-                   en: 'For districts, star signs, being the week’s best 10 times: under Customize. A sign asks for your birthday; other members do not see it.' },
+          body:  { tr: 'İlçelerin ve burçların rozeti var; Kişiselleştir’den tak. Burcun için doğum gününü yazarsın, öbür üyeler görmez.',
+                   en: 'For districts and star signs: under Customize. A sign asks for your birthday; other members do not see it.' },
         },
       ],
     },

@@ -2000,9 +2000,9 @@ git diff            # Check changes before committing
 A note ("Moda sahili bu akşam çok güzel") is the plan's sibling: a member leaves it for the people
 around them. **Notes are not on the map** (the owner's call; the table keeps its old name). They stand
 on the **whole petek**, on its top floor, each **over its writer's avatar** (`paintWholeNotes`,
-`.fb-wnote`, "The whole petek's floors" under The layered home): a small paper bubble with the note's
-first words, red-edged until read (`ist_note_seen_<uid>`, `noteMarkSeen`), with a count when a member
-has several. Whoever can read a note has its writer on their own petek (reach is counted on that
+`.fb-wnote`, "The whole petek's floors" under The layered home): a small **speech bubble and never the
+words** (`noteBubbleHTML`; the owner's call), three dots in it or the count when a member has several, red
+until read (`ist_note_seen_<uid>`, `noteMarkSeen`). Whoever can read a note has its writer on their own petek (reach is counted on that
 grid), so every note has a hexagon to stand on. With the logo not pressed nothing says notes exist.
 
 - **The hexagon is what is pressed**, not the bubble: it opens a small window pinned to it
