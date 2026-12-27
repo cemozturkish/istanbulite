@@ -3105,7 +3105,11 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   (`.fb-fl-down`, `layersAtGames` turns the board on by itself, its caption and poke in a box under
   the top bar, `.fbl-gcap-whole`). It opens on the floor the reader is on (the notes from the city)
   and closing it leaves them on the stop of the floor they were on (`wholeGone`). The stops' intro
-  cards wait until then. A change of floor glides a dragged petek back round the reader (`centerHive`). A desktop has no floors: its whole petek is the avatars with the notes over them.
+  cards wait until then. **The drawing stands still for a change of floor**: it can be
+  dragged up or down only when somebody stands past the window's top or foot (`panUp` / `panDown` in
+  `fitHive`), and what answers the pull is the rail. It used to give under the finger and spring back,
+  with its cut foot showing over the bottom bar. A tall petek dragged up or down glides back to the
+  reader's line on the way (`centerHive`). A desktop has no floors: its whole petek is the avatars with the notes over them.
 - **The logo does a different thing per stop** (`logoPressed`). At the petek and the city it opens the
   whole petek, everybody as their avatar. **At the games stop there is no whole petek**: it turns
   tonight's board on and off (`layersBoard`). Until it is pressed the hexagons keep their names and the

@@ -2306,10 +2306,11 @@
     return on ? 0 : HIVE_WHOLE_OUT_MS;
   }
 
-  // A drawing the reader dragged glides back to rest round them.
+  // A drawing dragged up or down glides back to the reader's own line. One
+  // dragged sideways stays where it was put.
   function centerHive() {
-    if (!_hive || !_hive.hivePan || (!_hive.hivePan.x && !_hive.hivePan.y)) return;
-    _hive.hivePan = { x: 0, y: 0 };
+    if (!_hive || !_hive.hivePan || !_hive.hivePan.y) return;
+    _hive.hivePan = { x: _hive.hivePan.x, y: 0 };
     _hive.hiveFitGlide = true;
     refitHive();
   }
@@ -3303,6 +3304,8 @@
   // How far the drawing may grow. fitHive still shrinks below this to
   // fit the window; it is a ceiling, not a size.
   const HIVE_ZOOM = 1.5;
+  // The caption over the whole shape's top edge (project.html's .fb-reset).
+  const HIVE_CAPTION_H = 44;
   // How far a finger has to travel before the gesture is a drag rather
   // than a tap.
   const HIVE_GESTURE_SLOP = 8;
@@ -4622,7 +4625,22 @@
       offsetX = anchor.x - (vr.left + vw / 2);
       offsetY = anchor.y - (vr.top + vhFull / 2);
     }
-    state.hiveFit = { scale, cx, cy, vw, vh, reqW, reqH, offsetX, offsetY, vwFull: view.clientWidth, vhFull: view.clientHeight };
+    // ── How far the whole shape can be dragged up and down ──
+    // Only as far as there is somebody to bring in: a row standing past the
+    // window's top or foot. A petek that shows everybody has no give at all,
+    // so a pull over it is a change of floor and nothing moves (it used to
+    // slide with the finger and spring back). A row only grazing an edge is
+    // seen well enough and does not count.
+    let panUp = Math.max(0, (reqH * scale - vh) / 2), panDown = panUp;
+    if (_hiveWhole) {
+      const meY = vhFull / 2 + offsetY;
+      const graze = me.offsetHeight * scale * 0.3;
+      const above = HIVE_CAPTION_H - (meY - (cy - minT) * scale);
+      const below = meY + belowMe - vhFull;
+      panDown = above > graze ? above + 12 : 0;
+      panUp = below > graze ? below + 12 : 0;
+    }
+    state.hiveFit = { panUp, panDown, scale, cx, cy, vw, vh, reqW, reqH, offsetX, offsetY, vwFull: view.clientWidth, vhFull: view.clientHeight };
     plane.style.transformOrigin = `${cx}px ${cy}px`;
     // ── A fresh plane is placed, not animated into place ──
     // The plane carries the zoom between depths (a 520ms transform
@@ -4663,7 +4681,7 @@
     // it even though it always overflows by design (see the scale
     // comment above) — it is meant to be looked at, filled edge to edge
     // and cut off at them, not dragged around inside.
-    const pannable = (reqW * scale > vw + 1) || (reqH * scale > vh + 1);
+    const pannable = (reqW * scale > vw + 1) || (_hiveWhole ? !!(panUp || panDown) : reqH * scale > vh + 1);
     view.classList.toggle('ist-hive-pannable', pannable);
     if (!pannable && (pan.x || pan.y)) {
       state.hivePan = { x: 0, y: 0 };
@@ -5030,7 +5048,8 @@
       const fit = state.hiveFit || { scale: 1, reqW: 0, reqH: 0, vw: 0, vh: 0 };
       return {
         x: Math.max(0, (fit.reqW * fit.scale - fit.vw) / 2),
-        y: Math.max(0, (fit.reqH * fit.scale - fit.vh) / 2),
+        up: fit.panUp || 0,
+        down: fit.panDown || 0,
         offsetX: fit.offsetX || 0,
         offsetY: fit.offsetY || 0,
         scale: fit.scale,
@@ -5084,8 +5103,11 @@
       const sl = slack();
       if (g.axis === 'x' && !sl.x) return;
       const wantX = g.pan.x + dx, wantY = g.pan.y + dy;
-      const x = Math.max(-sl.x, Math.min(sl.x, wantX));
-      const y = Math.max(-sl.y, Math.min(sl.y, wantY));
+      // A pull up or down with nobody left to bring in is a change of
+      // floor, and the drawing stands still for it, sideways too.
+      const still = g.axis === 'y' && !sl.up && !sl.down;
+      const x = still ? g.pan.x : Math.max(-sl.x, Math.min(sl.x, wantX));
+      const y = Math.max(-sl.up, Math.min(sl.down, wantY));
       // How far the finger has gone past the end of the drawing. This is
       // the whole of the level gesture: at every level but the outermost
       // there is no slack at all, so the first pixel of a vertical pull

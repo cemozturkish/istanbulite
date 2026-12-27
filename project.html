@@ -25,7 +25,7 @@
   <link rel="stylesheet" href="profile-card.css?v=134">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=7" defer></script>
-  <script src="profile-card.js?v=150" defer></script>
+  <script src="profile-card.js?v=151" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=8"></script>
@@ -1656,9 +1656,10 @@
     .fb-reset .ru b { font-weight: 900; }
     /* One caption at a time: the countdown is the middle floor's, the
        notes floor says how many notes there are (#fb-ncap), and the games
-       floor has the board's own (.fbl-gcap). */
+       floor has the board's own (.fbl-gcap). The one leaving goes quickly
+       and the next waits for it, so two are never printed over each other. */
     .fb.fb-whole-wash:is(.fb-fl-up, .fb-fl-down) #fb-reset,
-    .fb.fb-whole-wash:not(.fb-fl-up) #fb-ncap { opacity: 0; transform: translate(-50%, -6px); transition-delay: 0s; }
+    .fb.fb-whole-wash:not(.fb-fl-up) #fb-ncap { opacity: 0; transform: translate(-50%, -6px); transition-delay: 0s; transition-duration: 0.08s; }
     .fb-reset .rn { font-size: min(0.86rem, 3.8vw); font-weight: 900; letter-spacing: 0.06em; }
     @media (prefers-reduced-motion: reduce) {
       .fb-reset, .fb.fb-whole-wash .fb-reset { transition: none; transform: translate(-50%, 0); }
@@ -10183,7 +10184,7 @@ function layersRender() {
   const gcap = document.getElementById('fb-gcap');
   // It follows the stops rather than the board's switch, so leaving the
   // games it fades with the move instead of vanishing as the move starts.
-  if (gcap) gcap.style.opacity = (gcap.childElementCount && !hl.petekFile ? clamp01(p) * (gcap.classList.contains('fbl-gcap-whole') ? hl.whole : 1) : 0).toFixed(3);
+  if (gcap) gcap.style.opacity = (gcap.childElementCount && !hl.petekFile ? (gcap.classList.contains('fbl-gcap-whole') ? clamp01((p - 0.88) * 9) * hl.whole : clamp01(p)) : 0).toFixed(3);
   // Which floor the whole petek is on (its captions, the notes).
   box.classList.toggle('fb-fl-up', p < -0.5);
   box.classList.toggle('fb-fl-down', p > 0.5);
@@ -15121,16 +15122,16 @@ function inkLevel(stop) {
 // the notes over their writers above, everybody's avatar in the middle,
 // everybody's results tonight below. A petek taller than the screen is
 // dragged first, and only a pull past its end is a walk (profile-card.js
-// says so, ist-hive-over). The drawing gives a little under the finger and
-// the floor it would land on is inked before the finger lets go.
+// says so, ist-hive-over). The drawing itself does NOT move for that pull:
+// it used to give under the finger and spring back, and its cut foot came
+// up off the bottom bar. What answers is the rail: the floor the pull would
+// land on is inked before the finger lets go.
 const WHOLE_PULL_PX = 70;      // a slow pull this far walks
 const WHOLE_FLICK = 0.45;      // px/ms, layersUp's own
-const WHOLE_GIVE_PX = 44;      // the most the drawing gives
 let wholeHist = [];
 function onHiveOver(e) {
   const d = e.detail || {};
-  const pe = document.getElementById('fb-petek');
-  if (!pe || !layersOn()) return;
+  if (!layersOn()) return;
   if (!petekIsOpen()) { wholeHist = []; return; }
   const over = d.over || 0;
   const here = Math.round(hl.pos);
@@ -15139,15 +15140,11 @@ function onHiveOver(e) {
     if (!wholeHist.length) wholeHist.push([d.t0, 0]);
     wholeHist.push([d.t, over]);
     if (wholeHist.length > 6) wholeHist.shift();
-    pe.style.transition = 'none';
-    pe.style.translate = '0 ' + (WHOLE_GIVE_PX * over / (Math.abs(over) + 130)).toFixed(1) + 'px';
     inkLevel(Math.abs(over) >= WHOLE_PULL_PX ? next(over < 0 ? 1 : -1) : here);
     return;
   }
   const h = wholeHist;
   wholeHist = [];
-  pe.style.transition = 'translate 0.3s ease-out';
-  pe.style.translate = '0 0px';
   let dir = 0;
   if (d.phase === 'up' && h.length) {
     const [t0, y0] = h[0], [t1, y1] = h[h.length - 1];
