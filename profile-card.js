@@ -3304,8 +3304,9 @@
   // How far the drawing may grow. fitHive still shrinks below this to
   // fit the window; it is a ceiling, not a size.
   const HIVE_ZOOM = 1.5;
-  // The caption over the whole shape's top edge (project.html's .fb-reset).
-  const HIVE_CAPTION_H = 44;
+  // How far the tallest caption over the whole shape reaches down from its
+  // top edge (project.html's .fbl-gcap-whole): somebody under it is hidden.
+  const HIVE_CAPTION_H = 84;
   // How far a finger has to travel before the gesture is a drag rather
   // than a tap.
   const HIVE_GESTURE_SLOP = 8;

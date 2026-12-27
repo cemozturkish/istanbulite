@@ -68,9 +68,9 @@
         {
           at: 'games',
           k:     { tr: 'Oyunlar', en: 'Games' },
-          title: { tr: 'Oyunlarda logo sonuçları açar', en: 'At the games, the logo opens the results' },
-          body:  { tr: 'Oyunlara in, logoya bas: peteğindekilerin bugün ne yaptığı altıgenlerinde görünür. Bir daha bas, adlar geri gelir.',
-                   en: 'Go down to the games and press the logo: how your petek did today shows on their hexagons. Press again for the names.' },
+          title: { tr: 'Sonuçlar altıgenlerin üstünde', en: 'Results on the hexagons' },
+          body:  { tr: 'Oyunlara in: peteğindekilerin bugün ne yaptığı altıgenlerinde. Logoya bas, bütün petektekilerinki gelir. Bir daha bas, kendi peteğine dön.',
+                   en: 'Go down to the games: how your petek did today is on their hexagons. Press the logo for everybody’s, and again for your own.' },
         },
         {
           at: 'me',
