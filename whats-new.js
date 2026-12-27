@@ -41,6 +41,26 @@
 
   const RELEASES = [
     {
+      build: 18,
+      version: '1.11',
+      items: [
+        {
+          at: 'whole',
+          k:     { tr: 'Notlar', en: 'Notes' },
+          title: { tr: 'Notlar avatarların üstünde', en: 'Notes stand over the avatars' },
+          body:  { tr: 'Haritada artık sadece etkinlikler var. Logoya bas, aşağı çek: not yazanın üstünde bir balon durur. Bas, oku.',
+                   en: 'The map is for events only now. Press the logo and pull down: a bubble stands over whoever left a note. Press it to read.' },
+        },
+        {
+          at: 'whole',
+          k:     { tr: 'Petek', en: 'The petek' },
+          title: { tr: 'Herkesin sonuçları bir arada', en: 'Everybody’s results together' },
+          body:  { tr: 'Logoya bas, yukarı it: bütün peteğin bugünkü oyun sonuçları altıgenlerin üstünde.',
+                   en: 'Press the logo and push up: today’s game results for the whole petek, on their hexagons.' },
+        },
+      ],
+    },
+    {
       build: 17,
       version: '1.10',
       items: [
@@ -55,8 +75,8 @@
           at: 'petek',
           k:     { tr: 'Petek', en: 'The petek' },
           title: { tr: 'Avatarlar yeniden çizildi, petekteler', en: 'Avatars drawn anew, and on the petek' },
-          body:  { tr: 'Avatarlar ve rozetler artık logo gibi keskin. Logoya bas, peteğin tamamı açılır: aşağı çek, notlar avatarların üstünde; yukarı it, herkesin oyun sonuçları.',
-                   en: 'Avatars and badges are now as sharp as the logo. Press the logo for the whole petek: pull down for notes over the avatars, push up for everybody’s game results.' },
+          body:  { tr: 'Avatarlar ve rozetler artık logo gibi keskin. Logoya bas, peteğin tamamı açılır.',
+                   en: 'Avatars and badges are now as sharp as the logo. Press the logo for the whole petek.' },
         },
         {
           at: 'games',

@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="onboarding.css?v=24">
   <script src="onboarding.js?v=54" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
-  <script src="whats-new.js?v=26" defer></script>
+  <script src="whats-new.js?v=27" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=5">
@@ -1372,44 +1372,29 @@
 
     /* ── A NOTE, OVER ITS WRITER'S AVATAR (paintWholeNotes) ──
        Notes are not on the map. They stand on the whole petek (the logo),
-       on its top floor: a small paper bubble on the head of whoever wrote
-       it, with its first words. The hexagon is what is pressed, so the
-       bubble takes no press of its own. Unread is red-edged. Its sizes
-       are screen pixels: --wnk undoes the scale the petek is drawn at. */
+       on its top floor: a small speech bubble on the head of whoever wrote
+       it, and never its words -- those are in the window the press opens.
+       The hexagon is what is pressed, so the bubble takes no press of its
+       own. Three dots, or how many there are; unread is red. Its size is
+       screen pixels: --wnk undoes the scale the petek is drawn at. */
     .fb-wnote {
       position: absolute;
-      left: 50%; bottom: 66%;
+      left: 50%; bottom: 72%;
       transform: translateX(-50%);
-      box-sizing: border-box;
-      width: max-content;
-      max-width: max(100%, calc(76px * var(--wnk, 1)));
-      padding: calc(3px * var(--wnk, 1)) calc(6px * var(--wnk, 1)) calc(4px * var(--wnk, 1));
-      background: var(--lit-hi, #fff);
+      width: calc(34px * var(--wnk, 1)); height: calc(30px * var(--wnk, 1));
       color: var(--ink);
-      border: calc(2px * var(--wnk, 1)) solid var(--ink);
-      font: 700 calc(10.5px * var(--wnk, 1))/1.2 var(--font-ui);
-      text-align: left;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.26s ease;
     }
-    .fb-wnote.new { border-color: var(--ink-red, #B93631); }
-    :root[data-theme="dark"] .fb-wnote.new { border-color: var(--lit-red, var(--ink-red)); }
-    .fb-wnote > span {
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-      overflow: hidden; overflow-wrap: anywhere;
-    }
-    .fb-wnote::after {
-      content: ''; position: absolute; left: 50%; top: 100%;
-      width: calc(6px * var(--wnk, 1)); height: calc(6px * var(--wnk, 1));
-      background: inherit; border: inherit; border-top: 0; border-left: 0;
-      transform: translate(-50%, -45%) rotate(45deg);
-    }
+    .fb-wnote.new { color: var(--ink-red, #B93631); }
+    :root[data-theme="dark"] .fb-wnote.new { color: var(--lit-red, var(--ink-red)); }
+    .fb-wnote svg { display: block; width: 100%; height: 100%; overflow: visible; }
+    .fb-wnote .p { fill: var(--lit-hi, #fff); stroke: currentColor; stroke-width: 2.4; }
+    .fb-wnote .d { fill: currentColor; }
     .fb-wnote b {
-      position: absolute; right: calc(-6px * var(--wnk, 1)); top: calc(-7px * var(--wnk, 1));
-      min-width: calc(15px * var(--wnk, 1));
-      background: var(--ink); color: var(--lit-hi, #fff);
-      font: 800 calc(9px * var(--wnk, 1))/calc(15px * var(--wnk, 1)) var(--font-ui);
+      position: absolute; left: 0; right: 0; top: 0;
+      font: 900 calc(13px * var(--wnk, 1))/calc(23px * var(--wnk, 1)) var(--font-ui);
       text-align: center;
     }
     #fb-petek .ist-hive-cell[data-note] { z-index: 6; }
@@ -7316,11 +7301,11 @@ function refreshHomeDots() {
   return renderHomeDots();
 }
 
-// ── NOTES ON THE MAP (db/map_notes.sql) ──
-// A member's few words about a place. On the map a note is only a small
-// speech-bubble mark in its district; its words show when the mark is
-// pressed, in a small window pinned to the mark (never in the drawer, and
-// never in a sheet). Under that window, "Yanıtlar" opens THE sheet with
+// ── NOTES (db/map_notes.sql) ──
+// A member's few words. Never on the map: on the whole petek a note is a
+// small speech bubble over its writer's avatar; its words show when that
+// is pressed, in a small window over them (never in the drawer, and never
+// in a sheet). Under that window, "Yanıtlar" opens THE sheet with
 // the note's replies and a place to write one. Who sees a note is the
 // plan's own fence (its reach along the petek's bonds, blocks winning),
 // stated by the database. Gated on the database: until map_notes.sql has
@@ -7498,6 +7483,12 @@ function noteCell(author) {
   return document.querySelector('#fb-petek .ist-hive-cell[data-member-id="' + CSS.escape(String(author)) + '"]');
 }
 function noteFloorUp() { return hiveWhole && petekFlag && (!layersOn() || hl.pos < -0.5); }
+// The mark itself: a speech bubble cut with straight edges, like the avatars.
+function noteBubbleHTML(n) {
+  return '<svg viewBox="0 0 34 30" aria-hidden="true"><path class="p" d="M2 2H32V22H21L17 28L13 22H2Z"/>' +
+    (n > 1 ? '' : '<path class="d" d="M8 10h4v4h-4zM15 10h4v4h-4zM22 10h4v4h-4z"/>') + '</svg>' +
+    (n > 1 ? '<b>' + n + '</b>' : '');
+}
 function paintWholeNotes() {
   const pe = document.getElementById('fb-petek');
   if (!pe) return;
@@ -7527,7 +7518,7 @@ function paintWholeNotes() {
     const cls = 'fb-wnote' + (list.some(n => !n._seen) ? ' new' : '') + (notePop && notePop.author === author ? ' on' : '');
     if (el.className !== cls) el.className = cls;
     el.style.setProperty('--wnk', k.toFixed(3));
-    const html = '<span>' + esc(list[0].body) + '</span>' + (list.length > 1 ? '<b>' + list.length + '</b>' : '');
+    const html = noteBubbleHTML(list.length);
     if (el._h !== html) { el._h = html; el.innerHTML = html; }
   });
   pe.querySelectorAll('.ist-hive-cell[data-note]').forEach(cell => {
@@ -7541,7 +7532,7 @@ function paintWholeNotes() {
     const en = noteEnglish();
     cap.lang = en ? 'en' : 'tr';
     const html = '<span class="rk">' + (en ? 'NOTES' : 'NOTLAR') + '</span><span class="rn">' +
-      (count ? (en ? 'PRESS ONE TO READ IT' : 'OKUMAK İÇİN BİRİNE BAS') : (en ? 'NOBODY HAS LEFT ONE TODAY' : 'BUGÜN NOT BIRAKAN YOK')) + '</span>';
+      (count ? (en ? 'PRESS A BUBBLE TO READ IT' : 'OKUMAK İÇİN BALONA BAS') : (en ? 'NOBODY HAS LEFT ONE TODAY' : 'BUGÜN NOT BIRAKAN YOK')) + '</span>';
     if (cap._h !== html) { cap._h = html; cap.innerHTML = html; }
   }
 }
