@@ -172,8 +172,8 @@
     },
     // The date at the right end of the top bar.
     month: {
-      tr: 'İstanbul’da bu ay neler var, hepsi burada: şehrin etkinlikleri ve peteğindekilerin sana açtıkları.\n\nAltında nokta olan günde bir şey var. Güne basarsan aşağıda onu bulursun. Bu haftakilere basarsan haritada açılır.',
-      en: 'Everything on in İstanbul this month: the city’s events, and the ones people on your petek opened to you.\n\nA day with a dot under it has something on. Press the day to find it below. Press one from this week and it opens on the map.',
+      tr: 'İstanbul’da bu ay neler var, hepsi burada: şehrin etkinlikleri ve peteğindekilerin sana açtıkları.\n\nKırmızı altıgenli günde bir şey var. Güne basarsan aşağıda onu bulursun. Bu haftakilere basarsan haritada açılır.',
+      en: 'Everything on in İstanbul this month: the city’s events, and the ones people on your petek opened to you.\n\nA day in a red hexagon has something on. Press the day to find it below. Press one from this week and it opens on the map.',
     },
     note: {
       tr: 'Peteğe kısa bir not bırak. Büyük petekte avatarının üstünde durur, 24 saat sonra kalkar.\n\nKimin göreceğini aşağıdan ayarlarsın: Peteğim, Peteğimin peteği ya da Koloni, yani bütün petek.',
