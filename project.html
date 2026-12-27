@@ -13,7 +13,7 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="router.js?v=15"></script>
-  <script src="i18n.js?v=54"></script>
+  <script src="i18n.js?v=55"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=6"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
@@ -22,10 +22,10 @@
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="palette.css?v=24">
   <link rel="stylesheet" href="ui.css?v=4">
-  <link rel="stylesheet" href="profile-card.css?v=135">
+  <link rel="stylesheet" href="profile-card.css?v=136">
   <link rel="stylesheet" href="profile-bar.css?v=7">
   <script src="avatar.js?v=7" defer></script>
-  <script src="profile-card.js?v=152" defer></script>
+  <script src="profile-card.js?v=153" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=8"></script>
@@ -37,7 +37,7 @@
   <script src="loading-screen.js?v=5"></script>
   <link rel="stylesheet" href="loading-screen.css?v=3">
   <link rel="stylesheet" href="onboarding.css?v=24">
-  <script src="onboarding.js?v=55" defer></script>
+  <script src="onboarding.js?v=56" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
   <script src="whats-new.js?v=27" defer></script>
   <script src="invite.js?v=2" defer></script>
@@ -2021,53 +2021,56 @@
     /* Three names under the slider and seven days on a line want the whole
        width of a narrow screen: the rail steps aside there. */
     @media (max-width: 360px) {
-      .fb-fm .po-stop { padding-left: 0; }
-      .fb-fm .po-stop::before, .fb-fm .po-node { display: none; }
+      .fb-fm:not(.fb-ag) .po-stop { padding-left: 0; }
+      .fb-fm:not(.fb-ag) .po-stop::before, .fb-fm:not(.fb-ag) .po-node { display: none; }
     }
     /* THE sheet they stand in on a desktop: the profile sheet's ink strip. */
-    .ist-sheet.fb-plan-sheet:has(.fb-fm)::before { background: var(--ink); }
-    .fb-plan-sheet:has(.fb-fm) .ist-sheet-close .close-icon { filter: invert(1); }
-    .fb-plan-sheet:has(.fb-fm) > .ist-sheet-body.ist-sheet-body { padding-top: 44px; padding-left: 0; padding-right: 0; }
-    @media (max-width: 768px) { .fb-plan-sheet:has(.fb-fm) > .ist-sheet-body.ist-sheet-body { padding-top: 40px; } }
+    .ist-sheet.fb-plan-sheet:has(.po-page)::before { background: var(--ink); }
+    .fb-plan-sheet:has(.po-page) .ist-sheet-close .close-icon { filter: invert(1); }
+    .fb-plan-sheet:has(.po-page) > .ist-sheet-body.ist-sheet-body { padding-top: 44px; padding-left: 0; padding-right: 0; }
+    @media (max-width: 768px) { .fb-plan-sheet:has(.po-page) > .ist-sheet-body.ist-sheet-body { padding-top: 40px; } }
 
-    /* ── BU HAFTAM ──
-       The week the plan button opens: one section per day that has
-       something in it, one row per evening, the hour on the left in the
-       same type the card's corner uses, and what the reader is to it on
-       the right. The rows are the house's box with its foot and its red
-       rail (.ui-box.ui-foot), because each one is pressed: an
-       evening opens on the map, a plan of the reader's own opens for
-       editing. */
-    .fb-week-sub { margin: -4px 0 4px; }
-    /* The week fits the sheet: no scrolling, the seven days share the
-       height. The day is a box a shade off the paper, and a transparent
-       button over all of it is what starts a plan for that day. */
-    .ist-sheet-body:has(> .fb-week) { overflow: hidden; display: flex; flex-direction: column; }
-    .fb-week { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
-    .fb-week .fb-plan-h { text-transform: uppercase; margin: 0; }
-    .fb-week-day {
-      /* A zero basis, so the seven boxes split the sheet's height evenly
-         whatever is in them; a box only takes more when its rows need it. */
-      position: relative; flex: 1 1 0; min-height: min-content;
-      display: flex; flex-direction: column; justify-content: flex-start; gap: 6px;
-      padding: 8px 12px; border: 2px solid var(--ink);
-      background: color-mix(in srgb, var(--ink) 9%, transparent);
-    }
+    /* ── AJANDAM and BU AY ──
+       The agenda (the drawer, renderDrawerWeek / layersRenderList) and the
+       month the bar's date opens (monthSheetHTML) wear the same look: the
+       ink head, the red band, and each day a stop on the red rail with its
+       number in the hexagon. An evening is a line of words with a red
+       arrow, the way a profile prints one (.po-ev). Today's hexagon is the
+       filled one; a day with nothing on it is dashed. */
+    .fb-ag .po-band { position: static; }
+    .fb-ag .po-stop { gap: 6px; }
+    .fb-ag .po-node { pointer-events: none; }
+    .fb-ag .po-stop > .ui-label { min-height: 13px; }
+    .fb-ag .po-stop > .ui-label.ui-quiet { color: var(--ink); }
+    .fb-ag-t .po-node-hex { fill: var(--ink-red, #B93631); }
+    .fb-ag-t .po-node-n { fill: var(--lit-hi, #fff); }
+    .fb-ag-none .po-node-hex { stroke: var(--muted); stroke-width: 70; stroke-dasharray: 150 95; }
+    .fb-ag-none .po-node-n { fill: var(--muted); }
+    .fb-ag-none.fb-ag-t .po-node-hex { stroke: var(--ink-red, #B93631); stroke-dasharray: none; }
+    .fb-ag-none.fb-ag-t .po-node-n { fill: var(--lit-hi, #fff); }
+    .fb-ag-ev { position: relative; z-index: 1; }
+    .fb-ag-ev .po-stop-t { margin-top: 0; font-size: 1.05rem; }
+    .fb-ag-ev .ui-sub { line-height: 1.35; }
+    .fb-ag-ev .ui-sub b { color: var(--ink); font-weight: 900; font-variant-numeric: tabular-nums; }
+    button.fb-ag-ev { -webkit-tap-highlight-color: transparent; transition: transform 0.1s ease; }
+    button.fb-ag-ev:active { transform: translateX(4px); }
+    div.fb-ag-ev { cursor: default; }
+    .fb-ag-new { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+    /* The whole week: the seven days share the height, and a transparent
+       button over a day is what starts a plan for it. */
+    .ist-sheet-body:has(> .fb-week) { overflow: hidden auto; display: flex; flex-direction: column; }
+    .fb-week { flex: 1 0 auto; width: 100%; display: flex; flex-direction: column; }
+    .fb-week > .po { flex: 1 1 auto; display: flex; flex-direction: column; }
+    .fb-ag-days { flex: 1 0 auto; display: flex; flex-direction: column; }
+    /* A zero basis, so the days split the height evenly whatever is in
+       them; one only takes more when its evenings need it. */
+    .fb-ag .fb-ag-days .po-stop { flex: 1 1 0; min-height: min-content; align-content: start; padding-bottom: 14px; }
     .fb-week-hit {
-      position: absolute; inset: 0; z-index: 0; width: 100%; padding: 0; border: 0; margin: 0;
+      position: absolute; inset: -9px 0 9px; z-index: 0; width: 100%; padding: 0; border: 0; margin: 0;
       background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
     }
     .fb-week-hit:active { background: color-mix(in srgb, var(--ink) 10%, transparent); }
-    .fb-week-dh {
-      position: relative; margin: 0; pointer-events: none;
-      display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
-    }
-    .fb-week-row { position: relative; z-index: 1; }
     .fb-plan-fixed { font-size: 0.95rem; font-weight: 800; padding: 6px 0; }
-    .fb-week-day.none { border: 2px dashed var(--ink); }
-    /* Today's day and date are red; every other day's are the ink. */
-    .fb-week-day .ui-label.fb-week-dh { color: var(--ink); }
-    .fb-week-day.t .ui-label.fb-week-dh { color: var(--ink-red, #B93631); }
     /* On a phone the week runs down to just above the tab bar (and the
        logo standing over it) instead of keeping the long-page padding
        every scrolling sheet has, so the days get that room too. */
@@ -2076,54 +2079,17 @@
         padding-bottom: calc(var(--navbar-h, 46px) / 2 + env(safe-area-inset-bottom, 0px) + 18px);
       }
     }
-    .fb-week-row {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto;
-      align-items: center;
-      gap: 12px;
-      padding: 6px 12px 5px 16px;
-      text-align: left;
-      font: inherit;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: border-bottom-width 0.1s ease, transform 0.1s ease;
-    }
-    .fb-week-row:active { border-bottom-width: 2px; transform: translateY(3px); }
-    .fb-week-tm { font-size: 1rem; font-weight: 900; font-variant-numeric: tabular-nums; }
-    .fb-week-tx { min-width: 0; display: grid; gap: 2px; }
-    .fb-week-tx b { font-size: 0.92rem; font-weight: 800; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .fb-week-tx i { font-style: normal; font-size: 0.72rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .fb-week-tx .fb-week-sees { color: var(--ink); font-weight: 700; }
-    .fb-week-st {
-      display: grid; justify-items: end; gap: 3px;
-      font-size: 0.6rem; font-weight: 800; letter-spacing: 0.12em;
-      color: var(--ink-red, #B93631);
-    }
-    .fb-week-st em { font-style: normal; color: var(--ink); letter-spacing: 0.08em; text-transform: uppercase; }
-    .fb-week-row.own .fb-week-st { color: var(--ink); }
-    .fb-week-empty { margin: 6px 0 4px; }
-
-    /* ── BU AY: the month the bar's date opens ──
-       A calendar page (Monday first, the way an İstanbul wall calendar
-       is printed) with a red mark under every day that has an evening,
-       today in red, the days already gone a step back; then the month's
-       evenings from today on, a heading per day. The rows are the week's
-       own (.fb-week-row). */
-    .fb-month { display: grid; gap: 14px; width: 100%; }
-    .fb-month-h { margin: 4px 0 -4px; }
-    .fb-cal {
-      border: 2px solid var(--ink); border-bottom-width: 5px;
-      background: var(--lit-hi, var(--paper));
-    }
-    .fb-cal-top {
-      display: flex; justify-content: space-between; align-items: baseline;
-      padding: 8px 12px; background: var(--ink); color: var(--paper);
-    }
-    .fb-cal-top b { font-size: 1.1rem; font-weight: 900; letter-spacing: 0.06em; }
-    .fb-cal-top span { font-size: 0.8rem; font-weight: 800; letter-spacing: 0.12em; }
+    /* ── The month ──
+       The head's hexagon is today's. The calendar is bare on the page:
+       Monday first, a red hexagon round every day that has an evening,
+       today's filled, the days already gone a step back. */
+    .fb-month .ist-pc-cover .po-node { position: static; flex: none; width: 62px; height: 71.6px; }
+    .fb-month .ist-pc-cover .po-node-hex { stroke-width: 70; }
+    .fb-month .fb-fm-sub { font-weight: 800; letter-spacing: 0.12em; }
+    .fb-fm.fb-month .po { gap: 22px; padding-top: 14px; }
     .fb-cal-grid {
       display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 2px; padding: 8px;
+      gap: 2px 0;
     }
     .fb-cal-wd {
       text-align: center; font-size: 0.62rem; font-weight: 800;
@@ -2138,35 +2104,24 @@
       -webkit-tap-highlight-color: transparent;
     }
     .fb-cal-d.past { color: color-mix(in srgb, var(--ink) 52%, transparent); }
-    .fb-cal-d.wknd:not(.past) { color: var(--muted); }
-    .fb-cal-d.t { background: var(--ink-red, #B93631); color: var(--lit-hi, var(--paper)); }
+    .fb-cal-d .po-node { position: static; width: min(38px, 88%); height: auto; aspect-ratio: 1000 / 1155; }
+    .fb-cal-d:not(.ev) .po-node-hex { stroke: none; }
+    .fb-cal-d.t .po-node-hex { fill: var(--ink-red, #B93631); }
+    .fb-cal-d.t .po-node-n { fill: var(--lit-hi, #fff); }
+    /* Today, with something on it: the ink round the red says so. */
+    .fb-cal-d.t.ev .po-node-hex { stroke: var(--ink); }
     .fb-cal-d.ev { cursor: pointer; }
-    .fb-cal-d.ev::after {
-      content: ''; position: absolute; left: 50%; bottom: 14%;
-      width: 6px; height: 6px; margin-left: -3px; border-radius: 50%;
-      background: var(--ink-red, #B93631);
-    }
-    .fb-cal-d.t.ev::after { background: var(--lit-hi, var(--paper)); }
     .fb-cal-d.ev:active { transform: translateY(2px); }
     /* A multi-day evening: one band across its days, square-ended where
        it starts and stops (or a week row breaks it). */
     .fb-cal-d.rng {
       cursor: pointer;
       background: color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent);
-      box-shadow: -1px 0 0 color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent),
-                  1px 0 0 color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent);
     }
-    .fb-cal-d.rng.rs { box-shadow: inset 3px 0 0 var(--ink-red, #B93631), 1px 0 0 color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent); }
-    .fb-cal-d.rng.re { box-shadow: inset -3px 0 0 var(--ink-red, #B93631), -1px 0 0 color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent); }
+    .fb-cal-d.rng.rs { box-shadow: inset 3px 0 0 var(--ink-red, #B93631); }
+    .fb-cal-d.rng.re { box-shadow: inset -3px 0 0 var(--ink-red, #B93631); }
     .fb-cal-d.rng.rs.re { box-shadow: inset 3px 0 0 var(--ink-red, #B93631), inset -3px 0 0 var(--ink-red, #B93631); }
-    .fb-cal-d.t.rng { background: var(--ink-red, #B93631); }
-    .fb-month-list { display: grid; gap: 12px; }
-    .fb-month-day { display: grid; gap: 6px; scroll-margin-top: 56px; }
-    .fb-month-day .fb-week-dh { color: var(--ink); }
-    .fb-month-day.t .fb-week-dh { color: var(--ink-red, #B93631); }
-    /* Only listed, nothing to press: no foot under it. */
-    .fb-month-row:not([data-id]) { cursor: default; border-bottom-width: 2px; }
-    .fb-month-row:not([data-id]):active { transform: none; }
+    .fb-month .po-stop { scroll-margin-top: 62px; }
     .fb-month-flash { animation: fb-month-flash 0.9s ease; }
     @keyframes fb-month-flash {
       0%, 40% { background: color-mix(in srgb, var(--ink-red, #B93631) 14%, transparent); }
@@ -3970,7 +3925,7 @@
        ══════════════════════════════════════════════════════════════ */
     .fb-vmap, .fbl-drawer, .fb-sea { display: none; }
     /* The answer, as a checklist: one mark at the right edge, centred
-       down the row (weekEveningsHTML's rsvpMarkHTML). A phone's drawer
+       down the row (rsvpMarkHTML). A phone's drawer
        and THE DESKTOP's week alike. */
     .fbl-row, .fb-dk-panel .fbl-row { grid-template-columns: auto minmax(0, 1fr) auto; }
     .fbl-row .m2 { grid-column: 2; }
@@ -4175,9 +4130,6 @@
       }
 
       /* The week: a short list, then the agenda button. */
-      .fbl-head { display: flex; justify-content: space-between; align-items: baseline; }
-      .fbl-head b { font: 800 0.66rem/1 var(--font-ui); letter-spacing: 0.16em; color: var(--ink-red, #B93631); text-transform: uppercase; }
-      .fbl-head span { font: 800 0.62rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
       .fbl-rows {
         display: grid;
         gap: 8px;
@@ -4186,41 +4138,6 @@
         overscroll-behavior: contain;
         touch-action: pan-y;
       }
-      .fbl-row {
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr);
-        gap: 2px 10px;
-        align-items: center;
-        text-align: left;
-        padding: 8px 10px;
-        /* A step LIGHTER than the drawer's paper: by day --lit-hi IS
-           --paper, so the rows were the drawer itself with a border drawn
-           on them. Lifted toward white they read as the buttons they are. */
-        background: var(--lit-hi, #fff);
-        background: color-mix(in srgb, var(--lit-hi, #fff) 50%, #fff);
-        color: var(--ink);
-        border: 2px solid var(--ink);
-        border-bottom-width: 5px;
-        font-family: var(--font-ui);
-        cursor: pointer;
-        transition: border-bottom-width 0.09s ease, transform 0.09s ease;
-      }
-      .fbl-row:active { border-bottom-width: 2px; transform: translateY(3px); }
-      .fbl-row .k {
-        grid-row: span 2;
-        width: 4.4em;
-        font-size: 0.62rem;
-        font-weight: 900;
-        letter-spacing: 0.1em;
-        line-height: 1.25;
-        color: var(--ink-red, #B93631);
-        text-transform: uppercase;
-      }
-      .fbl-row .t { font-size: 0.9rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .fbl-row .m { font-size: 0.6rem; font-weight: 800; letter-spacing: 0.12em; color: var(--muted); text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .fbl-row .m em { font-style: normal; color: var(--ink-red, #B93631); }
-      .fbl-empty { padding: 12px; border: 2px dashed var(--muted); color: var(--muted); font-size: 0.85rem; text-align: center; }
-
       /* ── The week's drawer IS the agenda ──
          Its paper runs from under the top bar to the foot of the screen;
          at the city only its top shows (the head and the first evenings),
@@ -4235,7 +4152,7 @@
         grid-template-rows: auto minmax(0, 1fr);
         touch-action: none;
       }
-      .fb.fb-layers #fb-evdrawer .fbl-evlist { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+      .fb.fb-layers #fb-evdrawer .fbl-evlist { display: flex; flex-direction: column; min-height: 0; }
       .fb.fb-layers #fb-evdrawer .fbl-evlist[hidden] { display: none; }
       /* The file is as tall as what it says: its peek is measured off it. */
       .fb.fb-layers #fb-evdrawer .fbl-evfile { align-self: start; }
@@ -4253,34 +4170,20 @@
       /* The week is the old agenda page: seven days sharing the height,
          each pressed to start a plan for that day. Unseen until the
          drawer is pulled up (its opacity is the script's). */
-      .fb.fb-layers #fb-evdrawer .fbl-week { opacity: 0; pointer-events: none; overflow: hidden; touch-action: none; }
+      .fb.fb-layers #fb-evdrawer .fbl-week { display: flex; flex-direction: column; opacity: 0; pointer-events: none; overflow: hidden; touch-action: none; }
       .fb.fb-layers #fb-evdrawer.fbl-agenda-on .fbl-week { pointer-events: auto; overflow-y: auto; }
       .fb.fb-layers #fb-evdrawer.fbl-agenda-on .fbl-rows { visibility: hidden; }
       .fb.fb-layers #fb-evdrawer :is(.fbl-grip, .fbl-head) { cursor: grab; }
-      .fbl-head-l { display: flex; gap: 10px; align-items: baseline; min-width: 0; overflow: hidden; }
-      /* The head is one line at any width: on a 320px screen "HAFTALIK
-         AJANDA" and "+ YENİ PLAN" each broke onto two lines. The words
-         keep their line, the tracking gives way, and the count beside
-         the title is what is cut short if anything has to be. */
-      .fbl-head { gap: 10px; }
-      .fbl-head b, .fbl-add { white-space: nowrap; flex: none; }
-      .fbl-head-l span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      @media (max-width: 360px) {
-        .fbl-head b, .fbl-head span, .fbl-add { letter-spacing: 0.08em; }
-      }
+      /* The head is short: at the city it stands over the map. */
+      .fbl-evlist .ist-pc-cover { --ist-cover-frame-w: 46px; gap: 12px; }
+      .fbl-evlist .po-head { padding: 6px 0 10px; }
+      .fbl-evlist .po-band > .po-in { padding-top: 6px; padding-bottom: 6px; }
+      .fbl-evlist :is(.po-in, .po) { padding-left: 14px; padding-right: 14px; }
       .fbl-add {
         background: none; border: 0; padding: 4px 0; margin: -4px 0; cursor: pointer;
         font: 900 0.66rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--ink-red, #B93631);
       }
       .fbl-add[hidden] { display: none; }
-      .fbl-day { display: grid; gap: 6px; }
-      .fbl-dh {
-        display: flex; justify-content: space-between; margin: 4px 0 0;
-        font: 800 0.6rem/1 var(--font-ui); letter-spacing: 0.14em; color: var(--muted);
-      }
-      .fbl-dh b { color: var(--ink); font-weight: 900; }
-      .fbl-day:first-child .fbl-dh { margin-top: 0; }
-      .fbl-row .k.tm { grid-row: span 2; font-size: 0.8rem; letter-spacing: 0.04em; width: 3.4em; }
       /* The agenda button's place is the drawer itself now. */
       .fb.fb-layers #fb-planbtn { display: none !important; }
       .fb.fb-layers .fbl-drawer .fb-planbtn {
@@ -4574,22 +4477,22 @@
         touch-action: none;
       }
       /* The head runs edge to edge and up behind the grip. */
-      .fbl-fmfile { margin: -8px -12px 0; }
+      .fbl-fmfile, .fbl-evlist { margin: -8px -12px 0; }
       .fbl-fmscroll .fb-fm { padding-bottom: 6px; }
       .fbl-fmscroll .fb-fm .po-head { padding-top: 8px; }
       /* The drawer is lit paper at night, not the sheet's street ground:
          its labels keep the lit red (profile-card.css darkens a .po's). */
-      :root[data-theme="dark"][data-palette] .fbl-fmscroll .po .ui-label { color: var(--ink-red); }
+      :root[data-theme="dark"][data-palette] :is(.fbl-fmscroll, .fbl-evlist) .po .ui-label:not(.ui-quiet) { color: var(--ink-red); }
       .fbl-fmscroll .fb-fm .po { padding-left: 14px; padding-right: 14px; }
-      .fbl-drawer:has(.fbl-fmfile:not([hidden]))::before {
+      .fbl-drawer:has(:is(.fbl-fmfile, .fbl-evlist):not([hidden]))::before {
         content: '';
         position: absolute;
         top: 0; left: 0; right: 0;
         height: 22px;
         background: var(--ink);
       }
-      .fbl-drawer:has(.fbl-fmfile:not([hidden])) .fbl-grip { position: relative; background: var(--lit-hi, #fff); }
-      .fb.fb-layers .fbl-drawer:has(.fbl-fmfile:not([hidden])) { border-color: var(--ink); }
+      .fbl-drawer:has(:is(.fbl-fmfile, .fbl-evlist):not([hidden])) .fbl-grip { position: relative; background: var(--lit-hi, #fff); }
+      .fb.fb-layers .fbl-drawer:has(:is(.fbl-fmfile, .fbl-evlist):not([hidden])) { border-color: var(--ink); }
       /* In the drawer the pressed button above is the way back. */
       .fbl-fmscroll .fb-plan-back { display: none; }
       @media (max-width: 360px) { .fbl-addbox { padding: 5px 8px; letter-spacing: 0.8px; font-size: 0.6rem; } }
@@ -4748,7 +4651,7 @@
      the evenings themselves, day by day (openMonthSheet). -->
 <div class="ist-sheet-overlay ist-sheet-under-bars" id="fb-month-overlay" hidden>
   <div class="ist-sheet-backdrop" id="fb-month-backdrop"></div>
-  <div class="ist-sheet ist-sheet-head fb-month-sheet">
+  <div class="ist-sheet ist-sheet-head fb-plan-sheet">
     <button type="button" class="ist-sheet-close" id="fb-month-close" aria-label="Kapat" title="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
     <div class="ist-sheet-body" id="fb-month-body"></div>
   </div>
@@ -8217,37 +8120,74 @@ function planWeekDaysHTML() {
   for (let k = 0; k < HOME_DAYS; k++) {
     const day = IstDate.iso(k);
     const today = rows.filter(ev => homeEventDay(ev) === day);
-    // Every day of the week gets its own rectangle, top to bottom, whether
-    // or not anything is on it.
-    // Pressing the day itself (not one of its rows) starts a plan for that
-    // day, so the form never has to ask which day it is.
-    html += '<section class="fb-week-day' + (k === 0 ? ' t' : '') + (today.length ? '' : ' none') + '" data-k="' + k + '">' +
-      ('<button type="button" class="fb-week-hit" data-k="' + k + '" aria-label="' + esc(planWeekDayHead(k)) + '"></button>') +
-      '<h3 class="ui-label ui-quiet fb-week-dh"><span>' + esc(planWeekDayName(k)) + '</span>' +
-        '<span>' + esc(planWeekDayDate(k)) + '</span></h3>' +
+    // Every day of the week is a stop, whether or not anything is on it.
+    // Pressing the day itself (not one of its evenings) starts a plan for
+    // that day, so the form never has to ask which day it is.
+    html += agendaDayHTML(day, planWeekDayName(k),
+      '<button type="button" class="fb-week-hit" data-k="' + k + '" aria-label="' + esc(planWeekDayHead(k)) + '"></button>' +
       today.map(ev => {
         const own = ev._plan && ev._mine;
-        const where = nbName(ev.neighborhood) + (ev._plan && ev.location ? ' · ' + ev.location : '');
-        // A plan of the reader's own also says how far it travels, on a
-        // line of its own (the place line is cut short when it runs long).
+        // A plan of the reader's own also says how far it travels.
         const sees = own && homeData.reachOpen ? tEv('plan.sees.' + PLAN_REACH[planReachIndex(ev.reach)]) : '';
-        const title = ev._plan ? ev.title : newsText(ev, 'title');
-        const tag = own ? tEv('plan.week.mine') : tEv('plan.week.going');
-        return '<button type="button" class="ui-box ui-foot fb-week-row' + (own ? ' own' : '') + '"' +
-          ' data-act="' + (own ? 'edit' : 'show') + '" data-id="' + esc(ev.id) + '"' +
-          ' data-k="' + (ev._plan ? 'p' : 'c') + '" data-d="' + esc(ev.neighborhood || 'istanbul') + '">' +
-          '<span class="fb-week-tm">' + esc(eventTimeOnly(ev.event_date)) + '</span>' +
-          '<span class="fb-week-tx"><b>' + esc(title) + '</b><i>' + esc(where) + '</i>' +
-            (sees ? '<i class="fb-week-sees">' + esc(sees) + '</i>' : '') + '</span>' +
-          '<span class="fb-week-st">' + esc(tag) + (own ? '<em>' + esc(tEv('plan.edit')) + ' ›</em>' : '') + '</span>' +
-        '</button>';
+        return agendaEvHTML(ev, { act: own ? 'edit' : 'show', go: own ? tEv('plan.edit') + ' ›' : '›', note: sees });
       }).join('') +
-    '</section>';
+      (today.length || !homeData.plansOpen ? '' : '<div class="fb-ag-new" aria-hidden="true">' + esc(tEv('plan.week.new')) + '</div>'),
+      today.length > 0);
   }
-  return html;
+  return '<ul class="po-line fb-ag-days">' + html + '</ul>';
+}
+// ── A day, and an evening on it, as the agenda and the month print them ──
+// The day is a stop on the red rail, its number in the hexagon; the evening
+// is its title over the hour and the place. `go` is what a press does (none:
+// it is only listed), `note` a line of its own under it.
+function agendaDayHTML(day, name, body, has) {
+  const t = day === IstDate.iso(0);
+  return IstProfileCard.stopHTML(Number(day.slice(8, 10)),
+    '<div class="ui-label' + (t ? '' : ' ui-quiet') + '">' + esc(name) + '</div>' + body,
+    'fb-ag-day' + (t ? ' fb-ag-t' : '') + (has ? '' : ' fb-ag-none'), day);
+}
+function agendaEvHTML(ev, o) {
+  const en = planEnglish();
+  const nb = nbName(ev.neighborhood), place = (ev.location || '').trim();
+  const where = place ? (en ? place + ' in ' + nb : trIn(nb) + ' ' + place) : nb;
+  const kf = ev._kefil, name = kf && !ev._mine ? (kf.first_name || '').trim() : '';
+  const knb = name && kf.neighborhood ? nbName(kf.neighborhood) : '';
+  const lines = [];
+  if (name) lines.push((en ? 'Host: ' : 'Kefil: ') + (knb ? (en ? name + ' from ' + knb : trFrom(knb) + ' ' + name) : name));
+  if (o.note) lines.push(o.note);
+  const tag = o.go ? 'button' : 'div';
+  return '<' + tag + (o.go ? ' type="button"' : '') + ' class="po-ev fb-ag-ev" data-act="' + (o.act || '') + '" data-id="' + esc(ev.id) + '"' +
+    ' data-k="' + (ev._plan ? 'p' : 'c') + '" data-d="' + esc(ev.neighborhood || 'istanbul') + '">' +
+    '<div class="po-stop-t">' + esc((ev._plan ? ev.title : newsText(ev, 'title')) || '') +
+      (o.go ? ' <span class="po-ev-go">' + esc(o.go) + '</span>' : '') + '</div>' +
+    '<div class="ui-sub"><b>' + esc(eventTimeOnly(ev.event_date)) + '</b> · ' + (o.span ? esc(o.span) + ' · ' : '') + esc(where) + '</div>' +
+    lines.map(x => '<div class="ui-sub">' + esc(x) + '</div>').join('') + '</' + tag + '>';
+}
+// The agenda's band: how many evenings, and when the next one is.
+function agendaBandHTML() {
+  const rows = planWeekRows();
+  if (!rows.length) return '';
+  const en = planEnglish();
+  const up = (x) => String(x).toLocaleUpperCase(en ? 'en' : 'tr-TR');
+  const next = rows.find(ev => new Date(ev.event_date) > new Date());
+  let when = '';
+  if (next) {
+    let k = 0;
+    while (k < HOME_DAYS && IstDate.iso(k) !== homeEventDay(next)) k++;
+    if (k < HOME_DAYS) when = '<span>' + esc(up((en ? 'Next: ' : 'Sıradaki: ') + planWeekDayName(k))) + ' ' + esc(eventTimeOnly(next.event_date)) + '</span>';
+  }
+  return evCountHTML(rows.length) + when;
+}
+function evCountHTML(n) {
+  return '<span><b>' + n + '</b> ' + (planEnglish() ? (n === 1 ? 'EVENT' : 'EVENTS') : 'ETKİNLİK') + '</span>';
+}
+function agendaTopHTML() {
+  const band = agendaBandHTML();
+  return IstProfileCard.formHeadHTML(planEnglish() ? 'My agenda' : 'Ajandam', '', planEnglish()) +
+    (band ? '<div class="po-band"><div class="po-in">' + band + '</div></div>' : '');
 }
 function wirePlanWeek(root, from) {
-  root.querySelectorAll('.fb-week-row').forEach(row => row.addEventListener('click', () => {
+  root.querySelectorAll('.fb-ag-ev').forEach(row => row.addEventListener('click', () => {
     const pool = row.dataset.k === 'p' ? (homeData.plans || []) : (homeData.events || []);
     const ev = pool.find(e => String(e.id) === row.dataset.id);
     if (!ev) return;
@@ -8269,10 +8209,8 @@ function renderPlanWeek() {
   introFirst('agenda', () => IstSheet.isOpen('fb-plan-overlay') && !!document.querySelector('#fb-plan-body .fb-week'));
   planEditing = null;
   body.innerHTML =
-    '<div class="fb-plan fb-week" lang="' + (planEnglish() ? 'en' : 'tr') + '">' +
-      '<h2 class="ui-h fb-plan-h">' + esc(tEv('plan.week.title')) + '</h2>' +
-      '<p class="ui-sub fb-week-sub">' + esc(tEv('plan.week.sub')) + '</p>' +
-      planWeekDaysHTML() +
+    '<div class="fb-week fb-fm fb-ag po-page" lang="' + (planEnglish() ? 'en' : 'tr') + '">' +
+      agendaTopHTML() + '<div class="po">' + planWeekDaysHTML() + '</div>' +
     '</div>';
   body.scrollTop = 0;
   const sheetBody = body.closest('.ist-sheet-body') || body;
@@ -8284,7 +8222,7 @@ function renderDrawerWeek() {
   const w = document.getElementById('fb-evweek');
   if (!w) return;
   w.lang = planEnglish() ? 'en' : 'tr';
-  w.innerHTML = '<p class="ui-sub fb-week-sub">' + esc(tEv('plan.week.sub')) + '</p>' + planWeekDaysHTML();
+  w.innerHTML = planWeekDaysHTML();
   wirePlanWeek(w, 'drawer');
 }
 function openPlanWeek() {
@@ -8789,13 +8727,14 @@ function monthSheetHTML(rows, failed) {
     const cls = ['fb-cal-d'];
     if (d < todayN) cls.push('past');
     if (d === todayN) cls.push('t');
-    if (col >= 5) cls.push('wknd');
     const has = evDays.has(d) || bandTo.has(d);
+    const num = evDays.has(d) || d === todayN ? IstProfileCard.dayHexHTML(d) : d;
+    const say = has || d === todayN ? ' aria-label="' + d + '"' : '';
     if (evDays.has(d)) cls.push('ev');
     if (bandTo.has(d)) { cls.push('rng'); if (bandS.has(d) || col === 0) cls.push('rs'); if (bandE.has(d) || col === 6) cls.push('re'); }
     grid += has
-      ? '<button type="button" class="' + cls.join(' ') + '" data-day="' + (evDays.has(d) ? d : bandTo.get(d)) + '">' + d + '</button>'
-      : '<span class="' + cls.join(' ') + '">' + d + '</span>';
+      ? '<button type="button" class="' + cls.join(' ') + '" data-day="' + (evDays.has(d) ? d : bandTo.get(d)) + '"' + say + '>' + num + '</button>'
+      : '<span class="' + cls.join(' ') + '"' + say + '>' + num + '</span>';
   }
   let list;
   if (rows === null) {
@@ -8812,44 +8751,30 @@ function monthSheetHTML(rows, failed) {
       if (!g) groups.push(g = { day, items: [] });
       g.items.push(ev);
     });
-    list = groups.map(g => {
-      const d = Number(g.day.slice(8, 10));
-      const noon = noonOf(d);
+    list = '<ul class="po-line">' + groups.map(g => {
       const name = g.day === b.today ? (en ? 'Today' : 'Bugün')
         : g.day === IstDate.iso(1) ? (en ? 'Tomorrow' : 'Yarın')
-        : noon.toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', weekday: 'long' });
-      const date = noon.toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' });
-      return '<section class="fb-month-day' + (g.day === b.today ? ' t' : '') + '" data-day="' + d + '">' +
-        '<h3 class="ui-label fb-week-dh"><span>' + esc(up(name)) + '</span><span>' + esc(up(date)) + '</span></h3>' +
-        g.items.map(ev => {
-          const title = ev._plan ? ev.title : newsText(ev, 'title');
-          const span = evIsRange(ev)
-            ? new Date(ev.event_date).toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', day: 'numeric' }) + '–' +
-              new Date(ev.end_date).toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' }) +
-              (en ? ', any day' : ', her gün') + ' · '
-            : '';
-          const where = span + nbName(ev.neighborhood) + (ev.location ? ' · ' + ev.location : '');
-          // An evening of the week the map shows opens there; one further
-          // on is only listed -- the map has no mark for it yet.
-          const open = week.has(String(ev.id));
-          const tag = ev._plan ? 'PLAN' : '';
-          return '<button type="button" class="ui-box ui-foot fb-week-row fb-month-row"' +
-            (open ? ' data-id="' + esc(ev.id) + '" data-k="' + (ev._plan ? 'p' : 'c') + '" data-d="' + esc(ev.neighborhood || 'istanbul') + '"' : '') + '>' +
-            '<span class="fb-week-tm">' + esc(eventTimeOnly(ev.event_date)) + '</span>' +
-            '<span class="fb-week-tx"><b>' + esc(title || '') + '</b><i>' + esc(where) + '</i></span>' +
-            '<span class="fb-week-st">' + esc(tag) + '</span>' +
-          '</button>';
-        }).join('') +
-      '</section>';
-    }).join('');
+        : noonOf(Number(g.day.slice(8, 10))).toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', weekday: 'long' });
+      return agendaDayHTML(g.day, name, g.items.map(ev => {
+        const span = evIsRange(ev)
+          ? new Date(ev.event_date).toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', day: 'numeric' }) + '–' +
+            new Date(ev.end_date).toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' }) +
+            (en ? ', any day' : ', her gün')
+          : '';
+        // An evening of the week the map shows opens there; one further
+        // on is only listed -- the map has no mark for it yet.
+        return agendaEvHTML(ev, { go: week.has(String(ev.id)) ? '›' : '', span, note: ev._mine ? tEv('plan.week.mine') : '' });
+      }).join(''), true);
+    }).join('') + '</ul>';
   }
-  return '<div class="fb-month" lang="' + lang + '">' +
-    '<div class="fb-cal">' +
-      '<div class="fb-cal-top"><b>' + esc(up(monthName)) + '</b><span>' + b.y + '</span></div>' +
-      '<div class="fb-cal-grid">' + grid + '</div>' +
+  const weekday = noonOf(todayN).toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', weekday: 'long' });
+  return '<div class="fb-month fb-fm fb-ag po-page" lang="' + lang + '">' +
+    IstProfileCard.formHeadHTML(monthName, String(b.y), en, '', todayN) +
+    '<div class="po-band"><div class="po-in"><span>' + esc(up((en ? 'Today is ' : 'Bugün ') + weekday)) + '</span>' +
+      (rows && rows.length ? evCountHTML(rows.length) : '') + '</div></div>' +
+    '<div class="po">' +
+      '<div class="fb-cal"><div class="fb-cal-grid">' + grid + '</div></div>' + list +
     '</div>' +
-    '<h2 class="ui-h fb-month-h">' + esc(en ? 'THIS MONTH' : 'BU AY') + '</h2>' +
-    '<div class="fb-month-list">' + list + '</div>' +
   '</div>';
 }
 function renderMonthSheet(rows, failed) {
@@ -8857,14 +8782,14 @@ function renderMonthSheet(rows, failed) {
   if (!body) return;
   body.innerHTML = monthSheetHTML(rows, failed);
   body.querySelectorAll('.fb-cal-d.ev, .fb-cal-d.rng').forEach(btn => btn.addEventListener('click', () => {
-    const sec = body.querySelector('.fb-month-day[data-day="' + btn.dataset.day + '"]');
+    const sec = body.querySelector('.fb-ag-day[data-on$="-' + btn.dataset.day.padStart(2, '0') + '"]');
     if (!sec) return;
     sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
     sec.classList.remove('fb-month-flash');
     void sec.offsetWidth;
     sec.classList.add('fb-month-flash');
   }));
-  body.querySelectorAll('.fb-month-row[data-id]').forEach(row => row.addEventListener('click', () => {
+  body.querySelectorAll('button.fb-ag-ev').forEach(row => row.addEventListener('click', () => {
     closeMonthSheet();
     openHomeCard(row.dataset.k, row.dataset.d, row.dataset.id);
   }));
@@ -8970,7 +8895,7 @@ function wireHome() {
     document.body.dataset.fbHomeWired = '1';
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && homeOpen) closeHomeCard(); });
     // The petek says where its people live whenever its map lands.
-    document.addEventListener('ist-hive-map', (e) => { if (box) homeFriendsFromMap(e.detail); });
+    document.addEventListener('ist-hive-map', (e) => { if (box) { homeFriendsFromMap(e.detail); renderAgendaHead(); } });
     // And whoever is named on the bar lights where they live.
     document.addEventListener('ist-hive-pick', (e) => { if (box) homePickFrom(e.detail); });
     // And every time it is fitted, its window is re-cut to its outline.
@@ -9528,16 +9453,14 @@ function ensureDrawers() {
     ev.className = 'fbl-drawer fbl-ev';
     ev.innerHTML =
       '<div class="fbl-grip" aria-hidden="true"></div>' +
-      '<div class="fbl-evlist" id="fb-evlist">' +
-        '<div class="fbl-head"><div class="fbl-head-l"><b id="fb-evhead"></b><span id="fb-evcount"></span></div>' +
-          '<div class="fbl-adds"><button type="button" class="fbl-add" id="fb-noteadd" hidden></button>' +
-          '<button type="button" class="fbl-add" id="fb-evadd" hidden></button></div></div>' +
+      '<div class="fbl-evlist fb-fm fb-ag po-page" id="fb-evlist">' +
+        '<div class="fbl-head" id="fb-evhead"></div>' +
         // Two faces in one place: the evenings there are (what the drawer
         // shows at its peek) and the reader's whole week, day by day (what
         // it becomes pulled all the way up). They cross over as it rises.
         '<div class="fbl-stack">' +
-          '<div class="fbl-rows" id="fb-evrows"></div>' +
-          '<div class="fb-week fbl-week" id="fb-evweek"></div>' +
+          '<div class="fbl-rows po" id="fb-evrows"></div>' +
+          '<div class="fbl-week po" id="fb-evweek"></div>' +
         '</div>' +
       '</div>' +
       '<div class="fbl-evfile" id="fb-evfile" hidden>' +
@@ -9550,20 +9473,8 @@ function ensureDrawers() {
     home.appendChild(ev);
     ev.querySelector('#fb-evback').addEventListener('click', () => { if (homeOpen) closeHomeCard(); });
     ev.querySelector('#fb-evrows').addEventListener('click', (e) => {
-      const row = e.target.closest && e.target.closest('.fbl-row');
+      const row = e.target.closest && e.target.closest('.fb-ag-ev');
       if (row) openHomeCard(row.dataset.k, row.dataset.d, row.dataset.id);
-    });
-    // A new plan: the form, in its own sheet. (The week it used to be
-    // reached from is this drawer now.)
-    ev.querySelector('#fb-evadd').addEventListener('click', () => {
-      if (!homeData.plansOpen) return;
-      if (homeOpen) closeHomeCard();
-      openPlanForm(null, null);
-    });
-    ev.querySelector('#fb-noteadd').addEventListener('click', () => {
-      if (!homeNotes.open) return;
-      if (notePop) closeNotePop();
-      openNoteForm();
     });
   }
   return { ev };
@@ -9609,36 +9520,31 @@ function seatHomeParts() {
 // there are, never an empty day's box.
 function layersRenderList() {
   const rows = document.getElementById('fb-evrows');
-  if (!rows) return;
+  // profile-card.js is deferred and draws the head and the stops: a first
+  // paint before it is in is made again at DOMContentLoaded.
+  if (!rows || !window.IstProfileCard) return;
   const en = planEnglish();
   const lang = en ? 'en' : 'tr';
-  const up = (s) => String(s || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
-  const head = document.getElementById('fb-evhead');
-  if (head) { head.textContent = en ? 'My agenda' : 'Ajandam'; head.lang = lang; }
+  renderAgendaHead();
   const back = document.getElementById('fb-evback');
   if (back) { back.textContent = '‹ ' + (en ? 'This week' : 'Bu hafta'); back.lang = lang; }
   const tag = document.getElementById('fb-evtag');
   if (tag) tag.textContent = en ? 'FILE' : 'DOSYA';
-  const add = document.getElementById('fb-evadd');
-  // Both now stand under the top bar (renderHomeAdds), not in the drawer.
-  if (add) { add.hidden = true; add.textContent = up(tEv('plan.week.new')); add.lang = lang; }
-  const nadd = document.getElementById('fb-noteadd');
-  if (nadd) { nadd.hidden = true; nadd.textContent = up(tEv('note.add')); nadd.lang = lang; }
   renderHomeAdds();
-  const week = weekEveningsHTML({ agenda: true });
-  const count = document.getElementById('fb-evcount');
-  if (count) count.textContent = week.countText;
   rows.lang = lang;
-  rows.innerHTML = week.html;
+  rows.innerHTML = agendaListHTML();
   renderDrawerWeek();
-  hl.agendaHead = null;
   if (layersOn()) layersRender();
 }
-// The week's evenings, soonest first, under a heading for each day that
-// has any -- only the evenings there are, never an empty day's box. One
-// drawing, two places it stands: the layered home's drawer (a phone) and
-// the desktop's left-hand column (renderDeskWeek).
-// A row's answer as a checklist mark (see weekEveningsHTML).
+// The drawer's head: the reader's hexagon, and the band under it. Their
+// hexagon arrives with the petek, so it is drawn again when that lands.
+function renderAgendaHead() {
+  const head = document.getElementById('fb-evhead');
+  if (!head) return;
+  head.lang = planEnglish() ? 'en' : 'tr';
+  head.innerHTML = agendaTopHTML();
+}
+// A row's answer as a checklist mark (weekRowHTML).
 function rsvpMarkHTML(ans, en) {
   const label = ans === 'go' ? (en ? "You're going" : 'Gidiyorsun')
     : ans === 'no' ? (en ? 'Not going' : 'Gitmiyorsun')
@@ -9650,8 +9556,7 @@ function rsvpMarkHTML(ans, en) {
   return '<span class="fbl-ck fbl-ck-' + (ans || 'none') + '" role="img" aria-label="' + esc(label) + '" title="' + esc(label) + '">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true">' + ring + inner + '</svg></span>';
 }
-// One evening's row: shared by the week's list (a phone's drawer) and
-// the desktop's seven days (deskWeekHTML).
+// One evening's row in the desktop's seven days (deskWeekHTML).
 function weekRowHTML({ ev, k }, en) {
   const lang = en ? 'en' : 'tr';
   const up = (s) => String(s || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
@@ -9679,47 +9584,24 @@ function weekRowHTML({ ev, k }, en) {
     '<span class="t">' + esc(title || '') + '</span>' +
     '<span class="m">' + esc(up(where)) + '</span>' + kefil + rsvpMarkHTML(ans, en) + '</button>';
 }
-// `agenda`: only what the reader is going to (and their own plans) -- the
-// phone's drawer, which IS their agenda. Everything else this week is a
-// mark on the map, opened as a card pinned to it; saying GİDİYORUM there
-// is what puts an evening in the drawer.
-function weekEveningsHTML(opts) {
-  const agenda = !!(opts && opts.agenda);
+// What the drawer shows at its peek: only what the reader is going to and
+// their own plans, soonest first, under each day that has one. Everything
+// else this week is a mark on the map; saying GİDİYORUM on its card is what
+// puts an evening here.
+function agendaListHTML() {
   const en = planEnglish();
-  const lang = en ? 'en' : 'tr';
-  const up = (s) => String(s || '').toLocaleUpperCase(en ? 'en' : 'tr-TR');
-  const all = (homeData.events || []).map(ev => ({ ev, k: 'c' }))
-    .concat((homeData.plans || []).map(ev => ({ ev, k: 'p' })))
-    .filter(it => !agenda || it.ev._mine || homeData.going.has(it.ev.id))
-    .sort((a, b) => new Date(a.ev.event_date) - new Date(b.ev.event_date));
-  const countText = all.length ? all.length + (en ? (all.length === 1 ? ' event' : ' events') : ' etkinlik') : '';
+  const all = planWeekRows();
   if (!all.length) {
-    const empty = homeData.failed ? tEv('events.failed')
-      : agenda ? (en ? 'Nothing in your agenda yet. Press a mark on the map and say GOING.'
-                     : 'Ajandanda henüz bir şey yok. Haritadaki bir işarete bas, GİDİYORUM de.')
-      : (en ? 'Nothing on this week yet.' : 'Bu hafta henüz etkinlik yok.');
-    return { count: 0, countText, html: '<div class="fbl-empty" lang="' + lang + '">' + esc(empty) + '</div>' };
+    return '<div class="ui-empty">' + esc(homeData.failed ? tEv('events.failed')
+      : en ? 'Nothing in your agenda yet. Press a mark on the map and say GOING.'
+      : 'Ajandanda henüz bir şey yok. Haritadaki bir işarete bas, GİDİYORUM de.') + '</div>';
   }
-  const loc = en ? 'en-GB' : 'tr-TR';
-  const today = IstDate.iso(0), tomorrow = IstDate.iso(1);
-  const days = [];
-  all.forEach(it => {
-    const day = homeEventDay(it.ev);
-    let g = days.find(x => x.day === day);
-    if (!g) days.push(g = { day, items: [] });
-    g.items.push(it);
-  });
-  const rowHTML = (it) => weekRowHTML(it, en);
-  const html = days.map(g => {
-    const noon = new Date(g.day + 'T12:00:00+03:00');
-    const name = g.day === today ? (en ? 'Today' : 'Bugün')
-      : g.day === tomorrow ? (en ? 'Tomorrow' : 'Yarın')
-      : noon.toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', weekday: 'long' });
-    const date = noon.toLocaleDateString(loc, { timeZone: 'Europe/Istanbul', day: 'numeric', month: 'long' });
-    return '<section class="fbl-day"><h4 class="fbl-dh"><b>' + esc(up(name)) + '</b><span>' + esc(up(date)) + '</span></h4>' +
-      g.items.map(rowHTML).join('') + '</section>';
-  }).join('');
-  return { count: all.length, countText, html };
+  let html = '';
+  for (let k = 0; k < HOME_DAYS; k++) {
+    const items = all.filter(ev => homeEventDay(ev) === IstDate.iso(k));
+    if (items.length) html += agendaDayHTML(IstDate.iso(k), planWeekDayName(k), items.map(ev => agendaEvHTML(ev, { go: '›' })).join(''), true);
+  }
+  return '<ul class="po-line">' + html + '</ul>';
 }
 
 // ── THE DESKTOP'S TWO SIDE COLUMNS ──
@@ -9900,7 +9782,6 @@ const hl = {
   drop: 0,             // 0..1: the week's drawer gone down to swap its face
   agenda: 0,           // 0..1: the week's drawer pulled up into the whole agenda
   agendaAnim: 0,
-  agendaHead: null,    // which head the drawer is wearing (the week's, or the peek's)
   swapId: 0,
   whole: 0,            // 0..1: the whole petek's shores, off the screen
   wholeAnim: 0,
@@ -10095,7 +9976,7 @@ function filePose() {
 // and the first evenings (a short peek, as the drawer always was), or the
 // whole of an evening's file. Its paper runs to the foot of the screen,
 // so this is the height from its top edge to that foot.
-const AGENDA_PEEK_MAX = () => Math.min(innerHeight * 0.36, 300);
+const AGENDA_PEEK_MAX = () => Math.min(innerHeight * 0.24, 230);
 function evPeek() {
   const ev = document.getElementById('fb-evdrawer');
   if (!ev) return 0;
@@ -10108,7 +9989,8 @@ function evPeek() {
     const rows = document.getElementById('fb-evrows');
     const last = rows && rows.lastElementChild;
     if (!rows) return ev.offsetHeight;
-    const end = last ? last.offsetTop + last.offsetHeight : rows.offsetTop;
+    // (the list may or may not be its children's own offset parent)
+    const end = last ? last.offsetTop + last.offsetHeight + (last.offsetParent === rows ? rows.offsetTop : 0) : rows.offsetTop;
     bottom = Math.min(end, rows.offsetTop + AGENDA_PEEK_MAX());
   }
   return Math.min(ev.offsetHeight, Math.round(bottom + padB));
@@ -10197,22 +10079,12 @@ function layersRender() {
     const y = atStops([rest, H, H]) + hl.drop * H;
     ev.style.transform = 'translateY(' + Math.min(H, y).toFixed(1) + 'px)';
     ev.classList.toggle('fbl-agenda-on', hl.agenda > 0.999);
-    // The peek's list gives way to the week as the paper rises, and the
-    // head says which of the two it is.
+    // The peek's list gives way to the week as the paper rises.
     const a = hl.agenda;
     const rowsEl = document.getElementById('fb-evrows');
     const weekEl = document.getElementById('fb-evweek');
     if (rowsEl) rowsEl.style.opacity = (1 - clamp01((a - 0.1) / 0.4)).toFixed(3);
     if (weekEl) weekEl.style.opacity = clamp01((a - 0.45) / 0.4).toFixed(3);
-    const up = a > 0.5;
-    if (hl.agendaHead !== up) {
-      hl.agendaHead = up;
-      const en = planEnglish();
-      const head = document.getElementById('fb-evhead');
-      const count = document.getElementById('fb-evcount');
-      if (head) head.textContent = up ? tEv('plan.week.title') : (en ? 'My agenda' : 'Ajandam');
-      if (count) count.style.visibility = up ? 'hidden' : '';
-    }
   }
   // A form in the drawer belongs to the city stop: walking off it puts
   // the form away -- unless it was opened on the way there.
@@ -16580,6 +16452,7 @@ if (!window.__istVirtualNavInjecting) {
   });
   mount();
   window.addEventListener('DOMContentLoaded', () => {
+    if (layersOn()) layersRenderList();   // the agenda's head and stops are profile-card.js's drawings
     // `everyWidth`: the desktop layout carries the bar too (see THE
     // DESKTOP), so it is mounted on a wide window as well as a phone.
     if (window.IstProfileCard) IstProfileCard.mount({ sb: IstRouter.sb, I18N: window.I18N, page: 'project', everyWidth: true });

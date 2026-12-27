@@ -2559,10 +2559,15 @@
   function lineNodeHTML(icon) {
     return `<svg class="po-node" viewBox="${HIVE_FLAT_VB}" aria-hidden="true"><path class="po-node-hex" d="${HIVE_FLAT_PATH}"/><svg class="po-node-i" x="165" y="242.5" width="670" height="670" viewBox="0 0 24 24">${LINE_ICONS[icon]}</svg></svg>`;
   }
+  // A day as its hexagon: the day's number where a stop's icon stands (the
+  // agenda and the month, project.html).
+  function dayHexHTML(n) {
+    return `<svg class="po-node po-node-day" viewBox="${HIVE_FLAT_VB}" aria-hidden="true"><path class="po-node-hex" d="${HIVE_FLAT_PATH}"/><text class="po-node-n" x="500" y="577.5" dy="0.36em" text-anchor="middle">${Number(n)}</text></svg>`;
+  }
   function stopHTML(icon, body, cls, on, hidden) {
     return `
           <li class="po-stop${cls ? ' ' + cls : ''}"${on ? ` data-on="${on}"` : ''}${hidden ? ' hidden' : ''}>
-            ${lineNodeHTML(icon)}
+            ${typeof icon === 'number' ? dayHexHTML(icon) : lineNodeHTML(icon)}
             ${body}
           </li>`;
   }
@@ -3220,8 +3225,9 @@
   }
 
   // The same head over a form the reader puts something up with (a note, a
-  // plan): their own hexagon, and what the form is where the name stands.
-  function formHeadHTML(title, sub, en, before) {
+  // plan), their agenda and the month: their own hexagon (or `day`, that
+  // day's), and what the page is where the name stands.
+  function formHeadHTML(title, sub, en, before, day) {
     const text = String(title || '').toLocaleUpperCase(en ? 'en-US' : 'tr-TR');
     const longest = Math.max(5, ...text.split(/\s+/).map(w => w.length));
     const me = _hive || {};
@@ -3230,11 +3236,11 @@
         <div class="po-in">
           ${before || ''}
           <div class="ist-pc-cover">
-            <div class="ist-pc-cover-picker" aria-hidden="true">
+            ${day ? dayHexHTML(day) : `<div class="ist-pc-cover-picker" aria-hidden="true">
               <div class="ist-pc-cover-avatar">
                 <div class="ist-pc-cover-art">${coverAvatarHTML(me.avatarUrl, me.avatarHair, me.avatarHat, me.avatarAccessory, me.avatarShirt)}</div>
               </div>
-            </div>
+            </div>`}
             <div class="ist-pc-cover-words">
               <h2 class="ist-pc-cover-name ui-h" style="--w:${longest}">${esc(text)}</h2>
               ${sub ? `<div class="fb-fm-sub">${esc(sub)}</div>` : ''}
@@ -7489,6 +7495,7 @@
     prefetchHiveEventStates,
     setHiveEventMine,
     formHeadHTML,
+    dayHexHTML,
     stopHTML,
     clearHiveEventStates,
     paintHiveGameStates,

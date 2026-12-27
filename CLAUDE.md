@@ -3049,7 +3049,13 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   (`formBandHTML`, rewritten as the slider moves; it holds at the top when the form scrolls), and each
   question a stop on the red rail (`IstProfileCard.stopHTML`, icons in `LINE_ICONS`). At 360px and
   under the rail steps aside. The same form stands in THE sheet on a desktop.
-- **The drawer is the reader's AGENDA, not the city's listings** (`weekEveningsHTML({ agenda: true })`,
+- **The agenda and the month look like a PROFILE too** (`.fb-ag`): the same ink head (the reader's hexagon
+  on AJANDAM, today's number on the month), the red band (how many events, when the next is), and each
+  day a stop on the red rail with **its number in the hexagon** (`agendaDayHTML`, `IstProfileCard.dayHexHTML`;
+  today's filled, an empty day's dashed). An event is words with a red arrow (`agendaEvHTML`), not a box.
+  The month's calendar puts a red hexagon round every day with an event. The desktop's week column
+  (`deskWeekHTML`) keeps its boxes.
+- **The drawer is the reader's AGENDA, not the city's listings** (`agendaListHTML`,
   head "AJANDAM"): its peek lists only what they are going to (`homeData.going`) and their own plans.
   Everything else this week is a mark on the map; saying GİDİYORUM on a mark's card is what puts an
   evening in the drawer (`answerHomeEvent` re-renders it), GİTMİYORUM takes it out.
@@ -3263,9 +3269,9 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
   the colour of the ones around it, so the fill takes the drawing's own night red instead.
 - **The date at the right end of the top bar opens the MONTH** (`ist-bar-date` from
   profile-card.js, `openMonthSheet` in project.html, `#fb-month-overlay`): THE sheet, a calendar
-  page of the İstanbul month (Monday first, today red, a red mark under every day with an evening,
-  pressing one scrolls to it) and under it **BU AY** — the evenings from today to the month's end,
-  a heading per day. City evenings come from the baskı in force (writing is not publishing), plans
+  page of the İstanbul month (Monday first, today filled red, a red hexagon round every day with an evening,
+  pressing one scrolls to it) and under it the evenings from today to the month's end,
+  a stop per day. City evenings come from the baskı in force (writing is not publishing), plans
   from what the events policy lets the reader see. A row in the map's week opens its card there;
   one further on is only listed. The sheet is thrown back down with the finger like the profile
   sheets (`IstSheet.swipeDown`).
