@@ -5028,6 +5028,10 @@ move, in `walkApp`.
   `min_build`, so the web says it when the update is made required, not when the code is merged.
   `npm run cap:sync` refuses a build newer than every entry. The steps are in README.md, "Putting out
   an update".
+- **Every release is made required** (the owner's call): once the App Store serves a build, `ios.min_build`
+  goes up to it in `app-version.json`, with a new `message_tr` / `message_en`. Never before it is live there,
+  and never left for later: nothing raises it by itself. If the Xcode build is above `min_build`, ask whether
+  that build is out yet.
 - Once per member per browser (`ist_whatsnew_<uid>`); skipped releases come together; a brand-new
   account never sees it. It has its launch to itself: the week notice and iOS's push question wait for
   the next one, and onboarding.js holds its cards until `ist-whatsnew-closed`.
