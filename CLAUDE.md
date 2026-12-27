@@ -318,7 +318,7 @@ under project.html).
 ├── onboarding.js/.css    # New-account onboarding — project.html ONLY (see its own section)
 ├── whats-new.js/.css     # The page after an update: what changed. Every release adds an entry
 ├── app-update.js         # The required-update gate (app-version.json's ios.min_build, read live)
-├── ikilem.html           # İkilem: four this-or-that polls, points for siding with the majority
+├── ikilem.html           # İkilem: four this-or-that polls, points for being in the majority when you answer
 ├── game-feel.js          # Sound, touch and particles for the games (Güncel and İkilem)
 ├── game-locks.js         # Per-day game on/off enforcement (games are otherwise independent)
 ├── game-help.js          # NASIL OYNANIR: one help page for all five games, the open one first and in full
@@ -1835,9 +1835,18 @@ coordinates that say where each paper hangs.
 ### `ikilem.html` — İkilem
 - The fifth game (`db/ikilem.sql`): **four this-or-that polls on ONE screen, stacked like the poll
   stickers of a story**. Pressed, never swiped (the owner's call), in any order, and nobody has to
-  answer all four. **Whoever answers with the city's majority scores 3 at once**; a tie scores; the
+  answer all four. The reader gives their OWN answer (never worded as "guess the majority");
+  **whoever is with the city's majority at that moment scores 3**; a tie scores; the
   split shows only then. The points are settled at the moment of answering (`ikilem_votes.hit`) and
-  never move, though the split goes on moving. An answer is never changed.
+  never move, though the split goes on moving until midnight: a side that turns into the majority
+  later pays nobody who answered before, and that is the game, WHEN to answer is a decision. An answer
+  is never changed. `turned` says it on the poll ("Çoğunluk döndü, puanın sende" / "Sonradan sana
+  döndü, puan yok"), and the board is read again when the reader comes back to it (`refresh`).
+- **It teaches itself, to everybody, once** (`#ik-learn`, `LESSON`, "THE LESSON" in ikilem.html;
+  `ist_ikilem_learned_<uid>`): in the intro's place on the first opening, a practice poll that counts
+  for nothing is answered, is in the majority, and turns by the evening. It has no onboarding card,
+  because those reach only newer accounts. Never shown to somebody who has already answered today, so
+  the admin, whose first votes are in, does not get it.
 - **The four are not strangers to each other.** They share one subject (`theme_tr`, "Cumartesi
   akşamı"), and every answer puts a **clue** on the polls still open: what the people who gave the
   reader's newest answer said there ("Vapur diyenler burada %67 Midye dedi"). A clue is about the
@@ -1854,11 +1863,11 @@ coordinates that say where each paper hangs.
 - `game_results`: `attempts` = 10 × polls answered + polls with the majority (43 = four answered, three
   right), `won` always false (no first-solver bonus for an opinion). `pointsFor` is `3 * (attempts % 10)`;
   project.html calls it BİTTİ at 40, everything else that asks "played" reads `>= 1`.
-- **The end screen** is one screen like the other two: the score, then **İstanbul** (the four splits)
-  and **Peteğin**, the petek drawn by `petek-rings.js` one poll at a time (‹ › between them): ink for the
-  first answer, outlined for the second, faint for nobody yet, under the slider Peteğim · Peteğimin
-  peteği · **Koloni** (the owner's word here for the whole petek). It can be opened after the first
-  answer, and "Öbür anketlere dön" goes back.
+- **The end screen** is one screen like the other two: the score and **the reader's petek**, drawn by
+  `petek-rings.js` one poll at a time (‹ › between them): ink for the first answer, outlined for the
+  second, faint for nobody yet, under the slider Peteğim · Peteğimin peteği · **Koloni**. **The city's
+  result is not on it** (the owner's call): it stands on the polls themselves, "Anketlere dön" goes
+  back to them, and it goes on Instagram the next day. It can be opened after the first answer.
 - admin.html → Oyunlar → **İkilem**: the day, the subject, four polls with the admin's own answers, the
   question bank (last asked, how it split, "başa baş" within 5 of 50). Once a member has answered, the
   day's questions stand. The seven-day calendar says "anket yok" / "ilk oyun eksik" on a day that needs
@@ -5077,7 +5086,7 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, three questions / only you see it, the app's colours, the kefil code |
 | `badges` | a badge place is first pressed | what the badges say, and why some are faded. Nothing is said about badges earned at evenings: there are none yet |
 | `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the two buttons; that notes are read by pressing the logo / the games, the petek's results (the logo: everybody's), scores on Instagram |
-| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on the other two | what to do first |
+| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on Tümcel and Çengel (İkilem teaches itself) | what to do first |
 | `game.sozcel.red` / `.black` / `.none` | the first time one of the reader's guesses has a red letter / a letter in its place / nothing at all | that colour, told with their own letters |
 | `game.guncel.throw` | the first card is thrown | a card can be passed |
 | `game.guncel.rest` | a left throw leaves only as many cards as picks to make; the results wait for it (`dealRest`) | the cards left have to be the answers |

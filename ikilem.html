@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="petek-rings.css?v=3">
   <script src="game-feel.js?v=1"></script>
   <script src="game-locks.js?v=5" defer></script>
-  <script src="game-help.js?v=9" data-game="ikilem" defer></script>
+  <script src="game-help.js?v=10" data-game="ikilem" defer></script>
   <script src="game-switch.js?v=1" data-game="ikilem" defer></script>
   <link rel="stylesheet" href="frames.css?v=38">
   <style>
@@ -35,8 +35,10 @@
        İKİLEM — four this-or-that polls on one screen
 
        Pressed, never swiped, in any order, and nobody has to answer all
-       four. Whoever answers with the city's majority scores at once (a
-       tie scores), and the split shows only then. The four share one
+       four. The reader gives their own answer. Whoever is with the city's
+       majority AT THAT MOMENT scores (a tie scores), and the split shows
+       only then. The majority goes on turning until midnight; the points
+       never do, either way, so when to answer is a decision. The four share one
        subject, and every answer puts a clue on the polls still open: what
        the people who gave that same answer said there. A clue is about
        the people like you, not about the city; that is the game.
@@ -91,7 +93,7 @@
     /* ── The four polls ── nothing on one changes size when it is answered,
        so the others never move under the finger. */
     .ik-polls { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; flex-direction: column; justify-content: safe center; gap: 9px; }
-    .ik-poll { flex: 0 1 152px; min-height: 118px; display: flex; flex-direction: column; gap: 6px; padding: 8px 11px 7px; transition: border-color 0.3s ease; }
+    .ik-poll { flex: 0 1 152px; min-height: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 11px 7px; transition: border-color 0.3s ease; }
     .ik-up { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; }
     .ik-up h2 { font-size: min(1rem, 4.5vw); font-weight: 900; letter-spacing: -0.015em; line-height: 1.15; }
     .ik-chip { flex: none; padding: 5px 6px 4px; border: 2px solid var(--ink); font: 800 0.58rem/1 var(--font-ui); letter-spacing: 0.1em; white-space: nowrap; }
@@ -135,20 +137,7 @@
     .ik-pts { display: flex; align-items: baseline; gap: 5px; }
     .ik-pts b { color: var(--ink-red); font-variant-numeric: tabular-nums; }
     .ik-pts .ik-k { color: var(--muted); }
-    .ik-tabs { flex-wrap: nowrap; }
-    .ik-tabs .ui-chip { min-width: 0; padding: 11px 4px 10px; font-size: min(0.66rem, 2.9vw); text-transform: none; white-space: nowrap; }
     .ik-results > .ik-pane { flex: 1 1 0; min-height: 0; overflow-x: hidden; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 7px; }
-    .ik-res-poll { flex: 0 1 92px; min-height: 58px; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 6px 12px 5px; }
-    .ik-res-poll .q { display: flex; justify-content: space-between; gap: 8px; color: var(--ink-red); overflow: hidden; }
-    .ik-res-poll .q span { font: 800 min(0.62rem, 2.7vw)/1.45 var(--font-ui); letter-spacing: 0.1em; white-space: nowrap; }
-    .ik-res-poll .q span:first-child { overflow: hidden; text-overflow: ellipsis; }
-    .ik-res-poll .q span + span { flex: none; color: var(--ink); }
-    .ik-res-poll .ab { display: flex; justify-content: space-between; gap: 10px; font-size: min(1rem, 4.2vw); line-height: 1.15; font-weight: 700; color: var(--muted); white-space: nowrap; }
-    .ik-res-poll .ab b { font-weight: 900; color: var(--ink); }
-    .ik-res-poll .ab u { text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: var(--ink-red); }
-    .ik-bar { display: flex; gap: 3px; height: 8px; }
-    .ik-bar i { background: color-mix(in srgb, var(--ink) 20%, transparent); }
-    .ik-bar i.top { background: var(--ink-red); }
     .ik-step { flex: none; display: grid; grid-template-columns: 40px minmax(0, 1fr) 40px; align-items: center; text-align: center; }
     .ik-step button { width: 40px; height: 40px; border: 2px solid var(--ink); border-bottom-width: 4px; background: var(--lit-hi, #fff); font-weight: 900; font-size: 1.1rem; line-height: 1; }
     .ik-step button:active { transform: translateY(2px); border-bottom-width: 2px; }
@@ -159,8 +148,9 @@
     .ik-key span::before { content: ''; width: 11px; height: 12px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: var(--ink); }
     .ik-key span + span::before { background: linear-gradient(var(--lit-hi, #fff), var(--lit-hi, #fff)) center / 5px 6px no-repeat, var(--ink); }
     #ik-rings { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-    .ik-end .ui-btn { text-transform: none; }
-    @media (max-height: 540px) { .ik-results { gap: 7px; } .ik-end.over { display: none; } .ik-score { padding-top: 9px; padding-bottom: 8px; } .ik-row { margin-top: 7px; } html.ik-res .ik-head h1 { display: none; } }
+    .ik-end { display: flex; gap: 8px; }
+    .ik-end .ui-btn { flex: 1; text-transform: none; padding-left: 6px; padding-right: 6px; }
+    @media (max-height: 540px) { .ik-results { gap: 7px; } .ik-score { padding-top: 9px; padding-bottom: 8px; } .ik-row { margin-top: 7px; } html.ik-res .ik-head h1 { display: none; } }
 
     .ik-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 2100; max-width: 92vw; padding: 10px 18px; background: var(--ink); color: var(--paper); font-size: 13px; font-weight: 600; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
     .ik-toast.on { opacity: 1; }
@@ -178,6 +168,35 @@
     #ik-intro p { margin-top: 6px; font-size: 0.86rem; font-weight: 600; line-height: 1.4; color: var(--muted); }
     #ik-intro .ui-btn { margin-top: 14px; text-transform: none; }
     html.ik-intro-on .ik-page { opacity: 0 !important; transition: none !important; }
+
+    /* ── The lesson ── the first opening only, in the intro's place: one
+       practice poll that is answered, wins, and turns by the evening. */
+    #ik-learn { position: fixed; inset: 0; z-index: 2001; display: flex; padding: 16px var(--screen-inset, 18px); overflow-y: auto; background: color-mix(in srgb, var(--paper) 72%, transparent); opacity: 0; transition: opacity 0.3s ease; }
+    html:not(.ist-inline) #ik-learn { background: var(--paper); }
+    #ik-learn.in { opacity: 1; }
+    #ik-learn.out { opacity: 0; pointer-events: none; }
+    #ik-learn > .ik-card { width: min(100%, 350px); margin: auto; padding: 14px 16px 16px; border-bottom-width: 6px; transform: translateY(22px); transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); }
+    #ik-learn.in > .ik-card { transform: none; }
+    .il-top { display: flex; align-items: center; justify-content: space-between; color: var(--ink-red); }
+    .il-dots { display: flex; gap: 5px; }
+    .il-dots i { width: 11px; height: 12px; clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); background: color-mix(in srgb, var(--ink) 18%, transparent); }
+    .il-dots i.on { background: var(--ink-red); }
+    #ik-learn h2 { margin-top: 12px; font-size: min(1.45rem, 6.2vw); font-weight: 900; letter-spacing: -0.03em; line-height: 1.1; }
+    .il-say { min-height: 6.6em; }
+    .il-say p { margin-top: 8px; font-size: 0.92rem; font-weight: 600; line-height: 1.42; }
+    .il-say p + p { color: var(--muted); }
+    .il-poll { margin-top: 12px; padding-top: 12px; border-top: 2px solid var(--ink); }
+    .il-poll .ik-poll { flex: none; min-height: 0; padding: 0; border: 0; }
+    .il-poll .ik-two { height: 62px; flex: none; }
+    .il-poll.ask .ik-two { animation: il-nudge 1.6s 1s ease-in-out 2; }
+    @keyframes il-nudge { 50% { transform: translateY(-4px); } }
+    .il-clock { display: flex; align-items: center; gap: 10px; height: 22px; margin-top: 8px; opacity: 0; transition: opacity 0.3s ease; font: 900 0.82rem/1 var(--font-ui); font-variant-numeric: tabular-nums; }
+    .il-clock.on { opacity: 1; }
+    .il-clock span { flex: 1; height: 6px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+    .il-clock span i { display: block; height: 100%; width: 0; background: var(--ink); }
+    #il-go { margin-top: 12px; text-transform: none; }
+    #il-go.wait { visibility: hidden; }
+    @media (max-height: 540px) { #ik-learn { padding-top: 8px; padding-bottom: 8px; } #ik-learn > .ik-card { padding: 10px 14px 12px; } .il-say { min-height: 5.2em; } .il-say p { margin-top: 6px; font-size: 0.84rem; line-height: 1.35; } .il-poll { margin-top: 8px; padding-top: 8px; } #il-go { margin-top: 6px; } .il-poll .ik-two { height: 50px; } #ik-learn h2 { margin-top: 8px; } }
 
     /* ── Laid over the home screen (see guncel.html, "THE INLINE GAME") ── */
     html.ist-inline.ist-inline, html.ist-inline.ist-inline body { background: transparent !important; }
@@ -201,6 +220,17 @@
     <p id="ii-b"></p>
     <button type="button" class="ui-btn ui-block" id="ii-go"></button>
   </div></div>
+  <div id="ik-learn" hidden role="dialog" aria-modal="true" aria-labelledby="il-h"><div class="ik-card">
+    <div class="il-top ik-k"><span id="il-k"></span><div class="il-dots" id="il-dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+    <h2 id="il-h"></h2>
+    <div class="il-say" id="il-say" aria-live="polite"></div>
+    <div class="il-poll" id="il-poll">
+      <div class="ik-poll" id="il-p"><div class="ik-up"><h2 style="margin:0;font-size:1rem" id="il-q"></h2></div>
+        <div class="ik-two"><button type="button" class="ik-opt" data-s="0"></button><button type="button" class="ik-opt" data-s="1"></button></div></div>
+      <div class="il-clock" id="il-clock"><b id="il-time">10:00</b><span><i id="il-day"></i></span></div>
+    </div>
+    <button type="button" class="ui-btn ui-block" id="il-go"></button>
+  </div></div>
   <a href="project.html" class="game-back-btn" aria-label="Geri" title="Geri"><img src="assets/back.png" alt=""></a>
   <div class="ik-controls">
     <button type="button" class="ik-ctrl" id="ik-sound"></button>
@@ -220,16 +250,11 @@
         <div class="ik-rib ik-k" id="ir-rib"></div>
         <div class="ik-row"><div class="ik-line" id="ir-line"></div><div class="ik-pts"><b id="ir-pts"></b><span class="ik-k" id="ir-pl"></span></div></div>
       </div>
-      <div class="ui-chips ui-fill ik-tabs" id="ir-tabs" role="tablist">
-        <button type="button" class="ui-chip" role="tab" data-tab="city"></button>
-        <button type="button" class="ui-chip" role="tab" data-tab="petek"></button>
-      </div>
-      <div class="ik-pane" data-pane="city" id="ir-city"></div>
-      <div class="ik-pane" data-pane="petek" id="ir-petek" hidden>
+      <div class="ik-pane" id="ir-petek">
         <div class="ik-step"><button type="button" id="ir-prev">‹</button><div><b id="ir-q"></b><div class="ik-key" id="ir-key"></div></div><button type="button" id="ir-next">›</button></div>
         <div id="ik-rings"></div>
       </div>
-      <div class="ik-end" id="ir-end"><button type="button" class="ui-btn ui-block" id="ir-go"></button></div>
+      <div class="ik-end" id="ir-end"><button type="button" class="ui-btn ui-ghost" id="ir-go"></button><button type="button" class="ui-btn" id="ir-share"></button></div>
     </section>
   </div>
   <div class="ik-toast" id="ik-toast" role="status"></div>
@@ -275,6 +300,12 @@ const pct = ([a, b]) => { const p = a + b ? Math.round(a / (a + b) * 100) : 50; 
 const top2 = ([a, b]) => (a === b ? -1 : a > b ? 0 : 1);      // -1: even
 const per = (n) => (en() ? n + '%' : '%' + n);
 
+// The majority left the reader's side, or came over to it, after they answered.
+const turned = (p) => {
+  if (!told(p) || p.opening) return 0;
+  const with_ = top2(p.n) < 0 || top2(p.n) === p.mine;
+  return with_ === p.hit ? 0 : with_ ? 1 : -1;
+};
 function clueHTML(p) {
   const c = p.clue;
   if (!c) return '';
@@ -293,6 +324,8 @@ function wasText(p) {
 }
 function noteHTML(p) {
   if (!told(p)) return clueHTML(p) || esc(wasText(p)) || L(p.voters + ' kişi cevapladı', p.voters + ' answered so far');
+  const t = turned(p);
+  if (t) return '<b>' + (t < 0 ? L('Çoğunluk döndü, puanın sende', 'It turned; your points stay') : L('Sonradan sana döndü, puan yok', 'It turned your way too late')) + '</b> · ' + L((p.n[0] + p.n[1]) + ' oy', (p.n[0] + p.n[1]) + ' votes');
   return esc(wasText(p) || L('İlk kez soruluyor', 'Asked for the first time')) + ' · ' + L((p.n[0] + p.n[1]) + ' oy', (p.n[0] + p.n[1]) + ' votes');
 }
 
@@ -311,7 +344,7 @@ function draw() {
   $('ik-hud-n').innerHTML = '<b>' + hits() * POINTS + '</b>' + upper(L('puan', 'points'));
   $('ik-gems').innerHTML = board.polls.map((p, k) =>
     '<span class="ik-gem' + (p.hit ? ' ok' : told(p) ? ' no' : '') + (k === last ? ' pop' : '') + '"></span>').join('');
-  document.querySelectorAll('.ik-poll').forEach((el, k) => {
+  document.querySelectorAll('#ik-polls .ik-poll').forEach((el, k) => {
     const p = board.polls[k], t = told(p), share = t ? pct(p.n) : null;
     el.classList.toggle('told', t);
     el.classList.toggle('hit', p.hit);
@@ -326,9 +359,8 @@ function draw() {
     });
     let chip = el.querySelector('.ik-chip');
     if (!t && chip) chip.remove();
-    if (t && !chip) {
-      chip = document.createElement('span');
-      chip.className = 'ik-chip' + (k === last ? ' in' : '');
+    if (t) {
+      if (!chip) { chip = document.createElement('span'); chip.className = 'ik-chip' + (k === last ? ' in' : ''); }
       chip.textContent = upper(p.opening ? L('İlk oy', 'First vote') : p.hit ? '✓ +' + POINTS + L(' puan', ' points') : L('✕ Azınlık', '✕ Minority'));
       el.querySelector('.ik-up').append(chip);
     }
@@ -345,8 +377,8 @@ function draw() {
   if (!n) foot.textContent = L('İstediğinden başla.', 'Start with any of them.');
   else {
     foot.innerHTML = '<button type="button" class="ui-btn ui-block' + (isOver() ? '' : ' ui-ghost') + '" id="ik-more"></button>';
-    $('ik-more').textContent = upper(isOver() ? L('Sonuçlar', 'Results') : L('Peteğin ne dedi?', 'What did your petek say?'));
-    $('ik-more').onclick = () => { Sfx.play('tap'); openResults(isOver() ? 'city' : 'petek'); };
+    $('ik-more').textContent = upper(L('Peteğin ne dedi?', 'What did your petek say?'));
+    $('ik-more').onclick = () => { Sfx.play('tap'); openResults(); };
   }
 }
 
@@ -388,11 +420,10 @@ function take(data) {
 }
 
 // ── The results ──
-let tab = 'city', asked = 0, petek = null, rings = null;
-async function openResults(which) {
+let asked = 0, petek = null, rings = null;
+async function openResults() {
   root.classList.add('ik-res');
   $('ik-results').hidden = false;
-  tab = which || tab;
   petek = null; rings = null;
   drawResults();
   // The city goes on voting: both are read again on every opening.
@@ -418,26 +449,10 @@ function drawResults() {
   $('ir-line').textContent = !of ? L('İlk oylar senin', 'The first votes are yours') : L(of + "'" + ['', 'in', 'nin', 'ün', 'ün'][of] + ' ' + h + "'" + suf + ' çoğunlukta', h + ' of ' + of + ' with the city');
   $('ir-pts').textContent = h * POINTS;
   $('ir-pl').textContent = upper(L('puan', 'points'));
-  $('ir-tabs').querySelectorAll('[data-tab]').forEach(b => {
-    b.textContent = upper(b.dataset.tab === 'city' ? L('İstanbul', 'Istanbul') : L('Peteğin', 'Your petek'));
-    b.classList.toggle('on', b.dataset.tab === tab);
-    b.setAttribute('aria-selected', String(b.dataset.tab === tab));
-  });
-  $('ik-results').querySelectorAll('[data-pane]').forEach(p => { p.hidden = p.dataset.pane !== tab; });
-  $('ir-end').classList.toggle('over', done);
-  $('ir-go').textContent = upper(done ? L('Paylaş', 'Share') : L('Öbür anketlere dön', 'Back to the other polls'));
-  $('ir-go').classList.toggle('ui-ghost', !done);
-  if (tab === 'city') drawCity(); else drawPetek();
-}
-function drawCity() {
-  $('ir-city').innerHTML = board.polls.map(p => {
-    if (!told(p)) return '<div class="ui-empty">' + esc(own(p, 'q')) + ' ' + esc(L('Henüz cevaplamadın.', 'Not answered yet.')) + '</div>';
-    const s = pct(p.n), w = top2(p.n);
-    const word = (k) => { const t = p.mine === k ? '<u>' + esc(side(p, k)) + '</u>' : esc(side(p, k)); const x = k ? per(s[1]) + ' ' + t : t + ' ' + per(s[0]); return w === k || w < 0 ? '<b>' + x + '</b>' : '<span>' + x + '</span>'; };
-    return '<div class="ik-card ik-res-poll' + (p.hit ? '' : ' miss') + '"><div class="q"><span>' + esc(upper(own(p, 'q'))) + '</span><span>' +
-      (p.opening ? '' : p.hit ? '✓ +' + POINTS : '✕') + '</span></div><div class="ab">' + word(0) + word(1) + '</div>' +
-      '<div class="ik-bar"><i class="' + (w !== 1 ? 'top' : '') + '" style="flex:' + Math.max(1, s[0]) + '"></i><i class="' + (w !== 0 ? 'top' : '') + '" style="flex:' + Math.max(1, s[1]) + '"></i></div></div>';
-  }).join('');
+  $('ir-go').textContent = upper(done ? L('Anketlere dön', 'Back to the polls') : L('Öbür anketler', 'The other polls'));
+  $('ir-share').textContent = upper(L('Paylaş', 'Share'));
+  $('ir-share').hidden = !done;
+  drawPetek();
 }
 // PETEĞİN: the petek itself, one poll at a time, everybody on the side they
 // took -- ink for the first answer, outlined for the second, faint for
@@ -467,15 +482,8 @@ function drawPetek() {
 const step = (d) => { const n = answered(); asked = (asked + d + n) % n; Sfx.play('tick', 0); drawPetek(); };
 $('ir-prev').onclick = () => step(-1);
 $('ir-next').onclick = () => step(1);
-$('ir-tabs').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-tab]');
-  if (!b || b.dataset.tab === tab) return;
-  Sfx.play('tick', 0);
-  tab = b.dataset.tab;
-  drawResults();
-  if (tab === 'petek' && rings) rings.enter();
-});
-$('ir-go').onclick = () => { if (isOver()) share(); else closeResults(); };
+$('ir-go').onclick = closeResults;
+$('ir-share').onclick = share;
 
 // What is shared is how it went, never what was asked or answered.
 async function share() {
@@ -521,6 +529,7 @@ async function init() {
   try {
     const { data: { session } } = await sb.auth.getSession();
     if (session) {
+      uid = session.user.id;
       admin = session.user.email === ADMIN_EMAIL;
       I18N.syncFromSupabase(sb, session.user.id);
       Palette.syncFromSupabase(sb, session.user.id);
@@ -540,24 +549,131 @@ async function init() {
   }
   build();
   draw();
-  if (isOver()) openResults('city');
+  if (isOver()) openResults();
 }
 if (window.I18N && I18N.onChange) I18N.onChange(() => {
-  paintSound(); paintIntro();
+  paintSound(); paintIntro(); if (lesson && !introDone) paintLesson();
   if (!board) return;
   build(); draw();
   if (!$('ik-results').hidden) { rings = null; drawResults(); }
 });
+
+// ── The lesson ──
+// Everybody's first İkilem, whoever they are: the app's own first-time cards
+// only reach newer accounts. A practice poll that counts for nothing. The
+// side pressed has the majority at ten in the morning and has lost it by the
+// evening, so the rule is seen before it is played.
+// Once per member per browser, and never to somebody already half way in.
+let uid = '';
+const learnedKey = () => 'ist_ikilem_learned_' + uid;
+const mustLearn = () => { try { return !answered() && !localStorage.getItem(learnedKey()); } catch (e) { return false; } };
+let lesson = null;            // { step, mine, share, at }
+const LESSON = [
+  () => ['Sen ne dersin?', 'What do you say?',
+    ['İki seçenek var, kendi cevabını verirsin.', 'Önce bir deneme yapalım, bu sayılmaz. Birine bas.'],
+    ['Two sides, and you give your own answer.', 'Let’s try one first; it does not count. Press a side.']],
+  () => ['Çoğunluktasın, +3 puan!', 'In the majority, +3 points!',
+    ['Şu an İstanbul’un çoğu da ' + lesson.word + ' diyor. <b>Cevap verdiğin anda</b> çoğunluktaysan 3 puan alırsın.', 'Azınlıktaysan puan yok.'],
+    ['Right now most of Istanbul says ' + lesson.word + ' too. Be in the majority <b>at the moment you answer</b> and you get 3 points.', 'In the minority, you get none.']],
+  () => ['Çoğunluk gün içinde döner.', 'The majority turns.',
+    [lesson.word + ' akşam azınlığa düştü. Senin 3 puanın <b>sende kalır</b>.', 'Sabah ' + lesson.other + ' diyen puan alamamıştı, <b>şimdi de alamaz</b>. Önemli olan cevap verdiğin an.'],
+    [lesson.word + ' fell into the minority by the evening. Your 3 points <b>stay yours</b>.', 'Whoever said ' + lesson.other + ' in the morning got none, and <b>still gets none</b>. What counts is the moment you answer.']],
+  () => ['Şimdi mi, sonra mı?', 'Now, or later?',
+    ['Dört anket var. Cevabın değişmez, ne zaman vereceğine sen karar ver. Her cevabın öbürlerine bir ipucu bırakır.', 'Peteğindekiler aynı anketi cevaplayınca senin ne dediğini görür.'],
+    ['Four polls. An answer cannot be changed, and when to give it is up to you. Each one leaves a clue on the others.', 'People on your petek who answer the same poll see what you said.']],
+];
+function paintLesson() {
+  const [tr, eng, trS, enS] = LESSON[lesson.step](), n = lesson.step;
+  $('ik-learn').lang = en() ? 'en' : 'tr';
+  $('il-k').textContent = upper(n === 3 ? 'İkilem' : L('İkilem · deneme', 'İkilem · practice'));
+  $('il-dots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i <= n));
+  $('il-h').textContent = L(tr, eng);
+  $('il-say').innerHTML = (en() ? enS : trS).map(s => '<p>' + s + '</p>').join('');
+  $('il-q').textContent = L('Simit mi, poğaça mı?', 'Simit or poğaça?');
+  $('il-poll').hidden = n === 3;
+  $('il-poll').classList.toggle('ask', n === 0);
+  $('il-go').textContent = upper([L('', ''), L('Sonra ne oluyor?', 'What happens next?'), L('Anladım', 'Got it'), L('Oyna', 'Play')][n]);
+  $('il-go').classList.toggle('wait', n === 0 || (n === 2 && !lesson.turned));
+  $('il-clock').classList.toggle('on', n === 1 || n === 2);
+  paintTrial();
+}
+// lesson.share is the pressed side's own share.
+function paintTrial() {
+  const p = $('il-p'), t = lesson.mine != null, hit = t;
+  p.classList.toggle('told', t); p.classList.toggle('hit', hit); p.classList.toggle('miss', t && !hit);
+  p.querySelectorAll('.ik-opt').forEach((o, s) => {
+    const mine = lesson.mine === s, v = !t ? 50 : mine ? lesson.share : 100 - lesson.share;
+    o.disabled = t; o.classList.toggle('mine', mine);
+    o.innerHTML = ['Simit', 'Poğaça'][s] + '<i>' + (t ? per(v) : '') + '</i>';
+    o.style.width = (t ? v : 50) + '%';
+  });
+  let chip = p.querySelector('.ik-chip');
+  if (t && !chip) { chip = document.createElement('span'); chip.className = 'ik-chip in'; p.querySelector('.ik-up').append(chip); }
+  if (chip) chip.textContent = upper(hit ? '✓ +3' + L(' puan', ' points') : L('✕ Azınlık', '✕ Minority'));
+}
+$('il-p').addEventListener('click', (e) => {
+  const o = e.target.closest('.ik-opt');
+  if (!o || !lesson || lesson.step) return;
+  Sfx.unlock(); Sfx.play('tap'); buzz('tap');
+  lesson.mine = +o.dataset.s; lesson.word = ['Simit', 'Poğaça'][lesson.mine]; lesson.other = ['Simit', 'Poğaça'][1 - lesson.mine]; lesson.share = 62; lesson.step = 1;
+  paintLesson();
+  setTimeout(() => { Sfx.play('hit', 0); buzz('hit'); const c = $('il-p').querySelector('.ik-chip'); if (c) Fx.burst(centerOf(c), 'small'); }, 300);
+});
+// Ten in the morning to eleven at night, in about three seconds.
+function runDay() {
+  const mark = lesson, long = REDUCED ? 1 : 3000;
+  let t0 = null, said = false;
+  const tick = (now) => {
+    if (lesson !== mark || lesson.step !== 2) return;
+    if (t0 == null) t0 = now;
+    const f = Math.min(1, (now - t0) / long), min = Math.round(600 + f * 780);
+    $('il-time').textContent = String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0');
+    $('il-day').style.width = f * 100 + '%';
+    const share = Math.round(62 - 18 * f);
+    if (share !== lesson.share) {
+      lesson.share = share; paintTrial();
+      if (share < 50 && !said) { said = true; Sfx.play('tick', 0); }
+    }
+    if (f < 1) requestAnimationFrame(tick);
+    else { lesson.turned = true; $('il-go').classList.remove('wait'); }
+  };
+  requestAnimationFrame(tick);
+}
+$('il-go').addEventListener('click', () => {
+  Sfx.play('tap');
+  if (lesson.step === 3) {
+    try { localStorage.setItem(learnedKey(), '1'); } catch (e) {}
+    introDone = true;
+    $('ik-learn').classList.replace('in', 'out');
+    root.classList.remove('ik-intro-on');
+    setTimeout(() => { $('ik-learn').hidden = true; }, 350);
+    draw();
+    return;
+  }
+  lesson.step++;
+  paintLesson();
+  if (lesson.step === 2) runDay();
+});
+
+// ── The day goes on ── the split is read again whenever the reader comes
+// back to the game, so a majority that turned meanwhile is seen turning.
+async function refresh() {
+  if (!board || !answered() || document.hidden) return;
+  try { const b = await loadBoard(); if (b) take(b); } catch (e) { return; }
+  draw();
+  if (!$('ik-results').hidden) drawResults();
+}
+document.addEventListener('visibilitychange', refresh);
 
 // ── The intro ──
 let introDone = false, introAt = 0;
 function paintIntro() {
   $('ik-intro').lang = en() ? 'en' : 'tr';
   const n = board ? answered() : 0;
-  $('ii-q').textContent = L('Çoğunluğu tuttur.', 'Side with the majority.');
+  $('ii-q').textContent = L('Kendi cevabını ver.', 'Give your own answer.');
   $('ii-a').textContent = !board ? ($('ik-polls').textContent || '') : n
     ? L(n + ' anket cevapladın, ' + (board.polls.length - n) + ' anket seni bekliyor.', n + ' answered, ' + (board.polls.length - n) + ' still open.')
-    : L('Dört anket var, istediğinden başla. İstanbul’un çoğunluğuyla aynı tarafı seçersen puanı hemen alırsın.', 'Four polls, start with any. Pick the side most of Istanbul picked and the points are yours at once.');
+    : L('Cevap verdiğin anda çoğunluktaysan 3 puan alırsın. Çoğunluk gün içinde döner; ne zaman cevap vereceğine sen karar ver.', 'Be in the majority at the moment you answer and you get 3 points. It turns during the day; when to answer is up to you.');
   $('ii-b').textContent = board ? L('Her cevabın öbür anketlere bir ipucu bırakır.', 'Every answer leaves a clue on the other polls.') : '';
   $('ii-go').textContent = upper(!board ? L('Tamam', 'Close') : n ? L('Devam et', 'Carry on') : L('Oyna', 'Play'));
 }
@@ -571,8 +687,6 @@ function closeIntro() {
   root.classList.remove('ik-intro-on');
   setTimeout(() => { ov.hidden = true; }, 380);
   Sfx.unlock();
-  // Its first-time card in the app (project.html wireGameMoments).
-  if (board && window.self !== window.top) setTimeout(() => parent.postMessage({ type: 'ist-game-moment', game: GAME, moment: 'begun' }, '*'), 700);
 }
 root.classList.add('ik-intro-on');
 $('ik-intro').addEventListener('click', (e) => { e.stopPropagation(); closeIntro(); });
@@ -587,10 +701,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   await init();
   const frame = () => new Promise(r => requestAnimationFrame(r));
   if (isOver()) { introDone = true; root.classList.remove('ik-intro-on'); }
+  else if (board && mustLearn()) { lesson = { step: 0 }; paintLesson(); $('ik-learn').hidden = false; }
   else { paintIntro(); $('ik-intro').hidden = false; introAt = performance.now(); }
   await pageLoaded; await frame(); await frame();
   root.classList.add('ist-inline-in');
-  if (!introDone) $('ik-intro').classList.add('in');
+  if (!introDone) $(lesson ? 'ik-learn' : 'ik-intro').classList.add('in');
 });
 
 // ── Laid over the home screen: leaving ──
@@ -600,7 +715,7 @@ if (root.classList.contains('ist-inline')) {
   });
   // A tap on empty ground closes the game (pointer events: iOS gives the
   // document no click from an element that is not interactive).
-  const SOLID = '#ik-intro, .ik-card, .ik-hud, .ik-controls, .ik-pane, .ik-foot, button, a, [role="dialog"], .gh-page';
+  const SOLID = '#ik-learn, #ik-intro, .ik-card, .ik-hud, .ik-controls, .ik-pane, .ik-foot, button, a, [role="dialog"], .gh-page';
   let at = null;
   document.addEventListener('pointerdown', (e) => {
     at = e.isPrimary && !(e.target.closest && e.target.closest(SOLID)) ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null;
