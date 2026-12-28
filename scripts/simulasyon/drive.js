@@ -24,6 +24,14 @@
     for (let i = 0; i < 5 && !up(); i++) { tap(await until(() => q('#fb-home-games [data-game="' + game + '"]'))); await until(up, 1500); }
     if (!up()) throw new Error(game + ' did not open');
   }
+  // A press can be lost while the page is still busy, so it is made again
+  // until the form is up.
+  const openForm = async (kind) => {
+    for (let i = 0; i < 4; i++) {
+      tap(await until(() => q('#fb-home-adds [data-add="' + kind + '"]')));
+      for (let k = 0; k < 10; k++) { await wait(100); if (q('.fbl-fmscroll form, #fb-note-form, #fb-plan-form')) return; }
+    }
+  };
   const DRIVE = {
     city: async () => win().__fb.homeStop(-1),
     games: async () => win().__fb.homeStop(1),
@@ -35,7 +43,7 @@
     member: async () => tap(await until(() => q('#fb-petek .ist-hive-cell[data-member-id]'))),
     event: async () => { win().__fb.homeStop(-1); await settled(); await until(() => win().__fb.homeHasEvents); win().__fb.openFirstHomeEvent(); },
     going: async () => { await DRIVE.event(); tap(await until(() => q('#fb-evcard [data-rsvp="yes"]'))); await wait(1500); tap(await until(() => q('#fb-evcard .fb-evcard-x'))); },
-    note: async () => { win().__fb.homeStop(-1); await settled(); tap(await until(() => q('#fb-home-adds [data-add="note"]'))); },
+    note: async () => { win().__fb.homeStop(-1); await settled(); await openForm('note'); },
     month: async () => tap(await until(() => q('#ist-pc-date'))),
     agenda: async () => { win().__fb.homeStop(-1); await settled(); await until(() => q('#fb-evdrawer .fbl-head')); win().__fb.simAgenda(); },
     // Into a game, past its front page, and on to a later moment of it.
@@ -72,7 +80,7 @@
     },
     // Sözcel is finished already: look at it, and come back out by the logo.
     alone: async () => { win().__fb.homeStop(1); await settled(); tap(await until(() => q('#fb-home-games [data-game="sozcel"]'))); await wait(1600); tap(q('#fb-logo-btn')); },
-    plan: async () => { win().__fb.homeStop(-1); await settled(); tap(await until(() => q('#fb-home-adds [data-add="plan"]'))); },
+    plan: async () => { win().__fb.homeStop(-1); await settled(); await openForm('plan'); },
   };
   return { DRIVE, openGame, until, q, tap, settled, wait };
   };

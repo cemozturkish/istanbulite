@@ -1014,6 +1014,27 @@
       .controls { gap: 6px; }
       .game-status { min-height: 14px; }
     }
+    /* A short sheet: the four rows AND the three buttons under them are on
+       the screen. The hearts go up to the controls' own line, the sentence
+       of instructions steps down (the ? says all of it), and the tiles are
+       a little lower. */
+    @media (max-width: 768px) and (max-height: 520px) {
+      .game-panel { padding-top: 50px; padding-bottom: 10px; }
+      .instructions { font-size: 0.74rem; line-height: 1.25; }
+      .game-status:empty, .reset-info:empty { display: none; }
+      .word-card { min-height: 48px; padding: 4px 2px; border-bottom-width: 4px; line-height: 1.15; }
+      .words-grid { gap: 5px; }
+      .controls .ui-btn { padding-top: 10px; padding-bottom: 8px; }
+    }
+    @media (max-width: 768px) and (max-height: 430px) {
+      .instructions { display: none; }
+      body.embedded-game .mistakes { position: absolute; top: 19px; right: 46px; gap: 1px; z-index: 5; }
+      body.embedded-game .mistakes .heart { font-size: 0.8rem; }
+    }
+    /* A narrow one gives its edges to the tiles, and so to the words. */
+    @media (max-width: 345px) {
+      .game-panel { padding-left: 8px; padding-right: 8px; }
+    }
   </style>
   <link rel="stylesheet" href="frames.css?v=38">
 </head>
@@ -1312,6 +1333,7 @@ let _fitCtx = null;
 function fitFragments(grid) {
   const cards = Array.from(grid.children);
   if (!cards.length) return;
+  cards.forEach(c => { c.style.fontSize = ''; c.style.overflowWrap = ''; });
   const cs = getComputedStyle(cards[0]);
   const base = parseFloat(cs.fontSize);
   const room = cards[0].clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -1332,6 +1354,11 @@ function fitFragments(grid) {
     if (want < 8.5) c.style.overflowWrap = 'anywhere';
   });
 }
+// Measured again once the typeface is in (a narrower stand-in measured
+// first let a word through that Inter then broke) and when the room changes.
+const refitFragments = () => { const g = document.getElementById('words-grid'); if (g) fitFragments(g); };
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitFragments);
+window.addEventListener('resize', refitFragments);
 
 function toggleFragment(frag) {
   if (gameOver) return;

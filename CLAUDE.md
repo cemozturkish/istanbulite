@@ -2773,6 +2773,12 @@ either bar's height as a number — the same value also reserves the space each 
 bottom so its last row of cards clears the tab bar, and one copy left behind is how the two bars
 end up different heights. The game pages hide the bottom bar outright for their fullscreen board.
 
+**On a phone the bottom bar and the logo on it are one drawing, scaled with the screen's width**
+(`--fb-logo-w` 35.5vw, `--navbar-h` 8.65vw, `--fb-mark-foot` 2.3vw on project.html's body): the logo is
+the same share of every phone and stands over the bar's edge by the same part of itself. Never give one
+of the three a fixed number on a phone, or the logo sinks into the bar on a small one and climbs out of it
+on a big one.
+
 **Neither bar is a flat band — both are hexagon shoulders** (`--navbar-top-keep` /
 `--navbar-arc` / `--navbar-bevel`, "THE TWO BARS ARE HEXAGON SHOULDERS" in frames.css). Each one's
 inner edge — the profile bar's bottom, the tab bar's top — is the bottom of a **hexagon laid on
@@ -3102,7 +3108,7 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   from the evening steps aside while its own stays put sideways (`VMAP_OPEN`; a card turned to
   the other shore walks them across), the drawer goes
   down out of the way (`layersDrawerAway`, `hl.cardUp`), and the **petek pops up near the foot of
-  the screen, `FILE_PETEK_LIFT` (80px) above the dock line, as that evening's guest list**
+  the screen, `fileLift()` (80px, less on a short screen) above the dock line, as that evening's guest list**
   (`paintHiveEventStates`, unchanged). **The guest list is the KEFİL's petek, not the reader's**
   (`IstProfileCard.setHiveFocus(id)`, set in `renderHomeCard` before the pop): the rings, the fit
   and what is drawn count from the kefil's cell (`data-focus`; a plan's creator, a city evening's
@@ -3247,7 +3253,7 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
   card's pages are the **whole week** (city evenings and plans together, soonest first, the
   agenda's own order — `homeWeekList`), turned with ‹ › or a sideways swipe on the card
   (`turnHomeCard`, `wireHomeCardSwipe`; left is the next evening, no wrap at either end). On the
-  layered home the ‹ 1 / 2 › stands UNDER the guest list, in the room `FILE_PETEK_LIFT` leaves
+  layered home the ‹ 1 / 2 › stands UNDER the guest list, in the room `fileLift()` leaves
   above the dock line (`#fb-evpager`, `--fbl-pager-y`), and a sideways drag ANYWHERE on the
   screen turns the page (`d.turn` in `layersMove`, `homeCardSwipeDrag` / `homeCardSwipeRelease`); the
   district, the mark and the petek's guest list follow the evening on the card. The same dot, the ×, Escape or a press on the bare map
@@ -5075,8 +5081,8 @@ query or RPC the home screen makes needs its answer in `sim-db.js`.
 `html.ist-native`) and as the website (the height Safari leaves, an estimate). After build.cjs,
 `node scripts/simulasyon/shoot.cjs <out-dir> [phones] [screens] [app|web]` takes the wall's pictures
 (all 775 take about ten minutes) and `shots/olcum.json`, the text found cut off or too small. Pressing a
-picture opens the live app at that size. `BAD` in telefonlar.js is the list of what was found broken: take
-a line out once it is fixed. Chromium draws it, not WebKit. Shoot `se1,se3` after changing a screen.
+picture opens the live app at that size. `BAD` in telefonlar.js is the list of what was
+found broken and how it stands now (its page is called "Düzelen yerler"); something newly broken goes to its top. Chromium draws it, not WebKit. Shoot `se1,se3` after changing a screen.
 
 ### Onboarding — first-time intros, not a tour (`onboarding.js` + `.css`)
 
@@ -5933,6 +5939,12 @@ after the page it belongs to.
     than shrinking past pressable or clipping text; and a one-line label gives up its
     tracking and size (`min(…, Nvw)`) before it wraps, with an ellipsis as the last resort.
     Check a change at 320×500 as well as at a normal phone.
+    What gives on a short screen, by its own height: Çengel stands its definition and buttons BESIDE
+    the grid and never lets go of the keyboard (`bc-short` / `bc-side` / `bc-tall`, `layoutBoard`); the
+    evening's card goes wide and low and the guest list shrinks to stand under it (`filePose`,
+    `fileLift`); the whole petek's sign goes to the foot when members are drawn under the bar
+    (`placeWholeSign`); Güncel's Paylaş goes up to the corner and says so; Tümcel's hearts go up beside
+    the ?. The same games on a big phone are untouched by all of it (`max-height` queries).
 
 ---
 

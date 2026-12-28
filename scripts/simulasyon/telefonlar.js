@@ -82,23 +82,26 @@
   if (location.hash === '#shoot') return;
 
   // ── What was found broken, looking at every picture (28 December 2026) ──
-  // Screen, what is wrong, the phones it is on, and one it is right on.
-  // Take a line out once it is fixed.
+  // What was broken on small phones and how it stands now: screen, title,
+  // what was wrong, the phones it was wrong on, and one it was right on.
+  // Something newly found broken goes to the top until it is fixed.
   const BAD = [
-    ['cengel', 'Çengel oynanamıyor', 'Klavye ekranın altında kalıyor. Harf yazmak için her seferinde kaydırmak gerekiyor.', [['se1', 'web'], ['se3', 'web'], ['se1', 'app'], ['zoom', 'web'], ['plus8', 'web']], ['ip15', 'app']],
-    ['guncel', 'Güncel’in kartı okunmuyor', 'Kart pul kadar kalıyor, yazının yarısı kesiliyor.', [['se1', 'web']], ['ip15', 'app']],
-    ['etkinlik', 'Etkinlik kartı peteğin üstünü örtüyor', 'Kimin geldiği görünmüyor, basılacak kimse kalmıyor.', [['se1', 'web'], ['se1', 'app'], ['se3', 'web']], ['ip15', 'app']],
-    ['oyunlar', 'Oyunlarda yazı altıgenlerin üstüne biniyor', '“Oynamayan birine bas” satırı isimlerin üstünde duruyor.', [['se1', 'web']], ['ip15', 'app']],
-    ['butun', 'Bütün petekte sayaç insanları örtüyor', 'En üst sıradaki üyelerin yüzü sayacın altında kalıyor.', [['se1', 'web'], ['se3', 'web']], ['ip15', 'app']],
-    ['sehir', 'Haritanın yarısı ajandanın altında', 'Etkinlik işaretlerinin çoğu görünmüyor.', [['se1', 'web']], ['ip15', 'app']],
-    ['guncel-son', 'Güncel’de Paylaş düğmesi kayboluyor', 'Sonuçlar ekrana sığınca düğmeye yer kalmıyor.', [['se1', 'web'], ['se1', 'app'], ['se3', 'web']], ['ip15', 'app']],
-    ['sozcel-giris', 'Sözcel’in BAŞLA düğmesi ekranda yok', 'Kart uzun, düğme aşağıda kalıyor.', [['se1', 'web'], ['se1', 'app']], ['ip15', 'app']],
-    ['tumcel', 'Tümcel’de GÖNDER ekranda yok, kelimeler bölünüyor', '“komşunun” iki satıra düşüyor: “komşunu / n”.', [['se1', 'web'], ['se1', 'app']], ['ip15', 'app']],
-    ['sozcel', 'Sözcel’in harfleri çok küçülüyor', 'Altta boş yer varken kelimenin altıgenleri ufacık.', [['se1', 'web']], ['ip15', 'app']],
+    ['petek', 'Logo her telefonda aynı duruyor', 'Küçükte çubuğun içine gömülüyor, büyükte dışarı taşıyordu. Artık telefonun genişliğine göre büyüyüp küçülüyor.', [['se1', 'web'], ['se3', 'app'], ['ip15', 'app']], ['pm17', 'app']],
+    ['cengel', 'Çengel', 'Klavye ekranın altında kalıyordu. Artık hep yerinde, dar ekranda soru ızgaranın yanına geçiyor.', [['se1', 'web'], ['se3', 'web'], ['se1', 'app'], ['zoom', 'web'], ['plus8', 'web']], ['ip15', 'app']],
+    ['guncel', 'Güncel’in kartı', 'Pul kadardı, yazının yarısı kesiliyordu. Artık ekran genişliğinde.', [['se1', 'web']], ['ip15', 'app']],
+    ['etkinlik', 'Etkinlik kartı', 'Peteğin üstünü örtüyordu. Artık petek kartın altında, herkes görünüyor.', [['se1', 'web'], ['se1', 'app'], ['se3', 'web']], ['ip15', 'app']],
+    ['oyunlar', 'Oyunlardaki dürt yazısı', 'Altıgenlerin üstüne biniyordu.', [['se1', 'web']], ['ip15', 'app']],
+    ['butun', 'Bütün petekteki sayaç', 'En üst sıradakilerin yüzünü örtüyordu. Üstte biri varsa artık aşağıda duruyor.', [['se1', 'web'], ['se3', 'web']], ['ip15', 'app']],
+    ['sehir', 'Harita ve ajanda', 'Ajanda haritanın yarısını kapatıyordu. Artık alçak, işaretler görünüyor.', [['se1', 'web']], ['ip15', 'app']],
+    ['guncel-son', 'Güncel’in sonucu', 'Paylaş kayboluyor, haberler kesiliyordu. Kısa ekranda Paylaş artık sağ üstte.', [['se1', 'web'], ['se1', 'app'], ['se3', 'web']], ['ip15', 'app']],
+    ['sozcel-giris', 'Sözcel’in girişi', 'BAŞLA düğmesi ekranın altında kalıyordu.', [['se1', 'web'], ['se1', 'app']], ['ip15', 'app']],
+    ['sozcel', 'Sözcel', 'Altıgenler ve harf tuşları ufacıktı.', [['se1', 'web']], ['ip15', 'app']],
+    ['tumcel', 'Tümcel', 'GÖNDER ekranda yoktu, “komşunun” ikiye bölünüyordu.', [['se1', 'web'], ['se1', 'app']], ['ip15', 'app']],
+    ['not', 'Not bırakma', 'Göndermek için kaydırmak gerekiyordu.', [['se1', 'web'], ['se3', 'web']], ['ip15', 'app']],
   ];
 
   // ── The wall ──
-  const KEEP = 'sim_phones_v2';
+  const KEEP = 'sim_phones_v3';
   let st = { mode: 'app', by: 'bad', screen: 'petek', phone: 'se3' };
   try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEEP) || '{}')); } catch (e) { /* a fresh one */ }
   const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(st)); } catch (e) { /* this visit only */ } };
@@ -130,8 +133,8 @@
     $('by').value = st.by;
     $('mode').hidden = $('pick').hidden = st.by === 'bad';
     if (st.by === 'bad') {
-      $('wall').innerHTML = `<p class="lead">Yeni iPhone’larda ekranlar yerinde duruyor. Sorunlar küçük ve eski iPhone’larda, en çok da internetten açınca, çünkü Safari’nin çubukları da yer yiyor. Her satırın sonundaki telefon, olması gerekeni gösteriyor. Bir telefona bas, uygulama o boyda canlı açılsın.</p>`
-        + BAD.map(([sid, t, why, bad, good]) => `<h2>${esc(t)}</h2><p class="lead">${esc(why)}</p><div class="wall">${[...bad, good].map((x, i, a) => cardHTML(phone(x[0]), screen(sid), phone(x[0]).name, (x[1] === 'app' ? 'Uygulama' : 'İnternet') + (i === a.length - 1 ? ', olması gereken' : ''), x[1])).join('')}</div>`).join('');
+      $('wall').innerHTML = `<p class="lead">Küçük telefonlarda bozuk olan yerlerin şimdiki hâli. Her satırın sonundaki telefon karşılaştırmak için. Bir telefona bas, uygulama o boyda canlı açılsın.</p>`
+        + BAD.map(([sid, t, why, bad, good]) => `<h2>${esc(t)}</h2><p class="lead">${esc(why)}</p><div class="wall">${[...bad, good].map((x, i, a) => cardHTML(phone(x[0]), screen(sid), phone(x[0]).name, (x[1] === 'app' ? 'Uygulama' : 'İnternet') + (i === a.length - 1 ? ', karşılaştırmak için' : ''), x[1])).join('')}</div>`).join('');
       return;
     }
     const list = (st.by === 'screen' ? SCREENS.map(s => [s.id, s.t]) : PHONES.map(p => [p.id, p.name]));
