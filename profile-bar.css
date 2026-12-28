@@ -105,7 +105,8 @@
    the corner. So the shoulder is the same shape at any screen width
    and at any notch depth, with nothing to resolve but the box the
    browser has already laid out. */
-#ist-pc-mount::before {
+#ist-pc-mount::before,
+#ist-pc-mount::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -123,11 +124,28 @@
     0 var(--navbar-top-keep, 34%)
   );
 }
+/* ── And it turns red with the bottom bar ──
+   While the whole petek stands (html.fb-bar-lit, project.html) both bars
+   are the palette's red. A second layer cut to the same shape, faded in
+   over the ink, because a gradient does not transition. The small line
+   goes light with it: its gray cannot be read on the red. */
+#ist-pc-mount::after {
+  opacity: 0;
+  transition: opacity 0.3s ease-in;
+  background: linear-gradient(to top, var(--fb-bar-lit-stroke, transparent) 0 var(--navbar-stroke-w, 2px), var(--fb-bar-lit, transparent) 0);
+}
+html.fb-bar-lit #ist-pc-mount::after { opacity: 1; transition: opacity 0.45s ease-out; }
+html.fb-bar-lit #ist-pc-mount { --navbar-ink-label: color-mix(in srgb, var(--navbar-ink-label-active) 84%, var(--fb-bar-lit)); }
+#ist-pc-mount .ist-pc-meta { transition: color 0.3s ease; }
+@media (prefers-reduced-motion: reduce) {
+  #ist-pc-mount::after, #ist-pc-mount .ist-pc-meta { transition: none !important; }
+}
 /* In the app the corners stop at the top of the names instead (see
    --ist-pc-name-top above). The website keeps the share-of-the-box
    shoulder: its bar is laid out under Safari's own chrome, and the
    app is where this was tuned and measured. */
-html.ist-native #ist-pc-mount::before {
+html.ist-native #ist-pc-mount::before,
+html.ist-native #ist-pc-mount::after {
   clip-path: polygon(
     0 0,
     100% 0,

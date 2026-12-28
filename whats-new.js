@@ -62,8 +62,8 @@
           at: 'whole',
           k:     { tr: 'Logo', en: 'The logo' },
           title: { tr: 'Logoya basınca su yükseliyor', en: 'The water rises in the logo' },
-          body:  { tr: 'Harfler suyla dolar, alt bar kızarır. Petek açık kaldıkça öyle durur; geri dönmek için logoya bir daha bas.',
-                   en: 'The letters fill and the bottom bar turns red. It stays so while the petek is open; press the logo again to go back.' },
+          body:  { tr: 'Harfler suyla dolar, üst ve alt bar kızarır. Petek açık kaldıkça öyle durur; geri dönmek için logoya bir daha bas.',
+                   en: 'The letters fill and both bars turn red. It stays so while the petek is open; press the logo again to go back.' },
         },
         {
           at: 'games.ikilem',

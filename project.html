@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="palette.css?v=25">
   <link rel="stylesheet" href="ui.css?v=4">
   <link rel="stylesheet" href="profile-card.css?v=136">
-  <link rel="stylesheet" href="profile-bar.css?v=7">
+  <link rel="stylesheet" href="profile-bar.css?v=8">
   <script src="avatar.js?v=7" defer></script>
   <script src="profile-card.js?v=153" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="onboarding.css?v=24">
   <script src="onboarding.js?v=56" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
-  <script src="whats-new.js?v=29" defer></script>
+  <script src="whats-new.js?v=30" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=5">
@@ -1869,11 +1869,11 @@
        same breath, the bottom bar fades from its charcoal to the
        palette's red; it stays red while the whole petek stands and goes
        back as the sea drains (paintBarLit, html.fb-bar-lit). The top bar
-       keeps its charcoal. A layer of its own over the bar's ink, cut to
+       does the same (profile-bar.css). A layer of its own over the bar's ink, cut to
        the same shoulder, because that ink is a gradient (the stroke on
        its top edge) and a gradient does not transition -- the layer's
        opacity does, on the compositor. In over the sea's own rise
-       (900ms), out over its drain (600ms). Nothing of it spills onto the
+       (450ms), out over its drain (300ms). Nothing of it spills onto the
        ground above the bar. The header's own box follows too, for
        Safari's toolbar tint (see frames.css). */
     :root {
@@ -1888,7 +1888,7 @@
       z-index: -1;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.6s ease-in;
+      transition: opacity 0.3s ease-in;
       will-change: opacity;
       background: linear-gradient(var(--fb-bar-lit-stroke) 0 var(--navbar-stroke-w, 2px), var(--fb-bar-lit) 0);
       clip-path: polygon(
@@ -1900,9 +1900,9 @@
         0 100%
       );
     }
-    html.fb-bar-lit .fb-bar-light { opacity: 1; transition: opacity 0.9s ease-out; }
-    .section-rule > header { transition: background-color 0.6s ease-in; }
-    html.fb-bar-lit .section-rule > header { transition: background-color 0.9s ease-out; }
+    html.fb-bar-lit .fb-bar-light { opacity: 1; transition: opacity 0.45s ease-out; }
+    .section-rule > header { transition: background-color 0.3s ease-in; }
+    html.fb-bar-lit .section-rule > header { transition: background-color 0.45s ease-out; }
     @media (max-width: 768px) {
       html.fb-bar-lit .section-rule > header { background: var(--fb-bar-lit) !important; }
     }
@@ -2829,7 +2829,7 @@
     body.fb-petek-on nav b.fb-logo-btn .fb-logo {
       background-image: none;
       background-color: var(--fb-mark-line);
-      transition: background-color 0.45s ease;
+      transition: background-color 0.3s ease;
     }
     html.fb-bar-lit body.fb-petek-on nav b.fb-logo-btn .fb-logo { background-color: var(--fb-mark-fill); }
     /* And the contour behind them is the red bar's own top line. */
@@ -15178,8 +15178,8 @@ function setHiveWhole(on) {
 // as it closes -- so the mark says "the petek is up" and is the way out.
 // `held` is true from the first rising frame until the last draining one
 // has gone; the language hold stands off the layer while it is.
-const PETEK_FILL_UP = 900;     // ms, empty -> full
-const PETEK_FILL_DOWN = 600;   // ms, full -> empty
+const PETEK_FILL_UP = 450;     // ms, empty -> full
+const PETEK_FILL_DOWN = 300;   // ms, full -> empty
 const petekFill = { held: false, pos: 0, raf: 0 };
 function petekFillTo(on) {
   const btn = document.getElementById('fb-logo-btn');
