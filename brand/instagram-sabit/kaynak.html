@@ -26,7 +26,7 @@
   .orta { text-align: center; } .sag { text-align: right; }
   h1 { position: absolute; left: 77px; right: 84px; top: 66px; font-size: 168px; line-height: 168px; font-weight: 900; letter-spacing: -.03em; color: #000; white-space: nowrap; }
   .orta h1 { left: 84px; } .sag h1 { right: 87px; }
-  h2 { position: absolute; left: 84px; right: 84px; top: 244px; font-size: 62px; line-height: 72px; font-weight: 800; letter-spacing: -.03em; }
+  h2 { position: absolute; left: 84px; right: 84px; top: 244px; font-size: 72px; line-height: 72px; font-weight: 800; letter-spacing: -.02em; }
   h3 { position: absolute; left: 84px; right: 84px; top: 326px; font-size: 40px; line-height: 48px; font-weight: 800; letter-spacing: -.01em; color: var(--red); }
   .win { position: absolute; left: 0; right: 0; top: 404px; bottom: 0; border-top: 8px solid var(--ink); overflow: hidden; }
   /* The scene's own y runs from the rule down: 0 to 1028. */
@@ -49,9 +49,9 @@
 <body>
 <script>
 const POSTS = [
-  { cls: 'sol',  slug: '1-gunluk',   head: 'GÜNLÜK',   sub: 'Her gün yeni oyun.',   n: '2027’de 365 defa' },
-  { cls: 'orta', slug: '2-haftalik', head: 'HAFTALIK', sub: 'Her hafta yeni plan.', n: '2027’de 52 defa' },
-  { cls: 'sag',  slug: '3-aylik',    head: 'AYLIK',    sub: 'Her ay yeni petek.',   n: '2027’de 12 defa' }
+  { cls: 'sol',  slug: '1-gunluk',   head: 'GÜNLÜK',   sub: 'OYUNLAR',   n: '2027’de 365 defa' },
+  { cls: 'orta', slug: '2-haftalik', head: 'HAFTALIK', sub: 'PLANLAR', n: '2027’de 52 defa' },
+  { cls: 'sag',  slug: '3-aylik',    head: 'AYLIK',    sub: 'PETEKLER',   n: '2027’de 12 defa' }
 ];
 const pts = (cx, cy, w) => [0,1,2,3,4,5].map(i => { const a = Math.PI / 180 * (60 * i - 90), r = w / Math.sqrt(3); return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
 const card = (x, y, w, k, t, more = '') => `<div class="card" style="left:${x}px;top:${y}px;width:${w}px"><div class="k">${k}</div>${t ? `<div class="t">${t}</div>` : ''}${more}</div>`;
