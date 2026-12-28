@@ -85,7 +85,7 @@
   // Screen, what is wrong, the phones it is on, and one it is right on.
   // Take a line out once it is fixed.
   const BAD = [
-    ['cengel', 'Çengel oynanamıyor', 'Klavye ekranın altında kalıyor. Harf yazmak için her seferinde kaydırmak gerekiyor.', [['se1', 'web'], ['se3', 'web'], ['se1', 'app']], ['ip15', 'app']],
+    ['cengel', 'Çengel oynanamıyor', 'Klavye ekranın altında kalıyor. Harf yazmak için her seferinde kaydırmak gerekiyor.', [['se1', 'web'], ['se3', 'web'], ['se1', 'app'], ['zoom', 'web'], ['plus8', 'web']], ['ip15', 'app']],
     ['guncel', 'Güncel’in kartı okunmuyor', 'Kart pul kadar kalıyor, yazının yarısı kesiliyor.', [['se1', 'web']], ['ip15', 'app']],
     ['etkinlik', 'Etkinlik kartı peteğin üstünü örtüyor', 'Kimin geldiği görünmüyor, basılacak kimse kalmıyor.', [['se1', 'web'], ['se1', 'app'], ['se3', 'web']], ['ip15', 'app']],
     ['oyunlar', 'Oyunlarda yazı altıgenlerin üstüne biniyor', '“Oynamayan birine bas” satırı isimlerin üstünde duruyor.', [['se1', 'web']], ['ip15', 'app']],
@@ -110,16 +110,27 @@
     return `<button type="button" class="card" data-p="${p.id}" data-s="${s.id}" data-m="${mode}">
       <span class="ph${p.cut ? '' : ' sq'}" style="width:${wide}%"><span class="scr" style="aspect-ratio:${p.w}/${p.h}">
         ${p.cut ? `<span class="cut ${p.cut}"></span>` : ''}${mode === 'web' && !(p.cut && p.cut !== 'web') ? `<span class="url" style="top:0;height:${pc(g.y, p.h)}">istanbulite.net</span>` : ''}
-        <img loading="lazy" alt="${esc(s.t + ', ' + p.name)}" src="shots/${p.id}-${mode}-${s.id}.jpg" style="top:${pc(g.y, p.h)}">
+        <img alt="${esc(s.t + ', ' + p.name)}" data-pack="${s.id}-${mode}" data-id="${p.id}" style="top:${pc(g.y, p.h)}">
         ${mode === 'web' && p.cut && p.cut !== 'web' ? `<span class="url" style="bottom:0;height:${pc(p.h - g.y - g.h, p.h)}">istanbulite.net</span>` : ''}
       </span></span><b>${esc(title)}</b><small>${esc(sub)}</small></button>`;
   }
-  function paint() {
+  // A picture comes when its phone is near the screen.
+  const packs = {};
+  const near = new IntersectionObserver((es) => es.forEach(async (e) => {
+    if (!e.isIntersecting) return;
+    const im = e.target, k = im.dataset.pack; near.unobserve(im);
+    try {
+      const all = await (packs[k] = packs[k] || fetch('packs/' + k + '.json').then(r => r.json()));
+      im.src = 'data:image/webp;base64,' + all[im.dataset.id];
+    } catch (err) { delete packs[k]; im.style.opacity = 1; }
+  }), { rootMargin: '500px' });
+  function paint() { draw(); near.disconnect(); document.querySelectorAll('img[data-pack]').forEach(i => near.observe(i)); }
+  function draw() {
     document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === st.mode));
     $('by').value = st.by;
     $('mode').hidden = $('pick').hidden = st.by === 'bad';
     if (st.by === 'bad') {
-      $('wall').innerHTML = `<p class="lead">Büyük telefonlarda her şey yerinde. Sorunlar küçük iPhone’larda ve en çok internetten açınca, çünkü Safari’nin çubukları da yer yiyor. Her satırın sonundaki telefon, olması gerekeni gösteriyor. Bir telefona bas, uygulama o boyda canlı açılsın.</p>`
+      $('wall').innerHTML = `<p class="lead">Yeni iPhone’larda ekranlar yerinde duruyor. Sorunlar küçük ve eski iPhone’larda, en çok da internetten açınca, çünkü Safari’nin çubukları da yer yiyor. Her satırın sonundaki telefon, olması gerekeni gösteriyor. Bir telefona bas, uygulama o boyda canlı açılsın.</p>`
         + BAD.map(([sid, t, why, bad, good]) => `<h2>${esc(t)}</h2><p class="lead">${esc(why)}</p><div class="wall">${[...bad, good].map((x, i, a) => cardHTML(phone(x[0]), screen(sid), phone(x[0]).name, (x[1] === 'app' ? 'Uygulama' : 'İnternet') + (i === a.length - 1 ? ', olması gereken' : ''), x[1])).join('')}</div>`).join('');
       return;
     }

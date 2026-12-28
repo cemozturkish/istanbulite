@@ -47,12 +47,33 @@ const MEASURE = () => {
   return out;
 };
 
+// The wall reads one file per screen and mode (packs/<screen>-<mode>.json,
+// phone -> picture), so a published copy is fifty files and not eight hundred.
+async function pack() {
+  const dir = path.join(DIR, 'packs'); fs.mkdirSync(dir, { recursive: true });
+  const browser = await chromium.launch(), page = await browser.newPage();
+  await page.goto(`http://127.0.0.1:${server.address().port}/devices.js`);
+  for (const s of SCREENS) for (const mode of ['app', 'web']) {
+    const ids = PHONES.map(p => p.id).filter(id => fs.existsSync(path.join(SHOTS, `${id}-${mode}-${s.id}.jpg`)));
+    if (!ids.length) continue;
+    const out = await page.evaluate(async ([ids, tail]) => Object.fromEntries(await Promise.all(ids.map(async (id) => {
+      const im = await createImageBitmap(await (await fetch('/shots/' + id + tail)).blob());
+      const c = document.createElement('canvas'); c.width = Math.round(im.width / 1.5); c.height = Math.round(im.height / 1.5);
+      const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, c.width, c.height);
+      return [id, c.toDataURL('image/webp', 0.72).split(',')[1]];
+    }))), [ids, `-${mode}-${s.id}.jpg`]);
+    fs.writeFileSync(path.join(dir, `${s.id}-${mode}.json`), JSON.stringify(out));
+  }
+  await browser.close();
+}
+
 (async () => {
   await new Promise(r => server.listen(0, '127.0.0.1', r));
   const url = `http://127.0.0.1:${server.address().port}/telefonlar.html#shoot`;
   const jobs = [];
   for (const p of PHONES) for (const mode of p.group === 'Android' ? ['web'] : ['app', 'web']) for (const s of SCREENS)
     if (has(ph, p.id) && has(sc, s.id) && has(md, mode)) jobs.push({ p, mode, s });
+  if (ph === 'none') console.log('packing the pictures already taken');
   const file = path.join(SHOTS, 'olcum.json');
   const found = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : {};
   const total = jobs.length; let done = 0;
@@ -79,6 +100,7 @@ const MEASURE = () => {
     await browser.close();
   }));
   fs.writeFileSync(file, JSON.stringify(found, null, 1));
+  await pack();
   server.close();
   console.log(total + ' pictures -> ' + SHOTS);
 })();
