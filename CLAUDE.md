@@ -3562,25 +3562,22 @@ the lane wave (`--fb-logo-a/-b/-f`), and the mark's own **body** is this. The fi
 the app is *in*; this one only exists while a finger is on it, which is the only reason it may
 share the mark at all.
 
-**`.fb-hold-frame` is a real element, not a pseudo** (a crossfade — or here, a flip — needs
-somewhere to write a changing `background-image`, and the button already spends its one
-`::before`/`::after` pair on the ring and the resting fill). It wears the same
-`logo-fill-mask.png` silhouette as the resting fill, at the same size and position, and sits on
-the **same 1200×400 canvas the ten loading frames themselves are drawn on** — so a frame dropped
-in as its `background-image` lands registered pixel-for-pixel under `.fb-logo`'s own strokes
-above it, no second alignment to keep in step with the first. Because it is the real artwork, it
-is filtered through the same ladder the curtain itself is (`#ist-loading-ink` in palette.css, see
-"the loading screen is the third ladder") rather than staying raw grayscale — so it reads the
-earth palette's own sea instead of the frames' drawn gray, exactly as the curtain already does.
-Per **palette** and not per **theme**, same as the curtain: it does not track day/night, only
-which palette the reader is on — a splash that changed with the sun while the door stayed the
-same colour, or the other way round, would be a mismatch between the two.
+**`.fb-hold-frame` is a real element, not a pseudo** (the button already spends its one
+`::before`/`::after` pair on the ring and the resting fill). It is a flat red (`--fb-map-red`) cut by
+`assets/loading/logo-sea-mask.png`: the water of the ten loading drawings, stacked in one file, so the
+sea can be any colour and no step can arrive before its picture. `--fb-sea` (0 dry … 9 full) says which
+drawing shows.
+
+**The logo's colours, and the bar's** (the owner's choice): at rest a dark line round light letters
+(`--fb-mark-line` / `--fb-mark-fill`), never the bar's own colour inside them, and both bars the same
+charcoal. Pressed (`html.fb-bar-lit`), the water rises red, the line turns white and the bottom bar alone
+fades to the same red, with no glow over it.
 
 Seven things about it:
 
 - **A flip, not a crossfade** (`showHoldFrame`) — the same idiom the rest of this file already
-  uses for its own drawings ("a flip book flips"): each step sets `transition: none` and swaps the
-  `background-image` in the same synchronous call, so the frame snaps rather than fades. Ten
+  uses for its own drawings ("a flip book flips"): each step sets `transition: none` and writes
+  `--fb-sea` in the same synchronous call, so the frame snaps rather than fades. Ten
   frames over the fill's own 1.5s duration (`LANG_HOLD_FRAME_MS = LANG_HOLD_FILL / 9`), read off
   elapsed time on a `requestAnimationFrame` loop rather than counted in steps, so a dropped tick
   (a busy main thread) is never a frame the reader simply never got — the next one catches
