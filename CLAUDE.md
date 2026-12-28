@@ -1918,8 +1918,8 @@ coordinates that say where each paper hangs.
   in sozcel.html; not onboarding, which is said once). **A finished board never shows it** and opens
   straight on the results, as Güncel does: both ask `gameStorage.finishedToday` (this browser's save, then
   the result row) before the card may appear; the Sözcü's own night keeps the intro. It is: SÖZCEL dropped in letter by letter, tonight's word as its shape
-  (a hexagon per letter, a step per syllable, the letters shown once it is solved), the Sözcü, where
-  the reader stands (attempts left / found / missed), and a three-key legend of the keyboard's
+  (a hexagon per letter, a step per syllable, the letters shown once it is solved), the Sözcü, how many
+  letters and syllables it has, where the reader stands once they have guessed (attempts left / found / missed), and a three-key legend of the keyboard's
   colours. While it stands (`html.sz-intro-on`) the board, band and keyboard wait; a tap, its
   button, GİR or Enter lets them in (`closeSozcelIntro`) and the keyboard rises in a wave
   (`keyboardEnter`). Filled as things land via `fillSozcelIntro()`. Not on `?sozcu=1`.
