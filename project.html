@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="onboarding.css?v=24">
   <script src="onboarding.js?v=56" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
-  <script src="whats-new.js?v=31" defer></script>
+  <script src="whats-new.js?v=32" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=5">
@@ -1622,6 +1622,12 @@
       transition: opacity 0.3s ease, transform 0.3s ease;
     }
     .fb.fb-whole-wash .fb-reset { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.35s; }
+    /* The same sign standing in the month's sheet, under the calendar. */
+    .fb-reset.fb-month-reset {
+      position: static; transform: none; opacity: 1; transition: none;
+      min-width: 0; padding-left: 6px; padding-right: 6px;
+    }
+    .fb-reset.fb-month-reset .rk { font-size: min(0.6rem, 2.7vw); letter-spacing: 0.12em; }
     .fb-reset .rk {
       font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em;
       color: var(--lit-red, var(--ink-red));
@@ -8766,7 +8772,8 @@ function monthSheetHTML(rows, failed) {
     '<div class="po-band"><div class="po-in"><span>' + esc(up((en ? 'Today is ' : 'Bugün ') + weekday)) + '</span>' +
       (rows && rows.length ? evCountHTML(rows.length) : '') + '</div></div>' +
     '<div class="po">' +
-      '<div class="fb-cal"><div class="fb-cal-grid">' + grid + '</div></div>' + list +
+      '<div class="fb-cal"><div class="fb-cal-grid">' + grid + '</div></div>' +
+      '<div class="fb-reset fb-month-reset" id="fb-month-reset" data-month="' + esc(monthName) + '">' + monthResetHTML(monthName) + '</div>' + list +
     '</div>' +
   '</div>';
 }
@@ -8793,6 +8800,7 @@ async function openMonthSheet() {
   if (homeOpen) closeHomeCard();
   const seq = ++_monthSeq;
   renderMonthSheet(null);
+  monthResetClock(true);
   const body = document.getElementById('fb-month-body');
   if (body) body.scrollTop = 0;
   if (overlay.hidden || !overlay.classList.contains('open')) IstSheet.open(overlay);
@@ -8807,6 +8815,7 @@ async function openMonthSheet() {
   introFirst('month', () => IstSheet.isOpen('fb-month-overlay'));
 }
 function closeMonthSheet() {
+  monthResetClock(false);
   _monthSeq++;
   const overlay = document.getElementById('fb-month-overlay');
   if (overlay && !overlay.hidden) IstSheet.close(overlay);
@@ -15001,6 +15010,13 @@ function paintPetekReset() {
   const el = document.getElementById('fb-reset');
   if (!el) return;
   const en = planEnglish();
+  el.setAttribute('lang', en ? 'en' : 'tr');
+  el.innerHTML = petekResetHTML(en ? 'PETEK RESETS IN' : 'PETEĞİN SIFIRLANMASINA');
+}
+// The label over the time left. The whole petek's sign and the month's
+// calendar (monthResetHTML) print the same one.
+function petekResetHTML(label) {
+  const en = planEnglish();
   let ms = Math.max(0, nextPetekReset() - new Date());
   const d = Math.floor(ms / 86400000); ms -= d * 86400000;
   const h = Math.floor(ms / 3600000); ms -= h * 3600000;
@@ -15011,8 +15027,7 @@ function paintPetekReset() {
     (en ? one + (n === 1 ? '' : 'S') : tr) + '</i></span>';
   const val = (d > 0 ? unit(d, 'GÜN', 'DAY') : '') + unit(h, 'SAAT', 'HOUR') +
     unit(mi, 'DAKİKA', 'MINUTE') + unit(se, 'SANİYE', 'SECOND');
-  el.setAttribute('lang', en ? 'en' : 'tr');
-  el.innerHTML = '<span class="rk">' + esc(en ? 'PETEK RESETS IN' : 'PETEĞİN SIFIRLANMASINA') + '</span>' +
+  return '<span class="rk">' + esc(label) + '</span>' +
     '<span class="rv">' + val + '</span>';
 }
 function petekResetClock(on) {
@@ -15021,6 +15036,24 @@ function petekResetClock(on) {
   if (!on) return;
   paintPetekReset();
   petekResetTimer = setInterval(paintPetekReset, 1000);
+}
+
+// The same countdown under the month's calendar, naming the month whose
+// petek it is. Ticks while the month's sheet is up.
+let monthResetTimer = 0;
+function monthResetHTML(monthName) {
+  const en = planEnglish();
+  return petekResetHTML(String(monthName).toLocaleUpperCase(en ? 'en' : 'tr-TR') +
+    (en ? ' PETEK RESETS IN' : ' PETEĞİNİN SIFIRLANMASINA'));
+}
+function monthResetClock(on) {
+  clearInterval(monthResetTimer);
+  monthResetTimer = 0;
+  if (!on) return;
+  monthResetTimer = setInterval(() => {
+    const el = document.getElementById('fb-month-reset');
+    if (el) el.innerHTML = monthResetHTML(el.dataset.month);
+  }, 1000);
 }
 
 // The level rail stands over the whole petek. It lives in #fb-home, which
@@ -15794,6 +15827,7 @@ function unmount() {
   cancelAnimationFrame(hiveWholeRaf);
   hiveWholeRaf = 0;
   hiveWhole = false;
+  monthResetClock(false);
   petekResetClock(false);
   paintBarLit(false);
   if (box) { box.classList.remove('fb-whole-wash', 'fb-whole-on'); closeShores(true); }
