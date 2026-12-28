@@ -66,11 +66,11 @@
                    en: 'Pull your agenda up: each day has its frame. Press the date at the top right: days gone by are crossed out, and the time left until the petek resets is under them.' },
         },
         {
-          at: 'games.ikilem',
-          k:     { tr: 'İkilem', en: 'İkilem' },
-          title: { tr: 'Peteğindekiler cevapların üstünde', en: 'Your petek, on the answers' },
-          body:  { tr: 'Bir anketi cevapla: peteğinde senden önce cevaplayanların avatarları seçtikleri tarafta çıkar.',
-                   en: 'Answer a poll: the avatars of those on your petek who answered before you stand on the side they took.' },
+          at: 'me',
+          k:     { tr: 'Avatar', en: 'Avatar' },
+          title: { tr: 'Avatarına yeni saçlar, kıyafetler', en: 'New hair and clothes for your avatar' },
+          body:  { tr: 'Adına bas, Kişiselleştir’i aç: 9 yeni saç, 6 yeni kıyafet, gözlükten kulaklığa aksesuarlar.',
+                   en: 'Press your name and open Customize: 9 new hairstyles, 6 new outfits, and accessories from glasses to headphones.' },
         },
         {
           at: 'me',

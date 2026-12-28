@@ -267,7 +267,13 @@ with checks(sira, dosya, aranan, var) as (
     (62, 'db/ikilem.sql',                             'İkilem: sorular, günler, oylar (ikilem_*) + oyun listesinde ikilem',
          to_regclass('public.ikilem_votes') is not null
          and to_regprocedure('public.ikilem_vote(date,integer,integer)') is not null
-         and to_regprocedure('public.admin_ikilem_save(date,text,text,jsonb)') is not null)
+         and to_regprocedure('public.admin_ikilem_save(date,text,text,jsonb)') is not null),
+
+    -- ── Aralık: avatar dolabı ──
+    (63, 'db/avatar_wardrobe.sql',                    'yeni saç, aksesuar ve kıyafetler (profiles_avatar_hair_check)',
+         exists (select 1 from pg_constraint
+                  where conname = 'profiles_avatar_hair_check'
+                    and pg_get_constraintdef(oid) like '%headscarf%'))
 )
 select
   case when var then '✓ VAR' else '✗ EKSİK' end as durum,

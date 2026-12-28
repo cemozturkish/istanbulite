@@ -2615,7 +2615,9 @@ jail bars; `outline()` grows all of them together for the two lines, so any hair
 The tones are fills in frames.css ("THE AVATAR IS DRAWN"), all mixed from `--av-paper` and `--av-ink`,
 and the ground is `--av-backdrop`, so it follows both palettes and the night by itself. A new hair,
 shirt or accessory is an entry in avatar.js, its option in profile-card.js, and a value the column's
-check constraint accepts (`db/avatar_*.sql`). The avatar steps down only a little at night: dimmed
+check constraint accepts (`db/avatar_wardrobe.sql` has the whole list; admin.html's `PP_AVATAR_*` lists
+are the politicians' copy). Every hair, accessory and piece of clothing is open to everybody; the headscarf
+is one of the hairs. Look at a new one at 40px and with every hair before keeping it. The avatar steps down only a little at night: dimmed
 with the page, nobody could read it.
 
 **Nobody is bare-chested, so the shirt is the one layer with no "none"** (`DEFAULT_SHIRT` in

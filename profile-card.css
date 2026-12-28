@@ -297,6 +297,15 @@
    arrows stand in one column down the box, whatever each part is called. */
 .po-steps .ui-row { padding-right: 8px; }
 .po-step { flex: 0 1 min(13rem, 64%); }
+/* A two-word name takes a second line, no taller than the arrows. */
+.po-step .ui-step-v { white-space: normal; line-height: 1.1; font-size: min(0.9rem, 3.6vw); }
+@media (max-width: 360px) {
+  .po-step { gap: 3px; grid-template-columns: 30px minmax(0, 1fr) 30px; }
+  .po-step .ui-step-btn { width: 30px; }
+  .po-step .ui-step-v { font-size: 3.4vw; }
+  .po-steps .ui-row { gap: 6px; }
+  .po-steps .ui-row-k { letter-spacing: 0.05em; }
+}
 .po-step-lock { display: inline-block; margin-left: 6px; vertical-align: -1px; color: var(--muted); }
 .po-step-lock svg { width: 11px; height: 11px; display: block; }
 .po-code {
