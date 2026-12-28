@@ -5070,6 +5070,15 @@ how the onboarding and the week screen are reviewed. Rebuild it after changing e
 onboarding.js needs a line in `CARDS` (sim.js) and, if getting there is a new move, in `DRIVE`. A new
 query or RPC the home screen makes needs its answer in `sim-db.js`.
 
+**`renk.html` is the same simulation for the colours**: the app twice, day and night side by side, on
+the same screen. Each half takes one of several directions per palette (`SCHEMES` in `renk-tema.js`:
+about fourteen base colours, `derive()` turns them into every token and the few rules a dark sea
+needs), painted live through `Palette.preview`; any base colour can be changed and the choice is
+copied as text. "Şimdiki" is the live palette. Nothing in it is on the site: a settled direction is
+baked into palette.css / frames.css / profile-card.css, and the `site_palette` row emptied (it
+outranks the stylesheets). Its screens are `LOOKS` in sim.js. Published as an artifact with
+`renk.html` as `index.html`.
+
 ### Onboarding — first-time intros, not a tour (`onboarding.js` + `.css`)
 
 **Nothing walks a new member through the app.** They land on the home screen standing in their own

@@ -48,6 +48,13 @@
   const MONTH = { at: '2027-01-01T11:00:00+03:00', night: '2027-01-01T21:00:00+03:00', from: '2026-12-01', to: '2026-12-31' };
   const BOTH = { at: '2027-02-01T09:30:00+03:00', night: '2027-02-01T21:00:00+03:00', from: '2027-01-01', to: '2027-01-31' };
   const tieP = (x) => x.ps[1] && x.ps[0].s === x.ps[1].s, tieD = (x) => x.ds[1] && x.ds[0][1] === x.ds[1][1];
+  // The colour page's screens (renk.html): the app as a member who has seen
+  // every card finds it.
+  const LOOKS = [
+    { key: 'city', t: 'Harita' }, { key: 'petek', t: 'Petek' }, { key: 'games', t: 'Oyunlar' }, { key: 'event', t: 'Etkinlik' }, { key: 'week', t: 'Ajanda' },
+    { key: 'whole', t: 'Bütün petek' }, { key: 'profile', t: 'Profil' }, { key: 'customize', t: 'Kişiselleştir' }, { key: 'plan', t: 'Form' }, { key: 'month', t: 'Ay' },
+    { key: 'game.sozcel.red', t: 'Sözcel' }, { key: 'game.sozcel.end', t: 'Sözcel bitti' }, { key: 'game.guncel', t: 'Güncel' }, { key: 'results', t: 'Hafta', when: true },
+  ].map(x => Object.assign({ petek: 'friends' }, x, { id: 'renk-' + x.key, tab: 'ilk', card: true, look: true, played: x.key === 'profile' }));
   const RESULTS = [
     { id: 'h-besli', t: 'İlk beştesin', s: 'İlçen de ilk beşte. En sık görülecek hâli.', when: WEEK, me: [0.75, 0.85], want: x => x.me >= 2 && x.me <= 5 && x.nb >= 2 && x.nb <= 5 && !tieP(x) && !tieD(x) },
     { id: 'h-birinci', t: 'Haftanın birincisi sensin', s: 'İlçen de birinci.', when: WEEK, me: [1, 1], want: x => x.me === 1 && x.nb === 1 && !tieP(x) && !tieD(x) },
@@ -58,17 +65,22 @@
     { id: 'a-ay', t: 'Ay başı', s: '1 Ocak: Aralık ayının sonuçları.', when: MONTH, me: [0.7, 0.8], want: x => x.me >= 2 && x.me <= 8 },
     { id: 'a-ikisi', t: 'Ay başı pazartesiye denk geldi', s: '1 Şubat: önce ay çıkıyor, uygulamayı bir daha açınca hafta.', when: BOTH, me: [0.7, 0.8], both: true },
   ].map(x => Object.assign(x, { tab: 'hafta', petek: 'friends' }));
+  LOOKS.forEach(x => { if (x.when) Object.assign(x, RESULTS[0], { id: x.id, look: true, t: x.t }); });
   const ALL = [...STARTS, ...CARDS, ...RESULTS];
-  const byId = (id) => ALL.find(x => x.id === id);
+  const byId = (id) => ALL.find(x => x.id === id) || LOOKS.find(x => x.id === id);
+  // Standing inside renk.html this page is only a phone: no panel, nothing
+  // remembered, taken from screen to screen by window.SimPhone.
+  const PHONE = window.name.startsWith('telefon');
+  if (PHONE) document.documentElement.classList.add('phone-only');
   // Cards that never owe themselves to a scene that is not about them.
   const KEYS = CARDS.map(c => c.key);
 
   // ── What is remembered in this browser ──
   const KEEP = 'sim_v1';
   let st = { tab: 'ilk', at: 'yeni', lang: 'tr', hour: 'day', palette: 'mono', size: '393x852', notes: {}, copy: {} };
-  try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEEP) || '{}')); } catch (e) { /* a fresh one */ }
+  if (PHONE) st.size = 'fit'; else try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEEP) || '{}')); } catch (e) { /* a fresh one */ }
   if (!byId(st.at)) st.at = 'yeni';
-  const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(st)); } catch (e) { /* this visit only */ } };
+  const keep = () => { if (PHONE) return; try { localStorage.setItem(KEEP, JSON.stringify(st)); } catch (e) { /* this visit only */ } };
   let COPY = null, seen = new Set(), run = 0, win = null;
   const cur = () => byId(st.at);
   const copyId = (key) => key + '.' + st.lang;
@@ -85,7 +97,7 @@
     if (!again) await S.start({
       at: st.hour === 'night' ? w.night : w.at, fast: !!(x.card || x.when), fresh: !!x.fresh, door: x.door, petek: x.petek, games: x.games, played: x.played,
       lang: st.lang, palette: st.palette, hair: [null, 'short', 'long', 'curly-long', 'buzz', 'side', 'bob', 'bun', 'afro'], shirt: [null, 'black', 'striped', 'hoodie'],
-      seen: x.card ? seenAll : x.when ? KEYS : [],
+      seen: x.look ? KEYS : x.card ? seenAll : x.when ? KEYS : [],
       copy: KEYS.map(k => ({ key: 'intro.' + k, body_tr: st.copy[k + '.tr'] || null, body_en: st.copy[k + '.en'] || null })),
       league: x.when && { from: w.from, to: w.to, me: x.me, few: x.few, want: x.want },
       // Only the results a scene is about are owed.
@@ -113,7 +125,17 @@
     el.dispatchEvent(new win.MouseEvent('click', o));
   }
   const settled = () => wait(650);
+  // On a slow device a press can land while the screen is still walking to
+  // its stop and only finish the walk: pressed again until it has opened.
+  async function press(sel, opened) {
+    for (let i = 0; i < 8; i++) {
+      tap(await until(() => q(sel)));
+      const end = Date.now() + 700;
+      while (Date.now() < end) { if (q(opened)) return; await wait(60); }
+    }
+  }
   const DRIVE = {
+    week: async () => { await DRIVE.going(); await wait(700); win.__fb.simAgenda(); },
     city: async () => win.__fb.homeStop(-1),
     games: async () => win.__fb.homeStop(1),
     whole: async () => win.__fb.openPetek(),
@@ -124,12 +146,12 @@
     member: async () => tap(await until(() => q('#fb-petek .ist-hive-cell[data-member-id]'))),
     event: async () => { win.__fb.homeStop(-1); await settled(); await until(() => win.__fb.homeHasEvents); win.__fb.openFirstHomeEvent(); },
     going: async () => { await DRIVE.event(); tap(await until(() => q('#fb-evcard [data-rsvp="yes"]'))); await wait(1500); tap(await until(() => q('#fb-evcard .fb-evcard-x'))); },
-    note: async () => { win.__fb.homeStop(-1); await settled(); tap(await until(() => q('#fb-home-adds [data-add="note"]'))); },
+    note: async () => { win.__fb.homeStop(-1); await settled(); await press('#fb-home-adds [data-add="note"]', '#fb-fmfile:not([hidden])'); },
     month: async () => tap(await until(() => q('#ist-pc-date'))),
     agenda: async () => { win.__fb.homeStop(-1); await settled(); await until(() => q('#fb-evdrawer .fbl-head')); win.__fb.simAgenda(); },
     // Into a game, past its front page, and on to a later moment of it.
     game: async (game, moment) => {
-      tap(await until(() => q('#fb-home-games [data-game="' + game + '"]')));
+      await press('#fb-home-games [data-game="' + game + '"]', '.fb.fb-ingame, #fb-game-overlay.open');
       const front = { sozcel: ['#sz-intro.szi-in', '#szi-go', '.sz-intro-on'], guncel: ['#gn-intro-ov.gi-in', '#gi-go', '.gn-intro-on'] }[game];
       if (!front) return;
       const g = (sel) => q('#fb-inline-frame').contentDocument.querySelector(sel);
@@ -139,10 +161,11 @@
       if (moment === 'throw') g('#gn-yes').click();
       if (moment === 'rest') for (let i = 0; i < 5; i++) { g('#gn-no').click(); await wait(700); if (q('#ist-intro.show')) { q('#ist-intro').click(); await wait(900); } }
       if (moment === 'early') for (let i = 0; i < 4; i++) { g('#gn-yes').click(); await wait(700); }
-// A letter already in its place is on the board and is not typed again.
+      // A letter already in its place is on the board and is not typed again.
       const word = async (w) => {
         const boxes = q('#fb-inline-frame').contentDocument.querySelectorAll('#syl-board .letter-box');
         for (const k of [...[...w].filter((_, i) => !boxes[i].classList.contains('correct')), 'GİR']) { Array.from(q('#fb-inline-frame').contentDocument.querySelectorAll('#keyboard .key')).find(b => b.textContent.trim() === k).click(); await wait(120); } };
+      if (moment === 'end') { await word('KALEM'); await wait(2200); await word('DENİZ'); await wait(3500); }
       if (moment === 'red') await word('KALEM');
       if (moment === 'black') { await word('KALEM'); await wait(2200); await word('METRO'); }
       if (moment === 'none') await word('KUTUP');
@@ -161,19 +184,21 @@
     },
     // Sözcel is finished already: look at it, and come back out by the logo.
     alone: async () => { win.__fb.homeStop(1); await settled(); tap(await until(() => q('#fb-home-games [data-game="sozcel"]'))); await wait(1600); tap(q('#fb-logo-btn')); },
-    plan: async () => { win.__fb.homeStop(-1); await settled(); tap(await until(() => q('#fb-home-adds [data-add="plan"]'))); },
+    plan: async () => { win.__fb.homeStop(-1); await settled(); await press('#fb-home-adds [data-add="plan"]', '#fb-fmfile:not([hidden])'); },
   };
   S.events.addEventListener('app', async (e) => {
     win = e.detail;
     const x = cur(), mine = run;
     COPY = (win.IstOnboarding && win.IstOnboarding.COPY) || COPY;
     paint();
+    if (PHONE && !x.card) return;
     if (!x.card || !(await until(() => win.__fb && win.__fb.ready && q('#fb-petek .ist-hive-cell[data-me]')))) return;
     await wait(500);
     if (mine !== run) return;
     try {
       if (x.key.startsWith('game.')) { win.__fb.homeStop(1); await settled(); await DRIVE.game(x.key.split('.')[1], x.key.split('.')[2]); }
       else if (DRIVE[x.key]) await DRIVE[x.key]();
+      S.events.dispatchEvent(new CustomEvent('there', { detail: x.id }));
     } catch (err) { console.error('simulation: could not get to ' + x.key, err); }
   });
   S.events.addEventListener('seen', (e) => { seen = new Set(e.detail); paint(); });
@@ -258,5 +283,6 @@
     if (d.copy) { if (v.trim() && v !== COPY?.[d.copy]?.[st.lang]) st.copy[copyId(d.copy)] = v; else delete st.copy[copyId(d.copy)]; keep(); }
   });
   fit();
+  if (PHONE) { window.SimPhone = { LOOKS, events: S.events, get win() { return win; }, go(id, set) { Object.assign(st, set); return start(id); } }; parent.postMessage('telefon', '*'); return; }
   start(st.at);
 })();

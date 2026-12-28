@@ -3,7 +3,8 @@
 //
 //   node scripts/simulasyon/build.cjs <out-dir>
 //
-// Serve <out-dir> (any static server) and open index.html. Re-run it after
+// Serve <out-dir> (any static server) and open index.html, or renk.html:
+// the day's and the night's colours, side by side, on the same screens. Re-run it after
 // changing the app: what it shows is whatever the app's files say now.
 // The one thing read from the live site is the published palette
 // (site_palette, public), so the colours are the members' own.
@@ -61,6 +62,10 @@ function take(rel) {
   } catch (e) { console.warn('live palette not read (' + e.message + '); using the stylesheets alone'); }
   fs.writeFileSync(path.join(APP, 'sim-client.js'),
     'window.__simPalette = ' + JSON.stringify(palette) + ';\n' + fs.readFileSync(path.join(__dirname, 'sim-client.js'), 'utf8'));
-  for (const f of ['index.html', 'sim-db.js', 'sim.js']) fs.copyFileSync(path.join(__dirname, f), path.join(OUT, f));
+  // The colour page's phones are the simulation itself, under another name
+  // (renk.html is published as index.html).
+  fs.copyFileSync(path.join(__dirname, 'index.html'), path.join(OUT, 'telefon.html'));
+  fs.writeFileSync(path.join(OUT, 'renk-canli.js'), 'window.__simPalette = ' + JSON.stringify(palette) + ';\n');
+  for (const f of ['index.html', 'sim-db.js', 'sim.js', 'renk.html', 'renk.js', 'renk-tema.js']) fs.copyFileSync(path.join(__dirname, f), path.join(OUT, f));
   console.log(seen.size + ' app files -> ' + OUT + (palette ? ', live palette' : ''));
 })();
