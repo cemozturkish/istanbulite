@@ -2851,9 +2851,9 @@
       animation: szi-drop 0.55s cubic-bezier(0.25, 1, 0.5, 1) both;
       animation-delay: calc(0.12s + var(--i) * 0.07s);
     }
-    /* What tonight's word is, in words, then its silhouette: the same
-       honeycomb, one filled hexagon per letter. */
-    .szi-about { margin: 4px 0 0; font-size: 0.92rem; line-height: 1.35; font-weight: 700; }
+    /* Tonight's word as its silhouette (the same honeycomb, one filled
+       hexagon per letter), then what it is in words under it. */
+    .szi-about { margin: 12px 0 2px; font-size: 0.92rem; line-height: 1.35; font-weight: 700; }
     .szi-shape {
       margin: 12px 0 4px;
       min-height: 56px;
@@ -2891,6 +2891,9 @@
     }
     .szi-sozcu-task[hidden] { display: none; }
     .szi-status { margin: 12px 0 2px; font-size: 0.92rem; line-height: 1.35; font-weight: 600; }
+    /* A board nobody has started says nothing here: the word's own line is enough. */
+    .szi-status:empty { display: none; }
+    .szi-about:not(:empty) + .szi-status { margin-top: 2px; }
     .szi-status small { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--muted); font-weight: 500; }
     /* What the key colours mean, drawn with the keys themselves. */
     .szi-legend {
@@ -2958,9 +2961,9 @@
   <div id="sz-intro" hidden role="dialog" aria-modal="true" aria-labelledby="szi-title">
     <div class="szi-card">
       <div class="szi-stair szi-title" id="szi-title" aria-label="Sözcel"></div>
-      <div class="szi-about" id="szi-about"></div>
       <div class="szi-shape" id="szi-shape"></div>
       <div class="szi-meta szi-sozcu" id="szi-sozcu"></div>
+      <div class="szi-about" id="szi-about"></div>
       <div class="szi-status" id="szi-status"></div>
       <div class="szi-legend" id="szi-legend"></div>
       <button type="button" class="szi-go-btn" id="szi-go"></button>
@@ -8913,8 +8916,7 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
                            : n + ' tahmin yaptın, ' + (MAX - n) + ' hakkın kaldı.';
         btn.textContent = E ? 'Carry on' : 'Devam et';
       } else {
-        st.textContent = E ? 'You have ' + MAX + ' guesses. Each one tells you something.'
-                           : MAX + ' hakkın var. Her tahmin sana bir şey söyler.';
+        st.textContent = '';
         btn.textContent = E ? 'Start' : 'Başla';
       }
       const sm = st.querySelector('small');
