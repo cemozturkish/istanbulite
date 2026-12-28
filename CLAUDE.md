@@ -3057,8 +3057,8 @@ they fade out by the petek stop so a mark never sits on a hexagon.
 - **The agenda and the month look like a PROFILE too** (`.fb-ag`): the same ink head (the reader's hexagon
   on AJANDAM, today's number on the month), the red band (how many events, when the next is), and each
   day a stop on the red rail with **its number in the hexagon** (`agendaDayHTML`, `IstProfileCard.dayHexHTML`;
-  today's filled, an empty day's dashed). An event is words with a red arrow (`agendaEvHTML`), not a box.
-  The month's calendar puts a red hexagon round every day with an event. The desktop's week column
+  today's filled, an empty day's dashed). **Each day stands in a frame beside its hexagon** (`.fb-ag-box`; pressed, an empty one sinks and starts a plan); an event in it is words with a red arrow (`agendaEvHTML`). The empty agenda's dashed box is a step darker inside than the paper round it.
+  The month's calendar puts a red hexagon round every day with an event. The days gone by carry the owner's own cross in red (`assets/cross-mark.png`, cross.png trimmed and small), the number still read on it. The desktop's week column
   (`deskWeekHTML`) keeps its boxes.
 - **The drawer is the reader's AGENDA, not the city's listings** (`agendaListHTML`,
   head "AJANDAM"): its peek lists only what they are going to (`homeData.going`) and their own plans.
