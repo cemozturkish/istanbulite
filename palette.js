@@ -260,7 +260,11 @@
     try {
       const meta = document.querySelector('meta[name="theme-color"]');
       if (!meta) return;
-      const token = document.querySelector('.section-rule') ? '--navbar-ink' : '--page-bg';
+      // With the whole petek open both bars are red (html.fb-bar-lit,
+      // project.html), and the strip over the top one goes with them.
+      const lit = document.documentElement.classList.contains('fb-bar-lit');
+      const token = lit ? '--fb-bar-lit'
+        : document.querySelector('.section-rule') ? '--navbar-ink' : '--page-bg';
       const bg = getComputedStyle(document.documentElement)
         .getPropertyValue(token).trim();
       if (!bg || meta.getAttribute('content') === bg) return;
@@ -316,6 +320,7 @@
 
   global.Palette = {
     setPalette,
+    syncThemeColor,
     syncFromSupabase,
     avatarSrc,
     // The admin's colour desk (admin.html, Renkler).

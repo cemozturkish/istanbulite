@@ -137,7 +137,17 @@
 html.fb-bar-lit #ist-pc-mount::after { opacity: 1; transition: opacity 0.45s ease-out; }
 html.fb-bar-lit #ist-pc-mount { --navbar-ink-label: color-mix(in srgb, var(--navbar-ink-label-active) 84%, var(--fb-bar-lit)); }
 #ist-pc-mount .ist-pc-meta { transition: color 0.3s ease; }
+/* On the website the strip over the bar (the clock) is Safari's, and it is
+   tinted from the background of the FIXED element at the top edge, or from
+   theme-color (palette.js) -- so the bar's own box wears the ink too, the
+   way the tab bar's does (frames.css). True only while the bar is straight:
+   bring the shoulder back and this fills its corners. */
+@media (max-width: 768px) {
+  html:not(.ist-native) #ist-pc-mount { background-color: var(--navbar-ink); transition: background-color 0.3s ease-in; }
+  html.fb-bar-lit:not(.ist-native) #ist-pc-mount { background-color: var(--fb-bar-lit); transition: background-color 0.45s ease-out; }
+}
 @media (prefers-reduced-motion: reduce) {
+  #ist-pc-mount { transition: none !important; }
   #ist-pc-mount::after, #ist-pc-mount .ist-pc-meta { transition: none !important; }
 }
 /* In the app the corners stop at the top of the names instead (see
