@@ -3570,8 +3570,8 @@ drawing shows.
 
 **The logo's colours, and the bar's** (the owner's choice): at rest a dark line round light letters
 (`--fb-mark-line` / `--fb-mark-fill`), never the bar's own colour inside them, and both bars the same
-charcoal. Pressed (`html.fb-bar-lit`), the water rises red, the line turns white and the bottom bar alone
-fades to the same red, with no glow over it.
+charcoal. Pressed (`html.fb-bar-lit`), the water rises red, the line turns white and both bars fade
+to the same red (450ms, `PETEK_FILL_UP`), with no glow over them.
 
 Seven things about it:
 
