@@ -453,11 +453,12 @@
     .gr-pane:is(.fit1, .fit2, .fit3, .fit4) .gr-item { padding-top: 6px; padding-bottom: 6px; }
     .gr-pane:is(.fit1, .fit2, .fit3, .fit4) .gr-t { margin-top: 3px; font-size: 0.82rem; line-height: 1.2; }
     .gr-pane:is(.fit2, .fit3, .fit4) .gr-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-    .gr-pane:is(.fit3, .fit4) .gr-t { -webkit-line-clamp: 1; }
+    .gr-pane.fit4 .gr-t { -webkit-line-clamp: 1; }
     .gr-pane:is(.fit3, .fit4) .gr-d { display: none; }
-    .gr-pane.fit4 { gap: 4px; }
-    .gr-pane.fit4 .gr-item { padding-top: 3px; padding-bottom: 3px; border-bottom-width: 2px; }
-    .gr-pane.fit4 .gr-t { margin-top: 1px; }
+    /* The boxes close up before a sentence loses its second line. */
+    .gr-pane:is(.fit3, .fit4) { gap: 4px; }
+    .gr-pane:is(.fit3, .fit4) .gr-item { padding-top: 3px; padding-bottom: 3px; border-bottom-width: 2px; }
+    .gr-pane:is(.fit3, .fit4) .gr-t { margin-top: 1px; }
     /* A card as the post draws it: what it was on the top line (when it
        happened, in red capitals) and what the reader made of it at the
        other end; the sentence under it. */
