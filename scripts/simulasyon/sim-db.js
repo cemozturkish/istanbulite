@@ -26,6 +26,10 @@
   let db = {}, cells = [], offers = [], pokes = [], user = null, listeners = [], serial = 0;
   const tell = (type, detail) => S.events.dispatchEvent(new CustomEvent(type, { detail }));
 
+  // An answer takes a moment, as a network's does: answered at once, a page
+  // goes on before its own later scripts have run.
+  const net = () => new Promise(r => setTimeout(r, 15));
+
   // ── the query builder ──
   const DAYS = new Set(['puzzle_date', 'used_on', 'game_date', 'edition_date']);
   function norm(col, v) {
@@ -57,7 +61,7 @@
       upsert(v, o) { q.op = 'upsert'; q.v = [].concat(v); q.keys = o && o.onConflict ? o.onConflict.split(',').map(s => s.trim()) : KEYS[table] || ['id']; return api; },
       update(v) { q.op = 'update'; q.v = v; return api; },
       delete() { q.op = 'delete'; return api; },
-      then(a, b) { return Promise.resolve().then(run).then(a, b); },
+      then(a, b) { return net().then(run).then(a, b); },
       catch(b) { return api.then(undefined, b); }, finally(f) { return api.then(x => { f(); return x; }); },
     };
     Object.keys(TEST).forEach(op => { api[op] = (c, v) => add(r => TEST[op](c, r[c], v)); });
@@ -162,7 +166,7 @@
   const signal = (e) => listeners.slice().forEach(fn => { try { fn(e, session()); } catch (err) { /* a page that is gone */ } });
   S.client = {
     from,
-    rpc: (name, args) => Promise.resolve().then(() => (RPC[name] ? { data: JSON.parse(JSON.stringify(RPC[name](args || {}))), error: null } : { data: null, error: { code: 'PGRST202', message: name } })),
+    rpc: (name, args) => net().then(() => (RPC[name] ? { data: JSON.parse(JSON.stringify(RPC[name](args || {}))), error: null } : { data: null, error: { code: 'PGRST202', message: name } })),
     auth: {
       getSession: async () => ({ data: { session: session() }, error: null }),
       getUser: async () => ({ data: { user }, error: null }),
@@ -224,13 +228,15 @@
     const admin = mk(uid(900), 'Cem', 'bakirkoy', { _admin: true });
     const me = mk(ME, 'Deniz', 'kadikoy', { referred_by: admin.id, last_name: 'Yılmaz', joined_at: o.fresh ? new Date(+now() - 60e3).toISOString() : '2026-11-02T10:00:00Z',
       language_pref: o.lang === 'en' ? 'more_english' : 'default', palette_pref: o.palette, onboarded_at: o.fresh ? null : '2026-11-02T10:01:00Z', intro_seen: o.seen || [], avatar_hair: hair[1] || null });
+    // A filled-in page, for looking at how a profile stands on a phone.
+    if (o.filled) [me, people[0]].forEach(p => Object.assign(p, o.filled));
     const today = istDay();
     const at = (k, h) => istDay(k) + 'T' + h + ':00+03:00';
     const ev = (id, k, h, nb, title, title_en, description, description_en, kefil, more) => Object.assign({ id, event_date: at(k, h), neighborhood: nb, title, title_en, description, description_en, location: null, audience: 'city', created_by: admin.id, kefil_id: kefil, edition_date: today, edition_order: 0, created_at: nowISO() }, more);
     const lineup = o.games || ['sozcel', 'guncel'];
     db = {
       profiles: [me, ...people, admin], neighborhoods: Object.entries(NBS).map(([id, name_tr]) => ({ id, name_tr })),
-      app_settings: [], onboarding_copy: o.copy || [], event_rsvps: [], event_interest: [], map_note_replies: [], game_state: [], game_day_toggles: [],
+      app_settings: o.noCards ? [{ key: 'onboarding_enabled', value: false }] : [], onboarding_copy: o.copy || [], event_rsvps: [], event_interest: [], map_note_replies: [], game_state: [], game_day_toggles: [],
       events: [
         ev('e1', 0, '19:30', 'besiktas', 'Sahilde akşam yürüyüşü', 'An evening walk by the water', 'İskeleden başlayıp Ortaköy’e yürüyoruz.', 'From the pier to Ortaköy, on foot.', uid(1)),
         ev('e2', 1, '20:00', 'kadikoy', 'Plak dinleme gecesi', 'A night of records', 'Herkes bir plak getiriyor, sırayla dinliyoruz.', 'Bring one record; we take turns.', uid(2)),

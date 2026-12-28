@@ -5070,6 +5070,14 @@ how the onboarding and the week screen are reviewed. Rebuild it after changing e
 onboarding.js needs a line in `CARDS` (sim.js) and, if getting there is a new move, in `DRIVE`. A new
 query or RPC the home screen makes needs its answer in `sim-db.js`.
 
+**`telefonlar.html` in the same folder is the same app on every phone** (`devices.js`: 18 sizes from the
+320×568 iPhone SE to the Pro Max, Display Zoom and Android included; 25 screens), as the app (its insets,
+`html.ist-native`) and as the website (the height Safari leaves, an estimate). After build.cjs,
+`node scripts/simulasyon/shoot.cjs <out-dir> [phones] [screens] [app|web]` takes the wall's pictures
+(all 775 take about ten minutes) and `shots/olcum.json`, the text found cut off or too small. Pressing a
+picture opens the live app at that size. `BAD` in telefonlar.js is the list of what was found broken: take
+a line out once it is fixed. Chromium draws it, not WebKit. Shoot `se1,se3` after changing a screen.
+
 ### Onboarding — first-time intros, not a tour (`onboarding.js` + `.css`)
 
 **Nothing walks a new member through the app.** They land on the home screen standing in their own
