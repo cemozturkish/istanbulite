@@ -2616,8 +2616,10 @@ The tones are fills in frames.css ("THE AVATAR IS DRAWN"), all mixed from `--av-
 and the ground is `--av-backdrop`, so it follows both palettes and the night by itself. A new hair,
 shirt or accessory is an entry in avatar.js, its option in profile-card.js, and a value the column's
 check constraint accepts (`db/avatar_wardrobe.sql` has the whole list; admin.html's `PP_AVATAR_*` lists
-are the politicians' copy). Every hair, accessory and piece of clothing is open to everybody; the headscarf
-is one of the hairs. Look at a new one at 40px and with every hair before keeping it. The avatar steps down only a little at night: dimmed
+are the politicians' copy). Every hair and piece of clothing is open to everybody. **Every accessory is
+locked behind a badge** (`badge` in `AVATAR_ACCESSORY_OPTIONS`: glasses Sözlük, sunglasses Hafta Birincisi,
+headphones Oyuncu, earrings 1000 Puan): the arrows show it under a lock and a line says which badge opens it
+and how it is earned. Look at a new one at 40px and with every hair before keeping it. The avatar steps down only a little at night: dimmed
 with the page, nobody could read it.
 
 **Nobody is bare-chested, so the shirt is the one layer with no "none"** (`DEFAULT_SHIRT` in

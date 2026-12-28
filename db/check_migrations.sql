@@ -273,7 +273,7 @@ with checks(sira, dosya, aranan, var) as (
     (63, 'db/avatar_wardrobe.sql',                    'yeni saç, aksesuar ve kıyafetler (profiles_avatar_hair_check)',
          exists (select 1 from pg_constraint
                   where conname = 'profiles_avatar_hair_check'
-                    and pg_get_constraintdef(oid) like '%headscarf%'))
+                    and pg_get_constraintdef(oid) like '%braids%'))
 )
 select
   case when var then '✓ VAR' else '✗ EKSİK' end as durum,

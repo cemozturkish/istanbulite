@@ -6,8 +6,8 @@
 // of polygons on the petek's hexagon (100 wide, 115.5 tall, x counted from
 // the middle, y from the top):
 //
-//     the two lines → hair behind → neck → shirt → scarf → head → hair →
-//     face → what is worn over it → jail
+//     the two lines → hair behind → neck → shirt → head → hair → face →
+//     what is worn over it → jail
 //
 // The lines are the outline of everything under them (`outline` below), so
 // any hair goes with any shirt. A new hair, shirt or accessory is one more
@@ -76,32 +76,12 @@
       ...both('on', [[-12.8, 85], [-2.8, 97.2], [-8.7, 104.4], [-18, 90.2]]),
       ['ink', box(3.6, 103, 2.6, 2.6)], ['ink', box(3.6, 110.4, 2.6, 2.6)],
     ],
-    turtleneck: [
-      ['ink', TORSO],
-      ['ink', [[-13, 77], [0, 84], [13, 77], [15, 94], [-15, 94]]],
-      ['on', [[-14.6, 90.4], [0, 97.6], [14.6, 90.4], [14.8, 92.6], [0, 99.9], [-14.8, 92.6]]],
-    ],
     // The hood lies round the neck, two cords hang from it.
     hoodie: [
       ['shade', TORSO],
       ...both('ink', [[-14, 77], [-26, 84], [-28, 93], [-10, 106], [0, 108], [0, 97], [-10, 88]]),
       ...both('shade', [[-15.4, 80.6], [-23.4, 85.4], [-24.8, 91.8], [-9, 103], [-1, 104.8], [-1, 99.6], [-12, 89.6]]),
       ...both('ink', [[-8, 103], [-5.4, 103.6], [-5.4, 114], [-8, 114]]),
-    ],
-    // Open over a white tee.
-    jacket: [
-      ['ink', TORSO],
-      ['on', [[-9.4, 86], [0, 97], [9.4, 86], [7, 125], [-7, 125]]],
-      ['ink', [[-11, 84], [0, 97], [11, 84], [11, 87.4], [0, 100.4], [-11, 87.4]]],
-      ...both('on', [[-15.5, 87], [-28, 92.4], [-22.4, 97], [-26, 100.4], [-9, 118], [-8.6, 114.4], [-21, 100.4], [-17.4, 97], [-23.4, 92.8], [-14.6, 89.4]]),
-    ],
-    // Overalls over a white tee.
-    dungarees: [
-      ['on', TORSO],
-      ['ink', [[-14.5, 85.5], [-11, 83.5], [0, 96.5], [11, 83.5], [14.5, 85.5], [0, 100]]],
-      ...both('ink', [[-27, 88.8], [-19, 86.4], [-13, 106], [-20, 106]]),
-      ['ink', [[-21, 104], [21, 104], [27, 125], [-27, 125]]],
-      ...both('on', box(-17.6, 106, 3.4, 3.4)),
     ],
   };
 
@@ -113,7 +93,7 @@
   });
 
   // `back` hangs behind the head, `front` lies over it, `marks` are drawn
-  // on it, `line` is its outer edge where `front` has a hole. No entry is kel. The hexagon's own point leaves room up to y -6
+  // on it. No entry is kel. The hexagon's own point leaves room up to y -6
   // over the middle of the head and less to either side.
   const HAIRS = {
     buzz: { front: [[-24, 47], [-24, 31], [-17, 19], [-7, 14], [8, 14], [18, 19], [24, 31], [24, 47], [16, 41], [14, 31], [6, 29], [-6, 29], [-14, 31], [-16, 41]] },
@@ -154,36 +134,22 @@
       front: [[0, 14], [9, 11], [20, 17], [27, 30], [26, 52], [34, 61], [29, 69], [36, 77], [30, 85], [35, 93], [28, 101], [22, 93], [25, 85], [20, 77], [23, 69], [19, 60], [19, 44], [13, 34], [0, 21], [-13, 34], [-19, 44], [-19, 60], [-23, 69], [-20, 77], [-25, 85], [-22, 93], [-28, 101], [-35, 93], [-30, 85], [-36, 77], [-29, 69], [-34, 61], [-26, 52], [-27, 30], [-20, 17], [-9, 11]],
       marks: [60, 68, 76, 84].flatMap((y, i) => both('on', i % 2 ? [[23, y + 6], [32.4, y], [32.4, y + 2], [23, y + 8]] : [[22.4, y], [32, y + 6], [32, y + 8], [22.4, y + 2]])),
     },
-    // Stands in the hair's place: it covers the hair and the neck.
-    headscarf: {
-      line: [[0, 9], [14, 12], [25, 23], [28, 42], [25, 66], [31, 86], [20, 99], [2, 106], [-20, 99], [-31, 86], [-25, 66], [-28, 42], [-25, 23], [-14, 12]],
-      front: [[0, 9], [14, 12], [25, 23], [28, 42], [25, 66], [31, 86], [20, 99], [2, 106], [-20, 99], [-31, 86], [-25, 66], [-28, 42], [-25, 23], [-14, 12], [0, 9],
-        [0, 24], [-12, 28], [-18, 39], [-18.5, 52], [-15, 64], [-7, 73.5], [7, 73.5], [15, 64], [18.5, 52], [18, 39], [12, 28], [0, 24]],
-      marks: [['shade', [[23.6, 63], [15, 76], [0, 84], [-22, 87], [-22, 89.4], [1, 86.4], [16.6, 78], [24.4, 66]]]],
-    },
   };
 
   const lens = x => [[x - 6.8, 49.8], [x + 6.8, 49.8], [x + 5.6, 62.2], [x - 5.6, 62.2]];
   const rim = x => [[x - 8.2, 48.4], [x + 8.2, 48.4], [x + 6.8, 63.6], [x - 6.8, 63.6]];
   const inner = x => lens(x).map(([a, b]) => [x + (a - x) * 0.84, 56 + (b - 56) * 0.81]);
-  // `over` lies over everything, `under` goes between the shirt and the head,
-  // `lines` are the shapes that can stand outside the figure and so belong in
-  // its outline, `eyes` replaces the eyes behind it.
+  // `over` lies over everything, `lines` are the shapes that can stand outside
+  // the figure and so belong in its outline, `eyes` replaces the eyes behind it.
   const TEMPLES = both('ink', [[-21.5, 50.2], [-16.5, 51.4], [-16.5, 54.2], [-21.5, 53]]);
   const oct = (x, y, r) => [[-1, -0.42], [-0.42, -1], [0.42, -1], [1, -0.42], [1, 0.42], [0.42, 1], [-0.42, 1], [-1, 0.42]].map(([a, b]) => [+(x + a * r).toFixed(2), +(y + b * r).toFixed(2)]);
   const CUP = [[21, 40], [28, 38], [32, 42], [32, 59], [28, 63], [21, 61]];
   const BAND = [[-30, 44], [-31, 27], [-22, 11], [-9, 4.6], [9, 4.6], [22, 11], [31, 27], [30, 44], [25.6, 44], [26.4, 28.4], [19, 15], [7.6, 9.4], [-7.6, 9.4], [-19, 15], [-26.4, 28.4], [-25.6, 44]];
-  const SCARF = [[-14, 74], [0, 82], [14, 74], [21, 82], [22, 93], [0, 102], [-22, 93], [-21, 82]];
-  const SCARF_END = [[5, 94], [17, 91], [19, 125], [6, 125]];
   const ACCESSORIES = {
     glasses: { eyes: EYES_BEHIND, over: [
       ['ink', rim(-9.9)], ['ink', rim(9.9)], ['ink', box(-3, 52, 6, 2.6)],
       ...TEMPLES,
       ['on', inner(-9.9)], ['on', inner(9.9)],
-    ] },
-    round: { eyes: EYES_BEHIND, over: [
-      ...TEMPLES, ['ink', box(-3, 53, 6, 2.4)],
-      ['ink', oct(-9.9, 56, 8.6)], ['ink', oct(9.9, 56, 8.6)], ['on', oct(-9.9, 56, 6.4)], ['on', oct(9.9, 56, 6.4)],
     ] },
     sunglasses: { eyes: [], over: [
       ...TEMPLES, ['ink', box(-20, 48.6, 40, 4)],
@@ -197,12 +163,6 @@
     ] },
     earrings: { over: [
       ...both('ink', oct(-22.4, 65, 4.6)), ...both('on', oct(-22.4, 65, 2.9)),
-    ] },
-    scarf: { lines: [SCARF], under: [
-      ['ink', SCARF.map(([x, y]) => [x * 1.09, y + (y > 90 ? 1.8 : 0)])], ['ink', [[3.2, 94], [18.8, 91], [20.8, 125], [4.2, 125]]],
-      ['shade', SCARF_END], ['ink', [[5.4, 106], [18, 104], [18.2, 107], [5.6, 109]]],
-      ['shade', SCARF],
-      ['ink', [[-21.6, 86], [0, 94], [21.6, 86], [21.8, 88.6], [0, 96.6], [-21.8, 88.6]]],
     ] },
   };
 
@@ -252,10 +212,10 @@
     const acc = own(ACCESSORIES, avatarAccessory), shirt = own(SHIRTS, avatarShirt) || DEFAULT_SHIRT;
     const a = ACCESSORIES[acc] || {}, h = HAIRS[hair] || {}, back = h.back ? [h.back] : [], front = h.front ? [h.front] : [];
     const figure = () => {
-      const all = [...back, HEAD, NECK, TORSO, ...(h.line ? [h.line] : front), ...(a.lines || [])];
+      const all = [...back, HEAD, NECK, TORSO, ...front, ...(a.lines || [])];
       return outline('ink', WHITE_LINE + BLACK_LINE, all) + outline('on', WHITE_LINE, all) + [
         ...back.map(p => ['ink', p]), ['skin', NECK], ['shade', NECK_SHADE], ...SHIRTS[shirt],
-        ...(a.under || []), ['skin', HEAD], ...front.map(p => ['ink', p]), ...(h.marks || []),
+        ['skin', HEAD], ...front.map(p => ['ink', p]), ...(h.marks || []),
         ...(a.over || []), ...(a.eyes || EYES), ...(HATS[hat] || []),
       ].map(fill).join('');
     };

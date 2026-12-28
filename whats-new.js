@@ -69,8 +69,8 @@
           at: 'me',
           k:     { tr: 'Avatar', en: 'Avatar' },
           title: { tr: 'Avatarına yeni saçlar, kıyafetler', en: 'New hair and clothes for your avatar' },
-          body:  { tr: 'Adına bas, Kişiselleştir’i aç: 9 yeni saç, 6 yeni kıyafet, gözlükten kulaklığa aksesuarlar.',
-                   en: 'Press your name and open Customize: 9 new hairstyles, 6 new outfits, and accessories from glasses to headphones.' },
+          body:  { tr: 'Adına bas, Kişiselleştir’i aç: 8 yeni saç, 3 yeni kıyafet. Gözlük, kulaklık ve küpe de rozetlerle açılıyor.',
+                   en: 'Press your name and open Customize: 8 new hairstyles and 3 new tops. Badges open glasses, headphones and earrings.' },
         },
         {
           at: 'me',

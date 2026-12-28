@@ -1,4 +1,4 @@
--- Avatar dolabı: 9 yeni saç, 5 yeni aksesuar, 6 yeni kıyafet.
+-- Avatar dolabı: 8 yeni saç, 3 yeni aksesuar, 3 yeni kıyafet.
 --
 -- Her kolonun check kısıtı izin verilen değerleri tek tek sayar; bu dosya
 -- çalışmadan seçilen yeni bir parça kaydedilmez. Çizimler avatar.js'te,
@@ -27,10 +27,10 @@ end $$;
 
 alter table public.profiles
   add constraint profiles_avatar_hair_check check (avatar_hair in
-    ('buzz', 'short', 'side', 'curly', 'afro', 'long', 'bob', 'bangs', 'curly-long', 'ponytail', 'bun', 'braids', 'headscarf')),
+    ('buzz', 'short', 'side', 'curly', 'afro', 'long', 'bob', 'bangs', 'curly-long', 'ponytail', 'bun', 'braids')),
   add constraint profiles_avatar_accessory_check check (avatar_accessory in
-    ('glasses', 'round', 'sunglasses', 'headphones', 'earrings', 'scarf')),
+    ('glasses', 'sunglasses', 'headphones', 'earrings')),
   add constraint profiles_avatar_shirt_check check (avatar_shirt in
-    ('white', 'black', 'striped', 'collar', 'turtleneck', 'hoodie', 'jacket', 'dungarees'));
+    ('white', 'black', 'striped', 'collar', 'hoodie'));
 
 commit;

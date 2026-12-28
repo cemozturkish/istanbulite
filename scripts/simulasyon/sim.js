@@ -85,7 +85,7 @@
     const seenAll = KEYS.filter(k => k !== x.key && !(x.key === 'logo' && k === 'whole'));
     if (!again) await S.start({
       at: st.hour === 'night' ? w.night : w.at, fast: !!(x.card || x.when), fresh: !!x.fresh, door: x.door, petek: x.petek, games: x.games, played: x.played,
-      lang: st.lang, palette: st.palette, hair: [null, 'short', 'long', 'curly-long', 'buzz', 'side', 'bob', 'bun', 'afro', 'headscarf'], shirt: [null, 'black', 'striped', 'hoodie', 'jacket'],
+      lang: st.lang, palette: st.palette, hair: [null, 'short', 'long', 'curly-long', 'buzz', 'side', 'bob', 'bun', 'afro'], shirt: [null, 'black', 'striped', 'hoodie'],
       seen: x.card ? seenAll : x.when ? KEYS : [],
       copy: KEYS.map(k => ({ key: 'intro.' + k, body_tr: st.copy[k + '.tr'] || null, body_en: st.copy[k + '.en'] || null })),
       league: x.when && { from: w.from, to: w.to, me: x.me, few: x.few, want: x.want },

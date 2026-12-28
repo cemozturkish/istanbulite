@@ -375,10 +375,7 @@
     { value: 'black', label: 'Siyah Tişört', short: 'Siyah', en: 'Black' },
     { value: 'striped', label: 'Çizgili Tişört', short: 'Çizgili', en: 'Striped' },
     { value: 'collar', label: 'Gömlek', short: 'Gömlek', en: 'Collared' },
-    { value: 'turtleneck', label: 'Boğazlı Kazak', short: 'Boğazlı', en: 'Turtleneck' },
     { value: 'hoodie', label: 'Kapüşonlu', short: 'Kapüşonlu', en: 'Hoodie' },
-    { value: 'jacket', label: 'Ceket', short: 'Ceket', en: 'Jacket' },
-    { value: 'dungarees', label: 'Salopet', short: 'Salopet', en: 'Dungarees' },
   ];
 
   // Hair overlays for the layered avatar (bald base + optional transparent
@@ -397,7 +394,6 @@
     { value: 'ponytail', label: 'At kuyruğu', short: 'At kuyruğu', en: 'Ponytail' },
     { value: 'bun', label: 'Topuz', short: 'Topuz', en: 'Bun' },
     { value: 'braids', label: 'Örgülü saç', short: 'Örgülü', en: 'Braids' },
-    { value: 'headscarf', label: 'Başörtüsü', short: 'Başörtüsü', en: 'Headscarf' },
   ];
 
   // Hat overlays — a second, independent layer stacked on top of hair (see
@@ -413,16 +409,17 @@
   ];
 
   // Accessory overlays — a third independent layer, stacked above hat (see
-  // avatar.js). Open to everyone, like the hair and the shirts; an option
-  // carrying `locked: true` is shown with a lock and cannot be picked.
+  // avatar.js). EVERY ONE IS LOCKED until the member has earned the badge
+  // named in `badge` (its id in BADGES, badgeOpen's rule): the arrows still
+  // show it, under a lock, and a line below the rows says which badge opens
+  // it and how that one is earned. The badge need not be worn. Checked in the
+  // client only, as the badges are.
   const AVATAR_ACCESSORY_OPTIONS = [
     { value: null,       label: 'Yok',    short: 'Yok',    en: 'None' },
-    { value: 'glasses',  label: 'Gözlük', short: 'Gözlük', en: 'Glasses' },
-    { value: 'round', label: 'Yuvarlak gözlük', short: 'Yuvarlak gözlük', en: 'Round glasses' },
-    { value: 'sunglasses', label: 'Güneş gözlüğü', short: 'Güneş gözlüğü', en: 'Sunglasses' },
-    { value: 'headphones', label: 'Kulaklık', short: 'Kulaklık', en: 'Headphones' },
-    { value: 'earrings', label: 'Küpe', short: 'Küpe', en: 'Earrings' },
-    { value: 'scarf', label: 'Atkı', short: 'Atkı', en: 'Scarf' },
+    { value: 'glasses',  label: 'Gözlük', short: 'Gözlük', en: 'Glasses', badge: 'sozluk' },
+    { value: 'sunglasses', label: 'Güneş gözlüğü', short: 'Güneş gözlüğü', en: 'Sunglasses', badge: 'haftabirincisi' },
+    { value: 'headphones', label: 'Kulaklık', short: 'Kulaklık', en: 'Headphones', badge: 'oyuncu' },
+    { value: 'earrings', label: 'Küpe', short: 'Küpe', en: 'Earrings', badge: 'binpuan' },
   ];
 
   // ── ROZETLER ──
@@ -1474,6 +1471,16 @@
           </div>`;
   }
 
+  // How a badge read off the scoreboard is earned, and how far this member is.
+  function badgeBoardSay(b, state, en) {
+    return state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
+      : state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
+      : b.game ? (en ? `For those who were the week's best ${BADGE_GAMES[b.game]} player ${b.week} times. You: ${badgeWeeks(b, state)}.` : `${b.week} kez haftanın en iyi ${BADGE_GAMES[b.game]} oyuncusu olanlar takabilir. Sen ${badgeWeeks(b, state)} kez oldun.`)
+      : b.week > 1 ? (en ? `For those who finished ${b.week} weeks first. You: ${badgeWeeks(b, state)}.` : `${b.week} haftayı birinci bitirenler takabilir. Sen ${badgeWeeks(b, state)} kez bitirdin.`)
+      : b.week ? (en ? 'For those who finished a week first.' : 'Bir haftayı birinci bitirenler takabilir.')
+      : (en ? `For those with ${b.points} points in all. You: ${state.points}.` : `Toplam ${b.points} puana ulaşanlar takabilir. Senin puanın: ${state.points}.`);
+  }
+
   // What a pressed place opens: every badge there is, the ones this
   // member may wear first, the locked ones saying who they are for.
   function badgePickerHTML(state) {
@@ -1504,12 +1511,7 @@
       const nb = `<span lang="tr">${esc(NB_NAMES[b.lives || b.born] || b.lives || b.born)}</span>`;
       const say = on ? (en ? 'On your profile. Press to take it off.' : 'Profilinde. Çıkarmak için bas.')
         : open ? (en ? 'Press to add it.' : 'Eklemek için bas.')
-        : (b.week || b.points) && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
-        : (b.week || b.points) && state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
-        : b.game ? (en ? `For those who were the week's best ${BADGE_GAMES[b.game]} player ${b.week} times. You: ${badgeWeeks(b, state)}.` : `${b.week} kez haftanın en iyi ${BADGE_GAMES[b.game]} oyuncusu olanlar takabilir. Sen ${badgeWeeks(b, state)} kez oldun.`)
-        : b.week > 1 ? (en ? `For those who finished ${b.week} weeks first. You: ${badgeWeeks(b, state)}.` : `${b.week} haftayı birinci bitirenler takabilir. Sen ${badgeWeeks(b, state)} kez bitirdin.`)
-        : b.week ? (en ? 'For those who finished a week first.' : 'Bir haftayı birinci bitirenler takabilir.')
-        : b.points ? (en ? `For those with ${b.points} points in all. You: ${state.points}.` : `Toplam ${b.points} puana ulaşanlar takabilir. Senin puanın: ${state.points}.`)
+        : b.week || b.points ? badgeBoardSay(b, state, en)
         : b.sozcu ? (en ? `For those who have been the Sözcü ${b.sozcu} times. You: ${state.sozcuCount || 0}.` : `${b.sozcu} kez Sözcü olanlar takabilir. Sen ${state.sozcuCount || 0} kez oldun.`)
         : b.kefil ? (en ? `For those who have vouched for at least ${b.kefil} people. You: ${state.kefaletCount || 0}.` : `En az ${b.kefil} kişiye kefil olanlar takabilir. Sen ${state.kefaletCount || 0} kişiye kefilsin.`)
         : b.year && year && state.badgeTell === b.id ? yearLeftText(year, en)
@@ -1666,6 +1668,7 @@
           state.gameWeeksWon = rec ? rec.gameWeeksWon : null;
           state.points = rec ? rec.points : null;
           if (state.badgeSlot != null) paintBadges(state);
+          if (state.onBoard) state.onBoard();
         });
     }
     if (state.birth === undefined && !state.birthAsk) {
@@ -6662,6 +6665,7 @@
       <section class="po-sec">
         <div class="ui-label">${esc(t('profile.avatar'))}</div>
         <div class="ui-box ui-rows po-steps" id="po-avatar-steps">${rows}</div>
+        <div class="ui-note po-lock-say" id="po-accessory-lock" role="status" aria-live="polite"></div>
         <div class="ist-pc-avatar-msg ui-note ui-err" id="po-avatar-msg" role="status" aria-live="polite"></div>
       </section>`;
   }
@@ -7280,8 +7284,17 @@
     nextBtn.addEventListener('click', () => step(1));
   }
 
-  // Wires the accessory row's prev/next arrows. An option marked `locked` is
-  // shown with the lock and never commits.
+  const accessoryBadge = (opt) => BADGES.find(b => b.id === opt.badge);
+  const accessoryLocked = (opt, state) => !!opt.badge && !badgeOpen(accessoryBadge(opt), state);
+  // "Gözlük takabilmen için Sözlük rozetini alman lazım. …"
+  function accessoryLockSay(opt, state) {
+    const en = profileIsEn(state.I18N), b = accessoryBadge(opt);
+    return (en ? `To wear ${opt.en.toLowerCase()} you need the ${badgeName(b, en)} badge. `
+      : `${opt.label} takabilmen için ${badgeName(b, en)} rozetini alman lazım. `) + badgeBoardSay(b, state, en);
+  }
+
+  // Wires the accessory row's prev/next arrows. A locked one is
+  // shown with the lock and what opens it, and never commits.
   function wireAccessoryCarousel(state) {
     const prevBtn = document.getElementById('po-accessory-prev');
     const nextBtn = document.getElementById('po-accessory-next');
@@ -7292,9 +7305,11 @@
 
     function render() {
       const opt = AVATAR_ACCESSORY_OPTIONS[idx];
-      const locked = !!opt.locked;
+      const locked = accessoryLocked(opt, state);
       paintAvatarPreviews(avatarPreviewHTML(worn(state, 'avatarHair'), worn(state, 'avatarHat'), opt.value, worn(state, 'avatarShirt'), locked), locked);
       setStepValue('accessory', opt, locked, state.I18N);
+      const say = document.getElementById('po-accessory-lock');
+      if (say) say.textContent = locked ? accessoryLockSay(opt, state) : '';
     }
 
     function step(delta) {
@@ -7302,6 +7317,14 @@
       render();
       pickOverlayAccessory(AVATAR_ACCESSORY_OPTIONS[idx].value, state);
     }
+
+    // The board has answered while a locked one was up: say it with the
+    // numbers, or put it on if it turns out to be theirs.
+    state.onBoard = () => {
+      if (!prevBtn.isConnected || AVATAR_ACCESSORY_OPTIONS[idx].value === worn(state, 'avatarAccessory')) return;
+      render();
+      pickOverlayAccessory(AVATAR_ACCESSORY_OPTIONS[idx].value, state);
+    };
 
     prevBtn.addEventListener('click', () => step(-1));
     nextBtn.addEventListener('click', () => step(1));
@@ -7372,10 +7395,7 @@
 
   function pickOverlayAccessory(accessory, state) {
     const opt = AVATAR_ACCESSORY_OPTIONS.find(o => o.value === accessory);
-    if (opt && opt.locked) {
-      showOverlayAvatarMsg('Bu aksesuar henüz kullanılamıyor.');
-      return;
-    }
+    if (opt && accessoryLocked(opt, state)) return;
     return saveAvatar(state, 'avatarAccessory', accessory);
   }
 
