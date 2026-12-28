@@ -15,7 +15,7 @@
   <script src="router.js?v=15"></script>
   <script src="i18n.js?v=55"></script>
   <script src="map-ink.js?v=11"></script>
-  <script src="palette.js?v=6"></script>
+  <script src="palette.js?v=7"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
        been parsed: both subsets, since Turkish needs latin-ext (İ, ğ, ş). -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="palette.css?v=25">
   <link rel="stylesheet" href="ui.css?v=4">
   <link rel="stylesheet" href="profile-card.css?v=136">
-  <link rel="stylesheet" href="profile-bar.css?v=8">
+  <link rel="stylesheet" href="profile-bar.css?v=9">
   <script src="avatar.js?v=7" defer></script>
   <script src="profile-card.js?v=153" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
@@ -15220,6 +15220,8 @@ function petekFillTo(on) {
 // book; cleared by unmount with everything else the petek left behind.
 function paintBarLit(on) {
   document.documentElement.classList.toggle('fb-bar-lit', !!on);
+  // Safari's strip over the top bar (the clock) is the same red.
+  if (window.Palette && Palette.syncThemeColor) Palette.syncThemeColor();
 }
 
 // ── What a press on the logo does ──
