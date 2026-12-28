@@ -73,6 +73,13 @@
                    en: 'Press your name and open Customize: 8 new hairstyles and 3 new tops. Badges open glasses, headphones and earrings.' },
         },
         {
+          at: 'games.ikilem',
+          k:     { tr: 'İkilem', en: 'İkilem' },
+          title: { tr: 'İkilem kendini öğretiyor', en: 'İkilem teaches itself' },
+          body:  { tr: 'İlk açılışta bir deneme sorusu var. Kendi cevabını ver: o anda çoğunluktaysan puan alırsın, çoğunluk gün içinde döner.',
+                   en: 'A practice question on the first opening. Give your own answer: be in the majority right then and you score. It turns all day.' },
+        },
+        {
           at: 'me',
           k:     { tr: 'Rozetler', en: 'Badges' },
           title: { tr: '10 kez birinci olana rozet', en: 'A badge for coming first 10 times' },
