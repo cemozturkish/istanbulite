@@ -1883,6 +1883,8 @@ coordinates that say where each paper hangs.
   **admin's**, entered through the pencil's full form (`renderTakeoverForm`), which is unchanged.
   A desktop keeps the game sheet, with the same screen inside it.
 - 6 attempts, color-coded feedback
+- **The night's Sözcü cannot guess their own word** (`lockOwnWordToday`): whoever the night's row names
+  (`sozcul_id`, which an offer picked from the pool sets with no assignment), or whoever is assigned to it.
 - **The end screen is THE RESULTS** (`#sz-results`, `openSozcelResults`, "THE RESULTS" in
   sozcel.html). **No tabs, no Paylaş, no way back to the board and no countdown** (the owner's call); the
   ↗ at the top right shares once the results are up (`shareSozcelResult`). Top to bottom:
