@@ -5136,8 +5136,12 @@ matter. Do not fold them back into one card.
 - **Who gets them**: an account whose `onboarded_at` is null when the app opens — that is written at
   once, with `intro_seen = '{}'` and the derived `mascot` (never shown; admin-notification.js reads
   it) — and afterwards any account with an intro record (the column or this browser's copy). A member
-  who went through the old tour has neither and sees nothing. `maybeRun` answers `true` only on that
+  who went through the old tour has neither and sees nothing, except in a game. `maybeRun` answers `true` only on that
   first launch, which is what keeps the edition notice and iOS's push question off it.
+- **A game's cards are for EVERYBODY's first time in that game**, however old the account
+  (`newToGame`): no row of theirs in `game_results` for it, asked once at the game's first card, means
+  never opened. Kept in `ist_intro_games_<uid>`, never in `intro_seen` / `ist_intro_<uid>`, which would
+  switch every other card on for them. İkilem's own lesson does the same by itself.
 - **Everything is dimmed except the card and what it is about** (`FOCUS` / `focusFor` in
   onboarding.js), and what it is about is lit **in its own shape, never in a frame round it**
   (`litShape`): a hexagon, the "ist" mark, the logo's letters, a note's bubble, a button or a sheet
