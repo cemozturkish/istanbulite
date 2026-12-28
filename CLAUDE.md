@@ -1860,6 +1860,9 @@ coordinates that say where each paper hangs.
   answered, `ikilem_vote` answers and writes the day's `game_results` row, `ikilem_petek(date)` says
   which side the people on the caller's own map took, on the polls the caller answered (blocks win).
   The city's result is totals only, never names.
+- **An answered poll shows the reader's petek on it**: the people standing next to them (ring 1) who
+  answered too, as avatar hexagons on the side they took (`readPetek` / `facesOn` / `drawFaces`), read again
+  after every answer. Never on a poll still open: the server does not say (it would be the answer sheet).
 - `game_results`: `attempts` = 10 × polls answered + polls with the majority (43 = four answered, three
   right), `won` always false (no first-solver bonus for an opinion). `pointsFor` is `3 * (attempts % 10)`;
   project.html calls it BİTTİ at 40, everything else that asks "played" reads `>= 1`.
@@ -1889,6 +1892,8 @@ coordinates that say where each paper hangs.
   **admin's**, entered through the pencil's full form (`renderTakeoverForm`), which is unchanged.
   A desktop keeps the game sheet, with the same screen inside it.
 - 6 attempts, color-coded feedback
+- **The night's Sözcü cannot guess their own word** (`lockOwnWordToday`): whoever the night's row names
+  (`sozcul_id`, which an offer picked from the pool sets with no assignment), or whoever is assigned to it.
 - **The end screen is THE RESULTS** (`#sz-results`, `openSozcelResults`, "THE RESULTS" in
   sozcel.html). **No tabs, no Paylaş, no way back to the board and no countdown** (the owner's call); the
   ↗ at the top right shares once the results are up (`shareSozcelResult`). Top to bottom:
@@ -2619,7 +2624,11 @@ jail bars; `outline()` grows all of them together for the two lines, so any hair
 The tones are fills in frames.css ("THE AVATAR IS DRAWN"), all mixed from `--av-paper` and `--av-ink`,
 and the ground is `--av-backdrop`, so it follows both palettes and the night by itself. A new hair,
 shirt or accessory is an entry in avatar.js, its option in profile-card.js, and a value the column's
-check constraint accepts (`db/avatar_*.sql`). The avatar steps down only a little at night: dimmed
+check constraint accepts (`db/avatar_wardrobe.sql` has the whole list; admin.html's `PP_AVATAR_*` lists
+are the politicians' copy). Every hair and piece of clothing is open to everybody. **Every accessory is
+locked behind a badge** (`badge` in `AVATAR_ACCESSORY_OPTIONS`: glasses Sözlük, sunglasses Hafta Birincisi,
+headphones Oyuncu, earrings 1000 Puan): the arrows show it under a lock and a line says which badge opens it
+and how it is earned. Look at a new one at 40px and with every hair before keeping it. The avatar steps down only a little at night: dimmed
 with the page, nobody could read it.
 
 **Nobody is bare-chested, so the shirt is the one layer with no "none"** (`DEFAULT_SHIRT` in
@@ -3061,8 +3070,8 @@ they fade out by the petek stop so a mark never sits on a hexagon.
 - **The agenda and the month look like a PROFILE too** (`.fb-ag`): the same ink head (the reader's hexagon
   on AJANDAM, today's number on the month), the red band (how many events, when the next is), and each
   day a stop on the red rail with **its number in the hexagon** (`agendaDayHTML`, `IstProfileCard.dayHexHTML`;
-  today's filled, an empty day's dashed). An event is words with a red arrow (`agendaEvHTML`), not a box.
-  The month's calendar puts a red hexagon round every day with an event. The desktop's week column
+  today's filled, an empty day's dashed). **Each day stands in a frame beside its hexagon** (`.fb-ag-box`; pressed, an empty one sinks and starts a plan); an event in it is words with a red arrow (`agendaEvHTML`). The empty agenda's dashed box is a step darker inside than the paper round it.
+  The month's calendar puts a red hexagon round every day with an event. The days gone by carry the owner's own cross in red (`assets/cross-mark.png`, cross.png trimmed and small), the number still read on it. Under the calendar stands the petek's reset countdown, naming the month ("ARALIK PETEĞİNİN SIFIRLANMASINA", `monthResetHTML`; the whole petek's own sign and clock, `petekResetHTML`). The desktop's week column
   (`deskWeekHTML`) keeps its boxes.
 - **The drawer is the reader's AGENDA, not the city's listings** (`agendaListHTML`,
   head "AJANDAM"): its peek lists only what they are going to (`homeData.going`) and their own plans.
@@ -3568,25 +3577,22 @@ the lane wave (`--fb-logo-a/-b/-f`), and the mark's own **body** is this. The fi
 the app is *in*; this one only exists while a finger is on it, which is the only reason it may
 share the mark at all.
 
-**`.fb-hold-frame` is a real element, not a pseudo** (a crossfade — or here, a flip — needs
-somewhere to write a changing `background-image`, and the button already spends its one
-`::before`/`::after` pair on the ring and the resting fill). It wears the same
-`logo-fill-mask.png` silhouette as the resting fill, at the same size and position, and sits on
-the **same 1200×400 canvas the ten loading frames themselves are drawn on** — so a frame dropped
-in as its `background-image` lands registered pixel-for-pixel under `.fb-logo`'s own strokes
-above it, no second alignment to keep in step with the first. Because it is the real artwork, it
-is filtered through the same ladder the curtain itself is (`#ist-loading-ink` in palette.css, see
-"the loading screen is the third ladder") rather than staying raw grayscale — so it reads the
-earth palette's own sea instead of the frames' drawn gray, exactly as the curtain already does.
-Per **palette** and not per **theme**, same as the curtain: it does not track day/night, only
-which palette the reader is on — a splash that changed with the sun while the door stayed the
-same colour, or the other way round, would be a mismatch between the two.
+**`.fb-hold-frame` is a real element, not a pseudo** (the button already spends its one
+`::before`/`::after` pair on the ring and the resting fill). It is a flat red (`--fb-map-red`) cut by
+`assets/loading/logo-sea-mask.png`: the water of the ten loading drawings, stacked in one file, so the
+sea can be any colour and no step can arrive before its picture. `--fb-sea` (0 dry … 9 full) says which
+drawing shows.
+
+**The logo's colours, and the bar's** (the owner's choice): at rest a dark line round light letters
+(`--fb-mark-line` / `--fb-mark-fill`), never the bar's own colour inside them, and both bars the same
+charcoal. Pressed (`html.fb-bar-lit`), the water rises red, the line turns white and both bars fade
+to the same red (450ms, `PETEK_FILL_UP`), with no glow over them.
 
 Seven things about it:
 
 - **A flip, not a crossfade** (`showHoldFrame`) — the same idiom the rest of this file already
-  uses for its own drawings ("a flip book flips"): each step sets `transition: none` and swaps the
-  `background-image` in the same synchronous call, so the frame snaps rather than fades. Ten
+  uses for its own drawings ("a flip book flips"): each step sets `transition: none` and writes
+  `--fb-sea` in the same synchronous call, so the frame snaps rather than fades. Ten
   frames over the fill's own 1.5s duration (`LANG_HOLD_FRAME_MS = LANG_HOLD_FILL / 9`), read off
   elapsed time on a `requestAnimationFrame` loop rather than counted in steps, so a dropped tick
   (a busy main thread) is never a frame the reader simply never got — the next one catches

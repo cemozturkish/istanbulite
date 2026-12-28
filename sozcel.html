@@ -45,19 +45,19 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="game-storage.js?v=3"></script>
-  <script src="i18n.js?v=55"></script>
+  <script src="i18n.js?v=56"></script>
   <script src="scoreboard.js?v=13"></script>
   <script src="map-ink.js?v=11"></script>
-  <script src="palette.js?v=6"></script>
-  <script src="avatar.js?v=7"></script>
-  <link rel="stylesheet" href="palette.css?v=24">
+  <script src="palette.js?v=7"></script>
+  <script src="avatar.js?v=8"></script>
+  <link rel="stylesheet" href="palette.css?v=25">
   <link rel="stylesheet" href="ui.css?v=4">
   <script src="game-locks.js?v=5" defer></script>
   <script src="game-help.js?v=10" data-game="sozcel" defer></script>
   <script src="game-switch.js?v=1" data-game="sozcel" defer></script>
-  <link rel="stylesheet" href="profile-card.css?v=136">
-  <link rel="stylesheet" href="profile-bar.css?v=7" media="(max-width: 768px)">
-  <script src="profile-card.js?v=153" defer></script>
+  <link rel="stylesheet" href="profile-card.css?v=137">
+  <link rel="stylesheet" href="profile-bar.css?v=10" media="(max-width: 768px)">
+  <script src="profile-card.js?v=154" defer></script>
   <script src="sheet.js?v=8"></script>
   <script src="stops.js?v=1"></script>
   <script src="petek-rings.js?v=3"></script>
@@ -5170,7 +5170,9 @@ async function pickDailyTarget(seed) {
 // Store a fetched day row into the game's per-day state, and hand back its
 // word. Trust the stored word regardless of length — a mismatch with today's
 // WORD_LENGTH is handled at boot by adapting the grid to the word.
+let TODAY_SOZCU_ID = null;   // whose word tonight's is (null: the server's own pick)
 function adoptDailyRow(row) {
+  TODAY_SOZCU_ID = row.sozcul_id || null;
   TODAY_DEFINITION = row.definition || null;
   TODAY_SYLLABLES = row.syllables || null;
   return row.word;
@@ -5188,7 +5190,7 @@ async function readRecordedWordForToday() {
   try {
     const { data, error } = await sb
       .from('sozcel_used_answers')
-      .select('word, definition, syllables')
+      .select('word, definition, syllables, sozcul_id')
       .eq('used_on', sozcelGameNight())
       .maybeSingle();
     if (error) {
@@ -6919,8 +6921,8 @@ if (window.ResizeObserver) {
   if (takeoverStatus && takeoverStatus.mode !== 'none') {
     setupSozcuTaskButton(takeoverStatus);
   }
-  const lockOwnWordToday = !!(takeoverStatus &&
-    (takeoverStatus.mode === 'today-done' || takeoverStatus.mode === 'today-missed'));
+  let lockOwnWordToday = !!(takeoverStatus && (takeoverStatus.ownToday ||
+    takeoverStatus.mode === 'today-done' || takeoverStatus.mode === 'today-missed'));
   SR_SOZCU_STATUS = takeoverStatus || null;
   SR_OWN_WORD = lockOwnWordToday;
   // A day to pick a word for: said on the intro too, so it is reachable
@@ -6938,6 +6940,20 @@ if (window.ResizeObserver) {
   }
 
   TARGET_WORD = await pickDailyTarget(dailySeed);
+  // The night's own row has the last word on whose word it is. An offer
+  // picked from the pool makes a member the Sözcü with no assignment at
+  // all, so the check above never sees them.
+  if (TARGET_WORD && TODAY_SOZCU_ID) {
+    try {
+      const { data: { session } } = await gameStorage.session();
+      if (session && session.user.id === TODAY_SOZCU_ID) {
+        lockOwnWordToday = SR_OWN_WORD = true;
+        const st = SR_SOZCU_STATUS;
+        // An upcoming day keeps its own card: that word is still to be picked.
+        if (!st || st.mode !== 'pending-input') SR_SOZCU_STATUS = { ...st, mode: 'today-done', targetDate: sozcelGameNight() };
+      }
+    } catch (e) {}
+  }
   if (!TARGET_WORD) {
     // Either the day genuinely has no word yet (e.g. Sunday with no
     // scheduled 6-letter word), or the word couldn't be reached. Never
@@ -7166,7 +7182,9 @@ async function checkSozcuTakeoverStatus() {
     // like right up until midnight, whether or not one is already saved.
     const editable = assignedDates.find(d => getSozcuDeadline(d) > now);
     if (editable) {
-      return { session, today, isAdmin, mode: 'pending-input', targetDate: editable, existing: wordByDate.get(editable) || null };
+      return { session, today, isAdmin, mode: 'pending-input', targetDate: editable, existing: wordByDate.get(editable) || null,
+        // A day still to come must not hide that today is theirs too.
+        ownToday: assignedDates.includes(today) };
     }
 
     // No editable entry left — but if today is the user's assigned day, the

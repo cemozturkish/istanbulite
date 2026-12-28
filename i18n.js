@@ -251,7 +251,7 @@
     'profile.avatar.hat':       { default: 'Şapka',          more_english: 'Hat' },
     'profile.avatar.hair':      { default: 'Saç',            more_english: 'Hair' },
     'profile.avatar.accessory': { default: 'Aksesuar',       more_english: 'Accessory' },
-    'profile.avatar.shirt':     { default: 'Tişört',         more_english: 'Shirt' },
+    'profile.avatar.shirt':     { default: 'Kıyafet',        more_english: 'Clothes' },
     'profile.avatar.prev':      { default: 'Önceki',         more_english: 'Previous' },
     'profile.avatar.next':      { default: 'Sonraki',        more_english: 'Next' },
     'profile.kefil':       { default: 'KEFİL',               more_english: 'SPONSOR' },

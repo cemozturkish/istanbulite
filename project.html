@@ -13,19 +13,19 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="router.js?v=15"></script>
-  <script src="i18n.js?v=55"></script>
+  <script src="i18n.js?v=56"></script>
   <script src="map-ink.js?v=11"></script>
-  <script src="palette.js?v=6"></script>
+  <script src="palette.js?v=7"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
        been parsed: both subsets, since Turkish needs latin-ext (İ, ğ, ş). -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="palette.css?v=24">
+  <link rel="stylesheet" href="palette.css?v=25">
   <link rel="stylesheet" href="ui.css?v=4">
-  <link rel="stylesheet" href="profile-card.css?v=136">
-  <link rel="stylesheet" href="profile-bar.css?v=7">
-  <script src="avatar.js?v=7" defer></script>
-  <script src="profile-card.js?v=153" defer></script>
+  <link rel="stylesheet" href="profile-card.css?v=137">
+  <link rel="stylesheet" href="profile-bar.css?v=10">
+  <script src="avatar.js?v=8" defer></script>
+  <script src="profile-card.js?v=154" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=8"></script>
@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="onboarding.css?v=24">
   <script src="onboarding.js?v=57" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
-  <script src="whats-new.js?v=28" defer></script>
+  <script src="whats-new.js?v=33" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=5">
@@ -1622,6 +1622,12 @@
       transition: opacity 0.3s ease, transform 0.3s ease;
     }
     .fb.fb-whole-wash .fb-reset { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.35s; }
+    /* The same sign standing in the month's sheet, under the calendar. */
+    .fb-reset.fb-month-reset {
+      position: static; transform: none; opacity: 1; transition: none;
+      min-width: 0; padding-left: 6px; padding-right: 6px;
+    }
+    .fb-reset.fb-month-reset .rk { font-size: min(0.6rem, 2.7vw); letter-spacing: 0.12em; }
     .fb-reset .rk {
       font-size: 0.6rem; font-weight: 800; letter-spacing: 0.16em;
       color: var(--lit-red, var(--ink-red));
@@ -1864,37 +1870,34 @@
     .fb.fb-home-on.fb-ingame #fb-map > .fb-petek,
     .fb.fb-home-on.fb-ingame #fb-map > .fb-map-done { opacity: 0; transition: opacity 0.3s ease; pointer-events: none; }
 
-    /* ── THE BAR LIGHTS UP WITH THE PETEK ──
+    /* ── THE BAR TURNS RED WITH THE PETEK ──
        Pressing the logo fills it with the sea (petekFillTo) and, in the
-       same breath, the bottom bar fades up to white; it stays lit while
-       the whole petek stands and goes dark again as the sea drains
-       (paintBarLit, html.fb-bar-lit). A layer of its own over the bar's
-       ink, cut to the same shoulder, because that ink is a gradient (the
-       stroke on its top edge) and a gradient does not transition --
-       the layer's opacity does, on the compositor. In over the sea's own
-       rise (675ms), out over its drain (525ms). A soft spill of the same
-       light rises off the bar's top edge onto the ground above it. The
-       header's own box follows too, for Safari's toolbar tint (see
-       frames.css). */
-    /* Lit, but never lighter than the ground the whole petek stands on
-       (--hive-bg, the map's land): a quarter of the way from that ground
-       back toward the bar's own ink, so the bar still visibly lights up
-       from its charcoal and still reads as a bar under the petek. */
-    :root { --fb-bar-lit: color-mix(in srgb, var(--hive-bg, #d9d9d9) 75%, var(--navbar-ink, #383838)); }
-    .fb-bar-light,
-    .fb-bar-glow {
+       same breath, the bottom bar fades from its charcoal to the
+       palette's red; it stays red while the whole petek stands and goes
+       back as the sea drains (paintBarLit, html.fb-bar-lit). The top bar
+       does the same (profile-bar.css). A layer of its own over the bar's ink, cut to
+       the same shoulder, because that ink is a gradient (the stroke on
+       its top edge) and a gradient does not transition -- the layer's
+       opacity does, on the compositor. In over the sea's own rise
+       (450ms), out over its drain (300ms); in Safari on its own curve
+       (--bar-lit-in / -out, profile-bar.css). Nothing of it spills onto the
+       ground above the bar. The header's own box follows too, for
+       Safari's toolbar tint (see frames.css). */
+    :root {
+      --fb-bar-lit: var(--fb-map-red);
+      --fb-bar-lit-stroke: color-mix(in srgb, var(--fb-bar-lit) 62%, black);
+    }
+    .fb-bar-light {
       position: absolute;
       left: 0; right: 0;
+      bottom: 0;
+      top: calc(-1 * var(--navbar-arc, 12px));
       z-index: -1;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.525s ease-in;
+      transition: opacity var(--bar-lit-out);
       will-change: opacity;
-    }
-    .fb-bar-light {
-      bottom: 0;
-      top: calc(-1 * var(--navbar-arc, 12px));
-      background: var(--fb-bar-lit);
+      background: linear-gradient(var(--fb-bar-lit-stroke) 0 var(--navbar-stroke-w, 2px), var(--fb-bar-lit) 0);
       clip-path: polygon(
         0 0,
         calc(var(--navbar-bevel, 0.35) * 100%) var(--navbar-arc, 12px),
@@ -1904,25 +1907,14 @@
         0 100%
       );
     }
-    .fb-bar-glow {
-      bottom: calc(100% + var(--navbar-arc, 12px) * 0);
-      height: 36px;
-      background: linear-gradient(to top, color-mix(in srgb, var(--fb-bar-lit) 34%, transparent), transparent);
-    }
-    html.fb-bar-lit .fb-bar-light,
-    html.fb-bar-lit .fb-bar-glow { opacity: 1; transition: opacity 0.675s ease-out; }
-    /* The sea that fills the mark while the petek stands is the loading
-       drawings' gray, which on the lit bar read as a dark hole in the
-       letters: lifted a few steps lighter for as long as the bar is lit. */
-    html.fb-bar-lit nav b.fb-logo-btn .fb-hold-frame { filter: brightness(1.45); }
-    html.ist-map-ink.fb-bar-lit nav b.fb-logo-btn .fb-hold-frame { filter: url(#ist-loading-ink) brightness(1.45); }
-    .section-rule > header { transition: background-color 0.525s ease-in; }
-    html.fb-bar-lit .section-rule > header { transition: background-color 0.675s ease-out; }
+    html.fb-bar-lit .fb-bar-light { opacity: 1; transition: opacity var(--bar-lit-in); }
+    .section-rule > header { transition: background-color 0.3s ease-in; }
+    html.fb-bar-lit .section-rule > header { transition: background-color 0.45s ease-out; }
     @media (max-width: 768px) {
       html.fb-bar-lit .section-rule > header { background: var(--fb-bar-lit) !important; }
     }
     @media (prefers-reduced-motion: reduce) {
-      .fb-bar-light, .fb-bar-glow, .section-rule > header { transition: none !important; }
+      .fb-bar-light, .section-rule > header { transition: none !important; }
     }
     /* The palette's ladder, for the two copies: palette.css names the
        book's own frames (.fb > img), and these are one box further in. */
@@ -2023,10 +2015,23 @@
        arrow, the way a profile prints one (.po-ev). Today's hexagon is the
        filled one; a day with nothing on it is dashed. */
     .fb-ag .po-band { position: static; }
-    .fb-ag .po-stop { gap: 6px; }
+    /* Each day stands in a frame of its own beside its hexagon: the
+       house's box, a step above the page's paper. */
+    .fb-fm.fb-ag .po-stop { padding: 0 0 10px 46px; }
+    .fb-ag .po-stop::before { top: 24px; bottom: -8px; }
+    .fb-ag .po-stop > .po-node { top: 5px; }
+    .fb-ag-box {
+      position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+      align-content: start; box-sizing: border-box; min-width: 0; padding: 8px 10px 9px;
+      border: 2px solid var(--ink); border-bottom-width: 5px;
+      background: var(--lit-hi, #fff);
+    }
+    /* Nothing here: the inside of the dashes is a step darker than the
+       paper round them, a frame waiting to be filled. */
+    .fb-ag .ui-empty { background: color-mix(in srgb, var(--ink) 15%, transparent); color: var(--ink); }
     .fb-ag .po-node { pointer-events: none; }
-    .fb-ag .po-stop > .ui-label { min-height: 13px; }
-    .fb-ag .po-stop > .ui-label.ui-quiet { color: var(--ink); }
+    .fb-ag-box > .ui-label { min-height: 13px; }
+    .fb-ag-box > .ui-label.ui-quiet { color: var(--ink); }
     .fb-ag-t .po-node-hex { fill: var(--ink-red, #B93631); }
     .fb-ag-t .po-node-n { fill: var(--lit-hi, #fff); }
     .fb-ag-none .po-node-hex { stroke: var(--muted); stroke-width: 70; stroke-dasharray: 150 95; }
@@ -2049,12 +2054,13 @@
     .fb-ag-days { flex: 1 0 auto; display: flex; flex-direction: column; }
     /* A zero basis, so the days split the height evenly whatever is in
        them; one only takes more when its evenings need it. */
-    .fb-ag .fb-ag-days .po-stop { flex: 1 1 0; min-height: min-content; align-content: start; padding-bottom: 14px; }
+    .fb-ag .fb-ag-days .po-stop { flex: 1 1 0; min-height: min-content; align-content: stretch; }
     .fb-week-hit {
-      position: absolute; inset: -9px 0 9px; z-index: 0; width: 100%; padding: 0; border: 0; margin: 0;
+      position: absolute; inset: -2px -2px -5px -48px; z-index: 0; padding: 0; border: 0; margin: 0;
       background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
     }
-    .fb-week-hit:active { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+    /* A pressed day sinks into its foot. */
+    .fb-ag-box:has(> .fb-week-hit:active) { border-bottom-width: 2px; margin-top: 3px; }
     .fb-plan-fixed { font-size: 0.95rem; font-weight: 800; padding: 6px 0; }
     /* On a phone the week runs down to just above the tab bar (and the
        logo standing over it) instead of keeping the long-page padding
@@ -2067,7 +2073,7 @@
     /* ── The month ──
        The head's hexagon is today's. The calendar is bare on the page:
        Monday first, a red hexagon round every day that has an evening,
-       today's filled, the days already gone a step back. */
+       today's filled, the days already gone crossed out. */
     .fb-month .ist-pc-cover .po-node { position: static; flex: none; width: 62px; height: 71.6px; }
     .fb-month .ist-pc-cover .po-node-hex { stroke-width: 70; }
     .fb-month .fb-fm-sub { font-weight: 800; letter-spacing: 0.12em; }
@@ -2088,7 +2094,16 @@
       font-variant-numeric: tabular-nums; color: var(--ink);
       -webkit-tap-highlight-color: transparent;
     }
-    .fb-cal-d.past { color: color-mix(in srgb, var(--ink) 52%, transparent); }
+    /* A day gone by: the owner's own cross (assets/cross-mark.png is
+       cross.png trimmed and small), in red, the number still read on it. */
+    .fb-cal-d.past { isolation: isolate; }
+    .fb-cal-d.past::before {
+      content: ''; position: absolute; z-index: -1; left: 50%; top: 50%;
+      width: min(38px, 86%); aspect-ratio: 1 / 1; transform: translate(-50%, -50%);
+      background: var(--ink-red, #B93631);
+      -webkit-mask: url(assets/cross-mark.png) center / contain no-repeat;
+      mask: url(assets/cross-mark.png) center / contain no-repeat;
+    }
     .fb-cal-d .po-node { position: static; width: min(38px, 88%); height: auto; aspect-ratio: 1000 / 1155; }
     .fb-cal-d:not(.ev) .po-node-hex { stroke: none; }
     .fb-cal-d.t .po-node-hex { fill: var(--ink-red, #B93631); }
@@ -2107,10 +2122,10 @@
     .fb-cal-d.rng.re { box-shadow: inset -3px 0 0 var(--ink-red, #B93631); }
     .fb-cal-d.rng.rs.re { box-shadow: inset 3px 0 0 var(--ink-red, #B93631), inset -3px 0 0 var(--ink-red, #B93631); }
     .fb-month .po-stop { scroll-margin-top: 62px; }
-    .fb-month-flash { animation: fb-month-flash 0.9s ease; }
+    .fb-month-flash > .fb-ag-box { animation: fb-month-flash 0.9s ease; }
     @keyframes fb-month-flash {
-      0%, 40% { background: color-mix(in srgb, var(--ink-red, #B93631) 14%, transparent); }
-      100% { background: transparent; }
+      0%, 40% { background: color-mix(in srgb, var(--ink-red, #B93631) 26%, var(--lit-hi, #fff)); }
+      100% { background: var(--lit-hi, #fff); }
     }
 
     /* ── Today's games, on the dock line ── */
@@ -2583,14 +2598,7 @@
          screen's rising sea met a third time on this one mark -- the
          ring around the letters carries the day (--fb-day), the letters
          carry the lane wave, and this is the MARK'S OWN BODY filling up.
-         Because it is the real artwork, it reads through the SAME
-         ladder the curtain itself is filtered through
-         (`#ist-loading-ink` in palette.css, "the loading screen is the
-         third ladder" in CLAUDE.md) rather than staying raw grayscale
-         -- the earth palette's own sea instead of the frames' drawn
-         gray, exactly as the curtain already shows it. Per PALETTE and
-         not per THEME, same as the curtain: it does not track day/night,
-         only which palette the reader is on. */
+         Its water is the palette's red, day and night. */
       /* A long press on anything pressable is a callout and a selection
          on iOS, and both would land in the middle of this gesture. */
       -webkit-touch-callout: none;
@@ -2750,7 +2758,14 @@
        .fb-logo for the same reason the ring is its ::before -- a pseudo
        cannot get underneath its own parent's background. Tree order puts
        it over the ring and .fb-logo's z-index puts the letters over
-       both: contour, fill, letters. */
+       both: contour, fill, letters.
+
+       The fill is NOT the bar's colour: it is the light one of the
+       mark's own pair (--fb-mark-fill), under a dark line
+       (--fb-mark-line), so the name reads on the bar and on the page
+       above it. Red water under a white line while the petek stands. */
+    :root { --fb-mark-line: #000; --fb-mark-fill: #fff; }
+    :root[data-palette="earth"] { --fb-mark-line: #1f140c; --fb-mark-fill: #fcf0e8; }
     /* At rest (no hold in progress) this is simply the letter interior's
        flat colour, unchanged from before THE LANGUAGE HOLD existed --
        the hold's own layer (`.fb-hold-frame`, right below) sits on top
@@ -2759,38 +2774,30 @@
     nav b.fb-logo-btn::after {
       content: '';
       position: absolute; inset: 0 10px var(--fb-mark-foot, 9px); z-index: 0;
-      background: var(--navbar-ink, #2e2e2e);
+      background: var(--fb-mark-fill);
       -webkit-mask: url('assets/loading/logo-fill-mask.png') 77.4% 44.4% / 104.5% 150.9% no-repeat;
               mask: url('assets/loading/logo-fill-mask.png') 77.4% 44.4% / 104.5% 150.9% no-repeat;
     }
-    /* ── THE HOLD'S OWN LAYER -- THE ACTUAL DRAWINGS, STEPPED THROUGH ──
-       A real element, not a pseudo (a crossfade needs somewhere to write
-       a `background-image` to, and the button already spends its one
-       ::before/::after pair on the ring and the resting fill). It wears
-       the SAME mask as the resting fill -- `logo-fill-mask.png`, at the
-       same size and position -- and sits on the SAME 1200x400 canvas the
-       ten loading frames themselves are drawn on (`logo-dark-mono-*.jpg`
-       are 1200x400, identically), so a frame dropped in here as the
-       `background-image` lands registered pixel-for-pixel under
-       `.fb-logo`'s own strokes above it -- no second alignment to keep
-       in step with the first.
-       Invisible at rest (opacity 0, background-image unset, the resting
-       fill showing through underneath); the script sets the image and
-       fades it in the moment a hold clears the initial delay, then steps
-       the image itself through the ten frames in place as the finger
-       stays down -- a flip, not a crossfade, the same idiom the rest of
-       this file already uses for its drawings ("a flip book flips").
-       z-index sits it between the resting fill (0) and the strokes (1);
-       it has to come BEFORE .fb-logo in the markup for that tie to
-       resolve the right way, since ::after always paints after every
-       real child regardless of z-index ties among equals. */
+    /* ── THE SEA IN THE MARK -- THE LOADING SCREEN'S OWN DRAWINGS ──
+       A real element, not a pseudo (the button already spends its one
+       ::before/::after pair on the ring and the resting fill). It is the
+       water of the ten loading drawings, cut out as a mask so it can be
+       any colour: `logo-sea-mask.png` is the ten stacked in one file
+       (600x200 each, everything lighter than the ground they are drawn
+       on), and the script steps through them by moving the mask one
+       drawing at a time (--fb-sea, 0 dry to 9 full) -- a flip, not a
+       crossfade. One file, so no step can arrive before its picture.
+       A drawing is laid at the letters' own 104.5% x 150.9%, so the file
+       is ten times that tall and one step is 150.9 / 1409 of the slack.
+       Invisible at rest. z-index sits it between the resting fill (0)
+       and the strokes (1); it has to come BEFORE .fb-logo in the markup
+       for that tie to resolve the right way. */
     nav b.fb-logo-btn .fb-hold-frame {
+      --fb-sea: 0;
       position: absolute; inset: 0 10px var(--fb-mark-foot, 9px); z-index: 1;
-      background-repeat: no-repeat;
-      background-size: 104.5% 150.9%;
-      background-position: 77.4% 44.4%;
-      -webkit-mask: url('assets/loading/logo-fill-mask.png') 77.4% 44.4% / 104.5% 150.9% no-repeat;
-              mask: url('assets/loading/logo-fill-mask.png') 77.4% 44.4% / 104.5% 150.9% no-repeat;
+      background: var(--fb-map-red);
+      -webkit-mask: url('assets/loading/logo-sea-mask.png') 77.4% calc(1.604% + var(--fb-sea) * 10.71%) / 104.5% 1509% no-repeat;
+              mask: url('assets/loading/logo-sea-mask.png') 77.4% calc(1.604% + var(--fb-sea) * 10.71%) / 104.5% 1509% no-repeat;
       opacity: 0;
     }
     /* Ta da. The one beat this gesture celebrates itself, and it is the
@@ -2843,21 +2850,22 @@
        "THE TWO BARS ARE OMNIPRESENT" stays gone. */
     body.fb-petek-on nav b.fb-logo-btn {
       color: var(--fb-map-red);
-      /* No glow: the red letters are the whole of "the petek is open". */
     }
-    /* `color` alone never reached the mark, and that is worth stating
-       because it looked like it did: the letterforms are a masked
-       GRADIENT between --fb-logo-a and --fb-logo-b, and paintNavWave
-       writes both as INLINE styles on the <b> on every frame of a lane
-       walk. So only the glow around the logo changed and the logo itself
-       kept its lane ink. Declared on the .fb-logo child rather than on
-       the <b>, which is what wins: a declaration on the element beats a
-       value inherited from its parent's inline style, with no
-       !important needed anywhere. The wave those two carry means nothing
-       while the petek is standing over the lanes in any case. */
+    /* The letters' line. Off the middle lane it is the lane wave's
+       gradient between --fb-logo-a and --fb-logo-b (paintNavWave); while
+       the reader stands in the middle it is one flat colour, a
+       background-COLOR so it can fade: dark at rest, white over the red
+       bar while the whole petek stands. */
     body.fb-petek-on nav b.fb-logo-btn .fb-logo {
-      --fb-logo-a: var(--fb-map-red);
-      --fb-logo-b: var(--fb-map-red);
+      background-image: none;
+      background-color: var(--fb-mark-line);
+      transition: background-color 0.3s ease;
+    }
+    html.fb-bar-lit body.fb-petek-on nav b.fb-logo-btn .fb-logo { background-color: var(--fb-mark-fill); }
+    /* And the contour behind them is the red bar's own top line. */
+    html.fb-bar-lit nav b.fb-logo-btn::before {
+      background-color: color-mix(in srgb, var(--fb-bar-lit-stroke) 30%, transparent);
+      background-image: linear-gradient(var(--fb-bar-lit-stroke), var(--fb-bar-lit-stroke));
     }
 
     /* ── THE GAME OVERLAY ──
@@ -4527,7 +4535,7 @@
       <!-- The bar's light: lit while the whole petek stands (fb-bar-lit).
            Children of the header, not of the nav: the nav's own rules
            count its <b>s by position (b:first-child). -->
-      <i class="fb-bar-light" aria-hidden="true"></i><i class="fb-bar-glow" aria-hidden="true"></i>
+      <i class="fb-bar-light" aria-hidden="true"></i>
       <nav id="fb-nav">
         <b>Kütüphane</b><b class="fb-logo-btn" id="fb-logo-btn" role="button" tabindex="0" aria-label="Petek"><i class="fb-hold-frame" aria-hidden="true"></i><i class="fb-logo"></i><span class="fb-wm">İstanbulite</span><span class="fb-lang-say" id="fb-lang-say" role="status" aria-live="polite"></span></b><b>Kahvehane</b>
       </nav>
@@ -8134,7 +8142,7 @@ function planWeekDaysHTML() {
 function agendaDayHTML(day, name, body, has) {
   const t = day === IstDate.iso(0);
   return IstProfileCard.stopHTML(Number(day.slice(8, 10)),
-    '<div class="ui-label' + (t ? '' : ' ui-quiet') + '">' + esc(name) + '</div>' + body,
+    '<div class="fb-ag-box"><div class="ui-label' + (t ? '' : ' ui-quiet') + '">' + esc(name) + '</div>' + body + '</div>',
     'fb-ag-day' + (t ? ' fb-ag-t' : '') + (has ? '' : ' fb-ag-none'), day);
 }
 function agendaEvHTML(ev, o) {
@@ -8764,7 +8772,8 @@ function monthSheetHTML(rows, failed) {
     '<div class="po-band"><div class="po-in"><span>' + esc(up((en ? 'Today is ' : 'Bugün ') + weekday)) + '</span>' +
       (rows && rows.length ? evCountHTML(rows.length) : '') + '</div></div>' +
     '<div class="po">' +
-      '<div class="fb-cal"><div class="fb-cal-grid">' + grid + '</div></div>' + list +
+      '<div class="fb-cal"><div class="fb-cal-grid">' + grid + '</div></div>' +
+      '<div class="fb-reset fb-month-reset" id="fb-month-reset" data-month="' + esc(monthName) + '">' + monthResetHTML(monthName) + '</div>' + list +
     '</div>' +
   '</div>';
 }
@@ -8791,6 +8800,7 @@ async function openMonthSheet() {
   if (homeOpen) closeHomeCard();
   const seq = ++_monthSeq;
   renderMonthSheet(null);
+  monthResetClock(true);
   const body = document.getElementById('fb-month-body');
   if (body) body.scrollTop = 0;
   if (overlay.hidden || !overlay.classList.contains('open')) IstSheet.open(overlay);
@@ -8805,6 +8815,7 @@ async function openMonthSheet() {
   introFirst('month', () => IstSheet.isOpen('fb-month-overlay'));
 }
 function closeMonthSheet() {
+  monthResetClock(false);
   _monthSeq++;
   const overlay = document.getElementById('fb-month-overlay');
   if (overlay && !overlay.hidden) IstSheet.close(overlay);
@@ -14999,6 +15010,13 @@ function paintPetekReset() {
   const el = document.getElementById('fb-reset');
   if (!el) return;
   const en = planEnglish();
+  el.setAttribute('lang', en ? 'en' : 'tr');
+  el.innerHTML = petekResetHTML(en ? 'PETEK RESETS IN' : 'PETEĞİN SIFIRLANMASINA');
+}
+// The label over the time left. The whole petek's sign and the month's
+// calendar (monthResetHTML) print the same one.
+function petekResetHTML(label) {
+  const en = planEnglish();
   let ms = Math.max(0, nextPetekReset() - new Date());
   const d = Math.floor(ms / 86400000); ms -= d * 86400000;
   const h = Math.floor(ms / 3600000); ms -= h * 3600000;
@@ -15009,8 +15027,7 @@ function paintPetekReset() {
     (en ? one + (n === 1 ? '' : 'S') : tr) + '</i></span>';
   const val = (d > 0 ? unit(d, 'GÜN', 'DAY') : '') + unit(h, 'SAAT', 'HOUR') +
     unit(mi, 'DAKİKA', 'MINUTE') + unit(se, 'SANİYE', 'SECOND');
-  el.setAttribute('lang', en ? 'en' : 'tr');
-  el.innerHTML = '<span class="rk">' + esc(en ? 'PETEK RESETS IN' : 'PETEĞİN SIFIRLANMASINA') + '</span>' +
+  return '<span class="rk">' + esc(label) + '</span>' +
     '<span class="rv">' + val + '</span>';
 }
 function petekResetClock(on) {
@@ -15019,6 +15036,24 @@ function petekResetClock(on) {
   if (!on) return;
   paintPetekReset();
   petekResetTimer = setInterval(paintPetekReset, 1000);
+}
+
+// The same countdown under the month's calendar, naming the month whose
+// petek it is. Ticks while the month's sheet is up.
+let monthResetTimer = 0;
+function monthResetHTML(monthName) {
+  const en = planEnglish();
+  return petekResetHTML(String(monthName).toLocaleUpperCase(en ? 'en' : 'tr-TR') +
+    (en ? ' PETEK RESETS IN' : ' PETEĞİNİN SIFIRLANMASINA'));
+}
+function monthResetClock(on) {
+  clearInterval(monthResetTimer);
+  monthResetTimer = 0;
+  if (!on) return;
+  monthResetTimer = setInterval(() => {
+    const el = document.getElementById('fb-month-reset');
+    if (el) el.innerHTML = monthResetHTML(el.dataset.month);
+  }, 1000);
 }
 
 // The level rail stands over the whole petek. It lives in #fb-home, which
@@ -15200,18 +15235,12 @@ function setHiveWhole(on) {
 // as it closes -- so the mark says "the petek is up" and is the way out.
 // `held` is true from the first rising frame until the last draining one
 // has gone; the language hold stands off the layer while it is.
-const PETEK_FILL_UP = 675;     // ms, empty -> full
-const PETEK_FILL_DOWN = 525;   // ms, full -> empty
-const petekFill = { held: false, pos: 0, raf: 0, loaded: false };
-function petekFillPreload() {
-  if (petekFill.loaded) return;
-  petekFill.loaded = true;
-  for (let n = 1; n <= 10; n++) { const im = new Image(); im.src = langHoldFrameSrc(n); }
-}
+const PETEK_FILL_UP = 450;     // ms, empty -> full
+const PETEK_FILL_DOWN = 300;   // ms, full -> empty
+const petekFill = { held: false, pos: 0, raf: 0 };
 function petekFillTo(on) {
   const btn = document.getElementById('fb-logo-btn');
   if (!btn) return;
-  petekFillPreload();
   cancelAnimationFrame(petekFill.raf);
   petekFill.raf = 0;
   // A hold in progress hands the layer over: its own loop is stopped.
@@ -15241,13 +15270,15 @@ function petekFillTo(on) {
 }
 
 // ── AND THE BAR LIGHTS UP WITH IT ──
-// While the sea rises in the logo the bottom bar itself fades up to white
+// While the sea rises in the logo the bottom bar itself fades to red
 // (the stylesheet's .fb-bar-light, timed to PETEK_FILL_UP), stays lit for
 // as long as the whole petek stands, and goes dark again as the sea
 // drains (PETEK_FILL_DOWN). On <html> because the bar is not inside the
 // book; cleared by unmount with everything else the petek left behind.
 function paintBarLit(on) {
   document.documentElement.classList.toggle('fb-bar-lit', !!on);
+  // Safari's strip over the top bar (the clock) is the same red.
+  if (window.Palette && Palette.syncThemeColor) Palette.syncThemeColor();
 }
 
 // ── What a press on the logo does ──
@@ -15796,6 +15827,7 @@ function unmount() {
   cancelAnimationFrame(hiveWholeRaf);
   hiveWholeRaf = 0;
   hiveWhole = false;
+  monthResetClock(false);
   petekResetClock(false);
   paintBarLit(false);
   if (box) { box.classList.remove('fb-whole-wash', 'fb-whole-on'); closeShores(true); }
@@ -16049,7 +16081,7 @@ function goHome() {
 // it, which is the whole reason it may share the mark at all.
 //
 // And it is not a computed fill -- it is the loading screen's OWN TEN
-// DRAWINGS (`assets/loading/logo-dark-mono-01..10.jpg`), stepped through
+// DRAWINGS (their water, `assets/loading/logo-sea-mask.png`), stepped through
 // exactly like a flip book as the finger stays down, then run back to
 // nothing on release. `.fb-hold-frame` in the stylesheet is the layer
 // this writes to.
@@ -16073,7 +16105,6 @@ const LANG_HOLD_FRAME_COUNT = 10;
 // on the tick that commits the flip (see commitLangHold) -- there is one
 // number for how long the rise takes, not two that can drift apart.
 const LANG_HOLD_FRAME_MS = LANG_HOLD_FILL / (LANG_HOLD_FRAME_COUNT - 1);
-const langHoldFrameSrc = n => 'assets/loading/logo-dark-mono-' + String(n).padStart(2, '0') + '.jpg';
 
 let langHold = null;
 // Whether the press that is ending got far enough to be about the
@@ -16090,7 +16121,7 @@ function cancelLangHold() {
   langHold = null;
 }
 
-// Drops the image in and shows it at once -- no fade, the same flip-book
+// Moves the sea to drawing n and shows it at once -- no fade, the same flip-book
 // idiom the rest of this file already uses for its own drawings ("a
 // flip book flips"). `transition: none` guards against a leftover fade
 // duration from the PREVIOUS hold's drain still being declared inline.
@@ -16098,7 +16129,7 @@ function showHoldFrame(btn, n) {
   const frame = btn.querySelector('.fb-hold-frame');
   if (!frame) return;
   frame.style.transition = 'none';
-  frame.style.backgroundImage = "url('" + langHoldFrameSrc(n) + "')";
+  frame.style.setProperty('--fb-sea', n - 1);
   frame.style.opacity = '1';
 }
 

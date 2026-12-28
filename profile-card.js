@@ -365,13 +365,17 @@
   // option: shirtOptionIndex falls back to index 0 for any value not named
   // here, and index 0 renders white either way.
   //
-  // A THIRD shirt would need a migration as well as a row here:
-  // profiles.avatar_shirt carries a check constraint naming every allowed
-  // value, so an option added here alone is offered in the picker and then
-  // refused on save (db/avatar_shirt_v2_white.sql).
+  // A new shirt, hair or accessory needs a migration as well as a row here:
+  // each column carries a check constraint naming every allowed value, so an
+  // option added here alone is offered in the picker and then refused on
+  // save (db/avatar_wardrobe.sql names them all). admin.html's PP_AVATAR_*
+  // lists are the same ones for the politicians.
   const AVATAR_SHIRT_OPTIONS = [
     { value: null,    label: 'Beyaz Tişört', short: 'Beyaz', en: 'White' },
     { value: 'black', label: 'Siyah Tişört', short: 'Siyah', en: 'Black' },
+    { value: 'striped', label: 'Çizgili Tişört', short: 'Çizgili', en: 'Striped' },
+    { value: 'collar', label: 'Gömlek', short: 'Gömlek', en: 'Collared' },
+    { value: 'hoodie', label: 'Kapüşonlu', short: 'Kapüşonlu', en: 'Hoodie' },
   ];
 
   // Hair overlays for the layered avatar (bald base + optional transparent
@@ -380,8 +384,16 @@
     { value: null,        label: 'Kel',               short: 'Kel',      en: 'Bald' },
     { value: 'buzz',      label: 'Çok kısa saç',      short: 'Çok kısa', en: 'Buzz' },
     { value: 'short',     label: 'Kısa saç',          short: 'Kısa',     en: 'Short' },
+    { value: 'side', label: 'Yana taranmış saç', short: 'Yana taralı', en: 'Side-swept' },
+    { value: 'curly', label: 'Kıvırcık kısa saç', short: 'Kısa kıvırcık', en: 'Short curls' },
+    { value: 'afro', label: 'Afro', short: 'Afro', en: 'Afro' },
     { value: 'long',      label: 'Uzun saç',          short: 'Uzun',     en: 'Long' },
-    { value: 'curly-long', label: 'Kıvırcık uzun saç', short: 'Kıvırcık', en: 'Curly' },
+    { value: 'bob', label: 'Küt saç', short: 'Küt', en: 'Bob' },
+    { value: 'bangs', label: 'Kahküllü saç', short: 'Kahküllü', en: 'Bangs' },
+    { value: 'curly-long', label: 'Kıvırcık uzun saç', short: 'Uzun kıvırcık', en: 'Long curls' },
+    { value: 'ponytail', label: 'At kuyruğu', short: 'At kuyruğu', en: 'Ponytail' },
+    { value: 'bun', label: 'Topuz', short: 'Topuz', en: 'Bun' },
+    { value: 'braids', label: 'Örgülü saç', short: 'Örgülü', en: 'Braids' },
   ];
 
   // Hat overlays — a second, independent layer stacked on top of hair (see
@@ -397,12 +409,17 @@
   ];
 
   // Accessory overlays — a third independent layer, stacked above hat (see
-  // avatar.js). Unlike the hat's numeric Sözcü-count lock, `locked: true`
-  // here is unconditional — there's no unlock path yet, it's just not
-  // available to anyone until that's designed (see db/avatar_accessory.sql).
+  // avatar.js). EVERY ONE IS LOCKED until the member has earned the badge
+  // named in `badge` (its id in BADGES, badgeOpen's rule): the arrows still
+  // show it, under a lock, and a line below the rows says which badge opens
+  // it and how that one is earned. The badge need not be worn. Checked in the
+  // client only, as the badges are.
   const AVATAR_ACCESSORY_OPTIONS = [
     { value: null,       label: 'Yok',    short: 'Yok',    en: 'None' },
-    { value: 'glasses',  label: 'Gözlük', short: 'Gözlük', en: 'Glasses', locked: true },
+    { value: 'glasses',  label: 'Gözlük', short: 'Gözlük', en: 'Glasses', badge: 'sozluk' },
+    { value: 'sunglasses', label: 'Güneş gözlüğü', short: 'Güneş gözlüğü', en: 'Sunglasses', badge: 'haftabirincisi' },
+    { value: 'headphones', label: 'Kulaklık', short: 'Kulaklık', en: 'Headphones', badge: 'oyuncu' },
+    { value: 'earrings', label: 'Küpe', short: 'Küpe', en: 'Earrings', badge: 'binpuan' },
   ];
 
   // ── ROZETLER ──
@@ -1454,6 +1471,16 @@
           </div>`;
   }
 
+  // How a badge read off the scoreboard is earned, and how far this member is.
+  function badgeBoardSay(b, state, en) {
+    return state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
+      : state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
+      : b.game ? (en ? `For those who were the week's best ${BADGE_GAMES[b.game]} player ${b.week} times. You: ${badgeWeeks(b, state)}.` : `${b.week} kez haftanın en iyi ${BADGE_GAMES[b.game]} oyuncusu olanlar takabilir. Sen ${badgeWeeks(b, state)} kez oldun.`)
+      : b.week > 1 ? (en ? `For those who finished ${b.week} weeks first. You: ${badgeWeeks(b, state)}.` : `${b.week} haftayı birinci bitirenler takabilir. Sen ${badgeWeeks(b, state)} kez bitirdin.`)
+      : b.week ? (en ? 'For those who finished a week first.' : 'Bir haftayı birinci bitirenler takabilir.')
+      : (en ? `For those with ${b.points} points in all. You: ${state.points}.` : `Toplam ${b.points} puana ulaşanlar takabilir. Senin puanın: ${state.points}.`);
+  }
+
   // What a pressed place opens: every badge there is, the ones this
   // member may wear first, the locked ones saying who they are for.
   function badgePickerHTML(state) {
@@ -1484,12 +1511,7 @@
       const nb = `<span lang="tr">${esc(NB_NAMES[b.lives || b.born] || b.lives || b.born)}</span>`;
       const say = on ? (en ? 'On your profile. Press to take it off.' : 'Profilinde. Çıkarmak için bas.')
         : open ? (en ? 'Press to add it.' : 'Eklemek için bas.')
-        : (b.week || b.points) && state.weeksWon === undefined ? (en ? 'Checking the board…' : 'Skor tahtasına bakılıyor…')
-        : (b.week || b.points) && state.weeksWon === null ? (en ? 'The board could not be read. Open your profile again.' : 'Skor tahtası okunamadı. Profilini yeniden aç.')
-        : b.game ? (en ? `For those who were the week's best ${BADGE_GAMES[b.game]} player ${b.week} times. You: ${badgeWeeks(b, state)}.` : `${b.week} kez haftanın en iyi ${BADGE_GAMES[b.game]} oyuncusu olanlar takabilir. Sen ${badgeWeeks(b, state)} kez oldun.`)
-        : b.week > 1 ? (en ? `For those who finished ${b.week} weeks first. You: ${badgeWeeks(b, state)}.` : `${b.week} haftayı birinci bitirenler takabilir. Sen ${badgeWeeks(b, state)} kez bitirdin.`)
-        : b.week ? (en ? 'For those who finished a week first.' : 'Bir haftayı birinci bitirenler takabilir.')
-        : b.points ? (en ? `For those with ${b.points} points in all. You: ${state.points}.` : `Toplam ${b.points} puana ulaşanlar takabilir. Senin puanın: ${state.points}.`)
+        : b.week || b.points ? badgeBoardSay(b, state, en)
         : b.sozcu ? (en ? `For those who have been the Sözcü ${b.sozcu} times. You: ${state.sozcuCount || 0}.` : `${b.sozcu} kez Sözcü olanlar takabilir. Sen ${state.sozcuCount || 0} kez oldun.`)
         : b.kefil ? (en ? `For those who have vouched for at least ${b.kefil} people. You: ${state.kefaletCount || 0}.` : `En az ${b.kefil} kişiye kefil olanlar takabilir. Sen ${state.kefaletCount || 0} kişiye kefilsin.`)
         : b.year && year && state.badgeTell === b.id ? yearLeftText(year, en)
@@ -1646,6 +1668,7 @@
           state.gameWeeksWon = rec ? rec.gameWeeksWon : null;
           state.points = rec ? rec.points : null;
           if (state.badgeSlot != null) paintBadges(state);
+          if (state.onBoard) state.onBoard();
         });
     }
     if (state.birth === undefined && !state.birthAsk) {
@@ -6642,6 +6665,7 @@
       <section class="po-sec">
         <div class="ui-label">${esc(t('profile.avatar'))}</div>
         <div class="ui-box ui-rows po-steps" id="po-avatar-steps">${rows}</div>
+        <div class="ui-note po-lock-say" id="po-accessory-lock" role="status" aria-live="polite"></div>
         <div class="ist-pc-avatar-msg ui-note ui-err" id="po-avatar-msg" role="status" aria-live="polite"></div>
       </section>`;
   }
@@ -7212,11 +7236,11 @@
     const previewEl = document.getElementById('po-avatar-preview');
     if (!prevBtn || !nextBtn || !previewEl) return;
 
-    let idx = hairOptionIndex(state.avatarHair);
+    let idx = hairOptionIndex(worn(state, 'avatarHair'));
 
     function render() {
       const hair = AVATAR_HAIR_OPTIONS[idx].value;
-      paintAvatarPreviews(avatarPreviewHTML(hair, state.avatarHat, state.avatarAccessory, state.avatarShirt, false), false);
+      paintAvatarPreviews(avatarPreviewHTML(hair, worn(state, 'avatarHat'), worn(state, 'avatarAccessory'), worn(state, 'avatarShirt'), false), false);
       setStepValue('hair', AVATAR_HAIR_OPTIONS[idx], false, state.I18N);
     }
 
@@ -7241,12 +7265,12 @@
     const previewEl = document.getElementById('po-avatar-preview');
     if (!prevBtn || !nextBtn || !previewEl) return;
 
-    let idx = hatOptionIndex(state.avatarHat);
+    let idx = hatOptionIndex(worn(state, 'avatarHat'));
 
     function render() {
       const opt = AVATAR_HAT_OPTIONS[idx];
       const locked = !!opt.requiresSozcuCount && (state.sozcuCount || 0) < opt.requiresSozcuCount;
-      paintAvatarPreviews(avatarPreviewHTML(state.avatarHair, opt.value, state.avatarAccessory, state.avatarShirt, locked), locked);
+      paintAvatarPreviews(avatarPreviewHTML(worn(state, 'avatarHair'), opt.value, worn(state, 'avatarAccessory'), worn(state, 'avatarShirt'), locked), locked);
       setStepValue('hat', opt, locked, state.I18N);
     }
 
@@ -7260,23 +7284,32 @@
     nextBtn.addEventListener('click', () => step(1));
   }
 
-  // Wires the accessory row's prev/next arrows — same shape as the hat
-  // row, except the lock is unconditional (see AVATAR_ACCESSORY_OPTIONS):
-  // there's no count to check, `opt.locked` alone decides it, and picking
-  // a locked accessory never commits, now or later, until that changes.
+  const accessoryBadge = (opt) => BADGES.find(b => b.id === opt.badge);
+  const accessoryLocked = (opt, state) => !!opt.badge && !badgeOpen(accessoryBadge(opt), state);
+  // "Gözlük takabilmen için Sözlük rozetini alman lazım. …"
+  function accessoryLockSay(opt, state) {
+    const en = profileIsEn(state.I18N), b = accessoryBadge(opt);
+    return (en ? `To wear ${opt.en.toLowerCase()} you need the ${badgeName(b, en)} badge. `
+      : `${opt.label} takabilmen için ${badgeName(b, en)} rozetini alman lazım. `) + badgeBoardSay(b, state, en);
+  }
+
+  // Wires the accessory row's prev/next arrows. A locked one is
+  // shown with the lock and what opens it, and never commits.
   function wireAccessoryCarousel(state) {
     const prevBtn = document.getElementById('po-accessory-prev');
     const nextBtn = document.getElementById('po-accessory-next');
     const previewEl = document.getElementById('po-avatar-preview');
     if (!prevBtn || !nextBtn || !previewEl) return;
 
-    let idx = accessoryOptionIndex(state.avatarAccessory);
+    let idx = accessoryOptionIndex(worn(state, 'avatarAccessory'));
 
     function render() {
       const opt = AVATAR_ACCESSORY_OPTIONS[idx];
-      const locked = !!opt.locked;
-      paintAvatarPreviews(avatarPreviewHTML(state.avatarHair, state.avatarHat, opt.value, state.avatarShirt, locked), locked);
+      const locked = accessoryLocked(opt, state);
+      paintAvatarPreviews(avatarPreviewHTML(worn(state, 'avatarHair'), worn(state, 'avatarHat'), opt.value, worn(state, 'avatarShirt'), locked), locked);
       setStepValue('accessory', opt, locked, state.I18N);
+      const say = document.getElementById('po-accessory-lock');
+      if (say) say.textContent = locked ? accessoryLockSay(opt, state) : '';
     }
 
     function step(delta) {
@@ -7285,27 +7318,30 @@
       pickOverlayAccessory(AVATAR_ACCESSORY_OPTIONS[idx].value, state);
     }
 
+    // The board has answered while a locked one was up: say it with the
+    // numbers, or put it on if it turns out to be theirs.
+    state.onBoard = () => {
+      if (!prevBtn.isConnected || AVATAR_ACCESSORY_OPTIONS[idx].value === worn(state, 'avatarAccessory')) return;
+      render();
+      pickOverlayAccessory(AVATAR_ACCESSORY_OPTIONS[idx].value, state);
+    };
+
     prevBtn.addEventListener('click', () => step(-1));
     nextBtn.addEventListener('click', () => step(1));
   }
 
-  // Wires the shirt row's prev/next arrows — never locked (unlike hat/
-  // accessory), just a plain immediate-pick toggle between the default
-  // white (stored as null) and 'black'. Two options, so either arrow is
-  // the same toggle; the pair is kept rather than collapsed to one button
-  // because every other category on this cover is a prev/next pair and a
-  // third shirt would make it one again.
+  // Wires the shirt row's prev/next arrows — never locked, like the hair.
   function wireShirtCarousel(state) {
     const prevBtn = document.getElementById('po-shirt-prev');
     const nextBtn = document.getElementById('po-shirt-next');
     const previewEl = document.getElementById('po-avatar-preview');
     if (!prevBtn || !nextBtn || !previewEl) return;
 
-    let idx = shirtOptionIndex(state.avatarShirt);
+    let idx = shirtOptionIndex(worn(state, 'avatarShirt'));
 
     function render() {
       const shirt = AVATAR_SHIRT_OPTIONS[idx].value;
-      paintAvatarPreviews(avatarPreviewHTML(state.avatarHair, state.avatarHat, state.avatarAccessory, shirt, false), false);
+      paintAvatarPreviews(avatarPreviewHTML(worn(state, 'avatarHair'), worn(state, 'avatarHat'), worn(state, 'avatarAccessory'), shirt, false), false);
       setStepValue('shirt', AVATAR_SHIRT_OPTIONS[idx], false, state.I18N);
     }
 
@@ -7319,54 +7355,48 @@
     nextBtn.addEventListener('click', () => step(1));
   }
 
-  async function pickOverlayHair(hair, state) {
+  // WHAT IS WORN IS SAVED ONE WRITE AT A TIME. With a dozen options the
+  // arrows are pressed faster than a write comes back, and writes let loose
+  // together can land out of order. So a press only says what is wanted
+  // (`avatarWant`), and one loop per column writes the newest wish until the
+  // row holds it. `worn` is what the previews draw: the wish, else the row.
+  const AVATAR_COLS = { avatarHair: 'avatar_hair', avatarHat: 'avatar_hat', avatarAccessory: 'avatar_accessory', avatarShirt: 'avatar_shirt' };
+  const worn = (state, key) => (state.avatarWant && key in state.avatarWant ? state.avatarWant[key] : state[key]);
+  async function saveAvatar(state, key, value) {
     const { sb, user } = state;
-    if (state.avatarHair === hair) return;
-    const { data, error } = await sb.from('profiles').update({ avatar_hair: hair }).eq('id', user.id).select('id');
-    if (error) { showOverlayAvatarMsg('Avatar kaydedilemedi: ' + error.message); return; }
-    if (!data || data.length === 0) { showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return; }
-    state.avatarHair = hair;
-    if (typeof state.onAvatarChange === 'function') state.onAvatarChange(hair, state.avatarHat, state.avatarAccessory, state.avatarShirt);
+    const want = state.avatarWant || (state.avatarWant = {});
+    const busy = key in want;
+    want[key] = value;
+    if (busy) return;
+    while (state[key] !== want[key]) {
+      const v = want[key];
+      const { data, error } = await sb.from('profiles').update({ [AVATAR_COLS[key]]: v }).eq('id', user.id).select('id');
+      if (want[key] !== v) { if (!error && data && data.length) state[key] = v; continue; }
+      if (error) { delete want[key]; showOverlayAvatarMsg('Avatar kaydedilemedi: ' + error.message); return; }
+      if (!data || data.length === 0) { delete want[key]; showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return; }
+      state[key] = v;
+    }
+    delete want[key];
+    if (typeof state.onAvatarChange === 'function') state.onAvatarChange(state.avatarHair, state.avatarHat, state.avatarAccessory, state.avatarShirt);
   }
 
-  async function pickOverlayHat(hat, state) {
-    const { sb, user, sozcuCount } = state;
-    if (state.avatarHat === hat) return;
+  const pickOverlayHair = (hair, state) => saveAvatar(state, 'avatarHair', hair);
+  const pickOverlayShirt = (shirt, state) => saveAvatar(state, 'avatarShirt', shirt);
+
+  function pickOverlayHat(hat, state) {
+    const { sozcuCount } = state;
     const opt = AVATAR_HAT_OPTIONS.find(o => o.value === hat);
     if (opt && opt.requiresSozcuCount && (sozcuCount || 0) < opt.requiresSozcuCount) {
       showOverlayAvatarMsg(`Bu şapka kilitli — ${opt.requiresSozcuCount} kez Sözcü olmak gerekiyor (${sozcuCount || 0}/${opt.requiresSozcuCount}).`);
       return;
     }
-    const { data, error } = await sb.from('profiles').update({ avatar_hat: hat }).eq('id', user.id).select('id');
-    if (error) { showOverlayAvatarMsg('Avatar kaydedilemedi: ' + error.message); return; }
-    if (!data || data.length === 0) { showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return; }
-    state.avatarHat = hat;
-    if (typeof state.onAvatarChange === 'function') state.onAvatarChange(state.avatarHair, hat, state.avatarAccessory, state.avatarShirt);
+    return saveAvatar(state, 'avatarHat', hat);
   }
 
-  async function pickOverlayAccessory(accessory, state) {
-    const { sb, user } = state;
-    if (state.avatarAccessory === accessory) return;
+  function pickOverlayAccessory(accessory, state) {
     const opt = AVATAR_ACCESSORY_OPTIONS.find(o => o.value === accessory);
-    if (opt && opt.locked) {
-      showOverlayAvatarMsg('Bu aksesuar henüz kullanılamıyor.');
-      return;
-    }
-    const { data, error } = await sb.from('profiles').update({ avatar_accessory: accessory }).eq('id', user.id).select('id');
-    if (error) { showOverlayAvatarMsg('Avatar kaydedilemedi: ' + error.message); return; }
-    if (!data || data.length === 0) { showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return; }
-    state.avatarAccessory = accessory;
-    if (typeof state.onAvatarChange === 'function') state.onAvatarChange(state.avatarHair, state.avatarHat, accessory, state.avatarShirt);
-  }
-
-  async function pickOverlayShirt(shirt, state) {
-    const { sb, user } = state;
-    if (state.avatarShirt === shirt) return;
-    const { data, error } = await sb.from('profiles').update({ avatar_shirt: shirt }).eq('id', user.id).select('id');
-    if (error) { showOverlayAvatarMsg('Avatar kaydedilemedi: ' + error.message); return; }
-    if (!data || data.length === 0) { showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return; }
-    state.avatarShirt = shirt;
-    if (typeof state.onAvatarChange === 'function') state.onAvatarChange(state.avatarHair, state.avatarHat, state.avatarAccessory, shirt);
+    if (opt && accessoryLocked(opt, state)) return;
+    return saveAvatar(state, 'avatarAccessory', accessory);
   }
 
   // ══════════════════════════════════════════════════════════════

@@ -17,11 +17,12 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
-  <script src="i18n.js?v=55"></script>
+  <script src="i18n.js?v=56"></script>
   <script src="map-ink.js?v=11"></script>
-  <script src="palette.js?v=6"></script>
-  <link rel="stylesheet" href="palette.css?v=24">
+  <script src="palette.js?v=7"></script>
+  <link rel="stylesheet" href="palette.css?v=25">
   <link rel="stylesheet" href="ui.css?v=4">
+  <script src="avatar.js?v=8"></script>
   <script src="stops.js?v=1"></script>
   <script src="petek-rings.js?v=3"></script>
   <link rel="stylesheet" href="petek-rings.css?v=3">
@@ -93,7 +94,7 @@
     /* ── The four polls ── nothing on one changes size when it is answered,
        so the others never move under the finger. */
     .ik-polls { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; display: flex; flex-direction: column; justify-content: safe center; gap: 9px; }
-    .ik-poll { flex: 0 1 152px; min-height: auto; display: flex; flex-direction: column; gap: 6px; padding: 8px 11px 7px; transition: border-color 0.3s ease; }
+    .ik-poll { flex: 0 1 152px; min-height: 124px; display: flex; flex-direction: column; gap: 6px; padding: 8px 11px 7px; transition: border-color 0.3s ease; }
     .ik-up { flex: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 22px; }
     .ik-up h2 { font-size: min(1rem, 4.5vw); font-weight: 900; letter-spacing: -0.015em; line-height: 1.15; }
     .ik-chip { flex: none; padding: 5px 6px 4px; border: 2px solid var(--ink); font: 800 0.58rem/1 var(--font-ui); letter-spacing: 0.1em; white-space: nowrap; }
@@ -102,7 +103,7 @@
     @keyframes ik-stamp { from { opacity: 0; transform: scale(1.8); } }
     /* The line between the two answers IS the poll: it runs to the city's
        split. The narrow side keeps room for its word; the number is true. */
-    .ik-two { flex: 1; min-height: 46px; display: flex; border: 2px solid var(--ink); }
+    .ik-two { flex: 1; min-height: 52px; display: flex; border: 2px solid var(--ink); }
     .ik-opt { flex: none; width: 50%; overflow: hidden; border: 0; padding: 0 4px; background: none; font-size: min(1rem, 4.3vw); font-weight: 800; letter-spacing: -0.01em; line-height: 1.12; transition: width 0.7s cubic-bezier(0.2, 1, 0.3, 1), background-color 0.2s ease, color 0.2s ease; }
     .ik-opt + .ik-opt { border-left: 2px solid var(--ink); }
     .ik-opt:active:not(:disabled), .ik-opt.sent { background: color-mix(in srgb, var(--ink) 14%, transparent); }
@@ -111,6 +112,23 @@
     .told .ik-opt { font-size: min(0.92rem, 3.9vw); font-weight: 700; color: var(--muted); }
     .ik-opt i { display: block; font-style: normal; font-weight: 900; font-variant-numeric: tabular-nums; }
     .ik-opt i:empty { display: none; }
+    /* The reader's petek, each on the side they took: their avatars in
+       hexagons along the foot of the answer. With them there the number
+       stands beside the word, so the box keeps its height. */
+    .ik-opt.faced i { display: inline; margin-left: 5px; }
+    .ik-faces { display: flex; justify-content: center; margin-top: 3px; }
+    .ik-face { flex: none; position: relative; width: 24px; height: 27.7px; background: var(--ink); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+    .ik-face + .ik-face { margin-left: -3px; }
+    .ik-faces.many .ik-face + .ik-face { margin-left: -11px; }
+    /* An answer that needs two lines gives up some size, and so do they. */
+    .told .ik-opt.faced.long { font-size: 0.72rem; line-height: 1.05; }
+    .long .ik-faces { margin-top: 1px; }
+    .long .ik-face { width: 19px; height: 22px; }
+    .long .many .ik-face + .ik-face { margin-left: -6px; }
+    .ik-face > span { position: absolute; inset: 1.5px; overflow: hidden; background: var(--av-backdrop, #cfcfcf); clip-path: inherit; }
+    .ik-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .ik-face.in { animation: ik-face 0.42s cubic-bezier(0.3, 1.45, 0.55, 1) both; }
+    @keyframes ik-face { from { transform: scale(0); } }
     /* Your side is the inked one, red if the city was there too. */
     .told .ik-opt.mine { background: var(--ink); color: var(--lit-hi, #fff); font-weight: 900; }
     .hit .ik-opt.mine { background: var(--ink-red); color: #fff; }
@@ -349,13 +367,17 @@ function draw() {
     el.classList.toggle('told', t);
     el.classList.toggle('hit', p.hit);
     el.classList.toggle('miss', t && !p.hit && !p.opening);
+    // A side with people on it is never too narrow for them and its number.
+    const on = [0, 1].map(s => (t ? facesOn(p, s) : [])), least = on[0].length || on[1].length ? 38 : 30;
     el.querySelectorAll('.ik-opt').forEach((o, s) => {
       o.disabled = t || sent.has(k);
       o.classList.toggle('mine', p.mine === s);
       if (t) o.classList.remove('sent');
       o.querySelector('i').textContent = t ? per(share[s]) : '';
-      const a = t ? Math.min(70, Math.max(30, share[0])) : 50;
+      const a = t ? Math.min(100 - least, Math.max(least, share[0])) : 50;
       o.style.width = (s ? 100 - a : a) + '%';
+      o.classList.toggle('long', side(p, s).length > 10);
+      drawFaces(o, on[s]);
     });
     let chip = el.querySelector('.ik-chip');
     if (!t && chip) chip.remove();
@@ -380,6 +402,43 @@ function draw() {
     $('ik-more').textContent = upper(L('Peteğin ne dedi?', 'What did your petek say?'));
     $('ik-more').onclick = () => { Sfx.play('tap'); openResults(); };
   }
+}
+
+// ── The petek on the board ── the people standing next to the reader, on
+// the side they took. Only on a poll the reader has answered: before that
+// ikilem_petek() says nothing, or it would be the answer sheet.
+let hive = null, hiveAsk = 0;
+async function readPetek() {
+  const n = ++hiveAsk;
+  const [m, v] = await Promise.all([sb.rpc('hive_map'), sb.rpc('ikilem_petek', { p_date: NIGHT })].map(x => Promise.resolve(x).catch(() => ({ error: true }))));
+  if (m.error || v.error) return null;
+  const read = {
+    cells: (m.data || []).filter(c => c.member_id && (c.q || c.r)).map(c => ({
+      id: c.member_id, name: c.first_name || L('Anonim', 'Anonymous'), q: c.q, r: c.r,
+      face: [c.avatar_url, c.avatar_hair, c.avatar_hat, c.avatar_accessory, c.avatar_shirt],
+    })),
+    said: new Map((v.data || []).map(x => [x.member_id + ':' + x.slot, x.choice])),
+  };
+  // An answer that was overtaken by a later question knows less.
+  if (n === hiveAsk) hive = read;
+  return read;
+}
+const showFaces = () => readPetek().then(() => draw());
+const facesOn = (p, s) => (hive ? hive.cells.filter(c =>
+  Math.max(Math.abs(c.q), Math.abs(c.r), Math.abs(c.q + c.r)) === 1 && hive.said.get(c.id + ':' + p.slot) === s) : []);
+function drawFaces(o, people) {
+  const key = people.map(c => c.id).join();
+  if ((o._faces || '') === key) return;
+  const had = new Set((o._faces || '').split(','));
+  o._faces = key;
+  o.classList.toggle('faced', !!people.length);
+  let box = o.querySelector('.ik-faces');
+  if (!people.length) { if (box) box.remove(); return; }
+  if (!box) { box = document.createElement('span'); o.append(box); }
+  box.className = 'ik-faces' + (people.length > 4 ? ' many' : '');
+  box.setAttribute('role', 'img');
+  box.setAttribute('aria-label', people.map(c => c.name).join(', '));
+  box.innerHTML = people.map((c, i) => '<span class="ik-face' + (had.has(c.id) ? '' : ' in') + '" style="animation-delay:' + i * 70 + 'ms"><span>' + IstAvatar.html(...c.face) + '</span></span>').join('');
 }
 
 // ── Answering ──
@@ -408,6 +467,7 @@ $('ik-polls').addEventListener('click', async (e) => {
   last = k;
   draw();
   last = -1;
+  showFaces();
   const now = board.polls[k];
   if (now.hit) {
     setTimeout(() => { Sfx.play('hit', hits() - 1); buzz('hit'); Fx.burst(centerOf(document.querySelectorAll('.ik-gem')[k]), 'small'); }, 300);
@@ -427,12 +487,9 @@ async function openResults() {
   petek = null; rings = null;
   drawResults();
   // The city goes on voting: both are read again on every opening.
-  const [b, m, v] = await Promise.all([loadBoard(), sb.rpc('hive_map'), sb.rpc('ikilem_petek', { p_date: NIGHT })].map(x => Promise.resolve(x).catch(() => ({ error: true }))));
+  const [b, h] = await Promise.all([loadBoard().catch(() => null), readPetek()]);
   if (b && b.polls) take(b);
-  petek = (m.error || v.error) ? 'off' : {
-    cells: (m.data || []).filter(c => c.member_id && (c.q || c.r)).map(c => ({ id: c.member_id, name: c.first_name || L('Anonim', 'Anonymous'), q: c.q, r: c.r })),
-    said: new Map((v.data || []).map(x => [x.member_id + ':' + x.slot, x.choice])),
-  };
+  petek = h || 'off';
   if (!$('ik-results').hidden) drawResults();
 }
 function closeResults() {
@@ -549,7 +606,8 @@ async function init() {
   }
   build();
   draw();
-  if (isOver()) openResults();
+  if (isOver()) openResults('city');
+  else if (answered()) showFaces();
 }
 if (window.I18N && I18N.onChange) I18N.onChange(() => {
   paintSound(); paintIntro(); if (lesson && !introDone) paintLesson();
