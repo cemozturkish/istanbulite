@@ -4354,8 +4354,9 @@
          cut on both corners like a folder's tab. The outline is the tab
          in ink with the paper laid inside it (::before), so the cut
          corners keep their 2px edge. The level the reader is on is pulled
-         out a step further and inked, and both ride the finger between two
-         levels (paintRail): --on is how far out this tab stands, 0 to 1. */
+         out a step further and inked. The pull rides the finger between two
+         levels (paintRail): --on is how far out this tab stands, 0 to 1.
+         The ink waits until the level is reached (.on). */
       .fbl-lv {
         --tab-cut: 8px;
         position: relative;
@@ -4370,7 +4371,7 @@
         transform: translateX(calc(var(--on, 0) * 10px - 10px));
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
-        transition: translate 0.15s ease;   /* the press alone; the rest is per frame */
+        transition: color 0.2s ease, translate 0.15s ease;   /* translate is the press; transform is per frame */
       }
       .fbl-lv::before {
         content: '';
@@ -4379,17 +4380,7 @@
         background: var(--lit-hi, #fff);
         clip-path: polygon(0 0, calc(100% - var(--tab-cut) + 1px) 0, 100% calc(var(--tab-cut) - 1px),
                            100% calc(100% - var(--tab-cut) + 1px), calc(100% - var(--tab-cut) + 1px) 100%, 0 100%);
-      }
-      /* The inked tab, laid over the paper one with the same drawing in
-         light and cut from the top or the foot: walking down, the ink runs
-         out of one tab's foot and into the next one's top. */
-      .fbl-lv .fbl-ink {
-        position: absolute; inset: 0;
-        display: grid; place-items: center end;
-        padding: 0 9px 0 0;
-        background: var(--ink);
-        color: var(--lit-hi, #fff);
-        clip-path: inset(var(--ink-t, 100%) 0 var(--ink-b, 0%) 0);
+        transition: background 0.2s ease;
       }
       .fbl-lv svg { position: relative; }
       .fbl-lv svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
@@ -4397,6 +4388,8 @@
       .fbl-lv .fbl-ring { stroke-width: 1.3; }
       .fbl-lv .fbl-me { fill: currentColor; stroke-width: 1.3; }
       .fbl-lv .fbl-dot { fill: currentColor; stroke: none; }
+      .fbl-lv.on { color: var(--lit-hi, #fff); }
+      .fbl-lv.on::before { background: var(--ink); }
       .fbl-lv:not(.on):active { translate: 4px 0; }
       .fb.fb-layers.fb-ingame .fbl-levels { opacity: 0; pointer-events: none; }
       .fb.fb-layers > .fbl-levels { z-index: 7; }   /* over the whole petek (6) */
@@ -10150,9 +10143,7 @@ function layersRender() {
   if (hl.shownLevel !== stop) {
     hl.shownLevel = stop;
     document.querySelectorAll('#fb-levels .fbl-lv').forEach(b => {
-      const on = Number(b.dataset.stop) === stop;
-      b.classList.toggle('on', on);
-      b.setAttribute('aria-current', on ? 'true' : 'false');
+      b.setAttribute('aria-current', Number(b.dataset.stop) === stop ? 'true' : 'false');
     });
   }
   // The land, the drawer or the petek has moved: the water in front of it
@@ -10181,16 +10172,16 @@ const LEVEL_ICONS = {
   '1': '<path d="M7 7.5h10a4.2 4.2 0 0 1 4.1 3.3l1.1 5.3a2.6 2.6 0 0 1-4.4 2.3L15.6 16H8.4l-2.2 2.4a2.6 2.6 0 0 1-4.4-2.3l1.1-5.3A4.2 4.2 0 0 1 7 7.5z"/><path d="M7.6 10.4v3.6M5.8 12.2h3.6"/><circle class="fbl-dot" cx="15.6" cy="11.2" r="1.05"/><circle class="fbl-dot" cx="17.8" cy="13.3" r="1.05"/>',
 };
 // The tabs move with the finger, as the shores do: each stands out of the
-// edge by how near its level is, and the ink runs from one into the next.
+// edge by how near its level is, one coming out as the other goes in. Only
+// a level that has been reached is inked: between two, both are paper.
 // Drawn every frame off the same number the map is (hl.pos), plus the pull
 // of a finger on the whole petek (hl.railPull), which moves nothing else.
 function paintRail() {
   const p = Math.max(-1, Math.min(1, hl.pos + (hl.railPull || 0)));
   document.querySelectorAll('#fb-levels .fbl-lv').forEach(b => {
-    const d = Math.max(-1, Math.min(1, p - Number(b.dataset.stop)));
-    b.style.setProperty('--on', (1 - Math.abs(d)).toFixed(3));
-    b.style.setProperty('--ink-t', (Math.max(0, d) * 100).toFixed(1) + '%');
-    b.style.setProperty('--ink-b', (Math.max(0, -d) * 100).toFixed(1) + '%');
+    const on = Math.max(0, 1 - Math.abs(p - Number(b.dataset.stop)));
+    b.style.setProperty('--on', on.toFixed(3));
+    b.classList.toggle('on', on > 0.97);
   });
 }
 function ensureLevels() {
@@ -10208,7 +10199,7 @@ function ensureLevels() {
   const names = { '-1': ['Şehir', 'City'], '0': ['Petek', 'Petek'], '1': ['Oyunlar', 'Games'] };
   el.innerHTML = ['-1', '0', '1'].map(k =>
     '<button type="button" class="fbl-lv" data-stop="' + k + '" aria-label="' + names[k][0] + '">' +
-      icon(k) + '<span class="fbl-ink" aria-hidden="true">' + icon(k) + '</span></button>').join('');
+      icon(k) + '</button>').join('');
   home.appendChild(el);
   if (!document.getElementById('fb-gcap')) {
     const cap = document.createElement('div');
