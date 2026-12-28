@@ -39,7 +39,7 @@
   <link rel="stylesheet" href="onboarding.css?v=24">
   <script src="onboarding.js?v=56" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
-  <script src="whats-new.js?v=30" defer></script>
+  <script src="whats-new.js?v=31" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
   <link rel="stylesheet" href="edition-notice.css?v=5">
@@ -2009,10 +2009,23 @@
        arrow, the way a profile prints one (.po-ev). Today's hexagon is the
        filled one; a day with nothing on it is dashed. */
     .fb-ag .po-band { position: static; }
-    .fb-ag .po-stop { gap: 6px; }
+    /* Each day stands in a frame of its own beside its hexagon: the
+       house's box, a step above the page's paper. */
+    .fb-fm.fb-ag .po-stop { padding: 0 0 10px 46px; }
+    .fb-ag .po-stop::before { top: 24px; bottom: -8px; }
+    .fb-ag .po-stop > .po-node { top: 5px; }
+    .fb-ag-box {
+      position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+      align-content: start; box-sizing: border-box; min-width: 0; padding: 8px 10px 9px;
+      border: 2px solid var(--ink); border-bottom-width: 5px;
+      background: var(--lit-hi, #fff);
+    }
+    /* Nothing here: the inside of the dashes is a step darker than the
+       paper round them, a frame waiting to be filled. */
+    .fb-ag .ui-empty { background: color-mix(in srgb, var(--ink) 15%, transparent); color: var(--ink); }
     .fb-ag .po-node { pointer-events: none; }
-    .fb-ag .po-stop > .ui-label { min-height: 13px; }
-    .fb-ag .po-stop > .ui-label.ui-quiet { color: var(--ink); }
+    .fb-ag-box > .ui-label { min-height: 13px; }
+    .fb-ag-box > .ui-label.ui-quiet { color: var(--ink); }
     .fb-ag-t .po-node-hex { fill: var(--ink-red, #B93631); }
     .fb-ag-t .po-node-n { fill: var(--lit-hi, #fff); }
     .fb-ag-none .po-node-hex { stroke: var(--muted); stroke-width: 70; stroke-dasharray: 150 95; }
@@ -2035,12 +2048,13 @@
     .fb-ag-days { flex: 1 0 auto; display: flex; flex-direction: column; }
     /* A zero basis, so the days split the height evenly whatever is in
        them; one only takes more when its evenings need it. */
-    .fb-ag .fb-ag-days .po-stop { flex: 1 1 0; min-height: min-content; align-content: start; padding-bottom: 14px; }
+    .fb-ag .fb-ag-days .po-stop { flex: 1 1 0; min-height: min-content; align-content: stretch; }
     .fb-week-hit {
-      position: absolute; inset: -9px 0 9px; z-index: 0; width: 100%; padding: 0; border: 0; margin: 0;
+      position: absolute; inset: -2px -2px -5px -48px; z-index: 0; padding: 0; border: 0; margin: 0;
       background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
     }
-    .fb-week-hit:active { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+    /* A pressed day sinks into its foot. */
+    .fb-ag-box:has(> .fb-week-hit:active) { border-bottom-width: 2px; margin-top: 3px; }
     .fb-plan-fixed { font-size: 0.95rem; font-weight: 800; padding: 6px 0; }
     /* On a phone the week runs down to just above the tab bar (and the
        logo standing over it) instead of keeping the long-page padding
@@ -2053,7 +2067,7 @@
     /* ── The month ──
        The head's hexagon is today's. The calendar is bare on the page:
        Monday first, a red hexagon round every day that has an evening,
-       today's filled, the days already gone a step back. */
+       today's filled, the days already gone crossed out. */
     .fb-month .ist-pc-cover .po-node { position: static; flex: none; width: 62px; height: 71.6px; }
     .fb-month .ist-pc-cover .po-node-hex { stroke-width: 70; }
     .fb-month .fb-fm-sub { font-weight: 800; letter-spacing: 0.12em; }
@@ -2074,7 +2088,16 @@
       font-variant-numeric: tabular-nums; color: var(--ink);
       -webkit-tap-highlight-color: transparent;
     }
-    .fb-cal-d.past { color: color-mix(in srgb, var(--ink) 52%, transparent); }
+    /* A day gone by: the owner's own cross (assets/cross-mark.png is
+       cross.png trimmed and small), in red, the number still read on it. */
+    .fb-cal-d.past { isolation: isolate; }
+    .fb-cal-d.past::before {
+      content: ''; position: absolute; z-index: -1; left: 50%; top: 50%;
+      width: min(38px, 86%); aspect-ratio: 1 / 1; transform: translate(-50%, -50%);
+      background: var(--ink-red, #B93631);
+      -webkit-mask: url(assets/cross-mark.png) center / contain no-repeat;
+      mask: url(assets/cross-mark.png) center / contain no-repeat;
+    }
     .fb-cal-d .po-node { position: static; width: min(38px, 88%); height: auto; aspect-ratio: 1000 / 1155; }
     .fb-cal-d:not(.ev) .po-node-hex { stroke: none; }
     .fb-cal-d.t .po-node-hex { fill: var(--ink-red, #B93631); }
@@ -2093,10 +2116,10 @@
     .fb-cal-d.rng.re { box-shadow: inset -3px 0 0 var(--ink-red, #B93631); }
     .fb-cal-d.rng.rs.re { box-shadow: inset 3px 0 0 var(--ink-red, #B93631), inset -3px 0 0 var(--ink-red, #B93631); }
     .fb-month .po-stop { scroll-margin-top: 62px; }
-    .fb-month-flash { animation: fb-month-flash 0.9s ease; }
+    .fb-month-flash > .fb-ag-box { animation: fb-month-flash 0.9s ease; }
     @keyframes fb-month-flash {
-      0%, 40% { background: color-mix(in srgb, var(--ink-red, #B93631) 14%, transparent); }
-      100% { background: transparent; }
+      0%, 40% { background: color-mix(in srgb, var(--ink-red, #B93631) 26%, var(--lit-hi, #fff)); }
+      100% { background: var(--lit-hi, #fff); }
     }
 
     /* ── Today's games, on the dock line ── */
@@ -8113,7 +8136,7 @@ function planWeekDaysHTML() {
 function agendaDayHTML(day, name, body, has) {
   const t = day === IstDate.iso(0);
   return IstProfileCard.stopHTML(Number(day.slice(8, 10)),
-    '<div class="ui-label' + (t ? '' : ' ui-quiet') + '">' + esc(name) + '</div>' + body,
+    '<div class="fb-ag-box"><div class="ui-label' + (t ? '' : ' ui-quiet') + '">' + esc(name) + '</div>' + body + '</div>',
     'fb-ag-day' + (t ? ' fb-ag-t' : '') + (has ? '' : ' fb-ag-none'), day);
 }
 function agendaEvHTML(ev, o) {
