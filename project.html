@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="palette.css?v=25">
   <link rel="stylesheet" href="ui.css?v=4">
   <link rel="stylesheet" href="profile-card.css?v=136">
-  <link rel="stylesheet" href="profile-bar.css?v=9">
+  <link rel="stylesheet" href="profile-bar.css?v=10">
   <script src="avatar.js?v=7" defer></script>
   <script src="profile-card.js?v=153" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
@@ -1873,7 +1873,8 @@
        the same shoulder, because that ink is a gradient (the stroke on
        its top edge) and a gradient does not transition -- the layer's
        opacity does, on the compositor. In over the sea's own rise
-       (450ms), out over its drain (300ms). Nothing of it spills onto the
+       (450ms), out over its drain (300ms); in Safari on its own curve
+       (--bar-lit-in / -out, profile-bar.css). Nothing of it spills onto the
        ground above the bar. The header's own box follows too, for
        Safari's toolbar tint (see frames.css). */
     :root {
@@ -1888,7 +1889,7 @@
       z-index: -1;
       pointer-events: none;
       opacity: 0;
-      transition: opacity 0.3s ease-in;
+      transition: opacity var(--bar-lit-out);
       will-change: opacity;
       background: linear-gradient(var(--fb-bar-lit-stroke) 0 var(--navbar-stroke-w, 2px), var(--fb-bar-lit) 0);
       clip-path: polygon(
@@ -1900,7 +1901,7 @@
         0 100%
       );
     }
-    html.fb-bar-lit .fb-bar-light { opacity: 1; transition: opacity 0.45s ease-out; }
+    html.fb-bar-lit .fb-bar-light { opacity: 1; transition: opacity var(--bar-lit-in); }
     .section-rule > header { transition: background-color 0.3s ease-in; }
     html.fb-bar-lit .section-rule > header { transition: background-color 0.45s ease-out; }
     @media (max-width: 768px) {
