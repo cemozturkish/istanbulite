@@ -4353,8 +4353,9 @@
          screen: no left side (it runs on off the glass), its right end
          cut on both corners like a folder's tab. The outline is the tab
          in ink with the paper laid inside it (::before), so the cut
-         corners keep their 2px edge. The chosen level is pulled out a
-         step further and inked. */
+         corners keep their 2px edge. The level the reader is on is pulled
+         out a step further and inked, and both ride the finger between two
+         levels (paintRail): --on is how far out this tab stands, 0 to 1. */
       .fbl-lv {
         --tab-cut: 8px;
         position: relative;
@@ -4366,10 +4367,10 @@
         border: 0;
         clip-path: polygon(0 0, calc(100% - var(--tab-cut)) 0, 100% var(--tab-cut),
                            100% calc(100% - var(--tab-cut)), calc(100% - var(--tab-cut)) 100%, 0 100%);
-        transform: translateX(-10px);
+        transform: translateX(calc(var(--on, 0) * 10px - 10px));
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
-        transition: color 0.2s ease, transform 0.22s ease;
+        transition: translate 0.15s ease;   /* the press alone; the rest is per frame */
       }
       .fbl-lv::before {
         content: '';
@@ -4378,7 +4379,17 @@
         background: var(--lit-hi, #fff);
         clip-path: polygon(0 0, calc(100% - var(--tab-cut) + 1px) 0, 100% calc(var(--tab-cut) - 1px),
                            100% calc(100% - var(--tab-cut) + 1px), calc(100% - var(--tab-cut) + 1px) 100%, 0 100%);
-        transition: background 0.2s ease;
+      }
+      /* The inked tab, laid over the paper one with the same drawing in
+         light and cut from the top or the foot: walking down, the ink runs
+         out of one tab's foot and into the next one's top. */
+      .fbl-lv .fbl-ink {
+        position: absolute; inset: 0;
+        display: grid; place-items: center end;
+        padding: 0 9px 0 0;
+        background: var(--ink);
+        color: var(--lit-hi, #fff);
+        clip-path: inset(var(--ink-t, 100%) 0 var(--ink-b, 0%) 0);
       }
       .fbl-lv svg { position: relative; }
       .fbl-lv svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
@@ -4386,9 +4397,7 @@
       .fbl-lv .fbl-ring { stroke-width: 1.3; }
       .fbl-lv .fbl-me { fill: currentColor; stroke-width: 1.3; }
       .fbl-lv .fbl-dot { fill: currentColor; stroke: none; }
-      .fbl-lv.on { color: var(--lit-hi, #fff); transform: translateX(0); }
-      .fbl-lv.on::before { background: var(--ink); }
-      .fbl-lv:not(.on):active { transform: translateX(-6px); }
+      .fbl-lv:not(.on):active { translate: 4px 0; }
       .fb.fb-layers.fb-ingame .fbl-levels { opacity: 0; pointer-events: none; }
       .fb.fb-layers > .fbl-levels { z-index: 7; }   /* over the whole petek (6) */
       /* Behind whatever is open, not only faded: the marks layer (and a
@@ -10136,6 +10145,7 @@ function layersRender() {
   // the games and with an evening's file open the "+" sides step away.
   box.classList.toggle('fbl-seats-off', Math.abs(p) > 0.5 || hl.petekFile);
   // ── which stop the reader is on ──
+  paintRail();
   const stop = Math.round(Math.max(-1, Math.min(1, p)));
   if (hl.shownLevel !== stop) {
     hl.shownLevel = stop;
@@ -10170,6 +10180,19 @@ const LEVEL_ICONS = {
   // A game console: the pad, a cross on the left, two buttons on the right.
   '1': '<path d="M7 7.5h10a4.2 4.2 0 0 1 4.1 3.3l1.1 5.3a2.6 2.6 0 0 1-4.4 2.3L15.6 16H8.4l-2.2 2.4a2.6 2.6 0 0 1-4.4-2.3l1.1-5.3A4.2 4.2 0 0 1 7 7.5z"/><path d="M7.6 10.4v3.6M5.8 12.2h3.6"/><circle class="fbl-dot" cx="15.6" cy="11.2" r="1.05"/><circle class="fbl-dot" cx="17.8" cy="13.3" r="1.05"/>',
 };
+// The tabs move with the finger, as the shores do: each stands out of the
+// edge by how near its level is, and the ink runs from one into the next.
+// Drawn every frame off the same number the map is (hl.pos), plus the pull
+// of a finger on the whole petek (hl.railPull), which moves nothing else.
+function paintRail() {
+  const p = Math.max(-1, Math.min(1, hl.pos + (hl.railPull || 0)));
+  document.querySelectorAll('#fb-levels .fbl-lv').forEach(b => {
+    const d = Math.max(-1, Math.min(1, p - Number(b.dataset.stop)));
+    b.style.setProperty('--on', (1 - Math.abs(d)).toFixed(3));
+    b.style.setProperty('--ink-t', (Math.max(0, d) * 100).toFixed(1) + '%');
+    b.style.setProperty('--ink-b', (Math.max(0, -d) * 100).toFixed(1) + '%');
+  });
+}
 function ensureLevels() {
   const home = document.getElementById('fb-home');
   if (!home) return null;
@@ -10181,10 +10204,11 @@ function ensureLevels() {
   el.setAttribute('role', 'navigation');
   el.id = 'fb-levels';
   el.className = 'fbl-levels';
+  const icon = (k) => '<svg viewBox="0 0 24 24" aria-hidden="true">' + LEVEL_ICONS[k] + '</svg>';
   const names = { '-1': ['Şehir', 'City'], '0': ['Petek', 'Petek'], '1': ['Oyunlar', 'Games'] };
   el.innerHTML = ['-1', '0', '1'].map(k =>
     '<button type="button" class="fbl-lv" data-stop="' + k + '" aria-label="' + names[k][0] + '">' +
-      '<svg viewBox="0 0 24 24" aria-hidden="true">' + LEVEL_ICONS[k] + '</svg></button>').join('');
+      icon(k) + '<span class="fbl-ink" aria-hidden="true">' + icon(k) + '</span></button>').join('');
   home.appendChild(el);
   if (!document.getElementById('fb-gcap')) {
     const cap = document.createElement('div');
@@ -10351,6 +10375,7 @@ function layersPlaceDots(geo) {
 // already past the end -- the map jumped from one stop to the next in a
 // single frame. Capped, a stall delays the move instead of eating it.
 const LAYER_FRAME_MAX = 1000 / 30;
+const layerEase = (k) => 1 - Math.pow(1 - k, 3) * (1 - 0.6 * k * (1 - k));
 function layersGo(target, ms) {
   target = Math.max(-1, Math.min(1, Math.round(target)));
   // Decided as the move STARTS, not when it lands: the caption comes in
@@ -10365,7 +10390,7 @@ function layersGo(target, ms) {
     t += Math.max(0, Math.min(LAYER_FRAME_MAX, now - prev));
     prev = now;
     const k = dur ? Math.min(1, t / dur) : 1;
-    const e = 1 - Math.pow(1 - k, 3) * (1 - 0.6 * k * (1 - k));
+    const e = layerEase(k);
     hl.pos = from + (target - from) * e;
     layersRender();
     if (k < 1) requestAnimationFrame(step);
@@ -11380,6 +11405,7 @@ function wireLayers() {
     hl.vvWired = true;
     visualViewport.addEventListener('resize', () => { if (layersOn() && !hiveWhole) layersLayout(); });
   }
+  hl.railPull = 0; hl.railAnim = (hl.railAnim || 0) + 1;
   hl.pos = 0; hl.file = 0; hl.fileAt = { w: [0, 0], e: [0, 0] }; hl.fileTo = null; hl.drop = 0; hl.whole = 0; hl.agenda = 0; hl.shownLevel = null; hl.fileShown = false; hl.face = 'list'; hl.cardUp = false; hl.form = null; hl.formArriving = false; hl.petekFile = false;
   hl.fp = null; hl.gamesOn = false; hl.shown.pos = 0; hl.drag = null; hl.warmAt = 0;
   syncLayers();
@@ -15070,8 +15096,23 @@ function railOverWhole(up) {
   if (cap) cap.classList.toggle('fbl-gcap-whole', to === box);
   if (cap && to !== box) placeGcap();
 }
-function inkLevel(stop) {
-  document.querySelectorAll('#fb-levels .fbl-lv').forEach(b => b.classList.toggle('on', Number(b.dataset.stop) === stop));
+// Let go: the pull runs out on layersGo's own clock and curve, so a walk
+// carries on from where the tabs stand and a pull too short springs back.
+function releaseRail() {
+  const from = hl.railPull || 0, id = hl.railAnim = (hl.railAnim || 0) + 1;
+  if (!from) return;
+  const dur = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
+  let t = 0, prev = performance.now();
+  const step = (now) => {
+    if (id !== hl.railAnim) return;
+    t += Math.max(0, Math.min(LAYER_FRAME_MAX, now - prev));
+    prev = now;
+    const k = dur ? Math.min(1, t / dur) : 1;
+    hl.railPull = k < 1 ? from * (1 - layerEase(k)) : 0;
+    paintRail();
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
 }
 // ── Up and down over the whole petek ──
 // It stays open and changes FLOOR, on the same axis as the stops (hl.pos):
@@ -15080,8 +15121,8 @@ function inkLevel(stop) {
 // dragged first, and only a pull past its end is a walk (profile-card.js
 // says so, ist-hive-over). The drawing itself does NOT move for that pull:
 // it used to give under the finger and spring back, and its cut foot came
-// up off the bottom bar. What answers is the rail: the floor the pull would
-// land on is inked before the finger lets go.
+// up off the bottom bar. What answers is the rail: its tabs ride the pull
+// (hl.railPull), half way over exactly where letting go would walk.
 const WHOLE_PULL_PX = 70;      // a slow pull this far walks
 const WHOLE_FLICK = 0.45;      // px/ms, layersUp's own
 let wholeHist = [];
@@ -15096,7 +15137,9 @@ function onHiveOver(e) {
     if (!wholeHist.length) wholeHist.push([d.t0, 0]);
     wholeHist.push([d.t, over]);
     if (wholeHist.length > 6) wholeHist.shift();
-    inkLevel(Math.abs(over) >= WHOLE_PULL_PX ? next(over < 0 ? 1 : -1) : here);
+    hl.railAnim = (hl.railAnim || 0) + 1;
+    hl.railPull = Math.max(-1, Math.min(1, -over / (WHOLE_PULL_PX * 2)));
+    paintRail();
     return;
   }
   const h = wholeHist;
@@ -15113,7 +15156,7 @@ function onHiveOver(e) {
     } else if (Math.abs(over) >= WHOLE_PULL_PX) dir = over < 0 ? 1 : -1;
   }
   const stop = next(dir);
-  inkLevel(stop);
+  releaseRail();
   if (stop !== here) { hl.shownLevel = null; wholeFloor(stop); }
 }
 // Another floor of it. A petek dragged to its end to get here glides back
