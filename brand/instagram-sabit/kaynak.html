@@ -1,113 +1,99 @@
 <!DOCTYPE html>
 <!--
   The three posts pinned to the top of the Instagram account for 2027:
-  Günlük, Haftalık, Aylık. They stand over the feed as one header, so they
-  are all white, unlike the daily posts (instagram.html), and the first is
-  ranged left, the second centred, the third ranged right; the two rules run
-  edge to edge through all three. Red is one thing in each. The hexagon is the unit of
-  time: a day is one, a week is seven, a year is twelve peteks.
-  Change the words in POSTS and run:  node brand/instagram-sabit/ciz.cjs
+  Günlük, Haftalık, Aylık. They always stand side by side, so they are one
+  picture cut in three: white, a heading ranged left, centred and right, and
+  under it ONE scene 3240px wide (SCENE), drawn whole in every post and
+  shifted by its place. What crosses x = 1080 or x = 2160 runs from one post
+  into the next. Keep words off those two lines unless they repeat.
+  Change it here and run:  node brand/instagram-sabit/ciz.cjs
 -->
 <html lang="tr">
 <head>
 <meta charset="UTF-8">
 <meta name="color-scheme" content="only light">
 <title>Sabit üçlü</title>
+<script src="../../avatar.js"></script>
 <style>
   @font-face { font-family: 'Inter'; font-weight: 100 900; src: url("../../assets/fonts/inter-latin-ext.woff2") format('woff2');
     unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+20A0-20AB; }
   @font-face { font-family: 'Inter'; font-weight: 100 900; src: url("../../assets/fonts/inter-latin.woff2") format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212; }
+  :root { --ink: #161616; --red: #B93631; --av-paper: #fff; --av-ink: #161616; }
   * { box-sizing: border-box; margin: 0; }
-  body { display: flex; width: 3240px; font-family: 'Inter', sans-serif; }
-  .p { position: relative; width: 1080px; height: 1440px; flex: none; background: #fff; color: #161616; --hex: #161616; --hot: #B93631; }
-  h1 { position: absolute; left: 0; right: 0; top: 84px; padding: 0 84px; font-size: 168px; line-height: 168px; font-weight: 900; letter-spacing: -.03em; color: #000; white-space: nowrap; }
-  h1 span { display: block; margin: 0 5px 0 -7px; }
-  .p::before, .p::after { content: ''; position: absolute; left: 0; right: 0; top: 276px; height: 8px; background: #161616; }
-  .p::after { top: 1270px; height: 3px; }
-  h2 { position: absolute; left: 84px; right: 84px; top: 318px; font-size: 66px; line-height: 76px; font-weight: 800; letter-spacing: -.03em; }
-  svg { position: absolute; left: 0; top: 0; }
-  svg text { font-family: 'Inter'; text-anchor: middle; }
-  .rows { position: absolute; left: 84px; right: 84px; top: 1040px; }
-  .rows div { display: flex; align-items: center; gap: 26px; height: 70px; }
-  .rows b { font-size: 24px; font-weight: 800; letter-spacing: 4.4px; margin-right: -4.4px; color: #B93631; }
-  .rows span { font-size: 35px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
-  .foot { position: absolute; left: 84px; right: 84px; top: 1306px; height: 70px; display: flex; align-items: center; font-size: 24px; font-weight: 800; letter-spacing: 4.6px; }
-  .sol .rows b { width: 180px; }
-  .orta { text-align: center; } .orta .rows div, .orta .foot { justify-content: center; }
-  .sag { text-align: right; } .sag .rows div, .sag .foot { flex-direction: row-reverse; } .sag .rows b { width: 180px; }
-  .sag .foot { margin-right: -4.6px; }
-  .logo { position: relative; width: 298px; height: 70px; }
-  .logo i { position: absolute; inset: 0; background: #161616; -webkit-mask: url(../../assets/social/wordmark-ring.png) center/100% 100%; }
-  .logo i + i { background: #B93631; -webkit-mask-image: url(../../assets/social/wordmark-fill.png); }
+  body { display: flex; width: 3240px; font-family: 'Inter', sans-serif; color: var(--ink); }
+  .p { position: relative; width: 1080px; height: 1440px; flex: none; overflow: hidden; background: #fff; }
+  .orta { text-align: center; } .sag { text-align: right; }
+  h1 { position: absolute; left: 77px; right: 84px; top: 66px; font-size: 168px; line-height: 168px; font-weight: 900; letter-spacing: -.03em; color: #000; white-space: nowrap; }
+  .orta h1 { left: 84px; } .sag h1 { right: 87px; }
+  h2 { position: absolute; left: 84px; right: 84px; top: 244px; font-size: 62px; line-height: 72px; font-weight: 800; letter-spacing: -.03em; }
+  h3 { position: absolute; left: 84px; right: 84px; top: 326px; font-size: 40px; line-height: 48px; font-weight: 800; letter-spacing: -.01em; color: var(--red); }
+  .win { position: absolute; left: 0; right: 0; top: 404px; bottom: 0; border-top: 8px solid var(--ink); overflow: hidden; }
+  /* The scene's own y runs from the rule down: 0 to 1028. */
+  .scene { position: absolute; top: 0; width: 3240px; height: 1028px; text-align: left; }
+  .scene > * { position: absolute; }
+  .card { background: #fff; border: 3px solid var(--ink); border-bottom-width: 9px; padding: 24px 28px; }
+  .k { font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: 4.2px; color: var(--red); white-space: nowrap; }
+  .t { font-size: 40px; line-height: 47px; font-weight: 700; letter-spacing: -.02em; margin-top: 10px; }
+  .leaf { width: 216px; height: 262px; padding: 0; text-align: center; }
+  .leaf b { display: block; background: var(--ink); color: #fff; font-size: 30px; line-height: 62px; font-weight: 800; letter-spacing: 4px; }
+  .leaf i { display: block; font-style: normal; font-size: 116px; line-height: 180px; font-weight: 900; letter-spacing: -.05em; }
+  .leaf.on b { background: var(--red); } .leaf.on i { color: var(--red); }
+  .rank { display: grid; grid-template-columns: 34px 190px 1fr; align-items: center; row-gap: 14px; margin-top: 20px; font-size: 28px; font-weight: 800; }
+  .rank u { text-decoration: none; color: var(--red); } .rank s { height: 16px; background: var(--ink); } .rank s.r { background: var(--red); }
+  svg.av { position: absolute; }
+  .av-on { fill: #fff; } .av-shade { fill: #b9b9b9; } .av-skin { fill: #e4e4e4; } .av-ink { fill: var(--ink); }
+  .av-on.av-line { stroke: #fff; } .av-ink.av-line { stroke: var(--ink); } .av-line { stroke-linejoin: miter; }
 </style>
 </head>
 <body>
 <script>
 const POSTS = [
-  { cls: 'sol', slug: '1-gunluk', head: 'GÜNLÜK', sub: 'Her gün yeni oyun.', draw: day, rows: [
-    ['SÖZCEL', 'Günün sözcüğünü bul.'],
-    ['GÜNCEL', 'Hangi haberler dün oldu?'],
-    ['NOTLAR', '24 saat sonra kaybolur.'] ] },
-  { cls: 'orta', slug: '2-haftalik', head: 'HAFTALIK', sub: 'Her hafta yeni plan.', draw: week, rows: [
-    ['AJANDA', 'Önündeki yedi gün, gün gün.'],
-    ['ETKİNLİK', 'En erken 7 gün önceden konur.'],
-    ['SKOR', 'Haftayı bir ilçe kazanır.'] ] },
-  { cls: 'sag', slug: '3-aylik', head: 'AYLIK', sub: 'Her ay yeni petek.', draw: year, rows: [
-    ['PETEK', 'Yan yana durduğun insanlar.'],
-    ['KOLONİ', 'Ayın birinde sıfırdan kurulur.'],
-    ['SEN', 'Bu ay kimin yanındasın?'] ] }
+  { cls: 'sol',  slug: '1-gunluk',   head: 'GÜNLÜK',   sub: 'Her gün yeni oyun.',   n: '2027’de 365 defa' },
+  { cls: 'orta', slug: '2-haftalik', head: 'HAFTALIK', sub: 'Her hafta yeni plan.', n: '2027’de 52 defa' },
+  { cls: 'sag',  slug: '3-aylik',    head: 'AYLIK',    sub: 'Her ay yeni petek.',   n: '2027’de 12 defa' }
 ];
-const TOP = 446, BOT = 1000, MID = (TOP + BOT) / 2;
-const hex = (cx, cy, w, fill) => {
-  const r = w / Math.sqrt(3);
-  return `<polygon fill="${fill}" points="${[0,1,2,3,4,5].map(i => { const a = Math.PI / 180 * (60 * i - 90); return (cx + r * Math.cos(a)).toFixed(2) + ',' + (cy + r * Math.sin(a)).toFixed(2); }).join(' ')}"/>`;
-};
-const txt = (x, y, s, size, fill, w = 900, sp = 0) => `<text x="${x + sp / 2}" y="${y}" font-size="${size}" font-weight="${w}" letter-spacing="${sp}" fill="${fill}">${s}</text>`;
+const pts = (cx, cy, w) => [0,1,2,3,4,5].map(i => { const a = Math.PI / 180 * (60 * i - 90), r = w / Math.sqrt(3); return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
+const card = (x, y, w, k, t, more = '') => `<div class="card" style="left:${x}px;top:${y}px;width:${w}px"><div class="k">${k}</div>${t ? `<div class="t">${t}</div>` : ''}${more}</div>`;
 
-// One day: a single hexagon, turning over at midnight.
-function day() {
-  const w = (BOT - TOP) * Math.sqrt(3) / 2;
-  return hex(540, MID, w, 'var(--hot)') + txt(540, MID + 44, '00:00', 134, '#fff', 900, -5)
-    + txt(540, MID + 106, 'YENİ GÜN', 30, '#fff', 800, 5);
+// Sözcel's rows as colours only: ink in its place, red in the word.
+function guesses() {
+  const rows = ['.r...', 'k..r.', 'k.kr.', 'kkkkk'], w = 62;
+  return `<svg width="380" height="236" style="display:block;margin-top:18px">` + rows.map((r, j) => [...r].map((c, i) =>
+    `<polygon points="${pts(32 + i * w + (j % 2) * w / 2, 36 + j * w * .866, w - 5)}" fill="${{ k: '#161616', r: '#B93631', '.': '#d6d6d6' }[c]}"/>`).join('')).join('') + '</svg>';
 }
-// One week: seven days, 2-3-2, read left to right.
+// The week, laid over both seams: Tuesday and Saturday are crossed 40px in,
+// clear of their words and numbers.
 function week() {
-  const h = (BOT - TOP) / 2.5, w = h * Math.sqrt(3) / 2;
-  const cells = [[-.5,0,'PZT'],[.5,0,'SAL'],[-1,1,'ÇAR'],[0,1,'PER'],[1,1,'CUM'],[-.5,2,'CMT'],[.5,2,'PAZ']];
-  return cells.map(([x, r, n]) => {
-    const cx = 540 + x * w, cy = TOP + h / 2 + r * h * .75, hot = n === 'CUM';
-    return hex(cx, cy, w - 9, hot ? 'var(--hot)' : 'var(--hex)') + txt(cx, cy + (hot ? 5 : 15), n, 50, '#fff')
-      + (hot ? txt(cx, cy + 46, '20:00', 29, '#fff', 800) : '');
+  return ['PZT','SAL','ÇAR','PER','CUM','CMT','PAZ'].map((d, i) =>
+    `<div class="card leaf${i === 4 ? ' on' : ''}" style="left:${804 + i * 236}px;top:92px"><b>${d}</b><i>${11 + i}</i></div>`).join('');
+}
+// The petek: people on hexagons, coming in from the week and running off the right and the foot.
+function petek() {
+  const W = 206, X = 2703, Y = 680, R = W * .866;
+  const hair = [null, 'buzz', 'short', 'long', 'curly-long'];
+  const cells = [[-3,1],[-2,1],[-1,1],[0,1],[1,1],[2,1], [-2,0],[-1,0],[0,0],[1,0],[2,0], [0,-1],[1,-1],[2,-1],[-3,2],[-2,2],[-1,2],[0,2],[1,2],[2,2]];
+  return cells.map(([c, r], n) => {
+    const cx = X + (c + (Math.abs(r) % 2) / 2) * W, cy = Y + r * R, me = !c && !r, h = W * 2 / Math.sqrt(3);
+    const fig = IstAvatar.html(null, me ? 'short' : hair[(n * 3 + 1) % 5], null, n % 4 === 1 ? 'glasses' : null, n % 3 ? null : 'black').match(/<svg[\s\S]*<\/svg>/)[0];
+    return `<div style="left:${cx - W / 2 + 4}px;top:${cy - h / 2 + 4}px;width:${W - 8}px;height:${h - 8}px;background:${me ? '#B93631' : '#cfcfcf'};clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)">${fig}</div>`;
   }).join('');
 }
-// One year: twelve peteks, no two the same shape. January is the red one.
-function year() {
-  const M = ['OCAK','ŞUBAT','MART','NİSAN','MAYIS','HAZİRAN','TEMMUZ','AĞUSTOS','EYLÜL','EKİM','KASIM','ARALIK'];
-  let seed = 20270101; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
-  const D = [[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]], CW = 228, CH = (BOT - TOP + 10) / 3, w = 28.5, s = w * Math.sqrt(3) / 2;
-  return M.map((m, k) => {
-    // Grown a neighbour at a time, a place touching two of them four times
-    // likelier than one touching one: the way a real petek fills in.
-    const c = [[0, 0]], has = (q, r) => c.some(a => a[0] === q && a[1] === r), n = 13 + Math.floor(rnd() * 6);
-    const near = (q, r) => D.filter(d => has(q + d[0], r + d[1])).length;
-    for (let i = 0; c.length < n && i < 9999; i++) {
-      const a = c[Math.floor(rnd() * c.length)], d = D[Math.floor(rnd() * 6)], q = a[0] + d[0], r = a[1] + d[1];
-      if (Math.abs(r) > 2 || Math.abs(q + r / 2) > 3 || has(q, r) || (near(q, r) < 2 && rnd() > .25)) continue;
-      c.push([q, r]);
-    }
-    const P = c.map(([q, r]) => [(q + r / 2) * w, r * s]);
-    const mx = (Math.min(...P.map(p => p[0])) + Math.max(...P.map(p => p[0]))) / 2, my = (Math.min(...P.map(p => p[1])) + Math.max(...P.map(p => p[1]))) / 2;
-    const cx = 84 + CW * (k % 4 + .5), base = TOP + CH * Math.floor(k / 4) + 66;
-    return P.map(p => hex(cx + p[0] - mx, base + p[1] - my, w - 3, k ? '#c9c9c9' : 'var(--hot)')).join('')
-      + txt(cx, base + 94, m, 22, k ? '#6b6b6b' : '#B93631', 800, 3.6);
-  }).join('');
-}
-document.body.innerHTML = POSTS.map(p => `<section class="p ${p.cls}" data-slug="${p.slug}">
-  <h1><span>${p.head}</span></h1><h2>${p.sub}</h2>
-  <svg width="1080" height="1440">${p.draw()}</svg>
-  <div class="rows">${p.rows.map(r => `<div><b>${r[0]}</b><span>${r[1]}</span></div>`).join('')}</div>
-  <div class="foot">${p.cls === 'orta' ? '<div class="logo"><i></i><i></i></div>' : 'ISTANBULITE.NET'}</div></section>`).join('');
+const map = (d) => { const k = 3240 / 2119; return `<svg width="3240" height="1028" viewBox="0 ${965 - 1028 / k} 2119 ${1028 / k}" style="left:0;top:0">
+  <path d="${d.land}" fill="#f7f7f7" fill-rule="evenodd"/><path d="${d.edge}" fill="#e6e6e6" fill-rule="evenodd"/><path d="${d.ink}" fill="#cdcdcd" fill-rule="evenodd"/></svg>`; };
+
+fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then(d => {
+  const SCENE = map(d) + petek() + week()
+    + card(84, 92, 440, 'SÖZCEL', 'Günün sözcüğünü bul.', guesses())
+    + card(440, 566, 560, 'GÜNCEL', 'Bu haberlerden hangileri dün oldu?')
+    + card(84, 800, 560, 'NOT · 24 SAAT', '“Moda sahili bu akşam çok güzel.”')
+    + card(1424, 394, 540, 'CUMA 20:00 · KADIKÖY', 'Masa oyunu gecesi')
+    + card(2520, 92, 636, 'OCAK PETEĞİ', 'Ayın birinde sıfırdan kurulur.')
+    + card(1210, 640, 660, 'HAFTANIN İLÇESİ', '', `<div class="rank"><u>1</u>KADIKÖY<s class="r"></s><u>2</u>BEŞİKTAŞ<s style="width:84%"></s><u>3</u>ÜSKÜDAR<s style="width:66%"></s></div>`);
+  document.body.innerHTML = POSTS.map((p, i) => `<section class="p ${p.cls}" data-slug="${p.slug}"><h1>${p.head}</h1><h2>${p.sub}</h2><h3>${p.n}</h3>
+    <div class="win"><div class="scene" style="left:${-1080 * i}px">${SCENE}</div></div></section>`).join('');
+  document.body.dataset.ready = 1;
+});
 </script>
 </body>
 </html>
