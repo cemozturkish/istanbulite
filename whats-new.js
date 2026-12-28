@@ -62,8 +62,8 @@
           at: 'city',
           k:     { tr: 'Ajandam', en: 'My agenda' },
           title: { tr: 'Her gün kendi çerçevesinde', en: 'Every day in its own frame' },
-          body:  { tr: 'Ajandanı yukarı çek, günler çerçeve çerçeve. Sağ üstteki tarihe basınca açılan ayda da geçen günlerin üstü çarpılı.',
-                   en: 'Pull your agenda up: each day has its frame. Press the date at the top right for the month, with the days gone by crossed out.' },
+          body:  { tr: 'Ajandanı yukarı çek, günler çerçeve çerçeve. Sağ üstteki tarihe bas: geçen günler çarpılı, peteğin sıfırlanmasına kalan süre de altında.',
+                   en: 'Pull your agenda up: each day has its frame. Press the date at the top right: days gone by are crossed out, and the time left until the petek resets is under them.' },
         },
         {
           at: 'games.ikilem',
