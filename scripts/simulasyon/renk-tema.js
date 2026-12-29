@@ -25,9 +25,22 @@
   // Today's: `face` is only for its thumbnail, December 2026.
   const NOW = (face) => ({ id: 'simdi', name: 'Şimdiki', says: 'Uygulamada bugün olan.', face });
 
+  // Today's with only the map's land darker. `map` is laid over what is live
+  // and nothing else moves; land and side start the colour pickers.
+  const LAND = (id, name, says, face, map) => ({ id, name, says, map, face: Object.assign({}, face, { land: map.land, side: map.side }) });
+  const landTokens = (m) => ({ '--map-land': m.land, '--map-turkiye': mix(m.land, m.side, 0.35), '--map-edge': m.side, '--home-fill-home': m.home || mix(m.land, '#000000', 0.2), '--home-fill-pick': m.pick || mix(m.land, '#000000', 0.32), '--home-fill-friend': mix(m.land, '#000000', 0.1) });
+  // The hexagons take their grey from the coast's side: they keep today's.
+  const landRules = (state, side) => [{ sel: 'html.ist-inline body', prop: '--map-edge', val: side }, ...(/^mono/.test(state) ? ['.ist-hive-page', '.hc-overlay'].map(sel => ({ sel, prop: '--hive-dim', val: side })) : [])];
+  const DAY = {
+    mono: { sea: '#ebebeb', land: '#e3e3e3', side: '#d4d4d4', line: '#3d3d3d', card: '#ffffff', ink: '#000000', fire: '#b93631', bar: '#404040', me: '#f3f2ee', others: '#d4d4d4' },
+    earth: { sea: '#d7c4b7', land: '#ead5c8', side: '#ceb7a6', line: '#6d503c', card: '#eddbd0', ink: '#4c382a', fire: '#cb5a16', bar: '#634936', me: '#fcf0e8', others: '#b88a62' },
+  };
+
   const SCHEMES = {
     'mono-light': [
-      NOW({ sea: '#ebebeb', land: '#e3e3e3', side: '#d4d4d4', line: '#3d3d3d', card: '#ffffff', ink: '#000000', fire: '#b93631', bar: '#404040', me: '#f3f2ee', others: '#d4d4d4' }),
+      NOW(DAY.mono),
+      LAND('kara1', 'Şimdiki, kara bir tık koyu', 'Yalnız harita değişti: kara denizden biraz daha koyu.', DAY.mono, { land: '#d2d2d2', side: '#b9b9b9', home: '#8c8c8c', pick: '#747474' }),
+      LAND('kara2', 'Şimdiki, kara iki tık koyu', 'Aynısı, kara daha da koyu.', DAY.mono, { land: '#c1c1c1', side: '#a3a3a3', home: '#828282', pick: '#6c6c6c' }),
       T('gazete', 'Gazete', 'Kara bembeyaz, deniz gri, yazı simsiyah.', { sea: '#d6d6d4', land: '#ffffff', side: '#a9a9a6', line: '#1c1c1c', card: '#ffffff', sheet: '#f4f4f2', ink: '#111111', soft: '#626260', street: '#111111', red: '#c0261c', fire: '#cf2a1f', bar: '#161616', me: '#ffffff', others: '#a6a6a3' }),
       T('sis', 'Beyaz bar', 'Her yer açık. Barlar da beyaz, siyah olan yalnız yazı ve çizgi.', { sea: '#f1f1ef', land: '#dcdbd8', side: '#b3b1ad', line: '#2b2a28', card: '#ffffff', sheet: '#fafaf8', ink: '#171716', soft: '#666461', street: '#171716', red: '#b8281f', fire: '#c93128', bar: '#ffffff', me: '#ffffff', others: '#b5b3ae' }),
       T('bogaz', 'Boğaz', 'Siyah beyaz bir harita, ama deniz mavi.', { sea: '#b4cad4', land: '#f8f8f6', side: '#8ba3ae', line: '#15242c', card: '#ffffff', sheet: '#f1f5f6', ink: '#101c22', soft: '#53656e', street: '#101c22', red: '#bf3019', fire: '#d43c22', bar: '#15303d', me: '#ffffff', others: '#8fa6b1' }),
@@ -41,7 +54,9 @@
       T('aksam', 'Akşam üstü', 'Tam kararmamış. Deniz koyu gri, kartlar yine açık.', { sea: '#55575a', land: '#8d8f92', side: '#393b3e', line: '#17181a', card: '#ececeb', sheet: '#d8d8d7', ink: '#131415', soft: '#505154', street: '#ffffff', red: '#a8241c', fire: '#d0352b', bar: '#1e1f21', me: '#ffffff', others: '#8a8b8d' }),
     ],
     'earth-light': [
-      NOW({ sea: '#d7c4b7', land: '#ead5c8', side: '#ceb7a6', line: '#6d503c', card: '#eddbd0', ink: '#4c382a', fire: '#cb5a16', bar: '#634936', me: '#fcf0e8', others: '#b88a62' }),
+      NOW(DAY.earth),
+      LAND('kara1', 'Şimdiki, kara bir tık koyu', 'Yalnız harita değişti. Bugün kara denizden açık, burada biraz daha koyu.', DAY.earth, { land: '#c5a995', side: '#a98a73', home: '#a08069', pick: '#8c6c55' }),
+      LAND('kara2', 'Şimdiki, kara iki tık koyu', 'Aynısı, kara daha da koyu.', DAY.earth, { land: '#b5957e', side: '#96765e', home: '#91705a', pick: '#7e5e48' }),
       T('gazete', 'Eski harita', 'Pembesi gitti, yerine sarı kâğıt ve koyu kahve geldi.', { sea: '#d8c7a3', land: '#f8f0dd', side: '#ab9468', line: '#3b2817', card: '#fff9ea', sheet: '#f5ecd6', ink: '#2f1e10', soft: '#725b41', street: '#2f1e10', red: '#b03f0b', fire: '#c94f0c', bar: '#432c1a', me: '#fffaee', others: '#bf9a66' }),
       T('sis', 'Süt', 'Neredeyse beyaz. Barlar da açık, kahverengi yalnız çizgide.', { sea: '#f6efe1', land: '#e4d5ba', side: '#bda580', line: '#4a331f', card: '#fffcf4', sheet: '#fbf5e8', ink: '#382413', soft: '#7a634a', street: '#382413', red: '#b0420f', fire: '#c95212', bar: '#fffcf4', me: '#fffcf4', others: '#cba877' }),
       T('bogaz', 'Boğaz', 'Kahverengi kara, yeşile çalan deniz.', { sea: '#a5c3c1', land: '#f6ead2', side: '#7b9b99', line: '#33241a', card: '#fff8e8', sheet: '#f4ead5', ink: '#2c1d11', soft: '#6b5743', street: '#22190f', red: '#ad3f0d', fire: '#c94e12', bar: '#3d2a1b', me: '#fff8e8', others: '#c09c6c' }),
@@ -155,5 +170,5 @@
     const g = (n) => token(n);
     return { sea: g('--map-sea'), land: g('--map-land'), side: g('--map-edge'), line: g('--map-ink'), card: g('--lit-hi'), sheet: g('--frame-bg'), ink: g('--ink'), soft: g('--muted'), street: g('--ink'), red: g('--lit-red'), fire: g('--map-red'), bar: g('--navbar-ink'), me: g('--hive-lite'), others: g('--map-edge') };
   }
-  global.IstRenk = { SCHEMES, FIELDS, derive, checks, readNow, contrast };
+  global.IstRenk = { SCHEMES, landTokens, landRules, FIELDS, derive, checks, readNow, contrast };
 })(window);

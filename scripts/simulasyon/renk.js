@@ -1,12 +1,12 @@
 // The colour page: two phones on the same screen, one by day and one by
 // night, painted through the app's own preview pin (Palette.preview).
 (function () {
-  const { SCHEMES, FIELDS, derive, checks, readNow } = window.IstRenk, $ = (id) => document.getElementById(id);
+  const { SCHEMES, landTokens, landRules, FIELDS, derive, checks, readNow } = window.IstRenk, $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const NAMES = { light: 'Gündüz', dark: 'Gece' }, PALS = [['mono', 'Siyah beyaz'], ['earth', 'Kahverengi']];
   const LOOKS = [['city', 'Harita'], ['petek', 'Petek'], ['games', 'Oyunlar'], ['event', 'Etkinlik'], ['week', 'Ajanda'], ['whole', 'Bütün petek'], ['profile', 'Profil'], ['customize', 'Kişiselleştir'], ['plan', 'Form'], ['month', 'Ay'], ['game.sozcel.red', 'Sözcel'], ['game.sozcel.end', 'Sözcel bitti'], ['game.guncel', 'Güncel'], ['results', 'Haftanın sonucu']];
-  const KEEP = 'renk_v2';
-  let st = { pal: 'mono', look: 'city', show: 'dark', note: '', pick: { 'mono-light': 'gazete', 'mono-dark': 'lamba', 'earth-light': 'gazete', 'earth-dark': 'lamba' }, edit: {} };
+  const KEEP = 'renk_v3';
+  let st = { pal: 'mono', look: 'city', show: 'light', note: '', pick: { 'mono-light': 'kara1', 'mono-dark': 'aksam', 'earth-light': 'kara1', 'earth-dark': 'aksam' }, edit: {} };
   try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEEP) || '{}')); } catch (e) { /* a fresh one */ }
   const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(st)); } catch (e) { /* this visit only */ } };
   const phones = {}, open = new Set(), wide = matchMedia('(min-width: 901px)');
@@ -15,11 +15,17 @@
   const editKey = (t) => key(t) + '/' + picked(t).id, now = {};
   // The base colours in force: the direction's own, with what was changed.
   function base(t) {
-    const s = picked(t), own = s.sea ? s : now[key(t)];
+    const s = picked(t), own = s.sea ? s : now[key(t)] && Object.assign({}, now[key(t)], s.map);
     return own ? Object.assign({}, own, st.edit[editKey(t)]) : null;
   }
+  const mixDark = (h) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * 0.86).toString(16).padStart(2, '0')).join('');
   function pin(t) {
-    const s = picked(t), changed = Object.keys(st.edit[editKey(t)] || {}).length;
+    const s = picked(t), edit = st.edit[editKey(t)] || {}, changed = Object.keys(edit).length;
+    // Today's with another land: what is live, and the map's land over it.
+    if (!s.sea && (s.map || changed) && Object.keys(edit).every(f => f === 'land' || f === 'side')) {
+      const live = window.__simPalette || { v: 1, states: {} }, was = live.states[key(t)] || {}, land = edit.land ? { land: edit.land, side: edit.side || mixDark(edit.land) } : Object.assign({}, s.face, s.map, edit);
+      return { palette: st.pal, theme: t, overrides: { v: 1, states: Object.assign({}, live.states, { [key(t)]: { tokens: Object.assign({}, was.tokens, landTokens(land)), rules: (was.rules || []).concat(landRules(key(t), SCHEMES[key(t)][0].face.side)) } }) } };
+    }
     if (!s.sea && !changed) return { palette: st.pal, theme: t, overrides: window.__simPalette || null };
     return { palette: st.pal, theme: t, overrides: { v: 1, states: { [key(t)]: derive(base(t), key(t)) } } };
   }
@@ -34,6 +40,8 @@
       const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), probe = app.document.createElement('i');
       app.document.body.appendChild(probe);
       now[key(t)] = readNow((n) => { probe.style.color = 'var(' + n + ')'; cv.fillStyle = app.getComputedStyle(probe).color; cv.fillRect(0, 0, 1, 1); return '#' + [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join(''); });
+      // Read with another land on, the land is not today's.
+      if (picked(t).map) { const f = SCHEMES[key(t)][0].face; Object.assign(now[key(t)], { land: f.land, side: f.side, others: f.side }); }
       probe.remove(); side(t);
     }
   }
