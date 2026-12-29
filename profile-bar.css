@@ -131,7 +131,7 @@
    goes light with it: its gray cannot be read on the red. */
 :root {
   --bar-lit-in: 0.45s ease-out;
-  --bar-lit-out: 0.3s ease-in;
+  --bar-lit-out: 0.6s ease-in;
 }
 /* ── IN SAFARI THE BARS KEEP SAFARI'S TIME ──
    The clock's strip and Safari's toolbar follow the background-color of the
@@ -140,12 +140,14 @@
    two steps. Nothing makes Safari quicker, so what the reader SEES of our
    bars (these layers and .fb-bar-light) runs on the curve Safari was
    measured to draw, off a screen recording of an iPhone. The boxes under
-   them, which nobody sees, keep their 0.45s / 0.3s: they are what Safari
-   follows, and changing them moves Safari's curve too. */
+   them, which nobody sees, run 0.45s / 0.6s: they are what Safari
+   follows, and changing them moves Safari's curve too. The way in is as
+   measured; the way out was measured at 0.3s, where Safari ran about 60ms
+   behind the box, so at 0.6s it is the box's own curve with that delay. */
 @media (max-width: 768px) {
   html.ist-web {
     --bar-lit-in: 0.516s cubic-bezier(0.813, 0.631, 0.227, 0.945) 0.086s;
-    --bar-lit-out: 0.295s cubic-bezier(0.991, 0.688, 0.357, 0.118) 0.071s;
+    --bar-lit-out: 0.6s ease-in 0.06s;
   }
 }
 #ist-pc-mount::after {
@@ -155,14 +157,15 @@
 }
 html.fb-bar-lit #ist-pc-mount::after { opacity: 1; transition: opacity var(--bar-lit-in); }
 html.fb-bar-lit #ist-pc-mount { --navbar-ink-label: color-mix(in srgb, var(--navbar-ink-label-active) 84%, var(--fb-bar-lit)); }
-#ist-pc-mount .ist-pc-meta { transition: color 0.3s ease; }
+#ist-pc-mount .ist-pc-meta { transition: color 0.6s ease; }
+html.fb-bar-lit #ist-pc-mount .ist-pc-meta { transition-duration: 0.3s; }
 /* On the website the strip over the bar (the clock) is Safari's, and it is
    tinted from the background of the FIXED element at the top edge, or from
    theme-color (palette.js) -- so the bar's own box wears the ink too, the
    way the tab bar's does (frames.css). True only while the bar is straight:
    bring the shoulder back and this fills its corners. */
 @media (max-width: 768px) {
-  html:not(.ist-native) #ist-pc-mount { background-color: var(--navbar-ink); transition: background-color 0.3s ease-in; }
+  html:not(.ist-native) #ist-pc-mount { background-color: var(--navbar-ink); transition: background-color 0.6s ease-in; }
   html.fb-bar-lit:not(.ist-native) #ist-pc-mount { background-color: var(--fb-bar-lit); transition: background-color 0.45s ease-out; }
 }
 @media (prefers-reduced-motion: reduce) {

@@ -3656,7 +3656,8 @@ drawing shows.
 **The logo's colours, and the bar's** (the owner's choice): at rest a dark line round light letters
 (`--fb-mark-line` / `--fb-mark-fill`), never the bar's own colour inside them, and both bars the same
 charcoal. Pressed (`html.fb-bar-lit`), the water rises red, the line turns white and both bars fade
-to the same red (450ms, `PETEK_FILL_UP`), with no glow over them.
+to the same red (450ms, `PETEK_FILL_UP`), with no glow over them. Pressed again it all goes back at half
+the old speed (600ms, `PETEK_FILL_DOWN`; the bars' own times are in profile-bar.css and must match).
 
 Seven things about it:
 
