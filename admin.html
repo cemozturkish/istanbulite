@@ -952,22 +952,12 @@
     .oc-status.ok { color: var(--success); }
     .oc-status.err { color: var(--ink-red); }
 
-    .games-subnav {
-      display: flex;
-      gap: 6px;
-      margin: 24px 0 16px;
-      padding-top: 16px;
-      border-top: 1px solid var(--rule);
-      flex-wrap: wrap;
-    }
     /* Tümcel's sentence bank */
     .tcb-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
     .tcb-filters select, .tcb-filters input[type="search"] { width: auto; margin: 0; }
     .tcb-filters input[type="search"] { flex: 1 1 160px; min-width: 0; padding: 10px 12px; border: 1px solid var(--border); background: var(--paper-card); color: var(--ink); font: inherit; font-size: 1rem; }
     .tcb-check { display: flex; align-items: center; gap: 6px; margin: 0; }
     .tcb-check input { width: auto; margin: 0; }
-    #tcb-form, #gnb-form, #gnb-bulk-box { border: 2px solid var(--ink); padding: 12px 14px; margin-bottom: 12px; }
-    #tcb-list, #gnb-list { max-height: 460px; overflow-y: auto; }
     .tcb-row { padding: 12px 0; border-top: 1px solid var(--rule); }
     .tcb-row.set { background: var(--paper-card); }
     .tcb-body { font-weight: 700; line-height: 1.4; }
@@ -985,22 +975,6 @@
     .gnb-when.ans { color: var(--ink-red); }
     .tcb-meta a { color: inherit; }
     #gnb-extra .gn-extra summary { cursor: pointer; font-weight: 700; font-size: 0.85rem; margin-top: 12px; }
-    .games-subtab {
-      padding: 6px 14px;
-      background: transparent;
-      color: var(--muted);
-      border: 1px solid var(--border);
-      font-family: var(--font-ui);
-      font-size: 0.75rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .games-subtab.active {
-      background: var(--ink);
-      color: var(--paper);
-      border-color: var(--ink);
-    }
-
     /* ── ÇENGEL — the hand-drawn grid editor ── */
     .bz-dims { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 14px; }
 
@@ -1059,6 +1033,8 @@
       .gn-row.tema .gn-note-en { grid-column: 2 / -1; grid-row: 4; }
       .gn-tema-box { grid-template-columns: minmax(0, 1fr); }
     }
+    .bz-side { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 24px; }
+    .bz-side .bz-grid-wrap { max-width: 100%; }
     .bz-dims > div { display: flex; flex-direction: column; }
     .bz-dims input[type="number"] { width: 70px; }
     .bz-grid-wrap { overflow-x: auto; margin-bottom: 16px; }
@@ -1169,15 +1145,11 @@
         display: flex;
         flex-direction: column;
         padding: 8px;
-        overflow-y: auto;
         flex: 1;
         min-height: 0;
       }
 
-      .panel {
-        min-height: auto;
-        overflow: visible;
-      }
+      .panel { flex: 1; min-height: 0; }
 
       .sozcu-assign-row {
         grid-template-columns: 1fr;
@@ -1424,7 +1396,7 @@
     .rail-parked-toggle span { margin-left: auto; margin-right: 8px; opacity: 0.7; }
     .rail-parked-list[hidden] { display: none !important; }
     .rail-parked-list { display: flex; flex-direction: column; gap: 1px; padding-top: 4px; }
-    .rail-parked-list .rail-group { padding: 10px 10px 6px; opacity: 0.7; }
+    .rail-parked-list .rail-group { display: none; }  /* open, the whole rail still fits the screen */
     .admin-tab.parked { color: var(--muted); }
     .admin-tab.parked.active { color: var(--paper); }
 
@@ -1726,10 +1698,8 @@
         padding: 8px 12px;
         border-right: none;
         border-bottom: 1px solid var(--ink);
-        overflow-x: auto;
-        overflow-y: hidden;
-        -webkit-mask-image: linear-gradient(to right, transparent, black 14px, black calc(100% - 14px), transparent);
-        mask-image: linear-gradient(to right, transparent, black 14px, black calc(100% - 14px), transparent);
+        flex-wrap: wrap;
+        overflow: visible;
       }
       .admin-tab { width: auto; flex-shrink: 0; white-space: nowrap; border-color: var(--border); }
       .rail-group { display: none; }
@@ -1739,9 +1709,8 @@
       .admin-tabs { align-items: flex-start; flex-shrink: 0; }
       .rail-parked { margin-top: 0; padding-top: 0; flex-shrink: 0; display: flex; flex-direction: row; align-items: flex-start; gap: 4px; }
       .rail-parked-toggle { width: auto; white-space: nowrap; padding: 8px 10px; }
-      .rail-parked-list { flex-direction: row; padding-top: 0; gap: 4px; }
-      .admin-work { overflow: visible; }
-      .admin-body { overflow-x: hidden; }
+      .rail-parked-list { flex-direction: row; flex-wrap: wrap; padding-top: 0; gap: 4px; }
+      .rail-parked.open { flex-wrap: wrap; flex-basis: 100%; }
       .panel.md-editor { width: 100%; border-width: 1px; }
       .md-body.cols2 { display: block; }
 
@@ -2051,16 +2020,7 @@
     .clr-css { width: 100%; min-height: 120px; margin-top: 10px; font-family: var(--font-mono); font-size: 0.75rem; }
 
     @media (max-width: 860px) {
-      .admin-body.clr { grid-template-columns: 1fr; overflow-y: auto; }
-      /* Stacked (a flex column under 768px), the stage and the panel must
-         keep their own heights: shrunk to fit the screen, the stage's box
-         came out shorter than the phone drawn in it, and the phone -- which
-         is absolutely placed -- hung down over the panel below. */
-      .admin-body.clr > .clr-stage,
-      .admin-body.clr > .clr-panel { flex-shrink: 0; }
-      .clr-phone-wrap { flex: none; height: 70vh; }
       .clr-variants { min-width: 0; }
-      .clr-panel { min-height: 70vh; }
     }
 
     /* ── PETEK: the drawing, and moving a member on it ──
@@ -2071,13 +2031,13 @@
        before anything is written (db/admin_hive_v2_move.sql). The page
        must not scroll, select text or open a callout under a finger that
        is holding a hexagon, hence the three no-ops on the drawing. */
-    .pk-board { margin: 6px 0 10px; }
+    .pk-board { flex: 1; min-height: 0; display: flex; flex-direction: column; margin: 6px 0 0; }
     .pk-svg {
       display: block;
       margin: 0 auto;
       max-width: 100%;
-      max-height: 70vh;
-      height: auto;
+      flex: 0 1 auto;
+      min-height: 0;
       user-select: none;
       -webkit-user-select: none;
       -webkit-touch-callout: none;
@@ -2125,9 +2085,28 @@
     .pk-board.pk-dragging .pk-cell { cursor: grabbing; }
     .pk-ghost.pk-place { fill: color-mix(in srgb, var(--ink-red) 8%, transparent); stroke: var(--ink-red); stroke-width: 1.6; cursor: pointer; }
     .pk-ghost.pk-place:hover { fill: color-mix(in srgb, var(--ink-red) 22%, transparent); stroke-width: 2.6; }
-    .pk-tray { margin-bottom: 14px; }
-    .pk-tray-pick { font-size: 0.85rem; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-    .pk-tray-chips { display: flex; flex-wrap: wrap; gap: 6px; max-height: 180px; overflow-y: auto; }
+    .pk-main { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .pk-tray { flex-shrink: 0; margin-bottom: 10px; }
+    /* Opened, the members on no petek are a window over the drawing. */
+    .pk-tray.open { position: absolute; inset: 0; z-index: 10; margin: 0; background: var(--paper-card); display: flex; flex-direction: column; }
+    .pk-tray-door, .pk-views button {
+      font: 700 0.8rem var(--font-ui); padding: 7px 12px; border: 1px solid var(--ink);
+      background: var(--paper); color: var(--ink); cursor: pointer;
+    }
+    .pk-tray-door { align-self: flex-start; margin-bottom: 8px; }
+    .pk-views { display: flex; flex-shrink: 0; }
+    .pk-views button + button { border-left: 0; }
+    .pk-views button.on { background: var(--ink); color: var(--paper); }
+    #petek-tab .md-hint, #petek-tab .dk-formhead { flex-shrink: 0; }
+    #petek-tab .md-hint { margin-bottom: 8px; }
+    #petek-filter { flex: 1 1 200px; }
+    #petek-list > .article-card { height: 100%; display: flex; flex-direction: column; }
+    .pk-tray-pick { font-size: 0.85rem; display: flex; gap: 8px; align-items: center; }
+    .pk-tray-pick .btn { padding: 7px 12px; }
+    #petek-list .btn-danger, .pk-views button { white-space: nowrap; }
+    #petek-list > .article-card > div:first-child { flex-wrap: wrap; }
+    .pk-tray-chips { display: flex; flex-wrap: wrap; gap: 6px; align-content: flex-start; flex: 1; min-height: 0; overflow-y: auto; }
+    .pk-tray-chips[hidden] { display: none; }
     .pk-chip {
       font: 700 0.8rem var(--font-ui);
       padding: 5px 10px;
@@ -2139,9 +2118,147 @@
     .pk-chip span { font-weight: 400; color: var(--muted); }
     .pk-chip.on { background: var(--ink); color: var(--paper); }
     .pk-chip.on span { color: var(--paper); }
-    .pk-note { font-size: 0.85rem; color: var(--muted); text-align: center; margin-top: 6px; min-height: 1.2em; }
+    .pk-note { font-size: 0.85rem; color: var(--muted); text-align: center; margin-top: 6px; height: 4.6em; flex-shrink: 0; overflow-y: auto; /* a fixed room: the drawing must not resize under a drag */ }
     .pk-note b { color: var(--ink); }
     .pk-note .pk-red { color: var(--ink-red); font-weight: 700; }
+
+    /* ══════════════════════════════════════════════════════════════════
+       NO PAGE SCROLL — pages, paged lists, windows (the script's "NOTHING
+       ON THE DESK SCROLLS AS A PAGE")
+       ══════════════════════════════════════════════════════════════════ */
+    #games-tab, #push-tab, #users-tab, #petek-tab {
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+      max-width: 1240px;
+      margin: 0;
+    }
+    .panel.dk-pages, .panel.dk-panel, .md-index { display: flex; flex-direction: column; }
+    .panel.dk-pages, .panel.dk-panel { padding: 14px 18px; overflow: hidden; }
+    .md-index > * { flex-shrink: 0; }
+    .md-index > .dk-list { flex: 1 0 240px; height: 0; }
+    .dk-pages { min-height: 0; }
+    .dk-page { display: none; position: relative; min-width: 0; }
+    .dk-page.on { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    .dk-pages > .dk-tabs { flex-shrink: 0; }
+    .dk-steps { display: flex; flex-direction: column; flex: 1; }
+    .dk-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .dk-tabs button {
+      padding: 8px 14px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink);
+      font: 700 0.85rem var(--font-ui); cursor: pointer;
+    }
+    .dk-tabs button.on { background: var(--ink); color: var(--paper); }
+    /* A strip inside a page is a step quieter than the one over it. */
+    .dk-page > .dk-tabs, .dk-steps > .dk-tabs { gap: 0 18px; border-bottom: 1px solid var(--rule); }
+    .dk-page > .dk-tabs button, .dk-steps > .dk-tabs button {
+      border: 0; border-bottom: 3px solid transparent; background: none; color: var(--muted); padding: 5px 0; margin-bottom: -1px;
+    }
+    .dk-page > .dk-tabs button.on, .dk-steps > .dk-tabs button.on { background: none; color: var(--ink); border-color: var(--ink-red); }
+    .dk-page > * { flex-shrink: 0; }
+    .dk-page > .dk-scroll, .dk-page > .md-body, .dk-page > .dk-list, .dk-page > .dk-steps { flex: 1; min-height: 0; }
+    .dk-scroll { overflow-y: auto; }
+    .dk-page > .md-body { padding: 0; }
+    .dk-note { font-size: 0.85rem; color: var(--muted); line-height: 1.45; margin-bottom: 10px; }
+    .dk-count { font-size: 0.85rem; color: var(--muted); }
+    .dk-inline { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .dk-page .panel-title { margin: 0; padding: 0; border: 0; background: none; }
+    .dk-formhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin-bottom: 8px; }
+    .dk-formhead label { display: flex; align-items: center; gap: 8px; margin: 0; white-space: nowrap; }
+    .dk-formhead input { width: auto; padding: 6px 10px; }
+    .dk-formhead .gn-count { padding: 0; }
+    .dk-foot { padding-top: 10px; border-top: 1px solid var(--rule); }
+    .dk-foot .btn-row { margin-top: 0; }
+    .dk-foot .status-msg { margin-top: 6px; min-height: 0; }
+    .dk-page > .status-msg:empty { display: none; }
+
+    .dk-list { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; position: relative; }
+    .dk-list > * { flex-shrink: 0; }
+    /* Side by side where there is width for it: fewer pages to turn. */
+    #events-list, #users-list, #reports-list, #tc-list, #bz-list, #gn-list, #ik-days, #ik-polls,
+    #sw-list, #sozcel-schedule, #tcb-list, #gnb-list, #ikb-list, #onboarding-copy-list, #push-kinds {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-content: start; column-gap: 14px;
+    }
+    #events-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr)); }
+    #ik-polls, #sw-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); }
+    .dk-list > .empty-state, .dk-list > .status-msg, .dk-list > [data-gnb-more] { grid-column: 1 / -1; }
+    .dk-off { display: none !important; }
+    .dk-list:has(> .tcb-row) { gap: 0; }
+    .dk-pager { display: flex; align-items: center; justify-content: center; gap: 14px; flex-shrink: 0; padding-top: 10px; }
+    .dk-pager[hidden] { display: none; }
+    .dk-pager span { font: 700 0.85rem var(--font-ui); min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
+    .dk-pager button {
+      width: 52px; height: 38px; border: 1px solid var(--ink); background: var(--paper); color: var(--ink);
+      font: 700 1.2rem/1 var(--font-ui); cursor: pointer;
+    }
+    .dk-pager button:disabled { opacity: 0.25; cursor: default; }
+    #events-list p { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .game-status-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .game-status-days .game-status-day-btn { min-width: 0; padding: 6px 4px; }
+    #card-font-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; align-content: start; }
+    #bz-clues { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+    #sa-list, #sw-list { margin-top: 12px; }
+
+    /* A row that opens into a window over its page. The list must not be
+       the box it is placed in, or it would open only as tall as the list. */
+    .dk-fold.dk-list, #sw-list.dk-list, #sozcel-schedule.dk-list { position: static; }
+    .sozcel-day-row { position: static; }
+    .dk-fold > .dk-item { margin: 0; padding: 0; opacity: 1; }
+    .dk-item > :not(.dk-item-bar) { display: none; }
+    .dk-item-bar {
+      display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 11px 12px; border: 0;
+      background: none; color: var(--ink); font: 700 0.85rem var(--font-ui); text-align: left; cursor: pointer;
+    }
+    .dk-item-bar::after { content: '›'; color: var(--ink-red); }
+    .dk-item-bar small { margin-left: auto; font-weight: 400; font-size: 0.75rem; color: var(--muted); }
+    .dk-item.win, .dk-page .soz-editor.open,
+    #tcb-form:not([hidden]), #gnb-form:not([hidden]), #gnb-bulk-box:not([hidden]) {
+      position: absolute; inset: 0; z-index: 10; margin: 0; overflow-y: auto; background: var(--paper-card);
+    }
+    #tcb-form:not([hidden]), #gnb-form:not([hidden]), #gnb-bulk-box:not([hidden]), .dk-page .soz-editor.open {
+      border: 2px solid var(--ink); padding: 14px 16px;
+    }
+    .dk-fold > .dk-item.win { padding: 0 14px 14px; border: 2px solid var(--ink); }
+    .dk-item.win > * { display: revert; }
+    .dk-item.win > .push-kind-head, .dk-item.win > .oc-row-actions, .dk-item.win > .btn-row { display: flex; }
+    .dk-item.win > .push-kind-fields { display: grid; }
+    .dk-item.win > .dk-item-bar { display: flex; justify-content: flex-start; margin: 0 -14px 12px; width: calc(100% + 28px); padding: 12px 14px; background: var(--paper-banner); border-bottom: 1px solid var(--ink); }
+    .dk-item.win > .dk-item-bar::before { content: '‹ Geri'; color: var(--ink-red); }
+    .dk-item.win > .dk-item-bar::after { content: none; }
+    .dk-item.win textarea { min-height: 150px; }
+
+    .pk-rows { flex: 1; margin-top: 8px; gap: 0; }
+
+    .dk-half-tabs { display: none; }
+    /* Too short for the furniture and a list both (a small or zoomed
+       phone): the panel gives way and scrolls rather than leaving a list
+       a few pixels tall. */
+    @media (max-height: 640px) {
+      .panel.dk-pages, .panel.dk-panel { overflow-y: auto; }
+      .dk-page.on > .dk-list, .dk-page.on > .dk-scroll, .dk-page.on > .md-body { flex: 1 0 210px; }
+      .pk-main { flex: none; }
+      #petek-list { flex: none; height: 340px; }
+      .dk-page.on > .dk-list, .dk-page.on > .dk-scroll, .dk-page.on > .md-body { height: 210px; }
+      .dk-page.on, .dk-steps { flex-shrink: 0; min-height: min-content; }
+    }
+    @media (max-width: 860px) {
+      .admin-body { padding: 8px; }
+      .panel.dk-pages, .panel.dk-panel { padding: 10px; }
+      .dk-tabs { gap: 5px; margin-bottom: 9px; }
+      .dk-tabs button { padding: 7px 6px; font-size: 0.75rem; }
+      .panel.dk-pages > .dk-tabs { gap: 4px; margin-right: -4px; }
+      #adm-email-display { display: none; }
+      .header-right a, #signout-btn { white-space: nowrap; }
+      .tcb-filters { gap: 6px; margin: 4px 0 10px; }
+      .tcb-filters input[type="search"] { flex-basis: 100%; padding: 8px 10px; }
+      .tcb-filters select { flex: 1 1 28%; min-width: 0; padding: 8px 4px; }
+      .tcb-filters .btn { padding: 8px 10px; }
+      .game-status-days { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+      /* Both halves stand in one cell, so the hidden one keeps its size:
+         the colour desk's phone measures itself wrong at none. */
+      .admin-body.dk-halves { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: 0; max-width: none; justify-content: stretch; }
+      .admin-body.dk-halves:not([style*="none"]) { display: grid; }
+      .dk-half-tabs { display: flex; }
+      .dk-half { grid-area: 2 / 1; min-height: 0; }
+      .dk-half:not(.on) { visibility: hidden; }
+    }
   </style>
   <link rel="stylesheet" href="frames.css?v=38">
 </head>
@@ -2789,30 +2906,20 @@
   </div>
 
   <!-- ── OYUNLAR TAB (Sözcel + Tümcel + Çengel/Bulmaca, combined) ── -->
-  <div class="admin-body" id="games-tab" style="display:none; grid-template-columns: 1fr; max-width: 900px;">
+  <div class="admin-body" id="games-tab" style="display:none;">
 
-    <div class="panel">
+    <div class="panel dk-pages">
 
-      <!-- Per-day on/off switch, shared by all three games -->
-      <div class="panel-title">Oyun takvimi</div>
-      <p style="margin-bottom:14px;font-size:0.85rem;color:var(--muted);line-height:1.45;">
-        Bir güne en çok üç oyun girer. Açtığın oyun ilk boş yuvaya geçer.
-      </p>
-      <div id="game-status-board" style="display:flex;flex-direction:column;gap:16px;">
-        <div class="empty-state"><span class="spinner"></span></div>
-      </div>
-
-      <!-- Sub-nav between each game's own management panel -->
-      <div class="games-subnav">
-        <button class="games-subtab active" data-subtab="sozcel">Sözcel</button>
-        <button class="games-subtab" data-subtab="tumcel">Tümcel</button>
-        <button class="games-subtab" data-subtab="bulmaca">Çengel</button>
-        <button class="games-subtab" data-subtab="guncel">Güncel</button>
-        <button class="games-subtab" data-subtab="ikilem">İkilem</button>
-      </div>
+      <!-- Per-day on/off switch, shared by all the games -->
+      <section class="dk-page" data-label="Takvim">
+        <p class="dk-note">Bir güne en çok üç oyun girer. Açtığın oyun ilk boş yuvaya geçer.</p>
+        <div id="game-status-board" data-pager>
+          <div class="empty-state"><span class="spinner"></span></div>
+        </div>
+      </section>
 
       <!-- SÖZCEL -->
-      <div class="games-subpanel" id="games-sozcel-panel">
+      <div class="dk-page dk-pages" data-label="Sözcel" id="games-sozcel-panel">
         <!-- ── TONIGHT'S WORD, CHOSEN FROM WHAT THE CITY OFFERED ──
              The İstanbul level asks from sunrise and answers from sunset
              (see CLAUDE.md): by day Kahvehane's games column collects a
@@ -2827,8 +2934,7 @@
              sozcel_sozcul_assignments (db/sozcel_sozcul_assignments.sql):
              sozcel.html already reads it, so an assigned member gets the
              Sözcü Görevi form for that day. -->
-        <div style="margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--rule);">
-          <div class="panel-title" style="margin:0 0 14px;">Sözcü ataması</div>
+        <div class="dk-page" data-label="Sözcü ataması">
           <div class="sozcu-assign-row">
             <div>
               <label style="margin-top:0;">Gün</label>
@@ -2840,13 +2946,12 @@
             </div>
             <button class="btn" id="sa-save" style="padding:9px 14px;white-space:nowrap;">Ata</button>
           </div>
-          <div id="sa-list" style="display:flex;flex-direction:column;gap:6px;margin-top:12px;"></div>
+          <div id="sa-list" data-pager></div>
           <div class="status-msg" id="sa-status" style="margin-top:8px;"></div>
         </div>
 
-        <div style="margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--rule);">
-          <div class="panel-title" style="margin:0 0 14px;">Kelime havuzu</div>
-          <p style="margin-bottom:12px;font-size:0.85rem;color:var(--muted);line-height:1.45;">
+        <div class="dk-page" data-label="Kelime havuzu">
+          <p class="dk-note">
             Üyelerin önerdiği kelimeler, en eskisi üstte. Seçtiğin kelime o günün kelimesi, öneren de o günün Sözcüsü olur.
           </p>
           <div class="sozcu-assign-row">
@@ -2856,18 +2961,17 @@
             </div>
             <button class="btn" id="sw-reload" style="padding:9px 14px;white-space:nowrap;">Yenile</button>
           </div>
-          <div id="sw-list" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">
+          <div id="sw-list" data-pager>
             <div class="empty-state">—</div>
           </div>
           <div class="status-msg" id="sw-status" style="margin-top:8px;"></div>
         </div>
 
-        <div>
-          <div class="panel-title" style="margin:0 0 14px;">Sonraki 7 gün</div>
-          <p style="margin-bottom:14px;font-size:0.85rem;color:var(--muted);line-height:1.45;">
+        <div class="dk-page" data-label="Sonraki 7 gün">
+          <p class="dk-note">
             Bir günün kelimesini oynanırken bile değiştirebilirsin.
           </p>
-          <div id="sozcel-schedule" style="display:flex;flex-direction:column;gap:10px;">
+          <div id="sozcel-schedule" data-pager>
             <div class="empty-state"><span class="spinner"></span></div>
           </div>
           <div class="status-msg" id="sozcel-status"></div>
@@ -2875,11 +2979,10 @@
       </div>
 
       <!-- TÜMCEL -->
-      <div class="games-subpanel" id="games-tumcel-panel" style="display:none;">
+      <div class="dk-page dk-pages" data-label="Tümcel" id="games-tumcel-panel">
         <!-- The sentence bank (db/tumcel_bank.sql): pick four, and see
              when each was last played. -->
-        <details class="sources-block" id="tcb" open>
-          <summary class="sources-label">Tümcel bankası <span id="tcb-count"></span></summary>
+        <section class="dk-page" data-label="Banka">
           <div class="tcb-filters">
             <select id="tcb-cat" aria-label="Tür">
               <option value="">Tüm türler</option>
@@ -2891,6 +2994,7 @@
             <input type="search" id="tcb-q" placeholder="Söz ya da kaynak ara"/>
             <label class="tcb-check"><input type="checkbox" id="tcb-unused"/> Hiç kullanılmamış</label>
             <button type="button" class="btn btn-secondary" id="tcb-new">+ Yeni söz</button>
+            <span class="dk-count" id="tcb-count"></span>
           </div>
           <div id="tcb-form" hidden>
             <input type="hidden" id="tcb-id"/>
@@ -2915,18 +3019,20 @@
             </div>
           </div>
           <div class="status-msg" id="tcb-status"></div>
-          <div id="tcb-list"></div>
-        </details>
+          <div id="tcb-list" data-pager></div>
+        </section>
 
-        <div class="panel-title" id="tc-form-mode-label" style="margin-top:28px;">Yeni Tümcel bulmacası</div>
-
-      <label>Oyun günü</label>
-      <input type="date" id="tc-date"/>
-      <input type="hidden" id="tc-editing-date"/>
+        <section class="dk-page" data-label="Bulmaca">
+        <div class="dk-formhead">
+          <div class="panel-title" id="tc-form-mode-label">Yeni Tümcel bulmacası</div>
+          <label>Oyun günü <input type="date" id="tc-date"/></label>
+          <input type="hidden" id="tc-editing-date"/>
+        </div>
+        <div class="dk-pages dk-steps">
 
       <!-- Quote 1 -->
-      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--rule);">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <div class="dk-page" data-label="Alıntı 1"><div class="md-body cols2" data-wrap>
+        <div class="dk-inline">
           <b>Alıntı 1</b>
           <select id="tc-color-1" style="width:auto;padding:5px 8px;font-size:0.85rem;">
             <option value="cat1">Sözlü (kırmızı)</option>
@@ -2947,11 +3053,11 @@
         <input type="text" id="tc-frag-1-4"/>
         <label>Tam alıntı (çözülünce görünür)</label>
         <textarea id="tc-fullquote-1" rows="2" placeholder="Boş bırakırsan 4 parça birleştirilir; farklıysa burayı doldur"></textarea>
-      </div>
+      </div></div>
 
       <!-- Quote 2 -->
-      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--rule);">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <div class="dk-page" data-label="Alıntı 2"><div class="md-body cols2" data-wrap>
+        <div class="dk-inline">
           <b>Alıntı 2</b>
           <select id="tc-color-2" style="width:auto;padding:5px 8px;font-size:0.85rem;">
             <option value="cat1">Sözlü (kırmızı)</option>
@@ -2972,11 +3078,11 @@
         <input type="text" id="tc-frag-2-4"/>
         <label>Tam alıntı (çözülünce görünür)</label>
         <textarea id="tc-fullquote-2" rows="2" placeholder="Boş bırakırsan 4 parça birleştirilir; farklıysa burayı doldur"></textarea>
-      </div>
+      </div></div>
 
       <!-- Quote 3 -->
-      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--rule);">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <div class="dk-page" data-label="Alıntı 3"><div class="md-body cols2" data-wrap>
+        <div class="dk-inline">
           <b>Alıntı 3</b>
           <select id="tc-color-3" style="width:auto;padding:5px 8px;font-size:0.85rem;">
             <option value="cat1">Sözlü (kırmızı)</option>
@@ -2997,11 +3103,11 @@
         <input type="text" id="tc-frag-3-4"/>
         <label>Tam alıntı (çözülünce görünür)</label>
         <textarea id="tc-fullquote-3" rows="2" placeholder="Boş bırakırsan 4 parça birleştirilir; farklıysa burayı doldur"></textarea>
-      </div>
+      </div></div>
 
       <!-- Quote 4 -->
-      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--rule);">
-        <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <div class="dk-page" data-label="Alıntı 4"><div class="md-body cols2" data-wrap>
+        <div class="dk-inline">
           <b>Alıntı 4</b>
           <select id="tc-color-4" style="width:auto;padding:5px 8px;font-size:0.85rem;">
             <option value="cat1">Sözlü (kırmızı)</option>
@@ -3022,37 +3128,41 @@
         <input type="text" id="tc-frag-4-4"/>
         <label>Tam alıntı (çözülünce görünür)</label>
         <textarea id="tc-fullquote-4" rows="2" placeholder="Boş bırakırsan 4 parça birleştirilir; farklıysa burayı doldur"></textarea>
-      </div>
+      </div></div>
 
-        <div class="btn-row" style="margin-top:24px;">
+        </div>
+        <div class="dk-foot">
+        <div class="btn-row">
           <button class="btn btn-primary" id="tc-submit-btn">Bulmacayı kaydet</button>
           <button class="btn btn-secondary" id="tc-cancel-btn" style="display:none;">İptal</button>
         </div>
         <div class="status-msg" id="tc-form-status"></div>
+        </div>
+        </section>
 
-        <div style="margin-top:24px;">
-          <div class="panel-title" style="margin:0 0 14px;">Kayıtlı bulmacalar</div>
-          <div class="articles-list" id="tc-list">
+        <div class="dk-page" data-label="Kayıtlı">
+          <div class="articles-list" id="tc-list" data-pager>
             <div class="empty-state"><span class="spinner"></span></div>
           </div>
         </div>
       </div>
 
       <!-- BULMACA (Çengel) -->
-      <div class="games-subpanel" id="games-bulmaca-panel" style="display:none;">
-        <div class="panel-title" id="bz-form-mode-label">Yeni Çengel bulmacası</div>
-        <p style="margin-bottom:14px;font-size:0.85rem;color:var(--muted);line-height:1.45;">
+      <div class="dk-page dk-pages" data-label="Çengel" id="games-bulmaca-panel">
+        <section class="dk-page" data-label="Bulmaca">
+        <div class="dk-formhead">
+          <div class="panel-title" id="bz-form-mode-label">Yeni Çengel bulmacası</div>
+          <label>Oyun günü <input type="date" id="bz-date"></label>
+        </div>
+        <div class="dk-pages dk-steps">
+        <div class="dk-page" data-label="Izgara"><div class="dk-scroll">
+        <p class="dk-note">
           Kareye basınca açılır ya da kapanır. Açık kareye harfini yaz. Numaralar kendiliğinden çıkar.
         </p>
 
-        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:14px;">
-          <div style="flex:1;min-width:150px;">
-            <label style="margin-top:0;">Oyun günü</label>
-            <input type="date" id="bz-date">
-          </div>
-        </div>
         <input type="hidden" id="bz-editing-date">
 
+        <div class="bz-side">
         <div class="bz-dims">
           <div>
             <label style="margin-top:0;">Satır</label>
@@ -3068,65 +3178,35 @@
         <div class="bz-grid-wrap">
           <div class="bz-grid" id="bz-grid"></div>
         </div>
+        </div>
 
-        <div class="panel-title" style="margin:18px 0 10px;font-size:0.85rem;">İpuçları</div>
+        </div></div>
+        <div class="dk-page" data-label="İpuçları"><div class="dk-scroll">
         <div class="bz-clue-groups" id="bz-clues"></div>
+        </div></div>
+        </div>
 
-        <div class="btn-row" style="margin-top:24px;">
+        <div class="dk-foot">
+        <div class="btn-row">
           <button class="btn btn-primary" id="bz-submit-btn">Bulmacayı kaydet</button>
           <button class="btn btn-secondary" id="bz-cancel-btn" style="display:none;">İptal</button>
         </div>
         <div class="status-msg" id="bz-form-status"></div>
+        </div>
+        </section>
 
-        <div style="margin-top:24px;">
-          <div class="panel-title" style="margin:0 0 14px;">Kayıtlı bulmacalar</div>
-          <div class="articles-list" id="bz-list">
+        <div class="dk-page" data-label="Kayıtlı">
+          <div class="articles-list" id="bz-list" data-pager>
             <div class="empty-state"><span class="spinner"></span></div>
           </div>
         </div>
       </div>
 
-      <!-- İKİLEM: four this-or-that polls a day (db/ikilem.sql) -->
-      <div class="games-subpanel" id="games-ikilem-panel" style="display:none;">
-        <div class="panel-title">İkilem günü</div>
-        <p style="margin-bottom:14px;font-size:0.85rem;color:var(--muted);line-height:1.45;">
-          Aynı konudan dört anket yaz ve kendi cevaplarını ver. İlk oy senin; sayılır ama puan yazmaz.
-        </p>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <div style="flex:1;min-width:150px;"><label style="margin-top:0;">Oyun günü</label><input type="date" id="ik-date"></div>
-          <div style="flex:2;min-width:180px;"><label style="margin-top:0;">Ortak konu (TR)</label><input type="text" id="ik-theme-tr" maxlength="40" placeholder="Cumartesi akşamı"></div>
-          <div style="flex:2;min-width:180px;"><label style="margin-top:0;">Ortak konu (EN)</label><input type="text" id="ik-theme-en" maxlength="40" placeholder="Saturday night"></div>
-        </div>
-        <div class="tcb-note" id="ik-played" hidden>Bu günü oynayanlar var: sorular değişmez, yalnızca yazım düzeltilir.</div>
-        <div id="ik-polls"></div>
-        <div class="btn-row" style="margin-top:14px;">
-          <button type="button" class="btn btn-primary" id="ik-save">Günü kaydet</button>
-          <button type="button" class="btn btn-secondary" id="ik-clear">Temizle</button>
-        </div>
-        <div class="status-msg" id="ik-status"></div>
-
-        <details class="sources-block" open style="margin-top:28px;">
-          <summary class="sources-label">Soru bankası <span id="ikb-count"></span></summary>
-          <div class="tcb-filters">
-            <input type="search" id="ikb-q" placeholder="Soru ya da cevap ara"/>
-            <select id="ikb-sort" aria-label="Sıralama">
-              <option value="idle">Önce en uzun süredir sorulmayan</option>
-              <option value="close">Önce en başa baş çıkan</option>
-            </select>
-          </div>
-          <div id="ikb-list"></div>
-        </details>
-
-        <div class="panel-title" style="margin-top:28px;">Günler</div>
-        <div class="articles-list" id="ik-days"></div>
-      </div>
-
       <!-- GÜNCEL: "which of these happened yesterday?" -->
-      <div class="games-subpanel" id="games-guncel-panel" style="display:none;">
+      <div class="dk-page dk-pages" data-label="Güncel" id="games-guncel-panel">
         <!-- The news bank (db/guncel_bank.sql): every item ever played,
              plus whatever was put aside, with its date and sources. -->
-        <details class="sources-block" id="gnb" open>
-          <summary class="sources-label">Haber bankası <span id="gnb-count"></span></summary>
+        <section class="dk-page" data-label="Banka">
           <div class="tcb-filters">
             <input type="search" id="gnb-q" placeholder="Haber, etiket, kaynak ya da tarih ara (kasım 2026)"/>
             <select id="gnb-fit" aria-label="Bu tahtada ne olur">
@@ -3143,6 +3223,7 @@
             <label class="tcb-check"><input type="checkbox" id="gnb-unused"/> Hiç kullanılmamış</label>
             <button type="button" class="btn btn-secondary" id="gnb-new">+ Yeni haber</button>
             <button type="button" class="btn btn-secondary" id="gnb-bulk-open">Toplu ekle</button>
+            <span class="dk-count" id="gnb-count"></span>
           </div>
           <div id="gnb-form" hidden>
             <input type="hidden" id="gnb-id"/>
@@ -3173,11 +3254,17 @@
             </div>
           </div>
           <div class="status-msg" id="gnb-status"></div>
-          <div id="gnb-list"></div>
-        </details>
+          <div id="gnb-list" data-pager></div>
+        </section>
 
-        <div class="panel-title" id="gn-form-mode-label" style="margin-top:28px;">Yeni Güncel tahtası</div>
-        <p style="margin-bottom:14px;font-size:0.85rem;color:var(--muted);line-height:1.45;">
+        <section class="dk-page" data-label="Tahta">
+        <div class="dk-formhead">
+          <div class="panel-title" id="gn-form-mode-label">Yeni Güncel tahtası</div>
+          <div class="gn-count" id="gn-count"></div>
+        </div>
+        <div class="dk-pages dk-steps">
+        <div class="dk-page" data-label="Gün ve soru"><div class="dk-scroll">
+        <p class="dk-note">
           Şablonu seç, 9 olayı gerçek tarihleriyle yaz. Tam 4'ü sorunun aralığında olmalı.
         </p>
 
@@ -3190,7 +3277,6 @@
             <label style="margin-top:0;">Şablon</label>
             <select id="gn-kind"></select>
           </div>
-          <div class="gn-count" id="gn-count"></div>
         </div>
         <p id="gn-q-preview" style="margin:0 0 12px;font-size:0.85rem;"></p>
         <input type="hidden" id="gn-editing-date">
@@ -3213,32 +3299,77 @@
           </div>
         </div>
 
-        <details class="sources-block" style="margin-bottom:12px;">
-          <summary class="sources-label">Toplu yapıştır</summary>
+        </div></div>
+        <div class="dk-page" data-label="9 haber">
+        <div class="gn-rows" id="gn-rows" data-pager></div>
+        </div>
+        <div class="dk-page" data-label="Toplu yapıştır"><div class="dk-scroll">
           <p style="font-size:0.75rem;color:var(--muted);margin:8px 0;">
             Her satıra bir olay: <code>YYYY-AA-GG | Olay metni | English text (isteğe bağlı)</code>.
             Temalı tahtada tarih yerine <code>+</code> (gerçek) ya da <code>-</code> (değil):
             <code>+ | Asgari ücret net 1.700 € | Minimum wage €1,700 net | not (isteğe bağlı)</code>.
             Yapıştırılan satırlar baştan itibaren doldurulur.
           </p>
-          <textarea id="gn-bulk" rows="6" placeholder="2026-11-15 | Galata Köprüsü'nde ... | ..."></textarea>
+          <textarea id="gn-bulk" rows="10" placeholder="2026-11-15 | Galata Köprüsü'nde ... | ..."></textarea>
           <button class="btn btn-secondary" id="gn-bulk-btn" type="button" style="margin-top:6px;">Satırlara dağıt</button>
-        </details>
+        </div></div>
 
-        <div class="gn-rows" id="gn-rows"></div>
+        </div>
 
-        <div class="btn-row" style="margin-top:20px;">
+        <div class="dk-foot">
+        <div class="btn-row">
           <button class="btn btn-primary" id="gn-submit-btn">Tahtayı kaydet</button>
           <button class="btn btn-secondary" id="gn-cancel-btn" style="display:none;">İptal</button>
         </div>
         <div class="status-msg" id="gn-form-status"></div>
+        </div>
+        </section>
 
-        <div style="margin-top:24px;">
-          <div class="panel-title" style="margin:0 0 14px;">Kayıtlı tahtalar</div>
-          <div class="articles-list" id="gn-list">
+        <div class="dk-page" data-label="Kayıtlı">
+          <div class="articles-list" id="gn-list" data-pager>
             <div class="empty-state"><span class="spinner"></span></div>
           </div>
         </div>
+      </div>
+
+      <!-- İKİLEM: four this-or-that polls a day (db/ikilem.sql) -->
+      <div class="dk-page dk-pages" data-label="İkilem" id="games-ikilem-panel">
+        <section class="dk-page" data-label="Gün">
+        <p class="dk-note">
+          Aynı konudan dört anket yaz ve kendi cevaplarını ver. İlk oy senin; sayılır ama puan yazmaz.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <div style="flex:1;min-width:130px;"><label style="margin-top:0;">Oyun günü</label><input type="date" id="ik-date"></div>
+          <div style="flex:2;min-width:130px;"><label style="margin-top:0;">Ortak konu (TR)</label><input type="text" id="ik-theme-tr" maxlength="40" placeholder="Cumartesi akşamı"></div>
+          <div style="flex:2;min-width:180px;"><label style="margin-top:0;">Ortak konu (EN)</label><input type="text" id="ik-theme-en" maxlength="40" placeholder="Saturday night"></div>
+        </div>
+        <div class="tcb-note" id="ik-played" hidden>Bu günü oynayanlar var: sorular değişmez, yalnızca yazım düzeltilir.</div>
+        <div id="ik-polls" data-pager></div>
+        <div class="dk-foot">
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="ik-save">Günü kaydet</button>
+          <button type="button" class="btn btn-secondary" id="ik-clear">Temizle</button>
+        </div>
+        <div class="status-msg" id="ik-status"></div>
+        </div>
+        </section>
+
+        <section class="dk-page" data-label="Banka">
+          <div class="tcb-filters">
+            <input type="search" id="ikb-q" placeholder="Soru ya da cevap ara"/>
+            <select id="ikb-sort" aria-label="Sıralama">
+              <option value="idle">Önce en uzun süredir sorulmayan</option>
+              <option value="close">Önce en başa baş çıkan</option>
+            </select>
+            <span class="dk-count" id="ikb-count"></span>
+          </div>
+          <div class="dk-count" id="ikb-said"></div>
+          <div id="ikb-list" data-pager></div>
+        </section>
+
+        <section class="dk-page" data-label="Kayıtlı">
+          <div class="articles-list" id="ik-days" data-pager></div>
+        </section>
       </div>
 
     </div>
@@ -3639,8 +3770,8 @@
        announcement, and the log. -->
   <div class="admin-body" id="push-tab" style="display:none;">
 
-    <div class="panel">
-      <div class="panel-title">Bildirimler</div>
+    <div class="panel dk-pages">
+      <section class="dk-page" data-label="Ayarlar"><div class="dk-scroll">
       <div class="setting-row">
         <div>
           <div class="setting-row-label">Tüm bildirimler</div>
@@ -3672,28 +3803,28 @@
         <button class="btn btn-primary" id="push-config-save">Kaydet</button>
       </div>
       <div class="status-msg" id="push-config-status"></div>
+      </div></section>
 
-      <div class="panel-title" style="margin-top:18px;">Türler</div>
-      <div class="setting-row-sub" style="margin-bottom:10px;">
+      <section class="dk-page" data-label="Türler">
+      <div class="dk-note">
         Metinde kullanabileceklerin: <code>{name}</code> kişi, <code>{title}</code> etkinlik,
         <code>{place}</code> yer, <code>{day}</code> gün, <code>{time}</code> saat.
       </div>
-      <div id="push-kinds"><div class="empty-state"><span class="spinner"></span></div></div>
-    </div>
+      <div id="push-kinds" class="dk-fold" data-pager><div class="empty-state"><span class="spinner"></span></div></div>
+      </section>
 
-    <div class="panel">
-      <div class="panel-title">Durum</div>
+      <section class="dk-page" data-label="Durum"><div class="dk-scroll">
       <div id="push-stats" class="push-stats"><span class="spinner"></span></div>
       <div class="btn-row">
         <button class="btn" id="push-test-btn">Kendime deneme gönder</button>
         <button class="btn" id="push-refresh-btn">Yenile</button>
       </div>
       <div class="status-msg" id="push-test-status"></div>
+      </div></section>
 
-      <div class="panel-title" style="margin-top:18px;">Duyuru gönder</div>
-      <div class="setting-row-sub" style="margin-bottom:10px;">
-        Bildirimi açık olan herkese gider. Sessiz saatlerde yazarsan sabah gider.
-      </div>
+      <section class="dk-page" data-label="Duyuru">
+      <div class="dk-note">Bildirimi açık olan herkese gider. Sessiz saatlerde yazarsan sabah gider.</div>
+      <div class="md-body cols2" data-wrap>
       <label for="push-ann-title">Başlık</label>
       <input type="text" id="push-ann-title" maxlength="120" placeholder="Örn. Cumartesi Kadıköy'deyiz">
       <label for="push-ann-body">Metin</label>
@@ -3702,48 +3833,38 @@
       <input type="text" id="push-ann-title-en" maxlength="120">
       <label for="push-ann-body-en">İngilizce metin (isteğe bağlı)</label>
       <textarea id="push-ann-body-en" maxlength="300" rows="3"></textarea>
+      </div>
+      <div class="dk-foot">
       <div class="btn-row">
         <button class="btn btn-primary" id="push-ann-send">Duyuruyu gönder</button>
       </div>
       <div class="status-msg" id="push-ann-status"></div>
-
-      <div class="panel-title" style="margin-top:18px;">Son bildirimler</div>
-      <div class="setting-row-sub" style="margin-bottom:10px;">
-        Kime gittiği ve üye planlarının metni burada görünmez.
       </div>
-      <div id="push-log"><div class="empty-state"><span class="spinner"></span></div></div>
+      </section>
+
+      <section class="dk-page" data-label="Son bildirimler">
+      <div class="dk-note">Kime gittiği ve üye planlarının metni burada görünmez.</div>
+      <div id="push-log" data-pager><div class="empty-state"><span class="spinner"></span></div></div>
+      </section>
     </div>
 
   </div>
 
   <div class="admin-body" id="users-tab" style="display:none;">
 
-    <!-- LEFT: Create User -->
-    <div class="panel">
-      <div class="panel-title">İlk kez kartları</div>
-      <div class="setting-row">
-        <div>
-          <div class="setting-row-label">Kartlar</div>
-          <div class="setting-row-sub">Kapalıyken kimseye kart çıkmaz.</div>
-        </div>
-        <button type="button" class="game-status-day-btn on" id="onboarding-toggle-btn" data-on="1">
-          <span class="gsd-state" id="onboarding-toggle-state">Açık</span>
-        </button>
-      </div>
+    <div class="panel dk-pages">
+      <section class="dk-page" data-label="Üyeler">
+        <div class="filter-row"><input type="text" id="users-filter" placeholder="Üye ya da ilçe ara…" aria-label="Üye ara"></div>
+        <div class="articles-list" id="users-list" data-pager><div class="empty-state"><span class="spinner"></span></div></div>
+      </section>
 
-      <div class="setting-row-sub" style="margin-bottom:10px;">
-        Boş bırakıp kaydedersen kart ilk metnine döner. Boş satır yeni paragraf açar.
-      </div>
-      <div id="onboarding-copy-list"></div>
+      <section class="dk-page" data-label="Şikayetler">
+        <div class="dk-note">App Store kuralı: her şikayete 24 saat içinde bakılmalı.</div>
+        <div class="articles-list" id="reports-list" data-pager><div class="empty-state"><span class="spinner"></span></div></div>
+      </section>
 
-      <div class="panel-title" style="margin-top:22px;">Kart başlığı boyu</div>
-      <div class="setting-row-sub" style="margin-bottom:10px;">
-        Uygulamadaki kart başlıklarının boyu, piksel olarak.
-      </div>
-      <div id="card-font-list"></div>
-
-      <div class="panel-title" style="margin-top:22px;">Üye ekle</div>
-
+      <section class="dk-page" data-label="Üye ekle">
+      <div class="md-body cols2" data-wrap>
       <label>Ad</label>
       <input type="text" id="u-first-name"/>
 
@@ -3762,26 +3883,34 @@
       <label>Doğduğu ilçe</label>
       <select id="u-birth-neighborhood"><option value="">İlçe seç</option></select>
 
-<div class="form-actions" style="margin-top:14px;">
-        <button class="btn btn-primary" id="u-submit-btn">Daveti gönder</button>
       </div>
-      <div class="status-msg" id="u-form-status"></div>
-    </div>
+      <div class="dk-foot">
+        <div class="btn-row"><button class="btn btn-primary" id="u-submit-btn">Daveti gönder</button></div>
+        <div class="status-msg" id="u-form-status"></div>
+      </div>
+      </section>
 
-    <!-- RIGHT: Members List -->
-    <div class="panel">
-      <div class="panel-title">Şikayetler</div>
-      <div class="setting-row-sub" style="margin-bottom:10px;">
-        App Store kuralı: her şikayete 24 saat içinde bakılmalı.
-      </div>
-      <div class="articles-list" id="reports-list">
-        <div class="empty-state"><span class="spinner"></span></div>
+      <section class="dk-page" data-label="İlk kez kartları">
+      <div class="setting-row">
+        <div>
+          <div class="setting-row-label">Kartlar</div>
+          <div class="setting-row-sub">Kapalıyken kimseye kart çıkmaz.</div>
+        </div>
+        <button type="button" class="game-status-day-btn on" id="onboarding-toggle-btn" data-on="1">
+          <span class="gsd-state" id="onboarding-toggle-state">Açık</span>
+        </button>
       </div>
 
-      <div class="panel-title" style="margin-top:22px;">Üyeler</div>
-      <div class="articles-list" id="users-list">
-        <div class="empty-state"><span class="spinner"></span></div>
+      <div class="dk-note">
+        Karta bas, metni açılsın. Boş kaydedersen kart ilk metnine döner. Boş satır yeni paragraf açar.
       </div>
+      <div id="onboarding-copy-list" class="dk-fold" data-pager></div>
+      </section>
+
+      <section class="dk-page" data-label="Kart başlığı boyu">
+      <div class="dk-note">Uygulamadaki kart başlıklarının boyu, piksel olarak.</div>
+      <div id="card-font-list" class="dk-scroll"></div>
+      </section>
     </div>
 
   </div>
@@ -3795,19 +3924,22 @@
        is touched: a member taken out is simply their own hexagon again.
        ══════════════════════════════════════════════════════════════════ -->
   <div class="admin-body" id="petek-tab" style="display:none;">
-    <div class="panel" style="grid-column: 1 / -1;">
-      <div class="panel-title">Petek</div>
+    <div class="panel dk-panel">
       <details class="md-hint">
         <summary>Nasıl çalışır</summary>
         <p><b>Taşımak:</b> altıgeni basılı tut ve sürükle. Başka bir üyenin üstüne bırakırsan yer değiştirirler. Ne olacağı çizimin altında yazar; onaylamadan bir şey değişmez.</p>
         <p><b>Eklemek:</b> "Petekte olmayanlar"dan birini seç, sonra kırmızı yerlerden birine bas. İkinci bir üye seçersen ikisi yeni petek kurar.</p>
         <p><b>Çıkarmak:</b> üyenin hesabı durur, yalnızca petekten iner.</p>
       </details>
-      <input type="text" id="petek-filter" placeholder="Üye ara…" style="margin-bottom:12px;"/>
-      <div id="petek-summary" class="setting-row-sub" style="margin-bottom:10px;"></div>
-      <div id="petek-tray" class="pk-tray"></div>
-      <div class="articles-list" id="petek-list">
-        <div class="empty-state"><span class="spinner"></span></div>
+      <div class="dk-formhead">
+        <input type="text" id="petek-filter" placeholder="Üye ara…" aria-label="Üye ara"/>
+        <div id="petek-summary" class="setting-row-sub"></div>
+      </div>
+      <div class="pk-main">
+        <div id="petek-tray" class="pk-tray"></div>
+        <div class="articles-list" id="petek-list" data-pager="1">
+          <div class="empty-state"><span class="spinner"></span></div>
+        </div>
       </div>
     </div>
   </div>
@@ -4063,9 +4195,9 @@ function railPark() {
 railPark();
 
 // ── Tab switching ──
-// Every section is `<tab>-tab`; the one with a grid of its own (Oyunlar)
-// says so here rather than in a fifteen-line list of display toggles.
-const TAB_DISPLAY = { games: 'grid' };
+// Every section is `<tab>-tab`; the one that needs a display of its own
+// would say so here rather than in a fifteen-line list of display toggles.
+const TAB_DISPLAY = {};
 let adminCurrentTab = null;
 document.querySelectorAll('.admin-tab').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -4079,6 +4211,8 @@ document.querySelectorAll('.admin-tab').forEach(btn => {
     // The colour desk needs the width the baskı board stands in -- a
     // phone and the panel that edits it -- and has nothing to drag into it.
     document.body.classList.toggle('desk-colors', tab === 'colors');
+    // On a phone the opened park stands over the work: picking puts it away.
+    if (innerWidth <= 860 && btn.closest('.rail-parked.open')) btn.closest('.rail-parked').querySelector('.rail-parked-toggle').click();
     // A parked section opened from the park says so, once, at the top.
     document.body.classList.toggle('desk-parked', adminTabParked(tab));
     if (tab === 'kutuphane') showKutuphaneIndex();
@@ -4111,18 +4245,6 @@ function openDefaultTab() {
   if (btn) btn.click();
 }
 
-// ── Oyunlar tab: sub-nav between Sözcel / Tümcel / Çengel / Güncel ──
-document.querySelectorAll('.games-subtab').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const sub = btn.dataset.subtab;
-    document.querySelectorAll('.games-subtab').forEach(b => b.classList.toggle('active', b === btn));
-    document.getElementById('games-sozcel-panel').style.display = (sub === 'sozcel') ? '' : 'none';
-    document.getElementById('games-tumcel-panel').style.display = (sub === 'tumcel') ? '' : 'none';
-    document.getElementById('games-bulmaca-panel').style.display = (sub === 'bulmaca') ? '' : 'none';
-    document.getElementById('games-guncel-panel').style.display = (sub === 'guncel') ? '' : 'none';
-    document.getElementById('games-ikilem-panel').style.display = (sub === 'ikilem') ? '' : 'none';
-  });
-});
 
 // ── Populate all neighborhood dropdowns ──
 async function loadAllNeighborhoodDropdowns() {
@@ -4508,7 +4630,8 @@ function openArticleForm(row) {
   document.getElementById('article-form-block').style.display = '';
   if (row) editArticle(row);
   else resetForm();
-  document.getElementById('article-form-block').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  deskReveal(document.getElementById('article-form-block'));
+  document.getElementById('article-form-block').scrollIntoView({ block: 'start' });
 }
 function closeArticleForm() {
   document.getElementById('article-form-block').style.display = 'none';
@@ -4665,7 +4788,8 @@ function editArticle(row) {
   }
   document.getElementById('submit-btn').textContent = 'Update Article';
   document.getElementById('form-mode-label').textContent = 'Editing Article';
-  document.getElementById('article-form-block').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  deskReveal(document.getElementById('article-form-block'));
+  document.getElementById('article-form-block').scrollIntoView({ block: 'start' });
 }
 
 async function deleteArticle(row) {
@@ -6145,8 +6269,8 @@ async function loadOnboardingCopy() {
     const tr = row && row.body_tr ? row.body_tr : k.tr;
     const en = row && row.body_en ? row.body_en : k.en;
     return `
-      <div class="oc-row" data-key="${k.key}">
-        <div class="oc-row-label">${escapeHtml(k.label)}</div>
+      <div class="oc-row dk-item" data-key="${k.key}">
+        <button type="button" class="dk-item-bar">${escapeHtml(k.label)}</button>
         <label>Türkçe</label>
         <textarea class="oc-tr" rows="4">${escapeHtml(tr)}</textarea>
         <label>English</label>
@@ -6369,7 +6493,7 @@ function renderPetekList() {
     (petekState.memberCount ? ' · toplam ' + petekState.memberCount + ' üye' : '') +
     ' · ' + bonds.length + ' bağ';
   renderPetekTray(q);
-  if (!ids.length) { listEl.innerHTML = '<div class="empty-state">Henüz kimse kimseye bağlanmamış. Yukarıdan iki üye seçerek ilk peteği kurabilirsin.</div>'; return; }
+  if (!ids.length) { listEl.innerHTML = '<div class="empty-state">Henüz kimse kimseye bağlanmamış. “Petekte olmayanlar”dan iki üye seçerek ilk peteği kurabilirsin.</div>'; return; }
 
   const html = ids.map(mid => {
     const members = maps[mid];
@@ -6400,15 +6524,23 @@ function renderPetekList() {
     return `
       <div class="article-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-          <div class="a-neighborhood">${members.length} üye · ${mine.length} bağ</div>
-          <button class="btn btn-danger" data-petek-dissolve="${escapeHtml(mid)}">Peteği dağıt</button>
+          <div class="pk-views">
+            <button type="button" class="${petekState.members ? '' : 'on'}" data-petek-view="">Çizim</button>
+            <button type="button" class="${petekState.members ? 'on' : ''}" data-petek-view="1">Üyeler</button>
+          </div>
+          <div class="a-neighborhood" style="margin:0 auto 0 0;">${members.length} üye · ${mine.length} bağ</div>
+          <button class="btn btn-danger" style="padding:7px 12px;" data-petek-dissolve="${escapeHtml(mid)}">Peteği dağıt</button>
         </div>
-        ${pkBoardHTML(mid)}
-        ${rows}
+        ${petekState.members ? `<div class="pk-rows" data-pager>${rows}</div>` : pkBoardHTML(mid)}
       </div>`;
   }).join('');
   listEl.innerHTML = html || '<div class="empty-state">Eşleşen üye yok.</div>';
 
+  listEl.querySelectorAll('.pk-rows').forEach(deskPager);
+  listEl.querySelectorAll('[data-petek-view]').forEach(b => b.addEventListener('click', () => {
+    petekState.members = !!b.dataset.petekView;
+    renderPetekList();
+  }));
   listEl.querySelectorAll('.pk-board').forEach(board => {
     const mid = board.dataset.map;
     const lit = q ? maps[mid].filter(c => petekName(c.user_id).toLocaleLowerCase('tr-TR').includes(q)).map(c => c.user_id) : [];
@@ -6467,19 +6599,21 @@ function renderPetekTray(q) {
   const pick = petekState.pick;
   const pickCell = pick ? petekCellOf(pick) : null;
   const head = pick
-    ? `<div class="pk-tray-pick"><b>Seçili: ${escapeHtml(petekName(pick))}</b>:
-        bir peteğin kırmızı kesikli yerine dokun${pickCell ? '' : ', ya da yeni petek kurmak için aşağıdan bir üye daha seç'}.
+    ? `<div class="pk-tray-pick"><span><b>Seçili: ${escapeHtml(petekName(pick))}.</b>
+        Bir peteğin kırmızı yerine dokun${pickCell ? '' : ' ya da yeni petek için bir üye daha seç'}.</span>
         <button class="btn" data-tray-cancel>Vazgeç</button></div>`
     : '';
   el.innerHTML = `
-    <div class="ui-label" style="margin-bottom:6px;">Petekte olmayanlar · ${all.length}</div>
-    ${head}
-    <div class="pk-tray-chips">
+    <button type="button" class="pk-tray-door" data-tray-door>${petekState.tray ? '‹ Geri' : 'Petekte olmayanlar · ' + all.length + ' ›'}</button>
+    ${petekState.tray ? '' : head}
+    <div class="pk-tray-chips"${petekState.tray ? '' : ' hidden'}>
       ${shown.length ? shown.map(p => `
         <button type="button" class="pk-chip${p.id === pick ? ' on' : ''}" data-tray-pick="${escapeHtml(p.id)}">
           ${escapeHtml(p.name)}${p.nb ? ` <span>· ${escapeHtml(p.nb)}</span>` : ''}
         </button>`).join('') : `<span class="setting-row-sub">${all.length ? 'Eşleşen yok.' : 'Herkes bir petekte.'}</span>`}
     </div>`;
+  el.classList.toggle('open', !!petekState.tray);
+  el.querySelector('[data-tray-door]').addEventListener('click', () => { petekState.tray = !petekState.tray; renderPetekTray(q); });
   el.querySelector('[data-tray-cancel]')?.addEventListener('click', () => petekPick(null));
   el.querySelectorAll('[data-tray-pick]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.trayPick;
@@ -6491,6 +6625,9 @@ function renderPetekTray(q) {
 
 function petekPick(id) {
   petekState.pick = (id && id !== petekState.pick) ? id : null;
+  petekState.tray = false;
+  // The places to put them on are on the drawing.
+  if (petekState.pick) petekState.members = false;
   renderPetekList();
 }
 
@@ -6504,6 +6641,7 @@ async function petekPair(a, b) {
   }
   if (data !== 'ok') { alert(PK_PLACE_ERR[data] || ('Olmadı: ' + data)); return; }
   petekState.pick = null;
+  petekState.tray = false;
   deskToast('Yeni petek kuruldu');
   loadPetekTab({ quiet: true });
 }
@@ -6964,6 +7102,7 @@ async function pkCommit(board, o) {
   loadPetekTab({ quiet: true });
 }
 
+let usersAll = [];
 async function loadUsersList() {
   const listEl = document.getElementById('users-list');
   listEl.innerHTML = '<div class="empty-state"><span class="spinner"></span></div>';
@@ -6972,7 +7111,15 @@ async function loadUsersList() {
   if (error) { listEl.innerHTML = '<div class="empty-state">Üyeler yüklenemedi: ' + escapeHtml(error.message) + '</div>'; return; }
   if (!data || !data.length) { listEl.innerHTML = '<div class="empty-state">Henüz üye yok.</div>'; return; }
 
-  listEl.innerHTML = data.map(p => {
+  usersAll = data;
+  renderUsersList();
+}
+
+function renderUsersList() {
+  const q = document.getElementById('users-filter').value.trim().toLocaleLowerCase('tr-TR');
+  const shown = usersAll.filter(p => !q || [p.first_name, p.last_name, NEIGHBORHOOD_NAMES[p.neighborhood], p.email]
+    .filter(Boolean).join(' ').toLocaleLowerCase('tr-TR').includes(q));
+  document.getElementById('users-list').innerHTML = shown.map(p => {
     const name = capitalizeName(((p.first_name || '') + ' ' + (p.last_name || '')).trim()) || 'İsimsiz üye';
     const nb = NEIGHBORHOOD_NAMES[p.neighborhood] || p.neighborhood || '—';
     const birth = NEIGHBORHOOD_NAMES[p.birth_place] || p.birth_place || '—';
@@ -6989,8 +7136,9 @@ async function loadUsersList() {
         </p>
       </div>
     `;
-  }).join('');
+  }).join('') || '<div class="empty-state">Eşleşen üye yok.</div>';
 }
+document.getElementById('users-filter').addEventListener('input', renderUsersList);
 
 // ══════════════════════════════════════════
 // Events tab
@@ -7080,8 +7228,11 @@ async function loadEventsList() {
   if (!data.length) { listEl.innerHTML = '<div class="empty-state">Henüz etkinlik yok.</div>'; return; }
 
   const now = Date.now();
-  listEl.innerHTML = data.map(ev => {
-    const past = new Date(ev.end_date || ev.event_date).getTime() < now;
+  // What is ahead first, soonest on top; then what is over, latest first.
+  const over = (ev) => new Date(ev.end_date || ev.event_date).getTime() < now;
+  const ordered = data.filter(ev => !over(ev)).concat(data.filter(over).reverse());
+  listEl.innerHTML = ordered.map(ev => {
+    const past = over(ev);
     const nbLabel = NEIGHBORHOOD_NAMES[ev.neighborhood] || (ev.neighborhood ? ev.neighborhood : 'İstanbul');
     const kefil = ev.kefil_id ? ('Kefil: ' + (evKefilNames[ev.kefil_id] || '…')) : '';
     const meta = [nbLabel, ev.location, kefil].filter(Boolean).join(' · ');
@@ -10499,7 +10650,6 @@ function tcbOpenForm(b) {
   tcbEl('f-note').value = b ? (b.note || '') : '';
   tcbEl('form').hidden = false;
   tcbStatus('');
-  tcbEl('form').scrollIntoView({ block: 'nearest' });
 }
 
 async function tcbSave() {
@@ -10619,7 +10769,7 @@ function fillTumcelForm(puzzle) {
   document.getElementById('tc-form-mode-label').textContent = 'Tümcel bulmacasını düzenle';
   document.getElementById('tc-cancel-btn').style.display = 'inline-block';
   document.getElementById('tc-submit-btn').textContent = 'Güncelle';
-  document.querySelector('#games-tab .panel').scrollTo({ top: 0, behavior: 'smooth' });
+  deskReveal(document.getElementById('tc-frag-1-1'));
 }
 
 function resetTumcelForm() {
@@ -10952,7 +11102,7 @@ function fillBulmacaForm(puzzle) {
   document.getElementById('bz-form-mode-label').textContent = 'Çengel Bulmacasını Düzenle';
   document.getElementById('bz-cancel-btn').style.display = 'inline-block';
   document.getElementById('bz-submit-btn').textContent = 'Güncelle';
-  document.querySelector('#games-tab .panel').scrollTo({ top: 0, behavior: 'smooth' });
+  deskReveal(document.getElementById('bz-grid'));
 }
 
 document.getElementById('bz-cancel-btn').addEventListener('click', resetBulmacaForm);
@@ -11188,7 +11338,7 @@ ikEl('ik-save').addEventListener('click', async () => {
   try { on = (await gameLineup(date)).includes('ikilem'); } catch (e) { on = true; }
   await loadIkilem();
   await ikOpenDay(date);
-  ikSay('Kaydedildi.' + (on ? '' : ' Ama o günün oyunları arasında İkilem yok; yukarıdaki takvimden aç.'), true);
+  ikSay('Kaydedildi.' + (on ? '' : ' Ama o günün oyunları arasında İkilem yok; Takvim sekmesinden aç.'), true);
   loadGameStatusBoard();
 });
 
@@ -11219,7 +11369,7 @@ ikEl('ikb-list').addEventListener('click', async (e) => {
   const use = e.target.closest('[data-ik-use]'), del = e.target.closest('[data-ik-forget]');
   if (use) {
     ikFillRow(+use.dataset.k, ikBank.find(x => x.id === use.dataset.ikUse));
-    ikRow(+use.dataset.k).scrollIntoView({ block: 'center', behavior: 'smooth' });
+    ikEl('ikb-said').textContent = `${+use.dataset.k + 1}. soru oldu. Günü "Gün" sekmesinden kaydet.`;
   }
   if (del && confirm('Soru bankadan silinsin mi?')) {
     const { error } = await sb.rpc('admin_ikilem_forget', { p_id: del.dataset.ikForget });
@@ -11228,7 +11378,7 @@ ikEl('ikb-list').addEventListener('click', async (e) => {
 });
 ikEl('ik-days').addEventListener('click', async (e) => {
   const edit = e.target.closest('[data-ik-edit]'), del = e.target.closest('[data-ik-del]');
-  if (edit) { await ikOpenDay(edit.dataset.ikEdit); ikEl('ik-date').scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  if (edit) { await ikOpenDay(edit.dataset.ikEdit); deskReveal(ikEl('ik-date')); }
   if (del && confirm(del.dataset.ikDel + ' gününün anketleri silinsin mi? Sorular bankada kalır.')) {
     const { error } = await sb.rpc('admin_ikilem_delete', { p_date: del.dataset.ikDel });
     if (error) alert(ikError(error)); else { await loadIkilem(); loadGameStatusBoard(); }
@@ -11501,6 +11651,7 @@ document.getElementById('gn-bulk-btn').addEventListener('click', () => {
     i++;
   }
   gnRenderRows();
+  deskReveal(document.getElementById('gn-rows'));
 });
 
 function resetGuncelForm() {
@@ -11539,7 +11690,7 @@ function fillGuncelForm(p) {
   document.getElementById('gn-form-mode-label').textContent = 'Güncel Tahtasını Düzenle';
   document.getElementById('gn-cancel-btn').style.display = 'inline-block';
   document.getElementById('gn-submit-btn').textContent = 'Güncelle';
-  document.querySelector('#games-tab .panel').scrollTo({ top: 0, behavior: 'smooth' });
+  deskReveal(document.getElementById('gn-rows'));
 }
 
 document.getElementById('gn-cancel-btn').addEventListener('click', resetGuncelForm);
@@ -11800,7 +11951,7 @@ function renderGuncelBank() {
       </div>`;
   }).join('') + (rows.length > gnbShown
     ? `<button type="button" class="btn btn-secondary" data-gnb-more style="margin:12px 0;">${rows.length - gnbShown} haber daha</button>` : '')
-    || `<div class="empty-state">${needDate ? 'Önce aşağıda oyun gününü seç.' : _gnBank.length ? 'Uyan haber yok.' : 'Banka boş.'}</div>`;
+    || `<div class="empty-state">${needDate ? 'Önce Tahta sekmesinde oyun gününü seç.' : _gnBank.length ? 'Uyan haber yok.' : 'Banka boş.'}</div>`;
 }
 
 // Into the board's first empty row, or out of the one it stands in.
@@ -11853,7 +12004,6 @@ function gnbOpenForm(b) {
   gnbEl('bulk-box').hidden = true;
   gnbEl('form').hidden = false;
   gnbStatus('');
-  gnbEl('form').scrollIntoView({ block: 'nearest' });
 }
 
 function gnbError(error) {
@@ -12151,6 +12301,8 @@ async function loadPushKinds() {
   if (error) { box.innerHTML = '<div class="empty-state">' + escapeHtml(error.message) + '</div>'; return; }
   pushKindRows = {};
   (data || []).forEach(r => { pushKindRows[r.kind] = r; });
+  // Switching a kind re-reads them all; the one standing open stays open.
+  const open = (box.querySelector('.push-kind.win') || { dataset: {} }).dataset.kind;
   box.innerHTML = PUSH_KINDS.map(k => {
     const r = pushKindRows[k.kind];
     if (!r) return '';
@@ -12158,10 +12310,10 @@ async function loadPushKinds() {
       <div><label>${lbl}</label>
       <input type="text" data-k="${k.kind}" data-f="${f}" maxlength="${f.startsWith('title') ? 120 : 300}" value="${escapeHtml(r[f] || '')}"></div>`;
     return `
-      <div class="push-kind${r.enabled ? '' : ' off'}" data-kind="${k.kind}">
+      <div class="push-kind dk-item${r.enabled ? '' : ' off'}${k.kind === open ? ' win' : ''}" data-kind="${k.kind}">
+        <button type="button" class="dk-item-bar">${escapeHtml(k.label)}<small>${r.enabled ? 'Açık' : 'Kapalı'}</small></button>
         <div class="push-kind-head">
           <div>
-            <div class="setting-row-label"><strong>${escapeHtml(k.label)}</strong></div>
             <div class="setting-row-sub">${escapeHtml(k.sub)}</div>
           </div>
           <button type="button" class="game-status-day-btn ${r.enabled ? 'on' : 'off'}" data-act="pk-toggle" data-k="${k.kind}">
@@ -12499,7 +12651,7 @@ function clrLayout() {
   // The height decides; the width follows the phone's own proportion.
   // On a narrow screen the width can bind first: never wider than the stage.
   const stageW = wrap.parentElement ? wrap.parentElement.clientWidth : Infinity;
-  const s = Math.max(0.3, Math.min(1, (wrap.clientHeight - 6) / CLR_H, (stageW - 6) / CLR_W));
+  const s = Math.max(0.18, Math.min(1, (wrap.clientHeight - 6) / CLR_H, (stageW - 6) / CLR_W));
   clr.scale = s;
   phone.style.transform = 'scale(' + s + ')';
   wrap.style.width = Math.round(CLR_W * s) + 'px';
@@ -13705,6 +13857,7 @@ function clrInit() {
     if (!hit || !hit.list.length) return;
     clr.layers = hit.list.map(el => ({ el, win: hit.win, ox: hit.ox, oy: hit.oy }));
     clrSelect(clr.layers.find(l => clrPaints(l.el, l.win)) || clr.layers[0]);
+    deskReveal(document.getElementById('clr-pane-sel'));
   });
   // The wheel still scrolls whatever is under it, so a long sheet can be
   // read down to the thing that needs picking without leaving pick mode.
@@ -14125,11 +14278,155 @@ function deskOnTab() {
   deskCloseAllDrawers();
 }
 
+// ══════════════════════════════════════════════════════════════════════
+// NOTHING ON THE DESK SCROLLS AS A PAGE
+//
+// A section fits the screen and is walked by pressing. Four pieces:
+//   .dk-pages > .dk-page[data-label]   one page at a time, a strip of
+//                                      buttons over them (they nest)
+//   [data-pager]                       a list cut to what fits, ‹ 1 / 4 ›
+//   .dk-fold > .dk-item                a row that opens into a window
+//   deskHalves                         two panels side by side on a desk,
+//                                      one at a time on a phone
+// Only the inside of a window or a form scrolls, and only when it is
+// taller than the screen.
+// ══════════════════════════════════════════════════════════════════════
+function deskBuildPages(box) {
+  const pages = Array.from(box.children).filter(el => el.classList.contains('dk-page'));
+  const strip = document.createElement('div');
+  strip.className = 'dk-tabs';
+  const show = (page) => {
+    pages.forEach((p, i) => {
+      p.classList.toggle('on', p === page);
+      strip.children[i].classList.toggle('on', p === page);
+      strip.children[i].setAttribute('aria-pressed', String(p === page));
+    });
+  };
+  pages.forEach(p => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = p.dataset.label;
+    b.addEventListener('click', () => show(p));
+    strip.appendChild(b);
+    p._deskShow = () => show(p);
+  });
+  box.insertBefore(strip, box.firstChild);
+  show(pages[0]);
+}
+
+// Brings up whatever page (or half) an element stands on.
+function deskReveal(el) {
+  for (let n = el; n; n = n.parentElement) if (n._deskShow) n._deskShow();
+}
+
+// `data-pager` measures what fits; `data-pager="1"` is one item a page.
+// The list keeps every row in the document (forms among them are read by
+// id), it only stops showing the ones that are not on this page.
+function deskPager(list) {
+  if (list._pager) return;
+  const bar = document.createElement('div');
+  bar.className = 'dk-pager';
+  bar.hidden = true;
+  bar.innerHTML = '<button type="button" aria-label="Önceki">‹</button><span></span><button type="button" aria-label="Sonraki">›</button>';
+  list.after(bar);
+  list.classList.add('dk-list');
+  const single = list.dataset.pager === '1';
+  let first = 0;       // the row the page in view begins with
+  let starts = [0];
+  const page = () => Math.max(0, starts.filter(i => i <= first).length - 1);
+
+  const cut = (items) => {
+    if (single) return items.map((_, i) => i);
+    const cs = getComputedStyle(list);
+    const room = list.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) + 1;
+    const top = items.map(el => el.offsetTop);
+    const out = [0];
+    items.forEach((el, i) => {
+      if (i && top[i] + el.offsetHeight - top[out[out.length - 1]] > room) out.push(i);
+    });
+    return out;
+  };
+  const layout = () => {
+    if (!list.clientHeight || list.querySelector(':scope > .dk-item.win')) return;
+    const items = Array.from(list.children);
+    items.forEach(el => el.classList.remove('dk-off'));
+    bar.hidden = true;
+    starts = items.length ? cut(items) : [0];
+    if (starts.length > 1) { bar.hidden = false; starts = cut(items); }
+    // A list caught empty between two renders keeps its place for the next.
+    const at = page();
+    const from = starts[at], to = at + 1 < starts.length ? starts[at + 1] : items.length;
+    items.forEach((el, i) => el.classList.toggle('dk-off', i < from || i >= to));
+    bar.children[1].textContent = (at + 1) + ' / ' + starts.length;
+    bar.children[0].disabled = at === 0;
+    bar.children[2].disabled = at === starts.length - 1;
+  };
+  const go = (step) => {
+    first = starts[Math.min(starts.length - 1, Math.max(0, page() + step))];
+    layout();
+    list.scrollTop = 0;
+  };
+  bar.children[0].addEventListener('click', () => go(-1));
+  bar.children[2].addEventListener('click', () => go(1));
+  new MutationObserver(layout).observe(list, { childList: true });
+  new ResizeObserver(layout).observe(list);
+  list._pager = { layout, reset: () => { first = 0; } };
+  layout();
+}
+
+function deskHalves(id, labels) {
+  const body = document.getElementById(id);
+  const halves = Array.from(body.children);
+  const strip = document.createElement('div');
+  strip.className = 'dk-tabs dk-half-tabs';
+  halves.forEach((h, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = labels[i];
+    strip.appendChild(b);
+    h.classList.add('dk-half');
+    h._deskShow = () => halves.forEach((x, k) => {
+      x.classList.toggle('on', x === h);
+      strip.children[k].classList.toggle('on', x === h);
+    });
+    b.addEventListener('click', h._deskShow);
+  });
+  body.classList.add('dk-halves');
+  body.insertBefore(strip, body.firstChild);
+  halves[0]._deskShow();
+}
+
 function initDesk() {
   Object.keys(DESK_MD).forEach(id => deskBuildDrawer(id, DESK_MD[id]));
+  document.querySelectorAll('[data-wrap]').forEach(deskWrapFields);
+  document.querySelectorAll('.dk-pages').forEach(deskBuildPages);
+  deskHalves('kutuphane-tab', ['Raflar', 'Liste']);
+  deskHalves('tbmm-tab', ['Partiler', 'Meclis']);
+  deskHalves('colors-tab', ['Telefon', 'Renkler']);
+  document.querySelectorAll('[data-pager], .md-index > .articles-list').forEach(deskPager);
+
+  // A search or a filter starts its list from the first page again.
+  // Capture, so it is set before the list's own handler redraws it.
+  ['input', 'change'].forEach(type => document.addEventListener(type, (e) => {
+    if (!e.target.closest('.tcb-filters, .filter-row, #petek-filter')) return;
+    const box = e.target.closest('.dk-page, .panel');
+    if (box) box.querySelectorAll('.dk-list').forEach(l => { if (l._pager) l._pager.reset(); });
+  }, true));
+
+  document.addEventListener('click', (e) => {
+    const bar = e.target.closest('.dk-item-bar');
+    if (!bar) return;
+    bar.parentElement.classList.toggle('win');
+    if (!bar.parentElement.classList.contains('win')) bar.closest('.dk-list')._pager.layout();
+  });
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') deskCloseAllDrawers();
+    if (e.key !== 'Escape') return;
+    const win = Array.from(document.querySelectorAll('.dk-item.win')).find(el => el.offsetParent);
+    if (win) { win.querySelector('.dk-item-bar').click(); return; }
+    const back = Array.from(document.querySelectorAll('#tcb-cancel, #gnb-cancel, #gnb-bulk-cancel, .soz-editor.open [data-soz-cancel]')).find(el => el.offsetParent);
+    if (back) { back.click(); return; }
+    deskCloseAllDrawers();
   });
 
 }
