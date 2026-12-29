@@ -2045,7 +2045,13 @@
     .fb-ag-none .po-node-n { fill: var(--muted); }
     .fb-ag-none.fb-ag-t .po-node-hex { stroke: var(--ink-red, #B93631); stroke-dasharray: none; }
     .fb-ag-none.fb-ag-t .po-node-n { fill: var(--lit-hi, #fff); }
-    .fb-ag-ev { position: relative; z-index: 1; }
+    /* Words, not a box: the button's own look is taken off it. */
+    .fb-ag-ev {
+      position: relative; z-index: 1; display: block; width: 100%;
+      margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent;
+      font: inherit; color: inherit; text-align: left;
+    }
+    button.fb-ag-ev { cursor: pointer; }
     .fb-ag-ev .po-stop-t { margin-top: 0; font-size: 1.05rem; }
     .fb-ag-ev .ui-sub { line-height: 1.35; }
     .fb-ag-ev .ui-sub b { color: var(--ink); font-weight: 900; font-variant-numeric: tabular-nums; }
@@ -2078,56 +2084,86 @@
       }
     }
     /* ── The month ──
-       The head's hexagon is today's. The calendar is bare on the page:
-       Monday first, a red hexagon round every day that has an evening,
-       today's filled, the days already gone crossed out. */
+       The head's hexagon is today's. The calendar is a leaf of a
+       wall calendar: lit paper hung from a ring per column, the weekdays
+       on its red strip, a ruled square per day (Monday first) and the
+       next leaves showing under its foot. A red hexagon stands round
+       every day that has an evening, today's whole square is red, the
+       days already gone are crossed out. */
     .fb-month .ist-pc-cover .po-node { position: static; flex: none; width: 62px; height: 71.6px; }
     .fb-month .ist-pc-cover .po-node-hex { stroke-width: 70; }
     .fb-month .fb-fm-sub { font-weight: 800; letter-spacing: 0.12em; }
     .fb-fm.fb-month .po { gap: 22px; padding-top: 14px; }
-    .fb-cal-grid {
-      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 2px 0;
+    .fb-cal {
+      --cal-red: var(--lit-red, var(--ink-red, #B93631));
+      --cal-rule: color-mix(in srgb, var(--ink) 45%, var(--lit-hi, #fff));
+      position: relative; margin: 6px 0 9px;
+      background: var(--lit-hi, #fff); border: 2px solid var(--ink);
     }
+    /* The leaves still to come. */
+    .fb-cal::before, .fb-cal::after {
+      content: ''; position: absolute; height: 5px; box-sizing: border-box;
+      background: var(--lit-hi, #fff); border: 2px solid var(--ink); border-top: 0;
+    }
+    .fb-cal::before { left: 2px; right: 2px; top: calc(100% + 2px); }
+    .fb-cal::after { left: 6px; right: 6px; top: calc(100% + 7px); }
+    .fb-cal-rings {
+      position: absolute; left: 0; right: 0; top: -10px; z-index: 1;
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center;
+      pointer-events: none;
+    }
+    .fb-cal-rings i {
+      width: 7px; height: 17px; box-sizing: border-box;
+      background: var(--lit-hi, #fff); border: 2px solid var(--ink);
+    }
+    .fb-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .fb-cal-wd {
       text-align: center; font-size: 0.62rem; font-weight: 800;
-      letter-spacing: 0.1em; color: var(--muted); padding: 2px 0 6px;
+      letter-spacing: 0.1em; text-indent: 0.1em; padding: 13px 0 6px;
+      background: var(--cal-red); color: var(--lit-hi, #fff);
+      border-bottom: 2px solid var(--ink);
     }
     .fb-cal-d {
-      position: relative; aspect-ratio: 1 / 1; min-width: 0;
+      position: relative; aspect-ratio: 1 / 1; min-width: 0; box-sizing: border-box;
       display: flex; align-items: center; justify-content: center;
-      border: 0; padding: 0; margin: 0; background: transparent;
+      border: 0 solid var(--cal-rule); border-width: 0 1px 1px 0; border-radius: 0;
+      padding: 0; margin: 0; background: transparent;
       font: inherit; font-size: 0.95rem; font-weight: 800;
       font-variant-numeric: tabular-nums; color: var(--ink);
       -webkit-tap-highlight-color: transparent;
     }
+    .fb-cal-d.c6 { border-right-width: 0; }
+    .fb-cal-d.last { border-bottom-width: 0; }
+    /* A square of another month. */
+    .fb-cal-d.off { background: color-mix(in srgb, var(--ink) 12%, transparent); }
     /* A day gone by: the owner's own cross (assets/cross-mark.png is
        cross.png trimmed and small), in red, the number still read on it. */
     .fb-cal-d.past { isolation: isolate; }
     .fb-cal-d.past::before {
       content: ''; position: absolute; z-index: -1; left: 50%; top: 50%;
-      width: min(38px, 86%); aspect-ratio: 1 / 1; transform: translate(-50%, -50%);
-      background: var(--ink-red, #B93631);
+      width: 86%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%);
+      background: var(--cal-red);
       -webkit-mask: url(assets/cross-mark.png) center / contain no-repeat;
       mask: url(assets/cross-mark.png) center / contain no-repeat;
     }
-    .fb-cal-d .po-node { position: static; width: min(38px, 88%); height: auto; aspect-ratio: 1000 / 1155; }
+    .fb-cal-d .po-node { position: static; width: 80%; height: auto; aspect-ratio: 1000 / 1155; }
     .fb-cal-d:not(.ev) .po-node-hex { stroke: none; }
-    .fb-cal-d.t .po-node-hex { fill: var(--ink-red, #B93631); }
+    .fb-cal-d.t { background: var(--cal-red); }
+    .fb-cal-d.t .po-node-hex { fill: none; }
     .fb-cal-d.t .po-node-n { fill: var(--lit-hi, #fff); }
-    /* Today, with something on it: the ink round the red says so. */
-    .fb-cal-d.t.ev .po-node-hex { stroke: var(--ink); }
+    /* Today, with something on it: the hexagon stands light on the red. */
+    .fb-cal-d.t.ev .po-node-hex { stroke: var(--lit-hi, #fff); }
     .fb-cal-d.ev { cursor: pointer; }
-    .fb-cal-d.ev:active { transform: translateY(2px); }
+    .fb-cal-d.ev:active .po-node { transform: translateY(2px); }
     /* A multi-day evening: one band across its days, square-ended where
        it starts and stops (or a week row breaks it). */
-    .fb-cal-d.rng {
+    .fb-cal-d.rng:not(.t) {
       cursor: pointer;
-      background: color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent);
+      background: color-mix(in srgb, var(--cal-red) 16%, transparent);
     }
-    .fb-cal-d.rng.rs { box-shadow: inset 3px 0 0 var(--ink-red, #B93631); }
-    .fb-cal-d.rng.re { box-shadow: inset -3px 0 0 var(--ink-red, #B93631); }
-    .fb-cal-d.rng.rs.re { box-shadow: inset 3px 0 0 var(--ink-red, #B93631), inset -3px 0 0 var(--ink-red, #B93631); }
+    .fb-cal-d.rng.rs { box-shadow: inset 3px 0 0 var(--cal-red); }
+    .fb-cal-d.rng.re { box-shadow: inset -3px 0 0 var(--cal-red); }
+    .fb-cal-d.rng.rs.re { box-shadow: inset 3px 0 0 var(--cal-red), inset -3px 0 0 var(--cal-red); }
     .fb-month .po-stop { scroll-margin-top: 62px; }
     .fb-month-flash > .fb-ag-box { animation: fb-month-flash 0.9s ease; }
     @keyframes fb-month-flash {
@@ -8787,10 +8823,14 @@ function monthSheetHTML(rows, failed) {
   const lead = (new Date(Date.UTC(b.y, b.m - 1, 1)).getUTCDay() + 6) % 7;
   const wd = en ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM', 'CMT', 'PAZ'];
   let grid = wd.map(w => '<span class="fb-cal-wd">' + w + '</span>').join('');
-  for (let i = 0; i < lead; i++) grid += '<span></span>';
+  // Every square of the leaf is ruled, the ones outside the month too.
+  const squares = Math.ceil((lead + b.days) / 7) * 7;
+  const at = (i) => (i % 7 === 6 ? ' c6' : '') + (i >= squares - 7 ? ' last' : '');
+  const blank = (i) => '<span class="fb-cal-d off' + at(i) + '"></span>';
+  for (let i = 0; i < lead; i++) grid += blank(i);
   for (let d = 1; d <= b.days; d++) {
     const col = (lead + d - 1) % 7;
-    const cls = ['fb-cal-d'];
+    const cls = ['fb-cal-d' + at(lead + d - 1)];
     if (d < todayN) cls.push('past');
     if (d === todayN) cls.push('t');
     const has = evDays.has(d) || bandTo.has(d);
@@ -8802,6 +8842,7 @@ function monthSheetHTML(rows, failed) {
       ? '<button type="button" class="' + cls.join(' ') + '" data-day="' + (evDays.has(d) ? d : bandTo.get(d)) + '"' + say + '>' + num + '</button>'
       : '<span class="' + cls.join(' ') + '"' + say + '>' + num + '</span>';
   }
+  for (let i = lead + b.days; i < squares; i++) grid += blank(i);
   let list;
   if (rows === null) {
     list = '<p class="ui-sub">' + esc(en ? 'Loading…' : 'Yükleniyor…') + '</p>';
@@ -8839,7 +8880,7 @@ function monthSheetHTML(rows, failed) {
     '<div class="po-band"><div class="po-in"><span>' + esc(up((en ? 'Today is ' : 'Bugün ') + weekday)) + '</span>' +
       (rows && rows.length ? evCountHTML(rows.length) : '') + '</div></div>' +
     '<div class="po">' +
-      '<div class="fb-cal"><div class="fb-cal-grid">' + grid + '</div></div>' +
+      '<div class="fb-cal"><div class="fb-cal-rings" aria-hidden="true">' + '<i></i>'.repeat(7) + '</div><div class="fb-cal-grid">' + grid + '</div></div>' +
       '<div class="fb-reset fb-month-reset" id="fb-month-reset" data-month="' + esc(monthName) + '">' + monthResetHTML(monthName) + '</div>' + list +
     '</div>' +
   '</div>';
