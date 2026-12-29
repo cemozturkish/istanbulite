@@ -3,6 +3,10 @@
 //
 //   node scripts/simulasyon/build.cjs <out-dir>
 //
+// telefonlar.html in the same folder is the other simulation: the same app
+// on every phone it is opened on, as the app and as the website. Its wall of
+// pictures is taken by shoot.cjs, after this.
+//
 // Serve <out-dir> (any static server) and open index.html. Re-run it after
 // changing the app: what it shows is whatever the app's files say now.
 // The one thing read from the live site is the published palette
@@ -33,6 +37,13 @@ function take(rel) {
   if (!/\.(html|js|css)$/.test(rel)) { fs.copyFileSync(src, dst); return; }
   let text = fs.readFileSync(src, 'utf8');
   for (const m of text.matchAll(/["'`(]([\w./-]+\.(?:js|css|png|jpg|svg|json|txt|woff2))(?:\?v=\d+)?["'`)]/g)) take(m[1]);
+  if (/\.(html|css)$/.test(rel)) {
+    // A frame has no notch, so the phone's insets are handed in as variables
+    // (sim-client.js). Inside a custom property WebKit does not resolve env()
+    // at all, and neither does this.
+    text = text.replace(/(--[\w-]+:[^;{}]*?)env\(safe-area-inset-(?:top|bottom)[^)]*\)/g, '$10px')
+      .replace(/env\(safe-area-inset-(top|bottom)[^)]*\)/g, 'var(--sim-$1, 0px)');
+  }
   if (rel.endsWith('.html')) {
     const page = path.basename(rel, '.html');
     if (page !== 'gizlilik') {
@@ -61,6 +72,6 @@ function take(rel) {
   } catch (e) { console.warn('live palette not read (' + e.message + '); using the stylesheets alone'); }
   fs.writeFileSync(path.join(APP, 'sim-client.js'),
     'window.__simPalette = ' + JSON.stringify(palette) + ';\n' + fs.readFileSync(path.join(__dirname, 'sim-client.js'), 'utf8'));
-  for (const f of ['index.html', 'sim-db.js', 'sim.js']) fs.copyFileSync(path.join(__dirname, f), path.join(OUT, f));
+  for (const f of ['index.html', 'sim-db.js', 'drive.js', 'sim.js', 'telefonlar.html', 'telefonlar.js', 'devices.js']) fs.copyFileSync(path.join(__dirname, f), path.join(OUT, f));
   console.log(seen.size + ' app files -> ' + OUT + (palette ? ', live palette' : ''));
 })();

@@ -440,12 +440,45 @@
       .controls { width: 100%; justify-content: center; }
       .controls .ui-btn { padding-left: 8px; padding-right: 8px; letter-spacing: 0.08em; font-size: min(0.78rem, 3.3vw); }
     }
-    /* A board too tall for the screen (layoutBoard's floor): the page
-       scrolls rather than the squares shrinking past pressable. */
-    body.bc-tall main { overflow-y: auto !important; -webkit-overflow-scrolling: touch; }
-    body.bc-tall .game-panel,
-    body.bc-tall .play-area { flex: none !important; overflow: visible !important; }
-    body.bc-tall .clue-bar { height: auto; min-height: var(--clue-bar-h, 72px); }
+    /* A SHORT SCREEN, in three steps (layoutBoard), and the keyboard keeps
+       its place at the foot in all of them.
+       bc-short: the lines that hold room while empty give it back, and the
+       definition starts from a lower bar. */
+    .controls .ui-btn { white-space: nowrap; }
+    body.bc-short .game-message:empty,
+    body.bc-short .reset-info:empty { display: none; }
+    body.bc-short .game-message { min-height: 0; }
+    body.bc-short .play-area { gap: 6px; }
+    body.bc-short .clue-bar-text { padding-top: 4px; padding-bottom: 2px; }
+    body.bc-short .clue-bar-t { font-size: 0.92rem; line-height: 1.2; }
+    body.bc-short .controls .ui-btn { padding-top: 8px; padding-bottom: 7px; }
+    /* bc-side: the definition and the buttons stand BESIDE the grid, so
+       the grid has the whole height to itself. */
+    body.bc-side .play-area {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto auto auto;
+      column-gap: 10px;
+      justify-items: stretch;
+      align-items: start;
+    }
+    body.bc-side .crossword-grid { grid-column: 1; grid-row: 1 / -1; align-self: center; }
+    body.bc-side .play-area > :not(.crossword-grid) { grid-column: 2; }
+    /* The words take the box's whole width; the two arrows stand under. */
+    body.bc-side .clue-bar { height: 100%; max-width: none; display: grid; grid-template: minmax(0, 1fr) 20px / 1fr 1fr; }
+    body.bc-side .clue-nav { grid-row: 2; font-size: 1.3rem; padding: 0; }
+    body.bc-side .clue-bar-text { grid-row: 1; grid-column: 1 / -1; padding-left: 8px; padding-right: 6px; }
+    body.bc-side .clue-bar-t { font-size: 0.86rem; line-height: 1.2; }
+    body.bc-side .controls { flex-direction: column; gap: 5px; width: 100%; }
+    body.bc-side .controls .ui-btn { flex: none; width: 100%; }
+    body.bc-side .game-message { font-size: 0.78rem; }
+    /* bc-tall: a grid even that cannot hold keeps a pressable square, and
+       the part over the keyboard scrolls, under a definition that stays
+       in view at its foot. */
+    body.bc-tall .play-area { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    body.bc-tall .clue-bar { position: sticky; bottom: 0; z-index: 3; height: 62px; }
+    body.bc-tall .clue-bar-t { font-size: 0.86rem; line-height: 1.15; }
+    body.bc-tall .crossword-cell { scroll-margin: 6px 0 76px; }
 
     .game-message {
       text-align: center;
@@ -1263,7 +1296,10 @@ function paintSelection() {
   if (!activeCell) { renderClueBar(); return; }
   const aw = activeWord();
   if (aw) wordCells(aw.e, aw.dir).forEach(p => cells[p.row * COLS + p.col].classList.add('in-word'));
-  cells[activeCell.row * COLS + activeCell.col].classList.add('active');
+  const now = cells[activeCell.row * COLS + activeCell.col];
+  now.classList.add('active');
+  // A grid that scrolls (bc-tall) keeps the square being written in view.
+  if (document.body.classList.contains('bc-tall')) now.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   renderClueBar();
 }
 
@@ -1389,7 +1425,7 @@ function layoutKeyboard() {
 
 // The keyboard first, then the grid gets whatever is left of the play
 // area once the definition bar, the message lines and the buttons have
-// taken theirs -- so nothing on the page ever has to scroll.
+// taken theirs. The keyboard never gives up its place.
 function layoutGame() {
   layoutKeyboard();
   layoutBoard();
@@ -1404,7 +1440,15 @@ function layoutGame() {
 const CLUE_BAR_MIN = 72;
 const CLUE_BAR_MAX = 320;
 
-const BOARD_MIN_CELL = 32;
+// The bar's floor on a short screen, and the least room the definition and
+// the buttons take when they stand beside the grid.
+const CLUE_BAR_SHORT = 58;
+const CLUE_SIDE_MIN = 108;
+
+// The square the steps try to keep, and the one below which the grid
+// scrolls instead of shrinking.
+const BOARD_MIN_CELL = 34;
+const BOARD_LEAST_CELL = 25;
 let _lastCell = 0;
 function layoutBoard() {
   const area = document.getElementById('play-area');
@@ -1416,32 +1460,41 @@ function layoutBoard() {
   // always sized as if the bar were as small as it can be -- the grid
   // gets first claim on the room, and the bar only ever grows into
   // whatever is genuinely left over, below.
-  if (bar) bar.style.setProperty('--clue-bar-h', CLUE_BAR_MIN + 'px');
-  // Measured in the no-scroll arrangement every time (see BOARD_MIN_CELL
-  // below), so the decision never feeds on its own result.
-  document.body.classList.remove('bc-tall');
-
+  // Measured from the plain arrangement every time, so the choice of step
+  // (see "A SHORT SCREEN" in the stylesheet) never feeds on its own result.
+  const cls = document.body.classList;
   const gap = parseFloat(getComputedStyle(grid).columnGap) || 0;
-  const areaGap = parseFloat(getComputedStyle(area).rowGap) || 0;
-  let others = 0, n = 0;
-  for (const el of area.children) {
-    if (el === grid || el.hidden || getComputedStyle(el).display === 'none') continue;
-    others += el.offsetHeight;
-    n++;
-  }
-  const availH = area.clientHeight - others - areaGap * n;
-  const availW = area.clientWidth;
-  const cellW = Math.floor(Math.min((availW - gap * (COLS - 1)) / COLS, 64));
-  let cell = Math.floor(Math.min(cellW, (availH - gap * (ROWS - 1)) / ROWS));
-  // A floor for the squares. Sized only to what was left of the height,
-  // a short screen (a small iPhone, Display Zoom, Safari's page zoom, a
-  // sheet under two bars) drew the grid a few pixels a square -- a board
-  // nobody can press a letter into. Below the floor the grid keeps a
-  // pressable size and the page scrolls instead (body.bc-tall).
-  const floor = Math.min(cellW, BOARD_MIN_CELL);
+  const byWidth = (w) => Math.floor(Math.min((w - gap * (COLS - 1)) / COLS, 64));
+  const byHeight = (h) => Math.floor((h - gap * (ROWS - 1)) / ROWS);
+  let availH = 0;
+  // The definition over the buttons, both under the grid.
+  const stacked = (barMin) => {
+    if (bar) bar.style.setProperty('--clue-bar-h', barMin + 'px');
+    const areaGap = parseFloat(getComputedStyle(area).rowGap) || 0;
+    let others = 0, n = 0;
+    for (const el of area.children) {
+      if (el === grid || el.hidden || getComputedStyle(el).display === 'none') continue;
+      others += el.offsetHeight;
+      n++;
+    }
+    availH = area.clientHeight - others - areaGap * n;
+    return Math.min(byWidth(area.clientWidth), byHeight(availH));
+  };
+  cls.remove('bc-short', 'bc-side', 'bc-tall');
+  let barMin = CLUE_BAR_MIN;
+  let cell = stacked(barMin);
+  const floor = Math.min(byWidth(area.clientWidth), BOARD_MIN_CELL);
   if (cell < floor) {
-    cell = floor;
-    document.body.classList.add('bc-tall');
+    cls.add('bc-short');
+    barMin = CLUE_BAR_SHORT;
+    cell = stacked(barMin);
+    if (cell < floor) {
+      // Beside the grid, where that gives it bigger squares.
+      const side = Math.min(byWidth(area.clientWidth - CLUE_SIDE_MIN), byHeight(area.clientHeight));
+      if (side > cell) { cls.add('bc-side'); cell = Math.min(side, 44); }
+      const least = Math.min(floor, BOARD_LEAST_CELL);
+      if (cell < least) { cls.remove('bc-side'); cls.add('bc-tall'); cell = Math.min(floor, BOARD_MIN_CELL); }
+    }
   }
 
   if (cell > 0 && cell !== _lastCell) {
@@ -1461,9 +1514,9 @@ function layoutBoard() {
     const usedCell = cell > 0 ? cell : _lastCell;
     const gridH = usedCell > 0 ? usedCell * ROWS + gap * (ROWS - 1) : 0;
     const leftover = Math.max(0, availH - gridH);
-    const barH = Math.min(CLUE_BAR_MAX, CLUE_BAR_MIN + leftover);
+    const barH = Math.min(CLUE_BAR_MAX, barMin + leftover);
     // Always write it, unguarded by a "did this change" cache: the bar was
-    // just reset to CLUE_BAR_MIN above for measurement, so the DOM is never
+    // just reset to its floor above for measurement, so the DOM is never
     // actually sitting at whatever barH we last computed the way the
     // grid's own _lastCell cache assumes for its inline styles. Skipping
     // this write whenever barH happened to match an earlier call's result

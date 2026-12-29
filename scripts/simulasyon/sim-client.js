@@ -10,6 +10,14 @@
   }
   if (!host) { document.documentElement.textContent = 'Simülasyon bulunamadı.'; return; }
 
+  // The phone it is on: what the notch and the home indicator take, and
+  // whether this is the app (its own class, no browser bars) or the website.
+  if (host.phone) {
+    const R = document.documentElement.style;
+    R.setProperty('--sim-top', host.phone.top + 'px'); R.setProperty('--sim-bottom', host.phone.bottom + 'px');
+    if (host.phone.app) window.Capacitor = { isNativePlatform: () => false, Plugins: {} };
+  }
+
   // The clock runs, but from the scenario's own moment.
   const Real = Date;
   const off = () => host.offset;
