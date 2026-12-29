@@ -2487,27 +2487,25 @@
   // ── THE LINE ──
   // An ink head with the member on it (their name, then their district
   // under it), a red band with what they have scored, and under it a red
-  // rail with a few things on it, newest first --
-  //   the last day they played, each game drawn in its own squares
-  //   one of their answers at a time (another member's sheet only)
-  //   the evenings they put on (eventStopsHTML) and the milestones
-  //   (milestonesOf), in date order
-  // The rail is only drawn: the words never talk about lines or stops.
-  // One implementation for your own sheet and anybody else's. One with
-  // nothing to say is left out.
+  // rail with what the member PUT there, in the order they put it
+  // (profilePieces): an answer to a question, an evening they put on, a
+  // place they finished in, the last day they played. Nothing stands on
+  // it by itself. The rail is only drawn: the words never talk about
+  // lines or stops. One implementation for your own sheet and anybody
+  // else's.
   //
   // Which evenings a member GOES to is not said anywhere on a profile: the
-  // ones they put on are.
+  // ones they put on are offered to them, and only those.
 
   // Everything the line asks the database for, in one promise. Each part
   // fails on its own (null = could not look, which prints nothing).
-  async function fetchLineData(sb, userId) {
+  async function fetchLineData(sb, userId, wantDay) {
     // The band's points read the whole board's history, the slowest thing on
     // the sheet: asked for now (scoreboard.js keeps the answer), so fillBand
     // does not start it only once the line has landed.
     if (window.IstScoreboard && IstScoreboard.memberRecord) IstScoreboard.memberRecord(sb, userId).catch(() => {});
     const [day, sozcu] = await Promise.all([
-      fetchLastDay(sb, userId).catch(() => null),
+      wantDay ? fetchLastDay(sb, userId).catch(() => null) : null,
       sb.from('sozcel_sozcul_assignments').select('*', { count: 'exact', head: true })
         .eq('user_id', userId).lte('game_date', IstDate.iso())
         .then(r => (r.error ? 0 : r.count || 0), () => 0),
@@ -2558,11 +2556,11 @@
   }
 
   // One stop: a hexagon on the rail, and what stands beside it.
-  // `on` (an İstanbul day) is what the milestones are put in order by.
+  // `on` (an İstanbul day) is the day it belongs to (the month's, project.html).
   // What a stop is, drawn in its hexagon. 24x24, line work, one idea each:
   // the games, an evening they put on (a calendar leaf), a week or a month
   // won (a cup, a crown), second to fifth (a medal), a year as a member (a
-  // cake), and the evenings still folded away.
+  // cake), an answer (a speech bubble), and a place with nothing in it yet.
   const LINE_ICONS = {
     games: '<path d="M7 7h10a5 5 0 0 1 5 5.5c0 3-1 5.5-3 5.5-1.8 0-2.5-3-4-3H9c-1.5 0-2.2 3-4 3-2 0-3-2.5-3-5.5A5 5 0 0 1 7 7z"/><path d="M8 9.5v3.6M6.2 11.3h3.6M15.8 11.3h.01"/>',
     event: '<path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7"/>',
@@ -2570,8 +2568,8 @@
     month: '<path d="M4 18V7.5l4.5 4L12 5l3.5 6.5 4.5-4V18z"/>',
     medal: '<path d="M7.5 3l3 6M16.5 3l-3 6M12 20.5a5.7 5.7 0 1 0 0-11.4 5.7 5.7 0 0 0 0 11.4z"/>',
     year: '<path d="M4 20v-8h16v8zM4 15.5c2.7 2 5.3 2 8 0 2.7 2 5.3 2 8 0M12 12V8M12 4.5h.01"/>',
-    more: '<path d="M6 12h.01M12 12h.01M18 12h.01"/>',
-    // The stops of the note and plan forms (project.html).
+    plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+    // An answer; and the stops of the note and plan forms (project.html).
     say: '<path d="M4 5h16v11h-8l-4.5 4v-4H4z"/>',
     write: '<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/>',
     place: '<path d="M12 21c-4.5-5-6.5-8-6.5-11a6.5 6.5 0 0 1 13 0c0 3-2 6-6.5 11zM12 10.2h.01"/>',
@@ -2586,9 +2584,9 @@
   function dayHexHTML(n) {
     return `<svg class="po-node po-node-day" viewBox="${HIVE_FLAT_VB}" aria-hidden="true"><path class="po-node-hex" d="${HIVE_FLAT_PATH}"/><text class="po-node-n" x="500" y="577.5" dy="0.36em" text-anchor="middle">${Number(n)}</text></svg>`;
   }
-  function stopHTML(icon, body, cls, on, hidden) {
+  function stopHTML(icon, body, cls, on) {
     return `
-          <li class="po-stop${cls ? ' ' + cls : ''}"${on ? ` data-on="${on}"` : ''}${hidden ? ' hidden' : ''}>
+          <li class="po-stop${cls ? ' ' + cls : ''}"${on ? ` data-on="${on}"` : ''}>
             ${typeof icon === 'number' ? dayHexHTML(icon) : lineNodeHTML(icon)}
             ${body}
           </li>`;
@@ -2635,11 +2633,7 @@
   }
 
   function lineDayStopHTML(day, en) {
-    if (!day) return '';
-    if (!day.iso) {
-      return stopHTML('games', stopWordsHTML(en ? 'Games' : 'Oyunlar',
-        en ? 'Has not played yet' : 'Daha oynamadı'));
-    }
+    if (!day || !day.iso) return '';
     const pts = day.games.every(g => g.pts != null) ? day.games.reduce((n, g) => n + g.pts, 0) : null;
     return stopHTML('games', `
             <div class="ui-label po-stop-h"><span>${esc(lineDayText(day.iso, en))}</span>${pts == null ? '' : `<span class="po-stop-p">${pts} ${en ? 'points' : 'puan'}</span>`}</div>
@@ -2647,22 +2641,22 @@
   }
 
   // ── Milestones ──
-  // What stays on a member's line once it has happened: where they
+  // What a member may put on their page once it has happened: where they
   // finished in a week or a month (IstScoreboard.memberRecord: the city's
-  // first five, or first in their own district) and the last year they completed as a member. Each says
-  // how long ago it was, so the same stop reads "Geçen hafta" now and
-  // "3 ay önce" three months on. They stand among the past in date order,
-  // newest first.
+  // first five, or first in their own district) and the last year they
+  // completed as a member. Each says how long ago it was, so the same stop
+  // reads "Geçen hafta" now and "3 ay önce" three months on. `key` is what
+  // is stored; a key the board does not bear out prints nothing.
   function milestonesOf(rec, profile) {
     const out = [];
     const day = (ms) => new Date(ms).toISOString().slice(0, 10);
     ((rec && rec.weeks) || []).forEach(w => {
       const from = Date.parse(w.key + 'T00:00:00Z');
-      out.push({ kind: 'week', from: w.key, on: day(from + 6 * 864e5), place: w.place, nb: w.nb });
+      out.push({ kind: 'week', key: 'week:' + w.key, from: w.key, on: day(from + 6 * 864e5), place: w.place, nb: w.nb });
     });
     ((rec && rec.months) || []).forEach(m => {
       const [y, n] = m.key.split('-').map(Number);
-      out.push({ kind: 'month', on: day(Date.UTC(y, n, 0)), place: m.place, nb: m.nb });
+      out.push({ kind: 'month', key: 'month:' + m.key, on: day(Date.UTC(y, n, 0)), place: m.place, nb: m.nb });
     });
     const at = new Date((profile && profile.joined_at) || NaN);
     if (!isNaN(at)) {
@@ -2670,7 +2664,7 @@
       for (let n = IstDate.parts().year - j.year; n >= 1; n--) {
         const last = new Date(Date.UTC(j.year + n, j.month, 0)).getUTCDate();
         const on = day(Date.UTC(j.year + n, j.month - 1, Math.min(j.day, last)));
-        if (on <= today) { out.push({ kind: 'year', years: n, on }); break; }
+        if (on <= today) { out.push({ kind: 'year', key: 'year', years: n, on }); break; }
       }
     }
     return out.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
@@ -2701,7 +2695,7 @@
     const years = Math.floor(months / 12);
     return en ? `${years} year${years === 1 ? '' : 's'} ago` : `${years} yıl önce`;
   }
-  function milestoneHTML(m, en) {
+  function milestoneWords(m, en) {
     const fmt = (iso, o) => new Date(iso + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC' }, o));
     const dm = { day: 'numeric', month: 'long' };
     let title, sub;
@@ -2720,151 +2714,33 @@
       title = en ? `${m.years} year${m.years === 1 ? '' : 's'} an Istanbulite` : `Üyelikte ${m.years}. yılını doldurdu`;
       sub = fmt(m.on, Object.assign({ year: 'numeric' }, dm));
     }
-    return stopHTML(m.place > 1 ? 'medal' : m.kind, stopWordsHTML(milestoneAgo(m, en), esc(title), esc(sub)), 'po-stop-won', m.on);
-  }
-  // Laid into a line that is already up (the board's history is the
-  // slowest thing on the sheet), each before the first older stop.
-  function addMilestones(ol, rec, profile, en) {
-    if (!ol) return;
-    ol.querySelectorAll('.po-stop-won').forEach(x => x.remove());
-    milestonesOf(rec, profile).forEach(m => {
-      const box = document.createElement('ol');
-      box.innerHTML = milestoneHTML(m, en);
-      const older = Array.from(ol.querySelectorAll('[data-on]')).find(x => x.dataset.on < m.on);
-      ol.insertBefore(box.firstElementChild, older || ol.querySelector('.po-stop-more'));
-    });
-    foldLine(ol, en);
-  }
-  // What is over shows LINE_PAST_SHOWN deep, evenings and places alike; the
-  // rest waits behind the button at the foot of the line.
-  const LINE_PAST_SHOWN = 8;
-  function foldLine(ol, en) {
-    if (ol.dataset.open) return;
-    const past = Array.from(ol.querySelectorAll(':scope > [data-on]'));
-    past.forEach((x, i) => { x.hidden = i >= LINE_PAST_SHOWN; });
-    const more = ol.querySelector('.po-stop-more');
-    if (more) more.remove();
-    ol.insertAdjacentHTML('beforeend', moreStopHTML(past.length - LINE_PAST_SHOWN, en));
-  }
-  function moreStopHTML(n, en) {
-    return n > 0 ? `<li class="po-stop po-stop-more">${lineNodeHTML('more')}<button type="button" class="ui-btn ui-ghost ui-small po-ev-all">${en ? `Show ${n} more` : `${n} tane daha`}</button></li>` : '';
+    return { icon: m.place > 1 ? 'medal' : m.kind, label: milestoneAgo(m, en), title: esc(title), sub: esc(sub) };
   }
 
-  // Their answers, a stack of cards on the rail between two stops: one on
-  // top, the edges of the others showing under it, so three reads as three.
-  // Thrown aside with a finger, as Güncel's cards are, the top one goes to
-  // the back and the next comes forward. Every card is as tall as the
-  // longest, so turning them never changes the height of the line.
-  function linePromptsHTML(profile, I18N) {
-    if (!profileExtrasOn(profile)) return '';
-    const list = profilePrompts(profile);
-    if (!list.length) return '';
-    const en = profileIsEn(I18N);
-    return `
-          <li class="po-stop po-stop-note">
-            <div class="po-asks" data-n="${list.length}">
-              <div class="po-asks-in" aria-live="polite">${list.map((p, i) => {
-                const q = profilePromptById(p.q);
-                return `<div class="ui-box ui-foot po-ask" data-at="${i}"${i ? ' aria-hidden="true"' : ''}><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`;
-              }).join('')}</div>
-              ${list.length > 1 ? `
-              <div class="po-asks-nav">
-                <button type="button" data-ask="-1" aria-label="${en ? 'Previous answer' : 'Önceki cevap'}">‹</button>
-                <span><b>1</b> / ${list.length}</span>
-                <button type="button" data-ask="1" aria-label="${en ? 'Next answer' : 'Sonraki cevap'}">›</button>
-              </div>` : ''}
-            </div>
-          </li>`;
-  }
-  function wireLinePrompts(root) {
-    const box = root && root.querySelector('.po-asks');
-    const cards = box ? Array.from(box.querySelectorAll('.po-ask')) : [];
-    if (cards.length < 2) return;
-    const order = cards.slice();   // front first; data-at is the place in it
-    const still = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let g = null;                  // the drag under way
-
-    function place() {
-      order.forEach((c, i) => {
-        c.dataset.at = i;
-        c.style.transform = '';
-        if (i) c.setAttribute('aria-hidden', 'true'); else c.removeAttribute('aria-hidden');
-      });
-      box.querySelector('.po-asks-nav b').textContent = String(cards.indexOf(order[0]) + 1);
+  // One piece of a member's page as a stop on the rail. One that cannot be
+  // shown (an evening taken back or out of this reader's reach) prints
+  // nothing. A place they finished in waits for the board (fillWon), the
+  // slowest thing on the sheet.
+  function pieceStopHTML(p, { events, day, en }) {
+    if (p.t === 'prompt') {
+      const q = profilePromptById(p.q);
+      return stopHTML('say', `<div class="ui-box po-ask"><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`, 'po-stop-ask');
     }
-    // A card's way round the stack: out to the side it is thrown to, then in
-    // at its new place. It crosses from the top to the back (or, on the way
-    // back, from the back to the top) while it is out there.
-    function travel(card, from, side, rise) {
-      const to = getComputedStyle(card).transform;
-      const w = card.offsetWidth || 280;
-      const out = `translate(${side * w * 1.08}px, 0px) rotate(${side * 7}deg)`;
-      const own = getComputedStyle(card).zIndex;
-      card.animate([
-        { transform: from, zIndex: rise ? 0 : 9, easing: 'cubic-bezier(0.3, 0, 0.7, 1)' },
-        { transform: out, zIndex: rise ? 0 : 9, offset: 0.45 },
-        { transform: out, zIndex: rise ? 9 : 0, offset: 0.451, easing: 'cubic-bezier(0.2, 0, 0.2, 1)' },
-        { transform: to === 'none' ? 'translate(0px, 0px)' : to, zIndex: rise ? 9 : own },
-      ], { duration: 460 });
-    }
-    function turn(step, side) {
-      const card = step > 0 ? order[0] : order[order.length - 1];
-      card.getAnimations().forEach(a => a.cancel());
-      const from = getComputedStyle(card).transform;
-      if (step > 0) order.push(order.shift()); else order.unshift(order.pop());
-      // Its own transition must not run under the throw.
-      card.style.transition = 'none';
-      place();
-      if (!still && card.animate) travel(card, from === 'none' ? 'translate(0px, 0px)' : from, side, step < 0);
-      void card.offsetWidth;
-      card.style.transition = '';
-    }
-
-    box.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-ask]');
-      if (b) turn(Number(b.dataset.ask), Number(b.dataset.ask) > 0 ? -1 : 1);
+    if (p.t === 'games') return lineDayStopHTML(day, en);
+    if (p.t === 'won') return `<li class="po-stop po-stop-won" data-won="${esc(p.k)}">${lineNodeHTML('medal')}<div class="po-stop-t">…</div></li>`;
+    const e = (events || []).find(x => x.id === p.id);
+    return e ? eventStopHTML(e, en) : '';
+  }
+  function fillWon(root, rec, profile, en) {
+    const wait = root.querySelectorAll('.po-line [data-won]');
+    if (!wait.length) return;
+    const all = milestonesOf(rec, profile);
+    wait.forEach(li => {
+      const m = all.find(x => x.key === li.dataset.won);
+      if (!m) { li.remove(); return; }
+      const w = milestoneWords(m, en);
+      li.outerHTML = stopHTML(w.icon, stopWordsHTML(w.label, w.title, w.sub), 'po-stop-won');
     });
-
-    // Up and down stays the sheet's scroll (touch-action: pan-y); only a
-    // sideways drag is the card's.
-    const deck = box.querySelector('.po-asks-in');
-    deck.addEventListener('pointerdown', (e) => {
-      if (g || !order[0].contains(e.target) || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      g = { id: e.pointerId, card: order[0], x0: e.clientX, y0: e.clientY, x: 0, lx: e.clientX, lt: e.timeStamp, v: 0, on: false };
-    });
-    deck.addEventListener('pointermove', (e) => {
-      if (!g || e.pointerId !== g.id) return;
-      g.x = e.clientX - g.x0;
-      if (!g.on) {
-        const y = Math.abs(e.clientY - g.y0);
-        if (Math.max(Math.abs(g.x), y) < 8) return;
-        if (y > Math.abs(g.x)) { g = null; return; }
-        g.on = true;
-        g.card.getAnimations().forEach(a => a.cancel());
-        g.card.classList.add('dragging');
-        try { g.card.setPointerCapture(g.id); } catch (_) {}
-      }
-      g.v = (e.clientX - g.lx) / Math.max(1, e.timeStamp - g.lt);
-      g.lx = e.clientX; g.lt = e.timeStamp;
-      g.card.style.transform = `translate(${g.x}px, 0px) rotate(${(g.x / (g.card.offsetWidth || 280) * 9).toFixed(2)}deg)`;
-    });
-    const end = (e) => {
-      if (!g || e.pointerId !== g.id) return;
-      // A touch is captured by the words it lands on; the card taking it
-      // over makes them lose it, and that is not the end of the drag.
-      if (e.type === 'lostpointercapture' && e.target !== g.card) return;
-      const { card, x, on } = g;
-      // A finger that stopped before letting go is not a flick.
-      const v = e.timeStamp - g.lt > 80 ? 0 : g.v;
-      g = null;
-      if (!on) return;
-      const far = Math.abs(x) > (card.offsetWidth || 280) * 0.28;
-      const flick = Math.abs(v) > 0.5 && Math.abs(x) > 24 && Math.sign(v) === Math.sign(x);
-      if (e.type === 'pointerup' && (far || flick)) turn(1, x > 0 ? 1 : -1);
-      card.classList.remove('dragging');
-      if (order[0] === card) card.style.transform = '';
-    };
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => deck.addEventListener(t, end));
   }
 
   // ── The band ──
@@ -2878,7 +2754,7 @@
   function bandHTML(uid) {
     return `<div class="po-band" data-uid="${esc(uid)}"><div class="po-in"><span>…</span></div></div>`;
   }
-  // The milestones come out of the same answer, so they land with it.
+  // The places they finished in come out of the same answer (fillWon).
   async function fillBand(sb, uid, I18N, root, sozcu, profile) {
     const find = () => root && root.querySelector('.po-band');
     if (!find()) return;
@@ -2887,7 +2763,7 @@
     const band = find();
     if (!band || band.getAttribute('data-uid') !== uid) return;
     const en = profileIsEn(I18N);
-    addMilestones(root.querySelector('.po-line'), rec, profile, en);
+    fillWon(root, rec, profile, en);
     const n = (v) => v.toLocaleString(en ? 'en-US' : 'tr-TR');
     const out = [];
     if (rec && rec.points) out.push([rec.points, en ? 'POINTS' : 'PUAN']);
@@ -2938,17 +2814,9 @@
   // which is the whole point of that face.
   function publicBodyHTML({ line, profile, kefil, events, I18N }) {
     const en = profileIsEn(I18N);
-    // The line runs from the furthest thing ahead down to the oldest.
-    const ahead = (events || []).filter(e => !e.past).reverse();
-    const past = (events || []).filter(e => e.past);
+    const stops = profilePieces(profile).map(p => pieceStopHTML(p, { events, day: line.day, en })).join('');
     return `
-          <ol class="po-line">
-            ${eventStopsHTML(ahead, en)}
-            ${lineDayStopHTML(line.day, en)}
-            ${linePromptsHTML(profile, I18N)}
-            ${eventStopsHTML(past, en)}
-            ${moreStopHTML(past.length - LINE_PAST_SHOWN, en)}
-          </ol>
+          ${stops ? `<ol class="po-line">${stops}</ol>` : ''}
           ${kefil ? `
           <div class="ui-box ui-rows">
             <div class="ui-row">
@@ -2970,20 +2838,27 @@
     // Which opening this is: a kefil link pressed while the last member is
     // still on their way must not be overwritten when they land.
     const seq = ++_memberSeq;
-    const [{ data, error }, line, memberEvents, extras] = await Promise.all([
+    // What they put on their page says what else has to be asked for. Asked
+    // on its own, so a database without db/profile_items.sql (or without
+    // db/profile_prompts.sql) still opens the sheet.
+    const extra = (cols) => sb.from('profiles').select(cols).eq('id', userId).maybeSingle();
+    const page = (async () => {
+      let r = await extra('profile_tags, profile_prompts, profile_items');
+      if (r.error) r = await extra('profile_tags, profile_prompts');
+      const extras = r.error ? null : r.data;
+      const has = (t) => profilePieces(extras).some(p => p.t === t);
+      const [line, events] = await Promise.all([
+        fetchLineData(sb, userId, has('games')),
+        has('event') ? memberKefilEvents(sb, userId) : null,
+      ]);
+      return { extras, line, events };
+    })();
+    const [{ data, error }, { extras, line, events: memberEvents }] = await Promise.all([
       sb.from('profiles')
         .select('id, first_name, last_name, neighborhood, avatar_url, avatar_hair, avatar_hat, avatar_accessory, avatar_shirt, cover_badges, joined_at, referred_by')
         .eq('id', userId)
         .maybeSingle(),
-      fetchLineData(sb, userId),
-      memberKefilEvents(sb, userId),
-      // Tags and prompts are asked for on their own, so a
-      // database without db/profile_prompts.sql still opens the sheet.
-      sb.from('profiles')
-        .select('profile_tags, profile_prompts')
-        .eq('id', userId)
-        .maybeSingle()
-        .then(r => (r.error ? null : r.data), () => null),
+      page,
     ]);
     if (seq !== _memberSeq) return;
     if (error || !data) {
@@ -3022,7 +2897,6 @@
         </div>
       </div>
     `;
-    wireLinePrompts(body);
     fillBand(sb, userId, I18N, body, line.sozcu, data);
     mountMemberFlag(sb, I18N, userId, body.querySelector('.po'));
   }
@@ -3111,6 +2985,7 @@
   // back -- a plan that does not reach the reader is simply not in the
   // answer. A city evening is shown only once it is in a baskı that is
   // already out (edition_date at or before today): written is not published.
+  // null: could not look.
   async function memberKefilEvents(sb, userId) {
     const today = IstDate.iso(0);
     const ask = (filter) => sb.from('events').select('*')
@@ -3121,7 +2996,7 @@
       let { data, error } = await ask(`kefil_id.eq.${userId},created_by.eq.${userId}`);
       // A database without the plans migration has no created_by.
       if (error) ({ data, error } = await ask(`kefil_id.eq.${userId}`));
-      if (error) return [];
+      if (error) return null;
       const all = (data || []).filter(e => e.event_date && (e.audience === 'petek'
         ? e.created_by === userId
         : (e.kefil_id === userId && e.edition_date && e.edition_date <= today)));
@@ -3129,38 +3004,37 @@
       const over = (e) => eventDayIso(e.end_date || e.event_date) < today;
       return all.filter(e => !over(e)).reverse()
         .concat(all.filter(over).map(e => Object.assign({}, e, { past: true })));
-    } catch (_) { return []; }
+    } catch (_) { return null; }
   }
   function eventDayIso(at) {
     const p = IstDate.parts(new Date(at));
     return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
   }
 
-  // The evenings they put on, as stops. One ahead is a button that opens
-  // its card on the map; one that is over has no card there, says how long
-  // ago it was the way a milestone does, and carries `on` so the milestones
-  // are laid among them in date order (addMilestones).
-  function eventStopsHTML(rows, en) {
-    return rows.map((e, i) => {
-      const p = IstDate.parts(new Date(e.event_date)), key = eventDayIso(e.event_date);
-      const say = (o) => new Date(key + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC', day: 'numeric', month: 'long' }, o));
-      const title = esc((en && e.title_en) || e.title || '');
-      const nb = `<span lang="tr">${esc((e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul').toLocaleUpperCase('tr-TR'))}</span>`;
-      // A plan of their own says nothing more; a city evening, that they vouched for it.
-      const who = e.audience === 'petek' ? '' : (en ? ' · sponsored it' : ' · etkinlik kefili');
-      if (e.past) {
-        const on = eventDayIso(e.end_date || e.event_date);
-        const day = say(p.year === IstDate.parts().year ? {} : { year: 'numeric' });
-        return stopHTML('event', stopWordsHTML(milestoneAgo({ on }, en), title, `${esc(day)} · ${nb}${who}`),
-          'po-stop-ev', on, i >= LINE_PAST_SHOWN);
-      }
-      const day = key === IstDate.iso(0) ? (en ? 'Today' : 'Bugün')
-        : key === IstDate.iso(1) ? (en ? 'Tomorrow' : 'Yarın') : say({ weekday: 'long' });
-      const time = `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
-      return stopHTML('event', `<button type="button" class="po-ev" data-ev-id="${esc(e.id)}">${
-        stopWordsHTML(`${day} · ${time}`, `${title} <span class="po-ev-go" aria-hidden="true">›</span>`, `${nb}${who}`)}
+  // An evening they put on. One ahead is a button that opens its card on
+  // the map; one that is over has no card there and says how long ago it
+  // was, the way a milestone does.
+  function eventWords(e, en) {
+    const p = IstDate.parts(new Date(e.event_date)), key = eventDayIso(e.event_date);
+    const say = (o) => new Date(key + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC', day: 'numeric', month: 'long' }, o));
+    const title = esc((en && e.title_en) || e.title || '');
+    const nb = `<span lang="tr">${esc((e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul').toLocaleUpperCase('tr-TR'))}</span>`;
+    // A plan of their own says nothing more; a city evening, that they vouched for it.
+    const who = e.audience === 'petek' ? '' : (en ? ' · sponsored it' : ' · etkinlik kefili');
+    if (e.past) {
+      const day = say(p.year === IstDate.parts().year ? {} : { year: 'numeric' });
+      return { label: milestoneAgo({ on: eventDayIso(e.end_date || e.event_date) }, en), title, sub: `${esc(day)} · ${nb}${who}` };
+    }
+    const day = key === IstDate.iso(0) ? (en ? 'Today' : 'Bugün')
+      : key === IstDate.iso(1) ? (en ? 'Tomorrow' : 'Yarın') : say({ weekday: 'long' });
+    return { label: `${day} · ${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`, title, sub: `${nb}${who}` };
+  }
+  function eventStopHTML(e, en) {
+    const w = eventWords(e, en);
+    if (e.past) return stopHTML('event', stopWordsHTML(w.label, w.title, w.sub), 'po-stop-ev');
+    return stopHTML('event', `<button type="button" class="po-ev" data-ev-id="${esc(e.id)}">${
+      stopWordsHTML(w.label, `${w.title} <span class="po-ev-go" aria-hidden="true">›</span>`, w.sub)}
             </button>`, 'po-stop-ev');
-    }).join('');
   }
 
   // Called once per page. The click delegation is registered on the
@@ -3174,14 +3048,6 @@
     document.addEventListener('click', (e) => {
       // An evening on a member's sheet: the sheet steps aside and the page
       // (project.html) opens that evening's card where it stands.
-      const all = e.target.closest('.po-ev-all');
-      if (all) {
-        const ol = all.closest('.po-line');
-        ol.dataset.open = '1';
-        ol.querySelectorAll('.po-stop[hidden]').forEach(x => { x.hidden = false; });
-        all.closest('.po-stop').remove();
-        return;
-      }
       const ev = e.target.closest(':is(#member-sheet, #profile-overlay) .po-ev[data-ev-id]');
       if (ev) {
         const id = ev.getAttribute('data-ev-id');
@@ -6632,10 +6498,9 @@
   // TAGS AND PROMPTS (db/profile_prompts.sql)
   //
   // A profile reads like a card you could walk up to somebody about:
-  // up to eight short tags and three prompts -- a
-  // question from the list below, answered in the member's own words.
-  // The prompts are interleaved with the sheet's other blocks, one card
-  // at a time, so a profile is read rather than scanned.
+  // up to eight short tags and, among the pieces they put on their page
+  // (THE PIECES, below), questions from this list answered in their own
+  // words.
   //
   // Every question points OUTWARD (a place, an evening, something to
   // teach or argue about): the answer should be a reason to go and meet
@@ -6647,7 +6512,7 @@
   // ══════════════════════════════════════════════════════════════
   const PROFILE_TAG_MAX = 8;
   const PROFILE_TAG_LEN = 24;
-  const PROFILE_PROMPT_COUNT = 3;
+  const PROFILE_PROMPT_COUNT = 3;   // what profile_prompts holds, see profilePieces
   const PROFILE_ANSWER_LEN = 160;
   // A prompt's id is what is stored; never renumber or reuse one, or
   // every answer written to it is suddenly the answer to another question.
@@ -6703,8 +6568,8 @@
 
   // ── The editors (the Kişiselleştir face) ──
   // At rest neither looks like a form: the tags are the row of tags a
-  // profile shows, and each prompt is one line. A press opens the one
-  // thing that was pressed (state.tagsOpen / state.promptOpen) and
+  // profile shows, and each piece is one line. A press opens the one
+  // thing that was pressed (state.tagsOpen / state.pieceOpen) and
   // nothing else. Dashed with a "+" always means "press to add".
   function profileTagsEditorHTML(state) {
     const { profile, I18N } = state;
@@ -6739,58 +6604,179 @@
         </section>`;
   }
 
-  function profilePromptsEditorHTML(state) {
+  // ── THE PIECES (db/profile_items.sql) ──
+  // What stands on a member's page is what they put there, in their own
+  // order, up to PIECE_MAX of them, every one optional:
+  //   { t: 'prompt', q, a }  a question answered
+  //   { t: 'event', id }     an evening they put on
+  //   { t: 'won', k }        a place they finished in (milestonesOf's key)
+  //   { t: 'games' }         the last day they played, whichever it is
+  // An evening and a place are only pointed at: whoever opens the page
+  // looks them up again, so one that was taken back, that does not reach
+  // them, or that never was, is not drawn.
+  //
+  // profile_items null is a member who has not arranged anything: the
+  // answers they gave when there were three fixed questions stand there
+  // and nothing else. profile_prompts goes on being written with the first
+  // three answers, for an app that has not been updated. A database without
+  // the column offers questions alone and keeps them where they always were.
+  const PIECE_MAX = 6;
+  function piecesOn(profile) {
+    return !!profile && Object.prototype.hasOwnProperty.call(profile, 'profile_items');
+  }
+  function pieceMax(profile) { return piecesOn(profile) ? PIECE_MAX : PROFILE_PROMPT_COUNT; }
+  function profilePieces(profile) {
+    const own = profile && Array.isArray(profile.profile_items) ? profile.profile_items : null;
+    if (!own) return profilePrompts(profile).map(p => ({ t: 'prompt', q: p.q, a: p.a }));
+    return own.filter(p => p && (p.t === 'games'
+      || (p.t === 'prompt' && profilePromptById(p.q) && typeof p.a === 'string' && p.a.trim())
+      || (p.t === 'event' && typeof p.id === 'string')
+      || (p.t === 'won' && typeof p.k === 'string'))).slice(0, PIECE_MAX);
+  }
+  // The pieces as they stand while the sheet is open. What is typed and not
+  // saved is kept per piece ('new' for the one being added).
+  function ensurePieces(state) {
+    if (state.pieces) return;
+    state.pieces = profilePieces(state.profile).map(p => Object.assign({}, p));
+    state.pieceDrafts = new Map();
+    state.pieceOpen = null;      // an index, or 'new'
+    state.pieceKind = null;      // what 'new' is going to be
+  }
+  // Where they finished, for the list to choose from. state.won: undefined
+  // while it is being read, null when it could not be.
+  function askWon(state) {
+    if (!document.getElementById('po-pieces') || state.wonAsk) return;
+    const board = window.IstScoreboard && IstScoreboard.memberRecord;
+    state.wonAsk = (board ? IstScoreboard.memberRecord(state.sb, state.user.id).catch(() => null) : Promise.resolve(null))
+      .then(rec => {
+        state.won = rec ? milestonesOf(rec, state.profile) : null;
+        if (!rec) state.wonAsk = null;
+        if (_ov === state) repaintPieces(state);
+      });
+  }
+  // A piece in two lines of words: { icon, label, title (HTML), won }.
+  // null: it is not there any more. undefined: not known (yet).
+  function pieceWords(p, state) {
     const en = profileIsEn(state.I18N);
-    const slots = state.promptSlots;
-    const text = (id) => { const q = profilePromptById(id); return q ? (en ? q.en : q.tr) : ''; };
-    const line = (s, i) => {
-      const unsaved = state.promptDrafts[i]
-        ? `<span class="po-pl-draft">${esc(en ? 'Not saved' : 'Kaydedilmedi')}</span>` : '';
-      return s
-        ? `<button type="button" class="ui-box po-pl" data-po-open="${i}" aria-expanded="false">
-              <span class="po-pl-q">${esc(text(s.q))}${unsaved}</span>
-              <span class="po-pl-a">${esc(s.a)}</span>
-            </button>`
-        : `<button type="button" class="po-pl po-pl-empty" data-po-open="${i}" aria-expanded="false">+ ${esc(en ? 'Pick a question' : 'Bir soru seç')}${unsaved}</button>`;
+    if (p.t === 'prompt') { const q = profilePromptById(p.q); return { icon: 'say', label: en ? q.en : q.tr, title: esc(p.a) }; }
+    if (p.t === 'games') {
+      const day = state.line && state.line.day;
+      return { icon: 'games', label: en ? 'Games' : 'Oyunlar', title: esc((en ? 'The last day you played' : 'Son oynadığın gün') + (day && day.iso ? ` · ${lineDayText(day.iso, en)}` : '')) };
+    }
+    if (p.t === 'event') {
+      if (!state.ownEvents) return undefined;
+      const e = state.ownEvents.find(x => x.id === p.id);
+      return e ? Object.assign(eventWords(e, en), { icon: 'event', plan: e.audience === 'petek' }) : null;
+    }
+    if (!state.won) return undefined;
+    const m = state.won.find(x => x.key === p.k);
+    return m ? Object.assign(milestoneWords(m, en), { won: true }) : null;
+  }
+  const PIECE_ICON = { event: 'event', won: 'medal' };
+
+  function piecesEditorHTML(state) {
+    const en = profileIsEn(state.I18N);
+    const T = (tr, eng) => esc(en ? eng : tr);
+    const { pieces, pieceOpen, profile } = state;
+    const max = pieceMax(profile);
+    const msg = '<div class="ui-note ui-err po-msg" id="po-piece-msg" role="status"></div>';
+    const words = (p) => {
+      const w = pieceWords(p, state);
+      return w || { icon: PIECE_ICON[p.t], label: p.t === 'event' ? (en ? 'Event' : 'Etkinlik') : (en ? 'Achievement' : 'Başarı'),
+        title: w === null ? T('Artık yok, sayfanda görünmüyor', 'Gone, it does not show on your page') : '…' };
     };
-    const form = (s, i) => {
-      const d = state.promptDrafts[i] || s || { q: '', a: '' };
-      // A question standing in one slot is greyed out in the other two.
-      const taken = slots.filter((x, j) => j !== i && x).map(x => x.q);
-      const opts = PROFILE_PROMPTS.map(p => `<option value="${p.id}"${p.id === d.q ? ' selected' : ''}${taken.includes(p.id) ? ' disabled' : ''}>${esc(text(p.id))}</option>`).join('');
+    const lines = (w, extra) => `<span class="po-pl-q">${esc(w.label)}${extra || ''}</span><span class="po-pl-a">${w.title}</span>`;
+    const unsaved = (key) => (state.pieceDrafts.has(key) ? `<span class="po-pl-draft">${T('Kaydedilmedi', 'Not saved')}</span>` : '');
+    const cancel = `<button type="button" class="ui-link" data-piece-close>${T('Vazgeç', 'Cancel')}</button>`;
+    // Up, down and off, on a piece that is already on the page.
+    const tools = (i) => `
+              <div class="po-piece-tools">
+                <button type="button" class="ui-btn ui-ghost ui-small" data-piece-move="-1"${i ? '' : ' disabled'} aria-label="${T('Yukarı al', 'Move up')}">↑</button>
+                <button type="button" class="ui-btn ui-ghost ui-small" data-piece-move="1"${i < pieces.length - 1 ? '' : ' disabled'} aria-label="${T('Aşağı al', 'Move down')}">↓</button>
+                <button type="button" class="ui-link po-delete" data-piece-del>${T('Kaldır', 'Remove')}</button>
+              </div>`;
+
+    const promptForm = (p, key) => {
+      const d = state.pieceDrafts.get(key) || p || { q: '', a: '' };
+      // A question already on the page is greyed out.
+      const taken = pieces.filter(x => x !== p && x.t === 'prompt').map(x => x.q);
+      const opts = PROFILE_PROMPTS.map(q => `<option value="${q.id}"${q.id === d.q ? ' selected' : ''}${taken.includes(q.id) ? ' disabled' : ''}>${esc(en ? q.en : q.tr)}</option>`).join('');
+      return `
+              <select class="ui-field" id="po-prompt-sel" aria-label="${T('Soru', 'Question')}">
+                <option value="">${T('Bir soru seç', 'Pick a question')}</option>${opts}
+              </select>
+              <textarea class="ui-field" id="po-prompt-in" rows="2" maxlength="${PROFILE_ANSWER_LEN}" aria-label="${T('Cevabın', 'Your answer')}" placeholder="${T('Cevabın', 'Your answer')}">${esc(d.a)}</textarea>
+              <div class="po-prompt-foot">
+                <button type="button" class="ui-btn ui-small" data-piece-save>${T('Kaydet', 'Save')}</button>
+                ${cancel}
+                <span class="po-prompt-count" id="po-prompt-count">${d.a.length}/${PROFILE_ANSWER_LEN}</span>
+              </div>`;
+    };
+    // What there is to choose from, less what is already up.
+    const LIST = 8;
+    const choices = (list, none) => {
+      if (list === undefined) return `<p class="ui-note">${T('Bakılıyor…', 'Looking…')}</p>`;
+      if (list === null) return `<p class="ui-note">${T('Şu an bakılamadı, sonra tekrar dene.', 'Could not look just now, try again later.')}</p>`;
+      if (!list.length) return `<div class="ui-empty">${none}</div>`;
+      const shown = state.pieceAll ? list : list.slice(0, LIST);
+      return shown.map(p => `<button type="button" class="ui-box po-pl" data-piece-put="${esc(JSON.stringify(p))}">${lines(words(p))}</button>`).join('')
+        + (list.length > shown.length ? `<button type="button" class="ui-link" data-piece-all>${T(`${list.length - shown.length} tane daha`, `Show ${list.length - shown.length} more`)}</button>` : '');
+    };
+    const adder = () => {
+      const kinds = piecesOn(profile)
+        ? [['prompt', T('Soru', 'Question')], ['event', T('Etkinlik', 'Event')], ['won', T('Başarı', 'Achievement')], ['games', T('Oyunlar', 'Games')]].filter(k => k[0] !== 'games' || !pieces.some(p => p.t === 'games'))
+        : [];
+      const kind = kinds.length ? state.pieceKind : 'prompt';
+      const up = (t, k) => pieces.filter(p => p.t === t).map(p => p[k]);
+      const evs = state.line ? state.ownEvents : undefined;
+      const day = state.line ? state.line.day : undefined;
+      const inner = kind === 'prompt' ? promptForm(null, 'new')
+        : kind === 'event' ? choices(evs && evs.filter(e => !up('event', 'id').includes(e.id)).map(e => ({ t: 'event', id: e.id })),
+            up('event', 'id').length ? T('Düzenlediğin başka etkinlik yok.', 'You have put on no other events.') : T('Henüz bir etkinlik düzenlemedin.', 'You have not put on an event yet.'))
+        : kind === 'won' ? choices(state.won && state.won.filter(m => !up('won', 'k').includes(m.key)).map(m => ({ t: 'won', k: m.key })),
+            up('won', 'k').length ? T('Başka başarın yok.', 'You have no other achievements.') : T('Henüz bir başarın yok. Haftayı ilk beşte bitirirsen burada çıkar.', 'No achievements yet. Finish a week in the top five and it turns up here.'))
+        : kind === 'games' ? choices(day && (day.iso ? [{ t: 'games' }] : []), T('Daha oynamadın.', 'You have not played yet.'))
+        : '';
       return `
             <div class="ui-box po-prompt-ed">
-              <select class="ui-field" id="po-prompt-sel" aria-label="${esc(en ? 'Question' : 'Soru')}">
-                <option value="">${esc(en ? 'Pick a question' : 'Bir soru seç')}</option>${opts}
-              </select>
-              <textarea class="ui-field" id="po-prompt-in" rows="2" maxlength="${PROFILE_ANSWER_LEN}" aria-label="${esc(en ? 'Your answer' : 'Cevabın')}" placeholder="${esc(en ? 'Your answer' : 'Cevabın')}">${esc(d.a)}</textarea>
-              <div class="po-prompt-foot">
-                <button type="button" class="ui-btn ui-small" data-po-save>${esc(en ? 'Save' : 'Kaydet')}</button>
-                <button type="button" class="ui-link" data-po-cancel>${esc(en ? 'Cancel' : 'Vazgeç')}</button>
-                ${s ? `<button type="button" class="ui-link po-delete" data-po-del>${esc(en ? 'Remove' : 'Kaldır')}</button>` : ''}
-                <span class="po-prompt-count" id="po-prompt-count">${d.a.length}/${PROFILE_ANSWER_LEN}</span>
-              </div>
-              <div class="ui-note ui-err po-msg" id="po-prompts-msg" role="status"></div>
+              ${kinds.length ? `<div class="ui-label">${T('Ne koyacaksın?', 'What will you put here?')}</div>
+              <div class="ui-chips po-kinds" role="radiogroup">${kinds.map(([k, w]) => `<button type="button" class="ui-chip" role="radio" data-piece-kind="${k}" aria-checked="${kind === k}">${w}</button>`).join('')}</div>` : ''}
+              ${inner}
+              ${kind === 'prompt' ? '' : `<div class="po-prompt-foot">${cancel}</div>`}
+              ${msg}
             </div>`;
     };
+
+    const rows = pieces.map((p, i) => {
+      const w = words(p);
+      return stopHTML(w.icon, pieceOpen !== i
+        ? `<button type="button" class="ui-box po-pl" data-piece-open="${i}" aria-expanded="false">${lines(w, unsaved(p))}</button>`
+        : `<div class="ui-box po-prompt-ed">
+              ${p.t === 'prompt' ? promptForm(p, p) : `<div class="po-pl-full">${lines(w)}</div>
+              ${w.plan ? `<p class="ui-note">${T('Bunu, etkinliği kime açtıysan onlar görür.', 'Whoever you opened the event to sees this.')}</p>` : ''}
+              <div class="po-prompt-foot"><button type="button" class="ui-link" data-piece-close>${T('Kapat', 'Close')}</button></div>`}
+              ${tools(i)}
+              ${msg}
+            </div>`, w.won ? 'po-stop-won' : '');
+    });
+    // Empty places: three to begin with, then always one more, up to the most.
+    if (pieceOpen === 'new') rows.push(stopHTML('plus', adder(), 'po-stop-off'));
+    else for (let i = pieces.length; i < Math.min(max, Math.max(3, pieces.length + 1)); i++) {
+      rows.push(stopHTML('plus', `<button type="button" class="po-pl po-pl-empty" data-piece-open="new" aria-expanded="false">+ ${piecesOn(profile) ? T('Bir şey koy', 'Put something here') : T('Bir soru seç', 'Pick a question')}${i === pieces.length ? unsaved('new') : ''}</button>`, 'po-stop-off'));
+    }
     return `
-        <section class="po-sec" id="po-prompts-ed">
-          <div class="ui-label">${esc(en ? 'Three questions' : 'Üç soru')}</div>
-          ${slots.map((s, i) => state.promptOpen === i ? form(s, i) : line(s, i)).join('')}
+        <section class="po-sec" id="po-pieces">
+          <div class="ui-label">${T('Sayfan', 'Your page')} · ${pieces.length}/${max}</div>
+          <p class="ui-note">${en ? 'Shown in this order.<br>An empty place is seen by nobody.' : 'Bu sırayla görünür.<br>Boş yeri kimse görmez.'}</p>
+          <ol class="po-line po-line-ed">${rows.join('')}</ol>
         </section>`;
   }
-
-  // Three places that keep their position while the sheet is open (the
-  // stored array is compact, so taking the first one off would otherwise
-  // slide the other two up under the reader's finger). What is typed and
-  // not saved is kept per place in promptDrafts.
-  function ensurePromptSlots(state) {
-    if (state.promptSlots) return;
-    const have = profilePrompts(state.profile);
-    state.promptSlots = Array.from({ length: PROFILE_PROMPT_COUNT }, (_, i) =>
-      (have[i] ? { q: have[i].q, a: have[i].a } : null));
-    state.promptDrafts = {};
-    state.promptOpen = null;
+  // Something it was waiting for has landed. Never under somebody typing.
+  function repaintPieces(state) {
+    const cur = document.getElementById('po-pieces');
+    if (!cur || cur.querySelector('#po-prompt-sel, #po-prompt-in')) return;
+    cur.outerHTML = piecesEditorHTML(state);
+    wirePieces(state);
   }
 
   async function saveProfileFields(state, patch) {
@@ -6801,7 +6787,7 @@
   }
   function profileSaveError(err, en) {
     if (err && (err.code === '42703' || err.code === 'PGRST204'))
-      return en ? 'The database is missing db/profile_prompts.sql.' : 'Veritabanında db/profile_prompts.sql eksik.';
+      return en ? 'The database is missing a file from db/ (profile_prompts, profile_items).' : 'Veritabanında db/ dosyalarından biri eksik (profile_prompts, profile_items).';
     return en ? 'Could not save. Try again.' : 'Kaydedilemedi, tekrar dene.';
   }
 
@@ -6871,60 +6857,89 @@
     });
   }
 
-  function wireProfilePromptsEditor(state) {
-    const sec = document.getElementById('po-prompts-ed');
+  function wirePieces(state) {
+    const sec = document.getElementById('po-pieces');
     if (!sec) return;
     const en = profileIsEn(state.I18N);
     const sel = document.getElementById('po-prompt-sel');
     const ta = document.getElementById('po-prompt-in');
-    const say = (text) => { const m = document.getElementById('po-prompts-msg'); if (m) m.textContent = text; };
-    const show = (i) => {
-      state.promptOpen = i;
-      const cur = document.getElementById('po-prompts-ed');
+    const say = (text) => { const m = document.getElementById('po-piece-msg'); if (m) m.textContent = text; };
+    const at = state.pieceOpen;
+    const key = at === 'new' ? 'new' : state.pieces[at];
+    const show = (next, kind) => {
+      state.pieceOpen = next;
+      state.pieceKind = kind || null;
+      state.pieceAll = false;
+      paint();
+    };
+    const paint = () => {
+      const cur = document.getElementById('po-pieces');
       if (!cur) return;
-      cur.outerHTML = profilePromptsEditorHTML(state);
-      wireProfilePromptsEditor(state);
+      cur.outerHTML = piecesEditorHTML(state);
+      wirePieces(state);
+    };
+    // Written the moment something is put, moved or taken off.
+    const commit = async (next, open) => {
+      const out = next.map(p => Object.assign({}, p));
+      const asked = out.filter(p => p.t === 'prompt').slice(0, PROFILE_PROMPT_COUNT).map(p => ({ q: p.q, a: p.a }));
+      const patch = piecesOn(state.profile) ? { profile_items: out, profile_prompts: asked } : { profile_prompts: asked };
+      const were = Array.from(sec.querySelectorAll('button, select, textarea')).filter(x => !x.disabled);
+      were.forEach(x => { x.disabled = true; });
+      try {
+        await saveProfileFields(state, patch);
+        Object.assign(state.profile, patch);
+        state.pieces = next;
+        show(open == null ? null : open);
+        return true;
+      } catch (err) {
+        console.error('[profil sayfası]', err);
+        were.forEach(x => { x.disabled = false; });
+        say(profileSaveError(err, en));
+        return false;
+      }
     };
     const keep = () => {
-      const i = state.promptOpen, s = state.promptSlots[i];
-      if (sel.value === (s ? s.q : '') && ta.value === (s ? s.a : '')) delete state.promptDrafts[i];
-      else state.promptDrafts[i] = { q: sel.value, a: ta.value };
+      const p = at === 'new' ? { q: '', a: '' } : key;
+      if (sel.value === p.q && ta.value === p.a) state.pieceDrafts.delete(key);
+      else state.pieceDrafts.set(key, { q: sel.value, a: ta.value });
       say('');
-    };
-    // Written the moment it is saved or removed, one answer at a time.
-    const commit = async (value) => {
-      const i = state.promptOpen;
-      const slots = state.promptSlots.slice();
-      slots[i] = value;
-      const out = slots.filter(Boolean);
-      sec.querySelectorAll('button, select, textarea').forEach(x => { x.disabled = true; });
-      try {
-        await saveProfileFields(state, { profile_prompts: out });
-        state.promptSlots = slots;
-        state.profile.profile_prompts = out;
-        delete state.promptDrafts[i];
-        show(null);
-      } catch (err) {
-        console.error('[profil soru]', err);
-        sec.querySelectorAll('button, select, textarea').forEach(x => { x.disabled = false; });
-        say(profileSaveError(err, en));
-      }
     };
     if (sel) sel.addEventListener('change', () => { keep(); if (sel.value && !ta.value) ta.focus(); });
     if (ta) ta.addEventListener('input', () => {
       keep();
       document.getElementById('po-prompt-count').textContent = `${ta.value.length}/${PROFILE_ANSWER_LEN}`;
     });
-    sec.addEventListener('click', (e) => {
-      const opener = e.target.closest('[data-po-open]');
-      if (opener) { show(Number(opener.dataset.poOpen)); return; }
-      if (e.target.closest('[data-po-cancel]')) { delete state.promptDrafts[state.promptOpen]; show(null); return; }
-      if (e.target.closest('[data-po-del]')) { commit(null); return; }
-      if (e.target.closest('[data-po-save]')) {
+    sec.addEventListener('click', async (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const d = b.dataset, pieces = state.pieces;
+      if (d.pieceOpen != null) {
+        const isNew = d.pieceOpen === 'new';
+        // What was half written there is what it opens on again.
+        show(isNew ? 'new' : Number(d.pieceOpen), isNew && state.pieceDrafts.has('new') ? 'prompt' : null);
+      } else if (d.pieceKind) {
+        show('new', d.pieceKind);
+      } else if (d.pieceAll != null) {
+        state.pieceAll = true; paint();
+      } else if (d.pieceClose != null) {
+        state.pieceDrafts.delete(key); show(null);
+      } else if (d.piecePut) {
+        commit(pieces.concat(JSON.parse(d.piecePut)));
+      } else if (d.pieceDel != null) {
+        if (await commit(pieces.filter((_, i) => i !== at))) state.pieceDrafts.delete(key);
+      } else if (d.pieceMove) {
+        const to = at + Number(d.pieceMove), next = pieces.slice();
+        next.splice(to, 0, next.splice(at, 1)[0]);
+        commit(next, to);
+      } else if (d.pieceSave != null) {
         const a = ta.value.replace(/\s+/g, ' ').trim();
         if (!sel.value) { say(en ? 'Pick a question first.' : 'Önce bir soru seç.'); return; }
         if (!a) { say(en ? 'Write an answer first.' : 'Önce bir cevap yaz.'); return; }
-        commit({ q: sel.value, a: a.slice(0, PROFILE_ANSWER_LEN) });
+        const p = { t: 'prompt', q: sel.value, a: a.slice(0, PROFILE_ANSWER_LEN) };
+        const next = at === 'new' ? pieces.concat(p) : pieces.map((x, i) => (i === at ? p : x));
+        const draft = state.pieceDrafts.get(key);
+        state.pieceDrafts.delete(key);
+        if (!(await commit(next)) && draft) state.pieceDrafts.set(key, draft);
       }
     });
   }
@@ -6968,7 +6983,7 @@
     // Three faces, one at a time: Profil ('account', where it opens) is
     // this member's page as everybody else sees it and nothing on it can be
     // changed; Kişiselleştir is what they see and you choose (badges,
-    // avatar, tags, prompts); Ayarlar is yours alone (the app's colours,
+    // avatar, tags, the pieces of the page); Ayarlar is yours alone (the app's colours,
     // the kefil code and the people vouched for, the account, the way out).
     const face = state.face || (customizing ? 'customize' : 'account');
     const onAccount = face === 'account';
@@ -6997,7 +7012,7 @@
     // in ("Sign out" would otherwise print "SİGN OUT").
     const lang = (I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr';
     const extrasEd = customizing && show.settings && profileExtrasOn(profile);
-    if (extrasEd) ensurePromptSlots(state);
+    if (extrasEd) ensurePieces(state);
     state.badgeSlot = null;   // the list of badges starts shut on every face
     return `
       <div class="po-page" lang="${lang}">
@@ -7013,7 +7028,7 @@
 
         ${customizing ? avatarStepsHTML(state) : ''}
 
-        ${extrasEd ? profileTagsEditorHTML(state) + profilePromptsEditorHTML(state) : ''}
+        ${extrasEd ? profileTagsEditorHTML(state) + piecesEditorHTML(state) : ''}
 
         ${face === 'settings' && show.settings ? `
         <section class="po-sec">
@@ -7051,15 +7066,16 @@
   }
 
   // Your own Profil face: what everybody else sees, and nothing on it to
-  // change. It lands with state.line; until then the games' stop holds its
-  // place.
+  // change. It lands with state.line. With nothing put on it yet there is
+  // one dashed line instead, which leads to the face it is made on.
   function ownPublicHTML(state) {
     const { I18N, line, profile, kefilOfUser: k } = state;
-    if (!line) {
-      return `<ol class="po-line">${stopHTML('games', `<div class="ui-label">${profileIsEn(I18N) ? 'Games' : 'Oyunlar'}</div><div class="po-games-wait"></div>`)}</ol>`;
-    }
+    const en = profileIsEn(I18N);
+    if (!line) return profilePieces(profile).length ? '<div class="po-games-wait"></div>' : '';
     const kefil = k ? esc((`${k.first_name || ''} ${k.last_name || ''}`.trim() || I18N.t('profile.unnamed')).toLocaleUpperCase('tr-TR')) : '';
-    return publicBodyHTML({ line, profile, kefil, events: state.ownEvents, I18N });
+    const bare = profileExtrasOn(profile) && !profilePieces(profile).length
+      ? `<button type="button" class="po-pl po-pl-empty" data-go-customize>+ ${esc(en ? 'Put something on your page' : 'Sayfana bir şey koy')}</button>` : '';
+    return bare + publicBodyHTML({ line, profile, kefil, events: state.ownEvents, I18N });
   }
 
   function wireSettingsEvents(state) {
@@ -7075,37 +7091,40 @@
     // this was opened from (see PROFILE_SECTIONS). The petek is no
     // longer one of them — it is a page of its own now (Hane), with its
     // own render path (see mountHivePage).
-    if (document.getElementById('po-public')) {
-      const body = document.getElementById('profile-overlay-body');
+    if (document.getElementById('po-public') || document.getElementById('po-pieces')) {
       const paint = () => {
         // Closed and opened again, or another face up by now.
         const box = document.getElementById('po-public');
-        if (_ov !== state || !box) return;
+        if (_ov !== state) return;
+        repaintPieces(state);
+        if (!box) return;
         box.innerHTML = ownPublicHTML(state);
-        wireLinePrompts(box);
-        fillBand(sb, user.id, I18N, body, state.line.sozcu, state.profile);
+        const go = box.querySelector('[data-go-customize]');
+        if (go) go.addEventListener('click', () => showFace('customize'));
+        fillBand(sb, user.id, I18N, document.getElementById('profile-overlay-body'), state.line.sozcu, state.profile);
       };
       if (state.line) paint();
       else {
-        if (!state.lineAsk) state.lineAsk = Promise.all([fetchLineData(sb, user.id), memberKefilEvents(sb, user.id)]);
+        if (!state.lineAsk) state.lineAsk = Promise.all([fetchLineData(sb, user.id, true), memberKefilEvents(sb, user.id)]);
         state.lineAsk.then(([line, events]) => { state.line = line; state.ownEvents = events; paint(); });
       }
     }
     // The three faces, one press each. A face always opens at rest, with
     // nothing on it unfolded.
-    document.querySelectorAll('.po-actions [data-face]').forEach(b => b.addEventListener('click', () => {
-      const face = b.dataset.face;
+    function showFace(face) {
       if (state.face === face) return;
       state.face = face;
       state.tagsOpen = false;
-      state.promptOpen = null;
+      state.pieceOpen = null;
       state.customizing = face === 'customize';
       renderOverlayBody();
       const body = document.getElementById('profile-overlay-body');
       if (body) body.scrollTop = 0;
-    }));
+    }
+    document.querySelectorAll('.po-actions [data-face]').forEach(b => b.addEventListener('click', () => showFace(b.dataset.face)));
     wireProfileTagsEditor(state);
-    wireProfilePromptsEditor(state);
+    wirePieces(state);
+    askWon(state);
     wirePaletteChips(state);
     // The same three actions the petek's Sen depth carries — see
     // wireCopyCode/doSignOut/doDeleteAccount above for why the behaviour

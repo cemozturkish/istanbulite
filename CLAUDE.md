@@ -5161,8 +5161,8 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `logo` | somebody stands beside the reader and the logo was never pressed (`logoIntroSoon`: a join, a launch, coming back to the petek) | press the logo |
 | `whole` | the logo is first pressed (`setHiveWhole(true)`) | everybody joined one way or another; it resets every month and a bond holds until then, so choose well; press again to come back; **hold** the logo for the language. Never that people met face to face |
 | `member` | a member is first named on the bar (`ist-hive-pick`) | press the name for their profile; nobody messages anybody |
-| `profile` | the reader's own profile sheet first opens | everybody sees it; what writes itself there, and Kişiselleştir for the rest |
-| `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, three questions / only you see it, the app's colours, the kefil code |
+| `profile` | the reader's own profile sheet first opens | everybody sees it; they choose what stands on it, in Kişiselleştir |
+| `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, the page's places / only you see it, the app's colours, the kefil code |
 | `badges` | a badge place is first pressed | what the badges say, and why some are faded. Nothing is said about badges earned at evenings: there are none yet |
 | `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the two buttons; that notes are read by pressing the logo / the games, the petek's results (the logo: everybody's), scores on Instagram |
 | `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on Tümcel and Çengel (İkilem teaches itself) | what to do first |
@@ -5395,32 +5395,32 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
   "durak". The rail is a drawing only.
 - **The band**: total points, weeks won, times Sözcü. A zero is not printed; with none of the three, or
   a board that could not be read, there is no band.
-- **The rail**, latest first, each a hexagon on a red rail and each left out when it has nothing to
-  say: **the evenings they put on that are still ahead**, **the last day they played** ("Dün · 31 puan": each game's score and its board as colours, never
-  letters; points are `IstScoreboard.totals` for that day, bonuses included), **one answer at a time**
-  (a stack of cards, `wireLinePrompts`: the feet of the others show under the top one, a sideways throw or ‹ 1 / 3 › sends it to the back; all as tall as the longest, so turning moves nothing), then **the evenings they put on that are over** and the
-  milestones, in one date order. The kefil is a row under the rail (on another member's sheet
-  pressing the name walks the chain). Somebody who has never played reads "Daha oynamadı".
-- **Each hexagon says what its stop is** (`LINE_ICONS`, `lineNodeHTML`): a gamepad for the games, a
-  calendar for an evening they put on, a cup for a week won, a crown for a month, a medal for second to
-  fifth, a cake for a year as a member. A new kind of stop needs its own drawing there.
-- **Milestones** (`milestonesOf`, `milestoneAgo`, `addMilestones`; a FILLED hexagon): where they finished
-  in each finished week and month, and the last year completed as a member. The city's first five are said
-  by place ("GEÇEN HAFTA · İstanbul ikincisi oldu", "Ayın İstanbul birincisi oldu"); somebody below those
-  who came first among their own district's players reads "Bakırköy birincisi oldu"; anybody else has none
-  for that period. The label is how long ago it was, so the same stop reads "3 ay önce" three months on.
-  They are `IstScoreboard.memberRecord`'s `weeks` / `months` (the city board's own points, the admin
-  counted; ties share a place; the band counts only İstanbul firsts; a month the record starts part way
-  through, November 2026, has none), so they land with the band.
-- **What is over shows eight deep** (`LINE_PAST_SHOWN`, `foldLine`), evenings and milestones together;
-  "N tane daha" at the foot of the line lets the rest in.
-- **The evenings they PUT ON are stops on the line, all of them** (`memberKefilEvents`,
-  `eventStopsHTML`): the city evenings they are kefil of and their own plans. One ahead (or running)
-  stands above the last day played and opens its card on the map; one that is over says how long ago it
-  was, like a milestone, and is not pressable. The district is in capitals; a city evening adds
-  "etkinlik kefili", a plan of their own adds nothing. Asked through the reader's own session, so a plan that does not reach the reader
-  is not in it; a city evening must have been in a paper; a running range is not over. **Which evenings a
-  member goes to or went to is not on a profile** (the owner's call).
+- **The rail**: what the member PUT there, in their own order, up to six pieces, every one optional
+  (`profilePieces`, `pieceStopHTML`; `profiles.profile_items`, `db/profile_items.sql`). **Nothing goes on it
+  by itself** (the owner's call); the head and the band are the only automatic part. A piece is an
+  **answer** to a question (each a card of its own, no longer a stack), an **evening they put on**, a
+  **place they finished in**, or the **last day they played** ("Dün · 31 puan": each game's score and its
+  board as colours, never letters; it moves on with every day they play). The kefil is a row under the rail
+  (on another member's sheet pressing the name walks the chain).
+- **Each hexagon says what its stop is** (`LINE_ICONS`, `lineNodeHTML`): a bubble for an answer, a gamepad
+  for the games, a calendar for an evening, a cup for a week won, a crown for a month, a medal for second to
+  fifth, a cake for a year as a member. A new kind needs its own drawing there, a branch in `pieceStopHTML`,
+  `pieceWords` and `piecesEditorHTML`, and its shape in `profile_item_ok`.
+- **An evening and a place are only pointed at** (`{t:'event', id}`, `{t:'won', k}`): whoever opens the page
+  looks them up again. An evening must be that member's own (`memberKefilEvents`, through the reader's
+  session, so a plan that does not reach the reader is not drawn; a city evening must have been in a paper).
+  A place must be on the board (`milestonesOf`, `fillWon`; it lands with the band). Never store the words.
+- **Places** (`milestonesOf`, `milestoneAgo`; a FILLED hexagon): each finished week and month they were in the
+  city's first five of, or came first in among their own district's players, and the last year completed as
+  a member (`k: 'year'`). From `IstScoreboard.memberRecord`'s `weeks` / `months` (the admin counted; ties
+  share a place; the band counts only İstanbul firsts; November 2026 has no month). The label says how long
+  ago it was, so the same stop reads "3 ay önce" three months on.
+- **An evening** still ahead (or running) opens its card on the map; one that is over says how long ago it
+  was and is not pressable. A city evening adds "etkinlik kefili", a plan of their own nothing. **Which
+  evenings a member goes to or went to is not on a profile** (the owner's call).
+- `profile_items` null is a member who has not arranged anything: the answers in `profile_prompts` stand
+  there and nothing else. `profile_prompts` goes on being written with the first three answers, for an app
+  that has not been updated. Without the column the editor offers questions only.
 
 ### Your own profile — one page, three versions (`PROFILE_SECTIONS`)
 
@@ -5438,10 +5438,11 @@ inked and pressed down.
 
 - **Profil** (`'account'`, where it opens): the reader's page **as everybody else sees it**, and
   nothing on it can be changed. It prints `publicBodyHTML`, the same function another member's sheet
-  prints, so the two cannot drift.
+  prints, so the two cannot drift. With nothing put on it there is one dashed line that leads to
+  Kişiselleştir.
 - **Kişiselleştir** (`'customize'`): what others see and you choose — the badges (in the head),
-  Avatar, Etiketler, Üç soru. **Everything on it is minimal until it is pressed** (see "Tags and
-  prompts").
+  Avatar, Etiketler, **Sayfan** (the six places of the rail). **Everything on it is minimal until it is
+  pressed** (see "Tags and the pieces").
 - **Ayarlar** (`'settings'`): yours alone — **Renk**, the kefil code and the people vouched for
   (`kefaletHTML`), **Hesap**, Çıkış Yap and Hesabımı Sil.
 
@@ -5865,28 +5866,30 @@ stickers any more: nothing is dragged onto the avatar.
   follows both palettes and the night. A statue is drawn square by square in
   ink (`badgeRows`), a number in light squares with an ink shadow (`badgeText`). A new one is an entry in `BADGE_ART` and a line in `BADGES`. The rule is checked in the client only.
 
-### Tags and prompts — `db/profile_prompts.sql`
+### Tags and the pieces — `db/profile_prompts.sql`, `db/profile_items.sql`
 
 A profile reads like a card you could walk up to somebody about. Under the name stands a row of
 **tags** (up to 8, 1–24 characters each, printed in capitals, each with its own `lang` from `tagLang`). Where somebody was
 born is a badge now, not a tag (`show_birthplace` stays in the database and nothing reads it). Then
-**three prompts**, each a question from
-`PROFILE_PROMPTS` in profile-card.js answered in the member's own words (≤160 characters), laid
-one at a time on the line between two stops (question small and quiet, answer large). Every
+the **pieces** (see "The line"). A question piece is one of
+`PROFILE_PROMPTS` in profile-card.js answered in the member's own words (≤160 characters;
+question small and quiet, answer large). Every
 question points outward — a place, an evening, something to teach or argue about.
 
 - Columns: `profile_tags text[]`, `show_birthplace boolean`, `profile_prompts jsonb` (`[{q, a}]`,
   `q` is the prompt's id — never renumber or reuse one). Check constraints `profile_tags_ok` /
   `profile_prompts_ok`. Written through the ordinary own-row policy; `protect_profile_columns`
   does not touch them.
-- The tags are shown on both sheets (`profileTagsHTML`), the prompts on the line
-  (`linePromptsHTML`), your own Profil face included.
+- The tags are shown on both sheets (`profileTagsHTML`), your own Profil face included.
 - Edited on the Kişiselleştir face, which **at rest is not a form**. The tags stand as the row they
   are, with a dashed "+ Etiket ekle"; pressing it or any tag opens the editor (`state.tagsOpen`: a ×
-  on each tag, the field, the suggestions, Bitti). Each prompt is one line
-  (`state.promptOpen`), and pressing one opens that one alone: question, answer, Kaydet / Vazgeç /
-  Kaldır. Tags commit as they are pressed, a prompt when it is saved; an answer typed and not saved
-  is kept while the sheet is open and its line says "Kaydedilmedi" (`promptDrafts`).
+  on each tag, the field, the suggestions, Bitti); tags commit as they are pressed.
+- **The pieces are edited as the rail itself** (`piecesEditorHTML` / `wirePieces`, `#po-pieces`): a line per
+  piece beside its hexagon and dashed "+ Bir şey koy" places (three to begin with, then always one more, up
+  to `PIECE_MAX`). Pressing an empty place asks what goes there (Soru · Etkinlik · Başarı · Oyunlar) and lists
+  only what this member really has; a press puts it up and saves. Pressing one that is up opens it alone:
+  ↑ ↓, Kaldır, and for a question its form. An answer typed and not saved is kept while the sheet is open and
+  its line says "Kaydedilmedi" (`pieceDrafts`).
 - Gated on the database: a row without `profile_prompts` draws nothing and offers no editor; the
   member sheet asks for the two columns in a separate query so it still opens without them.
 - Reported like the rest of a member, from Şikayet et at the foot of their sheet.

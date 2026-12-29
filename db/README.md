@@ -130,3 +130,7 @@ SQL testleri, çekirdek şema bu depoda olmadığından küçük bir test şemas
 ## İkilem
 
 `ikilem.sql`, beşinci oyunu kurar: soru bankası, günün dört anketi, oylar ve oyunun okuduğu işlevler. `game_night_slots_v2_three.sql` ve `petek_no_bonds.sql`'den sonra çalıştırın. **Dosya çalışmadan İkilem hiçbir günün oyunlarına konamaz**; yönetici ekranı bunu söyler, diğer oyunlar etkilenmez. Tablolar üyelere tamamen kapalıdır: üye yalnızca cevapladığı anketin sonucunu, bir de kendi peteğindekilerin aynı ankete verdiği cevabı görür.
+
+## Üyenin kendi kurduğu sayfa
+
+`profile_items.sql`, profilde duracak şeyleri üyenin seçmesini sağlar: en fazla altı parça (soru, düzenlediği etkinlik, başarı, son oynadığı gün), kendi sırasıyla. `profile_prompts.sql`'den sonra çalıştırın. **Dosya çalışmadan Kişiselleştir'de yalnızca sorular konabilir.** Daha önce cevaplanmış sorular olduğu yerde durur, taşımak gerekmez.

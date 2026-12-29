@@ -67,10 +67,10 @@
         },
         {
           at: 'me',
-          k:     { tr: 'Avatar', en: 'Avatar' },
-          title: { tr: 'Avatarına yeni saçlar, kıyafetler', en: 'New hair and clothes for your avatar' },
-          body:  { tr: 'Adına bas, Kişiselleştir’i aç: 8 yeni saç, 3 kıyafet. Gözlük, kulaklık, küpe rozetle açılır. 10 kez birinciye rozet var.',
-                   en: 'Press your name and open Customize: 8 new hairstyles, 3 new tops. Badges open accessories. Coming first 10 times has a badge.' },
+          k:     { tr: 'Profilin', en: 'Your profile' },
+          title: { tr: 'Sayfanda ne duracağını sen seç', en: 'You choose what stands on your page' },
+          body:  { tr: 'Adına bas, Kişiselleştir’i aç: soru, etkinlik, başarı, istediğini koy. Avatarın için 8 yeni saç, 3 kıyafet de orada.',
+                   en: 'Press your name and open Customize: put up a question, an event, an achievement. 8 new hairstyles and 3 new tops are there too.' },
         },
         {
           at: 'games',

@@ -27,6 +27,8 @@
   const FILLED = {
     cover_badges: [{ id: 'boga', slot: 0 }], profile_tags: ['kahve', 'eski plaklar', 'balıkçı', 'yürüyüş'],
     profile_prompts: [{ q: 'pazar', a: 'Kadıköy’den vapura binip karşıda kahvaltı.' }],
+    // e0 is the reader's own evening; Ayşe's page, which has the same list, must not draw it.
+    profile_items: [{ t: 'prompt', q: 'pazar', a: 'Kadıköy’den vapura binip karşıda kahvaltı.' }, { t: 'event', id: 'e0' }, { t: 'won', k: 'month:2026-12' }, { t: 'prompt', q: 'cay', a: 'Moda’da en iyi demlenen çayı biliyorum.' }, { t: 'games' }],
   };
 
   // ── The app on one phone ──
