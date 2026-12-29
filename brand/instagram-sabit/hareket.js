@@ -8,7 +8,7 @@ const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const out = (x) => 1 - Math.pow(1 - x, 3);
 const pop = (x) => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
 const mix = (a, b, x) => a + (b - a) * x;
-const INK = '#161616', RED = '#B93631', GONE = '#d6d6d6';
+const INK = '#161616', RED = '#B93631', GONE = '#d5d1c8';
 
 function seek(i, t) {
   const S = document.querySelectorAll('.p')[i], $ = (q) => S.querySelector(q);
@@ -56,14 +56,14 @@ function sozcel(t, op) {
   let s = '', typedAt = 0;
   if (g) for (let j = 0; j < 5; j++) {
     const [x, y] = at(j);
-    s += `<g opacity="${.26 * seg(u, 0, .2)}" transform="translate(${x - 1.5 * W} ${y + H * .75})"><polygon points="${pts(0, 0, W - 9)}" fill="${fill[G[g - 1][1][j]]}"/><text y="26" font-size="72" font-weight="900" text-anchor="middle" fill="${G[g - 1][1][j] === '.' ? INK : '#fff'}">${G[g - 1][0][j]}</text></g>`;
+    s += `<g opacity="${.26 * seg(u, 0, .2)}" transform="translate(${x - 1.5 * W} ${y + H * .75})"><polygon points="${pts(0, 0, W - 9)}" fill="${fill[G[g - 1][1][j]]}"/><text y="26" font-size="72" font-weight="900" text-anchor="middle" fill="${G[g - 1][1][j] === '.' ? INK : '#f3f2ee'}">${G[g - 1][0][j]}</text></g>`;
   }
   for (let j = 0; j < 5; j++) {
     const [x, y] = at(j), keep = locked(j), when = .14 + (keep ? 0 : typedAt++) * .1, typed = keep || u > when;
     const flip = keep ? 1 : seg(u, .62 + j * .05, .8 + j * .05), told = flip > .5, c = G[g][1][j];
     const sq = Math.abs(Math.cos(Math.PI * flip)) || .01, sc = won ? 1 + .06 * Math.sin(Math.PI * seg(u, .98 + j * .04, 1.24 + j * .04)) : typed && !keep ? mix(.9, 1, seg(u, when, when + .1)) : 1;
-    s += `<g transform="translate(${x} ${y}) scale(${sc} ${sc * sq})"><polygon points="${pts(0, 0, W - 9)}" fill="${told ? fill[c] : '#fff'}" stroke="${told ? fill[c] : INK}" stroke-width="5"/>`
-      + (typed ? `<text y="27" font-size="76" font-weight="900" text-anchor="middle" fill="${told ? (c === '.' ? INK : '#fff') : INK}">${G[g][0][j]}</text>` : '') + '</g>';
+    s += `<g transform="translate(${x} ${y}) scale(${sc} ${sc * sq})"><polygon points="${pts(0, 0, W - 9)}" fill="${told ? fill[c] : '#f3f2ee'}" stroke="${told ? fill[c] : INK}" stroke-width="5"/>`
+      + (typed ? `<text y="27" font-size="76" font-weight="900" text-anchor="middle" fill="${told ? (c === '.' ? INK : '#f3f2ee') : INK}">${G[g][0][j]}</text>` : '') + '</g>';
   }
   for (let r = 0; r <= g; r++) for (let j = 0; j < 5; j++) if (r < g || u > .98)
     s += `<polygon points="${pts(192 + r * 268 - 101 + j * 47, 600, 43)}" fill="${fill[G[r][1][j]]}"/>`;
@@ -87,7 +87,7 @@ function tumcel(t, op) {
     const done = q < n, sel = q === n && u > .15 + f * .1, col = q ? RED : INK, dark = done || sel;
     // The gaps close once the four stand in line.
     const shut = done ? 1 : q === n ? seg(u, .95, 1.05) : 0;
-    s += `<div style="position:absolute;left:${x}px;top:${y}px;width:${W + (f < 3 ? G * shut + (shut ? 1 : 0) : 0)}px;height:${H}px;background:${dark ? col : '#fff'};color:${dark ? '#fff' : INK};border:${done || shut === 1 ? 0 : 3}px solid ${dark ? col : INK};z-index:${q === n ? 2 : 1};display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:800;white-space:nowrap;transform:scale(${sel && !go ? .96 : 1})">${Q[q][f]}</div>`;
+    s += `<div style="position:absolute;left:${x}px;top:${y}px;width:${W + (f < 3 ? G * shut + (shut ? 1 : 0) : 0)}px;height:${H}px;background:${dark ? col : '#f3f2ee'};color:${dark ? '#f3f2ee' : INK};border:${done || shut === 1 ? 0 : 3}px solid ${dark ? col : INK};z-index:${q === n ? 2 : 1};display:flex;align-items:center;justify-content:center;font-size:23px;font-weight:800;white-space:nowrap;transform:scale(${sel && !go ? .96 : 1})">${Q[q][f]}</div>`;
   });
   return `<div style="inset:0;opacity:${op}"><div class="k" style="position:absolute;left:28px;top:24px">TÜMCEL</div>
     <div class="t" style="position:absolute;left:28px;top:54px;margin:0">Parçalardan cümle kur.</div>${s}</div>`;
@@ -113,13 +113,13 @@ function birak(t, op) {
   const T = 'Moda sahili bu akşam çok güzel.', n = Math.round(T.length * seg(t, .2, 1.15)), hit = seg(t, 1.25, 1.33) - seg(t, 1.4, 1.5), away = seg(t, 1.5, 1.68);
   const form = `<div style="position:absolute;inset:0;opacity:${1 - away}"><div class="t" style="position:absolute;left:28px;top:54px;margin:0">Peteğe bir not bırak.</div>
     <div style="position:absolute;left:28px;top:140px;width:850px;height:330px;border:3px solid ${INK};padding:30px 34px;font-size:66px;line-height:78px;font-weight:700;letter-spacing:-.02em">${T.slice(0, n)}<span style="color:${RED};font-weight:400">${n < T.length || t < 1.2 ? '|' : ''}</span></div>
-    <div class="btn" style="position:absolute;left:28px;top:${500 + hit * 5}px;width:850px;height:${104 - hit * 5}px;border-bottom-width:${8 - hit * 5}px;border-color:#000;background:${INK};color:#fff;font-size:30px">PETEĞE KOY</div></div>`;
+    <div class="btn" style="position:absolute;left:28px;top:${500 + hit * 5}px;width:850px;height:${104 - hit * 5}px;border-bottom-width:${8 - hit * 5}px;border-color:#000;background:${INK};color:#f3f2ee;font-size:30px">PETEĞE KOY</div></div>`;
   if (away <= 0) return `<div style="inset:0;opacity:${op}"><div class="k" style="position:absolute;left:28px;top:24px">NOTLAR</div>${form}</div>`;
   const W = 148, cx = 453, cy = 432, b = pop(seg(t, 2.05, 2.35));
-  const ring = RING.map(([x, y], k) => { const p = pop(seg(t, 1.6 + (k ? .1 : 0), 1.85 + (k ? .1 + k * .02 : 0))); return hexBox(cx + x * (W + 10), cy + y * (W + 10), W, k ? '#cfcfcf' : RED, face(k ? k * 3 + 2 : 2), `transform:scale(${p})`); }).join('');
+  const ring = RING.map(([x, y], k) => { const p = pop(seg(t, 1.6 + (k ? .1 : 0), 1.85 + (k ? .1 + k * .02 : 0))); return hexBox(cx + x * (W + 10), cy + y * (W + 10), W, k ? '#cdc9c0' : RED, face(k ? k * 3 + 2 : 2), `transform:scale(${p})`); }).join('');
   return `<div style="inset:0;opacity:${op}"><div class="k" style="position:absolute;left:28px;top:24px">NOTLAR</div>${away < 1 ? form : ''}${ring}
     <div class="card" style="position:absolute;left:113px;top:86px;width:680px;padding:22px 30px 26px;transform:scale(${b});transform-origin:50% 112%"><div class="t" style="margin:0;font-size:37px;text-align:center;white-space:nowrap">“${T}”</div>
-    <svg width="60" height="40" style="position:absolute;left:307px;top:100%"><path d="M4 0L30 34L56 0" fill="#fff" stroke="${INK}" stroke-width="7"/></svg></div></div>`;
+    <svg width="60" height="40" style="position:absolute;left:307px;top:100%"><path d="M4 0L30 34L56 0" fill="#f3f2ee" stroke="${INK}" stroke-width="7"/></svg></div></div>`;
 }
 
 // HAFTALIK: the week walks past. Each day an evening, its guest list on the
@@ -153,7 +153,7 @@ function weekFilm(S, $, t) {
   let k = 1; if (walk) { k = pop(seg(u, 0, .24)); if (i < 6) k *= 1 - seg(u, D - .24, D - .1); } else if (t > B - .15 && t < B) k = 0;
   c.style.transform = `scale(${k})`; c.style.transformOrigin = '50% 0'; c.style.opacity = show;
   const press = walk ? seg(u, .34, .4) : 1, mine = GO[walk ? i : 6][0];
-  const b = (txt, hit) => `<div class="btn" style="width:415px;height:76px;border-bottom-width:${mix(8, 3, hit)}px;transform:translateY(${hit * 3}px);${hit ? `background:${RED};border-color:${RED};color:#fff` : press ? 'opacity:.4' : ''}">${txt}</div>`;
+  const b = (txt, hit) => `<div class="btn" style="width:415px;height:76px;border-bottom-width:${mix(8, 3, hit)}px;transform:translateY(${hit * 3}px);${hit ? `background:${RED};border-color:${RED};color:#f3f2ee` : press ? 'opacity:.4' : ''}">${txt}</div>`;
   const R = $('.rsvp'); R.style.height = mid * 98 + 'px';
   R.innerHTML = mid ? `<div style="display:flex;gap:20px;margin-top:20px">${b('GİDİYORUM', mine ? press : 0)}${b('GİTMİYORUM', mine ? 0 : press)}</div>` : '';
   // The guest list: the kefil in the middle, everybody answering in turn.
@@ -161,8 +161,8 @@ function weekFilm(S, $, t) {
   g.innerHTML = walk || (t >= Z && t < Z + .25) ? RING.map(([x, y], n) => {
     const w = 126, cx = 1364 + x * (w + 8), cy = 868 + y * (w + 8), v = t >= Z ? 9 : u, said = n && v > .36 + (n - 1) * .055, go = n && GO[i][n - 1];
     const s = (walk ? pop(seg(u, .06 + (n ? .07 : 0), .3 + (n ? .07 : 0))) * (i < 6 ? 1 - seg(u, D - .24, D - .1) : 1) : 1) * (1 + .1 * Math.sin(Math.PI * (said ? seg(v, .36 + (n - 1) * .055, .56 + (n - 1) * .055) : 0)));
-    return hexBox(cx, cy, w, !n ? INK : said && go ? RED : '#cfcfcf', face(i * 7 + n * 3 + 1), `transform:scale(${s});opacity:${said && !go ? .35 : 1}`)
-      + (n ? '' : `<div style="position:absolute;left:${cx - 50}px;top:${cy + 40}px;width:100px;text-align:center;background:#fff;border:3px solid ${INK};font-size:17px;line-height:24px;font-weight:800;letter-spacing:2px;transform:scale(${s});z-index:2">KEFİL</div>`);
+    return hexBox(cx, cy, w, !n ? INK : said && go ? RED : '#cdc9c0', face(i * 7 + n * 3 + 1), `transform:scale(${s});opacity:${said && !go ? .35 : 1}`)
+      + (n ? '' : `<div style="position:absolute;left:${cx - 50}px;top:${cy + 40}px;width:100px;text-align:center;background:#f3f2ee;border:3px solid ${INK};font-size:17px;line-height:24px;font-weight:800;letter-spacing:2px;transform:scale(${s});z-index:2">KEFİL</div>`);
   }).join('') : '';
   // The board: districts, and under them the players.
   const L = $('.c-ilce'); L.style.left = mix(1210, 1596, mid) + 'px'; L.style.width = mix(660, 480, mid) + 'px'; L.style.opacity = show;
@@ -227,5 +227,5 @@ function month(S, $, t) {
   // The free places round the reader; the one being pressed goes red.
   const next = plan ? land.findIndex(a => t < a) : -1, BESIDE = ['-1,0', '1,0', '-1,1', '0,1', '-1,-1', '0,-1'];
   const hot = next < 0 ? null : DOCK[plan[2][next]].find(c => BESIDE.includes(c));
-  seats.forEach(s => { const id = s.dataset.c, plus = alone && BESIDE.includes(id); s.textContent = plus ? '+' : ''; const h = plus && id === hot; s.style.background = h ? RED : '#e2e2e2'; s.style.color = h ? '#fff' : ''; });
+  seats.forEach(s => { const id = s.dataset.c, plus = alone && BESIDE.includes(id); s.textContent = plus ? '+' : ''; const h = plus && id === hot; s.style.background = h ? RED : '#e3e0d8'; s.style.color = h ? '#f3f2ee' : ''; });
 }

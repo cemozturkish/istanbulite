@@ -1,11 +1,11 @@
 // Draws the three pinned Instagram posts (kaynak.html) as 1080×1440 PNGs
-// beside this file. Needs Playwright:  node brand/instagram-sabit/ciz.cjs
+// beside this file; 'haritasiz' as an argument leaves the map out. Needs Playwright:  node brand/instagram-sabit/ciz.cjs
 const path = require('path');
 const { chromium } = require('playwright');
 require('./sunucu.cjs')(async (base) => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 3240, height: 1440 } });
-  await p.goto(base + 'kaynak.html', { waitUntil: 'networkidle' });
+  await p.goto(base + 'kaynak.html' + (process.argv[2] ? '?' + process.argv[2] : ''), { waitUntil: 'networkidle' });
   await p.waitForSelector('body[data-ready]');
   await p.evaluate(() => document.fonts.ready);
   for (const s of await p.$$('.p')) await s.screenshot({ path: path.join(__dirname, await s.getAttribute('data-slug') + '.png') });

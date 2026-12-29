@@ -2,7 +2,7 @@
 <!--
   The three posts pinned to the top of the Instagram account for 2027:
   Günlük, Haftalık, Aylık. They always stand side by side, so they are one
-  picture cut in three: white, a heading ranged left, centred and right, and
+  picture cut in three: the house paper (#f3f2ee, never pure white), a heading ranged left, centred and right, and
   under it ONE scene 3240px wide (SCENE), drawn whole in every post and
   shifted by its place. What crosses x = 1080 or x = 2160 runs from one post
   into the next. Keep words off those two lines unless they repeat.
@@ -24,10 +24,10 @@
     unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+20A0-20AB; }
   @font-face { font-family: 'Inter'; font-weight: 100 900; src: url("../../assets/fonts/inter-latin.woff2") format('woff2');
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212; }
-  :root { --ink: #161616; --red: #B93631; --av-paper: #fff; --av-ink: #161616; }
+  :root { --ink: #161616; --red: #B93631; --av-paper: #f3f2ee; --av-ink: #161616; }
   * { box-sizing: border-box; margin: 0; }
   body { display: flex; width: 3240px; font-family: 'Inter', sans-serif; color: var(--ink); }
-  .p { position: relative; width: 1080px; height: 1440px; flex: none; overflow: hidden; background: #fff; }
+  .p { position: relative; width: 1080px; height: 1440px; flex: none; overflow: hidden; background: #f3f2ee; }
   .orta { text-align: center; } .sag { text-align: right; }
   h1 { position: absolute; left: 77px; right: 84px; top: 66px; font-size: 168px; line-height: 168px; font-weight: 900; letter-spacing: -.03em; color: #000; white-space: nowrap; }
   .orta h1 { left: 84px; } .sag h1 { right: 87px; }
@@ -37,11 +37,11 @@
   /* The scene's own y runs from the rule down: 0 to 1028. */
   .scene { position: absolute; top: 0; width: 3240px; height: 1028px; text-align: left; }
   .scene > * { position: absolute; } .cell svg, .cell > * { display: block; }
-  .card { background: #fff; border: 3px solid var(--ink); border-bottom-width: 9px; padding: 24px 28px; }
+  .card { background: #f3f2ee; border: 3px solid var(--ink); border-bottom-width: 9px; padding: 24px 28px; }
   .k { font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: 4.2px; color: var(--red); white-space: nowrap; }
   .t { font-size: 40px; line-height: 47px; font-weight: 700; letter-spacing: -.02em; margin-top: 10px; }
   .leaf { width: 216px; height: 262px; padding: 0; text-align: center; }
-  .leaf b { display: block; background: var(--ink); color: #fff; font-size: 30px; line-height: 62px; font-weight: 800; letter-spacing: 4px; }
+  .leaf b { display: block; background: var(--ink); color: #f3f2ee; font-size: 30px; line-height: 62px; font-weight: 800; letter-spacing: 4px; }
   .leaf i { display: block; font-style: normal; font-size: 116px; line-height: 180px; font-weight: 900; letter-spacing: -.05em; }
   .leaf.on b { background: var(--red); } .leaf.on i { color: var(--red); }
   .rank { position: relative; height: 128px; margin-top: 20px; }
@@ -49,15 +49,15 @@
   .rank u { text-decoration: none; color: var(--red); } .rank s { height: 16px; background: var(--ink); }
   .video .p { height: 1920px; } .video h1 { top: 306px; } .video h2 { top: 484px; } .video h3 { top: 566px; } .video .win { top: 644px; }
   .leaves, .petek { left: 0; top: 0; width: 100%; height: 0; } .leaves > *, .petek > * { position: absolute; }
-  .seat { display: flex; align-items: center; justify-content: center; font-size: 84px; font-weight: 500; color: #8a8a8a; }
+  .seat { display: flex; align-items: center; justify-content: center; font-size: 84px; font-weight: 500; color: #8b877e; }
   .hex { position: absolute; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
   .hex svg { display: block; width: 100%; height: 100%; }
   .btn { display: inline-flex; align-items: center; justify-content: center; border: 3px solid var(--ink); border-bottom-width: 8px; font-size: 24px; font-weight: 800; letter-spacing: 3px; white-space: nowrap; }
   .big { overflow: hidden; } .big > * { position: absolute; }
-  .stamp { padding: 10px 20px; border: 6px solid var(--red); color: var(--red); background: #fff; font-size: 44px; font-weight: 900; letter-spacing: 2px; white-space: nowrap; }
+  .stamp { padding: 10px 20px; border: 6px solid var(--red); color: var(--red); background: #f3f2ee; font-size: 44px; font-weight: 900; letter-spacing: 2px; white-space: nowrap; }
   svg.av { position: absolute; }
-  .av-on { fill: #fff; } .av-shade { fill: #b9b9b9; } .av-skin { fill: #e4e4e4; } .av-ink { fill: var(--ink); }
-  .av-on.av-line { stroke: #fff; } .av-ink.av-line { stroke: var(--ink); } .av-line { stroke-linejoin: miter; }
+  .av-on { fill: #f3f2ee; } .av-shade { fill: #b8b4ab; } .av-skin { fill: #e0ddd5; } .av-ink { fill: var(--ink); }
+  .av-on.av-line { stroke: #f3f2ee; } .av-ink.av-line { stroke: var(--ink); } .av-line { stroke-linejoin: miter; }
 </style>
 </head>
 <body>
@@ -74,7 +74,7 @@ const card = (id, x, y, w, k, t, more = '') => `<div class="card c-${id}" style=
 function guesses() {
   const rows = ['.r...', 'k..r.', 'k.kr.', 'kkkkk'], w = 62;
   return `<svg width="380" height="236" style="display:block;margin-top:18px">` + rows.map((r, j) => [...r].map((c, i) =>
-    `<polygon points="${pts(32 + i * w + (j % 2) * w / 2, 36 + j * w * .866, w - 5)}" fill="${{ k: '#161616', r: '#B93631', '.': '#d6d6d6' }[c]}"/>`).join('')).join('') + '</svg>';
+    `<polygon points="${pts(32 + i * w + (j % 2) * w / 2, 36 + j * w * .866, w - 5)}" fill="${{ k: '#161616', r: '#B93631', '.': '#d5d1c8' }[c]}"/>`).join('')).join('') + '</svg>';
 }
 // The week, laid over both seams: Tuesday and Saturday are crossed 40px in,
 // clear of their words and numbers.
@@ -91,14 +91,14 @@ function petek() {
     const cx = X + (c + (Math.abs(r) % 2) / 2) * W, cy = Y + r * R, me = !c && !r, h = W * 2 / Math.sqrt(3);
     const at = `left:${cx - W / 2 + 4}px;top:${cy - h / 2 + 4}px;width:${W - 8}px;height:${h - 8}px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);`;
     const fig = IstAvatar.html(null, me ? 'short' : hair[(n * 3 + 1) % 5], null, n % 4 === 1 ? 'glasses' : null, n % 3 ? null : 'black').match(/<svg[\s\S]*<\/svg>/)[0];
-    return `<div class="seat" data-c="${c},${r}" style="${at}background:#e2e2e2"></div><div class="cell" data-c="${c},${r}" data-x="${cx}" data-y="${cy}" data-me="${+me}" style="${at}background:${me ? '#B93631' : '#cfcfcf'}">${fig}</div>`;
+    return `<div class="seat" data-c="${c},${r}" style="${at}background:#e3e0d8"></div><div class="cell" data-c="${c},${r}" data-x="${cx}" data-y="${cy}" data-me="${+me}" style="${at}background:${me ? '#B93631' : '#cdc9c0'}">${fig}</div>`;
   }).join('') + '</div>';
 }
 const map = (d) => { const k = 3240 / 2119; return `<svg width="3240" height="1028" viewBox="0 ${965 - 1028 / k} 2119 ${1028 / k}" style="left:0;top:0">
-  <path d="${d.land}" fill="#f7f7f7" fill-rule="evenodd"/><path d="${d.edge}" fill="#e6e6e6" fill-rule="evenodd"/><path d="${d.ink}" fill="#cdcdcd" fill-rule="evenodd"/></svg>`; };
+  <path d="${d.land}" fill="#ebe8e1" fill-rule="evenodd"/><path d="${d.edge}" fill="#dedbd3" fill-rule="evenodd"/><path d="${d.ink}" fill="#c9c5bb" fill-rule="evenodd"/></svg>`; };
 
 fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then(d => {
-  const SCENE = map(d) + petek() + week()
+  const SCENE = (location.search.includes('haritasiz') ? '' : map(d)) + petek() + week()
     + card('sozcel', 84, 92, 440, 'SÖZCEL', 'Günün sözcüğünü bul.', guesses())
     + card('guncel', 440, 566, 560, 'GÜNCEL', 'Bu haberlerden hangileri dün oldu?')
     + card('not', 84, 800, 560, 'NOT · 24 SAAT', '“Moda sahili bu akşam çok güzel.”')
