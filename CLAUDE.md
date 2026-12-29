@@ -51,15 +51,24 @@ edition-notice.js + .css) play the first time a member opens the app in a new İ
 the screen, is held large in the middle while the points count up, and drops into their own row — the
 reader (or their district) first if they are below the top five, then fifth to first, and the headline
 becomes "Geçen haftayı <ilçe> kazandı." / "Aralık ayını … kazandı." only once the first has landed. A
-press while they climb seats everybody (**Atla**), the next moves on; Escape leaves; reduced motion
+press while they climb runs the rest in within a second, never a jump (`hurry`, **Atla**), the next moves on; Escape leaves; reduced motion
 seats them at once. The numbers are the board's own (`IstScoreboard.totals` over the period's days,
 asked one game at a time so each game's best can be named; a district is the sum of its members, as
 instagram.html adds them; ties share a rank). Kept per browser (`istanbulite_week_seen`,
-`istanbulite_month_seen`); a period nobody played is marked said and shows nothing, a failed fetch is
-not marked. Both due at once: the month now, the week on the next launch; a browser with no month on
-record past the 7th marks it quietly. Never on an account's first launch, and never stacked with the
+`istanbulite_month_seen`) and **owed for the whole of its week or month**: whichever day the member first
+comes in, launch or return from the background (`wireNoticeReturn` / `homeIdle` in project.html; only onto
+a home screen with nothing open). A failed fetch is not marked. Both due at once: the month now, the week
+the next time. **The month opens on the reset** (`openingOf`, `OPEN_COPY`): the colony the member stood on
+as last month ended (`hive_last_month()`, off the reset's own copy) empties from the outside in until only
+they are left (`runColony`), then "Petekler sıfırlandı" and what it means; in January "Mutlu yıllar! 2027 başladı." over it. One
+scene, only its button moves on. It stands even when nobody
+played. From `FIRST_RESET` (1 January 2027); a member who joined after the month began is marked quietly
+(`joinedSince`). Never on an account's first launch, and never stacked with the
 edition notice (`showNotices` in project.html), which reuses the same root and gets its two lines back
-on dismissal. `project.html?sonuclar=hafta` / `=ay` plays one any time and records nothing.
+on dismissal. `project.html?sonuclar=hafta` / `=ay` plays one any time and records nothing; `=yil` shows
+the month as the coming 1 January will.
+**The petek clears itself** at 00:00 İstanbul on the first (`db/hive_month_reset.sql`, pg_cron, once per
+month, a copy first). Until that file has been run it is done by hand.
 
 **A member's record** is the red band under the head of both profile sheets (your own and anybody
 else's, see "The line"): **Toplam Puan** — every point they have ever scored — and **Hafta Birinciliği** —
@@ -3716,9 +3725,9 @@ history entry, no `onOpen`, scroll position kept.
 >
 > - **A countdown to the petek's reset stands just under the top bar** while the whole petek is
 >   up (`.fb-reset`, `paintPetekReset` / `petekResetClock`, ticking once a second only then): the
->   petek is cleared by hand at the start of every İstanbul month (the first on 1 January 2027)
+>   petek is cleared at the start of every İstanbul month (the first on 1 January 2027)
 >   and members attach again, and `nextPetekReset()` is that next month start. Change the cadence
->   there. The reset itself is not done by the app.
+>   there and in `db/hive_month_reset.sql`, which does the reset.
 >
 > - **The field covers the whole screen at every width** (`measureHiveFieldReach` in
 >   profile-card.js): on the home screen a desktop measures the window, not the resting middle
@@ -5943,6 +5952,11 @@ after the page it belongs to.
    **Type is a token too:** `font-family: var(--font-ui)` (or `--font-mono`), never a literal
    stack, and a size/weight from ui.css's scale — a new surface is built from the `.ui-*`
    components (see "One typeface and one set of components"), not from numbers of its own.
+6. **A sentence a line.** Two or more sentences on a member's screen each stand on their own line, never
+   run on as a paragraph. `I18N.t` already breaks them and `.ui-body` / `.ui-sub` / `.ui-note` / `.ui-empty`
+   show it (pre-line, so never put a line break of the markup's own inside one); for text of your own use
+   `I18N.lines(text)`, or `I18N.linesHTML(escaped)` where there is room for air between them. Write short
+   sentences, one line each on a phone.
 6. **Turkish language:** UI labels and content are primarily in Turkish. Match existing patterns.
 7. **Supabase SDK v2:** All database and auth calls go through `const sb = supabase.createClient(...)`.
 8. **Inline comments:** Add comments in English above significant code blocks.

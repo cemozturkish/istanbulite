@@ -320,5 +320,12 @@ function climbCard(card, ms, fmt, onLand) {
     card.classList.add('in');
   };
   anim.onfinish = () => { land(); if (onLand) onLand(); };
-  return { finish() { anim.onfinish = null; anim.cancel(); land(); } };
+  return {
+    finish() { anim.onfinish = null; anim.cancel(); land(); },
+    // The rest of the way in at most `left` ms, still seen.
+    rush(left) {
+      const rest = ms - (anim.currentTime || 0);
+      if (anim.playState === 'running' && rest > left) anim.updatePlaybackRate(rest / left);
+    },
+  };
 }

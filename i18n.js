@@ -472,10 +472,24 @@
     try { localStorage.setItem(STORAGE_KEY, v); } catch (e) { /* ignore */ }
   }
 
+  // ── A SENTENCE A LINE ──
+  // Two sentences side by side read as a paragraph; each on its own line
+  // they read as two things said. lines() puts a line break after every
+  // sentence but the last, which shows wherever ui.css says pre-line and is
+  // a plain space anywhere else; linesHTML() is the same for text already
+  // escaped, a block per sentence with a little air between. A number's own
+  // full stop ("1. OYUN") ends nothing.
+  const SENTENCE = /([^\s\d.!?…][.!?…]+(?:<\/\w+>)?["”’)]?|\d[!?]) +(?=(?:<\w+>)?["“‘(]?[A-ZÇĞİÖŞÜ{])/g;
+  function lines(text) { return String(text == null ? '' : text).replace(SENTENCE, '$1\n'); }
+  function linesHTML(html) {
+    const all = lines(html).split('\n').filter(s => s.trim());
+    return all.length < 2 ? String(html) : all.map(s => `<span class="ui-line">${s}</span>`).join('');
+  }
+
   function t(key) {
     const entry = STRINGS[key];
     if (!entry) return key;
-    return entry[currentLang] || entry.default;
+    return lines(entry[currentLang] || entry.default);
   }
 
   function applyToDOM(root) {
@@ -685,6 +699,7 @@
   }
 
   global.I18N = {
+    lines, linesHTML,
     t, setLang, applyToDOM, isEnglish, otherLang, onChange, offChange,
     formatDate, formatTime, formatWeekday, formatCountdown, formatMinutes, formatMemberSince,
     formatNeighborhoodBest,

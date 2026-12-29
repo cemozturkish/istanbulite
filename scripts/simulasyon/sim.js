@@ -47,6 +47,7 @@
   const WEEK = { at: '2026-12-28T09:30:00+03:00', night: '2026-12-28T21:00:00+03:00', from: '2026-12-21', to: '2026-12-27' };
   const MONTH = { at: '2027-01-01T11:00:00+03:00', night: '2027-01-01T21:00:00+03:00', from: '2026-12-01', to: '2026-12-31' };
   const BOTH = { at: '2027-02-01T09:30:00+03:00', night: '2027-02-01T21:00:00+03:00', from: '2027-01-01', to: '2027-01-31' };
+  const LATE = { at: '2027-02-09T11:00:00+03:00', night: '2027-02-09T21:00:00+03:00', from: '2027-01-01', to: '2027-01-31' };
   const tieP = (x) => x.ps[1] && x.ps[0].s === x.ps[1].s, tieD = (x) => x.ds[1] && x.ds[0][1] === x.ds[1][1];
   const RESULTS = [
     { id: 'h-besli', t: 'İlk beştesin', s: 'İlçen de ilk beşte. En sık görülecek hâli.', when: WEEK, me: [0.75, 0.85], want: x => x.me >= 2 && x.me <= 5 && x.nb >= 2 && x.nb <= 5 && !tieP(x) && !tieD(x) },
@@ -55,9 +56,10 @@
     { id: 'h-yok', t: 'Geçen hafta hiç oynamadın', s: 'Listede yoksun.', when: WEEK, me: null, want: x => !tieP(x) && !tieD(x) },
     { id: 'h-berabere', t: 'İki oyuncu berabere', s: 'Birincilik paylaşılıyor.', when: WEEK, me: [0.6, 0.7], want: x => tieP(x) && x.me > 2 },
     { id: 'h-az', t: 'Çok az kişi oynadı', s: 'Üç oyuncu, iki ilçe. İlk haftalarda böyle görünebilir.', when: WEEK, me: [0.6, 0.6], few: true, want: x => x.me === 2 },
-    { id: 'a-ay', t: 'Ay başı', s: '1 Ocak: Aralık ayının sonuçları.', when: MONTH, me: [0.7, 0.8], want: x => x.me >= 2 && x.me <= 8 },
+    { id: 'a-yil', t: 'Yılbaşı', s: '1 Ocak: yeni yıl, sıfırlanan petek, sonra Aralık sonuçları.', when: MONTH, petek: 'empty', me: [0.7, 0.8], want: x => x.me >= 2 && x.me <= 8 },
+    { id: 'a-ay', t: 'Ay başı', s: 'Şubat ayını 9’unda ilk kez açıyor: petek sıfırlandı, sonra Ocak sonuçları.', when: LATE, petek: 'empty', me: [0.7, 0.8], want: x => x.me >= 2 && x.me <= 8 },
     { id: 'a-ikisi', t: 'Ay başı pazartesiye denk geldi', s: '1 Şubat: önce ay çıkıyor, uygulamayı bir daha açınca hafta.', when: BOTH, me: [0.7, 0.8], both: true },
-  ].map(x => Object.assign(x, { tab: 'hafta', petek: 'friends' }));
+  ].map(x => Object.assign({ petek: 'friends' }, x, { tab: 'hafta' }));
   const ALL = [...STARTS, ...CARDS, ...RESULTS];
   const byId = (id) => ALL.find(x => x.id === id);
   // Cards that never owe themselves to a scene that is not about them.
@@ -91,7 +93,7 @@
       // Only the results a scene is about are owed.
       local: Object.assign({ istanbulite_palette: st.palette, istanbulite_lang_pref: st.lang === 'en' ? 'more_english' : 'default' },
         !x.when ? { istanbulite_week_seen: '2027-01-04', istanbulite_month_seen: '2027-01-01' }
-          : x.when === WEEK ? { istanbulite_month_seen: '2026-12-01' } : x.both ? {} : { istanbulite_week_seen: '2026-12-28' }),
+          : x.when === WEEK ? { istanbulite_month_seen: '2026-12-01' } : x.both ? {} : { istanbulite_week_seen: x.when === LATE ? '2027-02-08' : '2026-12-28' }),
     });
     if (mine !== run) return;
     const old = $('app'), f = old.cloneNode(false);

@@ -59,11 +59,11 @@
                    en: 'Press the logo: its letters fill with water and the bars turn red. Push up for today’s game results of the whole petek.' },
         },
         {
-          at: 'city',
-          k:     { tr: 'Ajandam', en: 'My agenda' },
-          title: { tr: 'Her gün kendi çerçevesinde', en: 'Every day in its own frame' },
-          body:  { tr: 'Ajandanı yukarı çek, günler çerçeve çerçeve. Sağ üstteki tarihe bas: geçen günler çarpılı, peteğin sıfırlanma sayacı altında.',
-                   en: 'Pull your agenda up: a frame a day. Press the date, top right: past days are crossed out, the petek’s reset countdown below.' },
+          at: 'reset',
+          k:     { tr: 'Her ayın biri', en: 'Every first of the month' },
+          title: { tr: 'Yeni ay, boş petek', en: 'A new month, an empty petek' },
+          body:  { tr: 'Petek ay başında sıfırlanır. O ay ilk girişinde hem bunu söyleriz hem geçen ayın sonuçlarını gösteririz. Kalan süre burada.',
+                   en: 'The petek resets as a month begins. Your first visit that month says so and shows last month’s results. The time left is here.' },
         },
         {
           at: 'me',
@@ -227,7 +227,7 @@
           <li class="ist-wn-it ist-wn-in" style="--i:${i + 1}">
             <p class="ui-label">${esc(it.k[l])}</p>
             <h2 class="ui-title">${esc(it.title[l])}</h2>
-            ${canWalk ? '' : `<p class="ui-body">${esc(it.body[l])}</p>`}
+            ${canWalk ? '' : `<p class="ui-body">${global.I18N && I18N.linesHTML ? I18N.linesHTML(esc(it.body[l])) : esc(it.body[l])}</p>`}
           </li>`).join('')}
         </ul>
         <div class="ist-wn-foot ist-wn-in" style="--i:${items.length + 1}">
