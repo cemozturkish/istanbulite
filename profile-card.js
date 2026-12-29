@@ -6750,7 +6750,7 @@
     const rows = pieces.map((p, i) => {
       const w = words(p);
       return stopHTML(w.icon, pieceOpen !== i
-        ? `<button type="button" class="ui-box po-pl" data-piece-open="${i}" aria-expanded="false">${lines(w, unsaved(p))}</button>`
+        ? `<button type="button" class="ui-box po-pl po-pl-held" data-piece-open="${i}" aria-expanded="false">${lines(w, unsaved(p))}</button>`
         : `<div class="ui-box po-prompt-ed">
               ${p.t === 'prompt' ? promptForm(p, p) : `<div class="po-pl-full">${lines(w)}</div>
               ${w.plan ? `<p class="ui-note">${T('Bunu, etkinliği kime açtıysan onlar görür.', 'Whoever you opened the event to sees this.')}</p>` : ''}
@@ -6767,14 +6767,16 @@
     return `
         <section class="po-sec" id="po-pieces">
           <div class="ui-label">${T('Sayfan', 'Your page')} · ${pieces.length}/${max}</div>
-          <p class="ui-note">${en ? 'Shown in this order.<br>An empty place is seen by nobody.' : 'Bu sırayla görünür.<br>Boş yeri kimse görmez.'}</p>
+          <p class="ui-note">${en ? 'Shown in this order.' : 'Bu sırayla görünür.'}${pieces.length > 1 ? `<br>${en ? 'Press and hold one to move it.' : 'Yerini değiştirmek için basılı tut, sürükle.'}` : ''}<br>${en ? 'An empty place is seen by nobody.' : 'Boş yeri kimse görmez.'}</p>
           <ol class="po-line po-line-ed">${rows.join('')}</ol>
+          ${pieceOpen == null ? msg : ''}
         </section>`;
   }
   // Something it was waiting for has landed. Never under somebody typing.
   function repaintPieces(state) {
     const cur = document.getElementById('po-pieces');
-    if (!cur || cur.querySelector('#po-prompt-sel, #po-prompt-in')) return;
+    // Nor under a piece in the hand: the drop repaints.
+    if (!cur || state.pieceDrag || cur.querySelector('#po-prompt-sel, #po-prompt-in')) return;
     cur.outerHTML = piecesEditorHTML(state);
     wirePieces(state);
   }
@@ -6909,9 +6911,21 @@
       keep();
       document.getElementById('po-prompt-count').textContent = `${ta.value.length}/${PROFILE_ANSWER_LEN}`;
     });
+    wirePieceDrag(state, sec, async (from, to) => {
+      if (from === to) { state.pieceDrag = false; paint(); return; }
+      const next = state.pieces.slice();
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      const ok = await commit(next);
+      state.pieceDrag = false;
+      if (ok) return;
+      // Not saved: everything back where it was, and the reason under it.
+      const said = document.getElementById('po-piece-msg');
+      const why = said ? said.textContent : '';
+      paint(); say(why);
+    });
     sec.addEventListener('click', async (e) => {
       const b = e.target.closest('button');
-      if (!b) return;
+      if (!b || state.pieceDrag) return;
       const d = b.dataset, pieces = state.pieces;
       if (d.pieceOpen != null) {
         const isNew = d.pieceOpen === 'new';
@@ -6942,6 +6956,132 @@
         if (!(await commit(next)) && draft) state.pieceDrafts.set(key, draft);
       }
     });
+  }
+
+  // A piece is held until it lifts, then carried up or down the rail; the
+  // others make room as it passes and it drops into the gap. A finger that
+  // moves before the lift is scrolling. A mouse may simply start dragging.
+  const PIECE_HOLD_MS = 260;
+  function wirePieceDrag(state, sec, drop) {
+    let g = null;   // the press, and once lifted the drag
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const forget = () => {
+      if (!g) return;
+      clearTimeout(g.timer);
+      cancelAnimationFrame(g.raf);
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', cancel);
+      g = null;
+    };
+    const lift = () => {
+      clearTimeout(g.timer);
+      const ol = sec.querySelector('.po-line-ed');
+      g.rows = Array.from(ol.children).slice(0, state.pieces.length);
+      g.box = g.rows.map(li => ({ top: li.offsetTop, h: li.offsetHeight }));
+      g.scroller = sec.closest('.ist-sheet-body');
+      g.scroll0 = g.scroller ? g.scroller.scrollTop : 0;
+      g.y0 = g.y;
+      g.to = g.from;
+      g.up = true;
+      state.pieceDrag = true;
+      // The rail stands still while its stops move.
+      const last = ol.lastElementChild;
+      ol.style.setProperty('--rail', `${last.offsetTop - ol.firstElementChild.offsetTop}px`);
+      ol.classList.add('po-dragging');
+      g.rows[g.from].classList.add('po-lifted');
+      if (typeof global.buzz === 'function') global.buzz('pick');
+      g.raf = requestAnimationFrame(tick);
+    };
+    const place = () => {
+      const { rows, box, from } = g;
+      const min = box[0].top - box[from].top;
+      const end = box[box.length - 1];
+      const max = end.top + end.h - box[from].top - box[from].h;
+      const dy = Math.max(min - 10, Math.min(max + 10,
+        g.y - g.y0 + (g.scroller ? g.scroller.scrollTop - g.scroll0 : 0)));
+      rows[from].style.transform = `translateY(${dy}px)`;
+      // It has passed a neighbour once its leading edge is over their middle.
+      let to = from;
+      for (let i = from + 1; i < rows.length; i++) if (box[from].top + box[from].h + dy > box[i].top + box[i].h / 2) to = i;
+      for (let i = from - 1; i >= 0; i--) if (box[from].top + dy < box[i].top + box[i].h / 2) to = i;
+      if (to === g.to) return;
+      g.to = to;
+      if (typeof global.buzz === 'function') global.buzz('tick');
+      rows.forEach((li, i) => {
+        if (i === from) return;
+        const by = i > from && i <= to ? -box[from].h : i < from && i >= to ? box[from].h : 0;
+        li.style.transform = by ? `translateY(${by}px)` : '';
+      });
+    };
+    // Held near an end of the sheet, the sheet comes along.
+    const tick = () => {
+      if (!g || !g.up) return;
+      if (!sec.isConnected) { state.pieceDrag = false; forget(); return; }
+      if (g.scroller) {
+        const r = g.scroller.getBoundingClientRect();
+        const bar = g.scroller.querySelector('.po-actions');
+        const top = Math.max(r.top, bar ? bar.getBoundingClientRect().bottom : 0) + 56;
+        const foot = Math.min(r.bottom, innerHeight) - 72;
+        const past = g.y < top ? g.y - top : g.y > foot ? g.y - foot : 0;
+        // No further than the pieces themselves go.
+        const line = g.rows[0].parentElement.getBoundingClientRect().top;   // the box tops are counted from it
+        const end = g.box[g.box.length - 1];
+        const more = past < 0 ? line + g.box[0].top < top - 40 : line + end.top + end.h > foot + 40;
+        if (past && more) g.scroller.scrollTop += Math.max(-12, Math.min(12, past / 5));
+      }
+      place();
+      g.raf = requestAnimationFrame(tick);
+    };
+    const move = (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      g.y = e.clientY;
+      if (g.up) return;
+      const far = Math.hypot(e.clientX - g.x1, e.clientY - g.y1);
+      if (e.pointerType === 'mouse' ? far > 5 : far > 9) {
+        if (e.pointerType === 'mouse') lift(); else forget();
+      }
+    };
+    const land = (to) => {
+      const { rows, box, from } = g;
+      const li = rows[from];
+      li.classList.add('po-landing');
+      const y = to > from ? box[to].top + box[to].h - box[from].top - box[from].h : box[to].top - box[from].top;
+      if (to === from) rows.forEach((x, i) => { if (i !== from) x.style.transform = ''; });
+      li.style.transform = y ? `translateY(${y}px)` : 'translateY(0)';
+      forget();
+      // The click this press ends in has gone by before anything is redrawn.
+      setTimeout(() => {
+        if (sec.isConnected) drop(from, to); else state.pieceDrag = false;
+      }, still ? 40 : 190);
+    };
+    const up = (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      if (!g.up) { forget(); return; }
+      place();
+      land(g.to);
+    };
+    const cancel = (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      if (g.up) land(g.from); else forget();
+    };
+    sec.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('.po-pl-held');
+      if (g || state.pieceDrag || !b || b.disabled || e.button || !e.isPrimary || state.pieces.length < 2) return;
+      g = { id: e.pointerId, from: Number(b.dataset.pieceOpen), x1: e.clientX, y1: e.clientY, y: e.clientY };
+      if (e.pointerType !== 'mouse') g.timer = setTimeout(lift, PIECE_HOLD_MS);
+      addEventListener('pointermove', move);
+      addEventListener('pointerup', up);
+      addEventListener('pointercancel', cancel);
+    });
+    // Once lifted, neither the page scrolls nor the sheet is thrown down.
+    sec.addEventListener('touchmove', (e) => {
+      if (!g || !g.up) return;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+    }, { passive: false });
+    sec.addEventListener('contextmenu', (e) => { if (e.target.closest('.po-pl-held') && g) e.preventDefault(); });
   }
 
   // ── Kefalet, on the Ayarlar face ──

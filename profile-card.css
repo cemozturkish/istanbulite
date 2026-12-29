@@ -645,7 +645,30 @@ button.po-tag { margin: 0; border-radius: 0; font-family: inherit; text-align: l
 /* THE PIECES (piecesEditorHTML): an empty place is a dashed hexagon. */
 .po-line-ed { margin-top: 8px; }
 .po-line-ed .po-stop { padding-bottom: 14px; }
-.po-line-ed .po-stop:last-child { padding-bottom: 0; }
+.po-line-ed .po-stop:last-child { padding-bottom: 14px; }
+/* Held, a piece lifts off the rail and is carried (wirePieceDrag). The
+   rail is drawn in one piece meanwhile, so it stays put under them. */
+.po-pl-held { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
+.po-line-ed { position: relative; }
+.po-dragging .po-stop::before { content: none; }
+.po-dragging::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 14px;
+  height: var(--rail, 0);
+  width: 6px;
+  background: var(--ink-red, #B93631);
+}
+.po-dragging .po-stop { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.po-dragging .po-lifted { z-index: 2; transition: none; cursor: grabbing; }
+.po-dragging .po-lifted.po-landing { transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+.po-lifted .po-pl, .po-lifted .po-node { transition: scale 0.14s, translate 0.14s, box-shadow 0.14s; }
+.po-lifted:not(.po-landing) .po-pl { scale: 1.02; translate: 0 -4px; box-shadow: 0 8px 0 color-mix(in srgb, var(--ink) 22%, transparent); }
+.po-lifted:not(.po-landing) .po-node { scale: 1.12; translate: 0 -4px; }
+@media (prefers-reduced-motion: reduce) {
+  .po-dragging .po-stop, .po-dragging .po-lifted.po-landing, .po-lifted .po-pl, .po-lifted .po-node { transition: none; }
+}
 .po-line-ed .po-node { top: 2px; }
 .po-stop-off .po-node-hex { stroke: var(--muted); stroke-width: 70; stroke-dasharray: 150 95; }
 .po-stop-off .po-node-i { stroke: var(--muted); }
