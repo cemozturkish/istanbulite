@@ -821,6 +821,15 @@ sb.from('articles').delete().eq('id', id)
   ("Etkinliği ekle", not "Submit"). An explanation is a line or two: no `db/` file names, no history of how it used to
   work; longer ones fold under "Nasıl çalışır" (`.md-hint`). The parked sections share the look but keep their
   old, partly English words until they come back.
+- **NOTHING ON THE DESK SCROLLS AS A PAGE** (the owner's call): a section fits the screen and is walked by
+  pressing. Four pieces, stated once at the foot of the script ("NOTHING ON THE DESK SCROLLS AS A PAGE")
+  and used from the markup: `.dk-pages` > `.dk-page[data-label]` (one page at a time under a strip of
+  buttons; they nest, `.dk-steps` inside a form), `[data-pager]` (a list cut to what fits, ‹ 1 / 4 ›;
+  every row stays in the document), `.dk-fold` > `.dk-item` (a row that opens into a window over its page)
+  and `deskHalves` (two panels on a desk, one at a time on a phone). A form's save stands in `.dk-foot`.
+  Only the inside of a window or a form may scroll, when it is taller than the screen (and, under 640px of
+  height, the panel). A new list gets `data-pager`; anything that opens something on another page calls
+  `deskReveal(el)`, never `scrollIntoView`.
 - **There is no baskı board and no press bar any more** (a story or an event is up the day it is saved); what is
   said about them below is history. The game calendar in Oyun is what sets a day's games.
 - **ONLY WHAT THE LAUNCH APP CARRIES STANDS ON THE RAIL** (`ADMIN_PARKED`, see "Launch
