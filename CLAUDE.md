@@ -1717,6 +1717,10 @@ coordinates that say where each paper hangs.
   stored**: `admin_tumcel_bank()` reads it off `tumcel_puzzles`. A trigger there files every
   sentence a saved puzzle carries into the bank and stamps its `bank_id` on the quote, so
   hand-typed and member-offered ones are counted too.
+- **The puzzle's form works like Güncel's** (admin.html, `#tc-rows`): the four sentences as four rows, each saying
+  what it is missing or when it was played before (`tcPaintTags`), and "Toplu yapıştır": a line per sentence,
+  `Tür | a / b / c / d | tam söz | kaynak`, with the day on a line of its own if wanted. It stands on the next day
+  with no puzzle, and after a save it says so if Tümcel is off in that day's calendar, with a button that turns it on.
 - **It moves and sounds like Güncel** ("THE MOVES" in tumcel.html): a tile picked rings a step higher, the
   four chosen hop one by one before the answer, right ones fly together into the solved box, a wrong guess
   shakes and breaks a heart. The guess is judged and SAVED before any of it plays (`checkGuess`, `busy`).
