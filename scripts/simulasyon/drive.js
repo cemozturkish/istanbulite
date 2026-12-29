@@ -49,9 +49,9 @@
     // Into a game, past its front page, and on to a later moment of it.
     game: async (game, moment) => {
       await openGame(game);
-      const front = { sozcel: ['#sz-intro.szi-in', '#szi-go', '.sz-intro-on'], guncel: ['#gn-intro-ov.gi-in', '#gi-go', '.gn-intro-on'], tumcel: ['#gin.in', '#gin-go', '#gin.in'] }[game];
+      const front = { sozcel: ['#sz-intro.szi-in', '#szi-go', '.sz-intro-on'], guncel: ['#gn-intro-ov.gi-in', '#gi-go', '.gn-intro-on'], tumcel: ['#gin.in', '#gin-go', '#gin.in'], bulmaca: ['#gin.in', '#gin-go', '#gin.in'] }[game];
       if (!front) return;
-      const g = (sel) => q(game === 'tumcel' ? '#fb-game-frame' : '#fb-inline-frame').contentDocument.querySelector(sel);
+      const g = (sel) => q(game === 'tumcel' || game === 'bulmaca' ? '#fb-game-frame' : '#fb-inline-frame').contentDocument.querySelector(sel);
       await until(() => g(front[0])); await wait(900);
       g(front[1]).click();
       await until(() => !g(front[2])); await wait(1300);

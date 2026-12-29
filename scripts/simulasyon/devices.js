@@ -36,7 +36,7 @@
     ['profil', 'Kendi profilin'], ['kisisel', 'Kişiselleştir'], ['ayar', 'Ayarlar'], ['uye', 'Başka bir üye'],
     ['oyunlar', 'Oyunlar'], ['sozcel-giris', 'Sözcel, giriş'], ['sozcel', 'Sözcel, oynarken'], ['sozcel-son', 'Sözcel, sonuç'],
     ['guncel-giris', 'Güncel, giriş'], ['guncel', 'Güncel, oynarken'], ['guncel-son', 'Güncel, sonuç'],
-    ['ikilem', 'İkilem', ['sozcel', 'ikilem']], ['tumcel-giris', 'Tümcel, giriş', ['sozcel', 'tumcel']], ['tumcel', 'Tümcel', ['sozcel', 'tumcel']], ['cengel', 'Çengel', ['sozcel', 'bulmaca']],
+    ['ikilem', 'İkilem', ['sozcel', 'ikilem']], ['tumcel-giris', 'Tümcel, giriş', ['sozcel', 'tumcel']], ['tumcel', 'Tümcel', ['sozcel', 'tumcel']], ['cengel-giris', 'Çengel, giriş', ['sozcel', 'bulmaca']], ['cengel', 'Çengel', ['sozcel', 'bulmaca']],
   ].map(([id, t, games]) => ({ id, t, games: games || DAY }));
   const api = { PHONES, SCREENS };
   if (typeof module !== 'undefined') module.exports = api; else root.SimPhones = api;

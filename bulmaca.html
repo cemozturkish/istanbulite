@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="bc-wait">
 <head>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/favicon.png">
@@ -396,6 +396,8 @@
       user-select: none;
     }
 
+    /* The board waits until the front page is put away (game-intro.js). */
+    html.bc-wait .game-panel { visibility: hidden; }
     .crossword-cell.black {
       background: var(--ink);
       border-color: var(--ink);
@@ -967,6 +969,7 @@
   <script src="game-locks.js?v=5" defer></script>
   <script src="game-feel.js?v=3"></script>
   <script src="game-rise.js?v=1"></script>
+  <script src="game-intro.js?v=2"></script>
   <script src="stops.js?v=1"></script>
   <script src="petek-rings.js?v=4"></script>
   <link rel="stylesheet" href="petek-rings.css?v=4">
@@ -1707,6 +1710,16 @@ async function restoreState() {
 
 mountSpeaker();   // game-feel.js
 
+// The grid as a drawing, with whatever `letters` holds written in it.
+function gridSVG(letters, style) {
+  const cells = PUZZLE.map((line, r) => line.map((open, c) => {
+    const ch = open && letters[r][c];
+    return `<rect x="${c * 10 + 0.4}" y="${r * 10 + 0.4}" width="9.2" height="9.2" fill="${open ? 'var(--lit-hi, #fff)' : 'var(--ink)'}" stroke="var(--ink)" stroke-width="0.5"/>` +
+      (ch ? `<text x="${c * 10 + 5}" y="${r * 10 + 5.2}" font-size="5.4" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="var(--ink)">${escapeHtml(ch)}</text>` : '');
+  }).join('')).join('');
+  return `<svg viewBox="0 0 ${COLS * 10} ${ROWS * 10}" style="${style}">${cells}</svg>`;
+}
+
 // The end: the score climbs, the reader climbs the week's board, then the
 // end screen (game-rise.js), which is also what a finished board opens on.
 function outcome(checks) {
@@ -1717,14 +1730,7 @@ function outcome(checks) {
     verdict: checks <= 1 ? (en ? 'Flawless!' : 'Kusursuz!') : checks === 2 ? (en ? 'Great!' : 'Harika!')
       : checks === 3 ? (en ? 'Not bad!' : 'Fena değil!') : (en ? 'Got there!' : 'Sonunda!'),
     tab: en ? 'CROSSWORD' : 'BULMACA',
-    answers(el) {
-      const cells = [];
-      PUZZLE.forEach((line, r) => line.forEach((ch, c) => {
-        cells.push(`<rect x="${c * 10 + 0.4}" y="${r * 10 + 0.4}" width="9.2" height="9.2" fill="${ch ? 'var(--lit-hi, #fff)' : 'var(--ink)'}" stroke="var(--ink)" stroke-width="0.5"/>` +
-          (ch ? `<text x="${c * 10 + 5}" y="${r * 10 + 5.2}" font-size="5.4" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="var(--ink)">${ch}</text>` : ''));
-      }));
-      el.innerHTML = `<svg viewBox="0 0 ${COLS * 10} ${ROWS * 10}" style="flex:1 1 0;min-height:0;max-height:420px;width:100%">${cells.join('')}</svg>`;
-    },
+    answers(el) { el.innerHTML = gridSVG(PUZZLE, 'flex:1 1 0;min-height:0;max-height:420px;width:100%'); },
     // `attempts` is how many times they pressed the check.
     cell: (r) => ({ state: r.won ? 'full' : 'part', text: r.won ? Math.min(r.attempts, 6) + '/6' : 'X/6' }),
   };
@@ -1933,6 +1939,24 @@ async function markPlayedGames() {
   });
 }
 
+// ── The front page ── on every opening until the puzzle is finished: the
+// night's own grid, with the letters the reader has written so far.
+function introSays() {
+  const en = I18N.isEnglish();
+  const words = (CLUES.across || []).length + (CLUES.down || []).length;
+  const squares = PUZZLE.flat().filter(Boolean).length, typed = userAnswers.flat().filter(Boolean).length;
+  const begun = typed > 0 || checkAttempts > 0;
+  return {
+    title: 'Çengel',
+    ask: en ? `${words} words today.` : `Bugün ${words} kelime var.`,
+    note: en ? 'Read the clue, type the word.' : 'Tanımı oku, kelimeyi yaz.',
+    figure: gridSVG(userAnswers, ''),
+    status: !begun ? '' : (en ? `You have filled ${typed} of ${squares} squares.` : `${typed}/${squares} kare dolu.`) +
+      (!checkAttempts ? '' : en ? `\nChecked ${checkAttempts === 1 ? 'once' : checkAttempts + ' times'}.` : `\n${checkAttempts} kez kontrol ettin.`),
+    button: begun ? (en ? 'CARRY ON' : 'DEVAM ET') : (en ? 'PLAY' : 'OYNA'),
+  };
+}
+
 // Init
 (async () => {
   // Gate FIRST: a direct URL / bookmark load of a still-locked Bulmaca must
@@ -1944,7 +1968,9 @@ async function markPlayedGames() {
   }
 
   const puzzle = await loadTodaysPuzzle();
+  const showBoard = () => document.documentElement.classList.remove('bc-wait');
   if (!puzzle) {
+    showBoard();
     // No admin-drawn puzzle for tonight -- same failure Tümcel already
     // reports for the same reason (nothing auto-picks either any more).
     document.getElementById('crossword-grid').innerHTML = '';
@@ -1974,13 +2000,20 @@ async function markPlayedGames() {
     if (first) selectCell(first.row, first.col, { dir: activeDir });
   }
   layoutGame();
-  if (!gameCompleted && window.self !== window.top) {
-    // The grid is up: its first-time card may come (project.html, wireGameMoments).
-    parent.postMessage({ type: 'ist-game-moment', game: 'bulmaca', moment: 'begun' }, '*');
-  }
   renderStats();
   loadScoreboard();
   markPlayedGames();
+  if (!gameCompleted) { await IstGameIntro.open(introSays); Sfx.unlock(); }
+  showBoard();
+  if (gameCompleted) return;
+  // The squares are laid in a wave from the top left.
+  if (!REDUCED) document.querySelectorAll('.crossword-cell').forEach((el, k) => el.animate(
+    [{ opacity: 0, transform: 'translateY(14px) scale(0.9)' }, { opacity: 1, transform: 'none' }],
+    { duration: 300, delay: 45 * (Math.floor(k / COLS) + k % COLS), easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)', fill: 'backwards' }));
+  // Laid: its first-time card may come (project.html, wireGameMoments).
+  if (window.self !== window.top) setTimeout(() => {
+    if (!gameCompleted) parent.postMessage({ type: 'ist-game-moment', game: 'bulmaca', moment: 'begun' }, '*');
+  }, REDUCED ? 0 : 300 + 45 * (ROWS + COLS));
 })();
 
 
