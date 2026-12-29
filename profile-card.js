@@ -3160,7 +3160,6 @@
         <div class="po-in">
           <div class="ist-pc-cover">
             ${edit ? `<button type="button" class="ist-pc-cover-picker po-av-edit" id="po-avatar-edit" aria-label="${profileIsEn(I18N) ? 'Change your avatar' : 'Avatarını değiştir'}">${artHTML}
-              <span class="po-pen" aria-hidden="true">${profileIsEn(I18N) ? 'Change' : 'Değiştir'}</span>
             </button>` : `<div class="ist-pc-cover-picker">${artHTML}
             </div>`}
             <div class="ist-pc-cover-words">

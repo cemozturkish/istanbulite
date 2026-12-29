@@ -5452,8 +5452,8 @@ The faces:
   the tags, then `publicBodyHTML`, the function another member's sheet prints. Bare, one dashed line leads on.
 - **Kişiselleştir** (`'customize'`): the same head with + in the empty badge places, an **"Avatarını değiştir"** row
   (`avatarRowHTML`), the tags and the rail as rows.
-- **The hexagon is a button on Profil and Kişiselleştir both**, with "DEĞİŞTİR" written on its foot (a pen alone was not
-  understood): it opens the avatar's face, which goes back to where it was opened from (`faceUp`).
+- **The hexagon is a button on Profil and Kişiselleştir both**, with nothing written on it (the owner's call; the row
+  on Kişiselleştir is what says it): it opens the avatar's face, which goes back to where it was opened from (`faceUp`).
 - **`'avatar'`** (`avatarFaceHTML`, `AVATAR_PARTS`): the reader large and held at the top (`.po-stage`), under it a
   tab per part and **every option drawn on their own figure**; a press wears it and saves. A locked accessory is
   tried on under a lock and the line says which badge opens it (`state.avatarTry`, never saved). A part with one
