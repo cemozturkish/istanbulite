@@ -3156,7 +3156,7 @@
     // A <div>, never a <header>: project.html pins every header to the
     // bottom bar.
     return `
-      <div class="po-head">
+      <div class="po-head po-head-me">
         <div class="po-in">
           <div class="ist-pc-cover">
             ${edit ? `<button type="button" class="ist-pc-cover-picker po-av-edit" id="po-avatar-edit" aria-label="${profileIsEn(I18N) ? 'Change your avatar' : 'Avatarını değiştir'}">${artHTML}
