@@ -51,7 +51,7 @@ edition-notice.js + .css) play the first time a member opens the app in a new İ
 the screen, is held large in the middle while the points count up, and drops into their own row — the
 reader (or their district) first if they are below the top five, then fifth to first, and the headline
 becomes "Geçen haftayı <ilçe> kazandı." / "Aralık ayını … kazandı." only once the first has landed. A
-press while they climb seats everybody (**Atla**), the next moves on; Escape leaves; reduced motion
+press while they climb runs the rest in within a second, never a jump (`hurry`, **Atla**), the next moves on; Escape leaves; reduced motion
 seats them at once. The numbers are the board's own (`IstScoreboard.totals` over the period's days,
 asked one game at a time so each game's best can be named; a district is the sum of its members, as
 instagram.html adds them; ties share a rank). Kept per browser (`istanbulite_week_seen`,

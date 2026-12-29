@@ -203,7 +203,7 @@
   // points count up, and drops into their own row (climb). The reader
   // goes first if they are further down than the top five, then fifth to
   // first, so the winner is the last thing found out. A press while they
-  // are climbing seats them all at once; the next one moves on.
+  // are climbing runs the rest in within a second; the next one moves on.
   //
   // Numbers are the board's own (IstScoreboard.totals over the period's
   // days, one game at a time so each game's best can be named): every
@@ -586,6 +586,7 @@
   // One card's whole move is game-feel.js's climbCard: the games end with
   // the same one, and it sounds the same.
   const CLIMB_MS = 1150, CLIMB_LAST_MS = 1900, CLIMB_STEP = 0.66;
+  const RUSH_MS = 950, RUSH_CARD_MS = 380, RUSH_LAST_MS = 480;
 
   // Puts the scenes up one after another; resolves nothing, calls `done`
   // when the reader has left the last one.
@@ -611,7 +612,7 @@
     const go = page.querySelector('.ist-wk-go');
     const quit = page.querySelector('.ist-wk-quit');
     const kicker = page.querySelector('.ist-wk-k');
-    let at = -1, timers = [], moves = [], pending = null, born = 0;
+    let at = -1, timers = [], moves = [], pending = null, hurry = null, born = 0;
 
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
     function headline(text) {
@@ -624,12 +625,13 @@
     function settle() {
       if (!pending) return;
       const s = pending;
-      pending = null;
+      pending = null; hurry = null;
       timers.forEach(clearTimeout); timers = [];
       moves.forEach(m => m.finish()); moves = [];
       stage.querySelectorAll('.ist-wk-card').forEach(c => c.classList.add('in'));
       stage.classList.add('done');
       root.classList.remove('climbing');
+      born = Date.now();
       if (s.after) headline(s.after);
       go.textContent = at === scenes.length - 1 ? lastGo : s.go || COPY_ALL.next[l];
     }
@@ -639,7 +641,7 @@
       stage.classList.remove('emptied');
       pending = scenes[i];
       born = Date.now();
-      moves = [];
+      moves = []; hurry = null;
       stage.classList.remove('done');
       stage.innerHTML = scenes[i].html;
       page.scrollTop = 0;
@@ -660,17 +662,31 @@
       }
       root.classList.add('climbing');
       const ranked = !!stage.querySelector('.ist-wk-ladder');
+      const climb = (n, ms) => moves.push(climbCard(cards[n], ms, v => fmtN(v, l), () => {
+        if (!ranked || n < cards.length - 1) { Sfx.play('tick', 2 * n); buzz('pick'); return; }
+        Sfx.play('win'); buzz('win'); Fx.confetti();   // the first place
+      }));
       let t = 420, end = t;
       cards.forEach((c, n) => {
         const ms = ranked && n === cards.length - 1 ? CLIMB_LAST_MS : CLIMB_MS;
-        later(() => moves.push(climbCard(c, ms, v => fmtN(v, l), () => {
-          if (!ranked || n < cards.length - 1) { Sfx.play('tick', 2 * n); buzz('pick'); return; }
-          Sfx.play('win'); buzz('win'); Fx.confetti();   // the first place
-        })), t);
+        later(() => climb(n, ms), t);
         end = t + ms;
         t += CLIMB_MS * CLIMB_STEP;
       });
       later(settle, end + 60);
+      // Pressed on: whoever is on the way hurries home and the rest follow
+      // at a run, the winner still last, all of it inside RUSH_MS.
+      hurry = () => {
+        hurry = null;
+        timers.forEach(clearTimeout); timers = [];
+        moves.forEach(m => m.rush(RUSH_CARD_MS));
+        const from = moves.length, left = cards.length - from;
+        const gap = left > 1 ? Math.min(150, (RUSH_MS - RUSH_LAST_MS) / (left - 1)) : 0;
+        for (let n = from; n < cards.length; n++) {
+          later(() => climb(n, n === cards.length - 1 ? RUSH_LAST_MS : RUSH_CARD_MS), (n - from) * gap);
+        }
+        later(settle, Math.max(RUSH_CARD_MS, left ? (left - 1) * gap + RUSH_LAST_MS : 0) + 60);
+      };
     }
     function close() {
       timers.forEach(clearTimeout); timers = []; pending = null;
@@ -683,12 +699,16 @@
       root.innerHTML = '<div class="ist-edn-msg"></div><div class="ist-edn-hint"></div>';
       done();
     }
-    // A press seats whoever is still climbing; the next one moves on. The
+    // A press hurries whoever is still climbing; the next one moves on. The
     // moment a scene comes up it takes none, so a double press does not
     // skip what it has just opened.
     function press() {
       if (Date.now() - born < 350) return;
-      if (pending) { settle(); born = Date.now(); return; }
+      if (pending) {
+        // Already running: nothing left to skip.
+        if (hurry) hurry();
+        return;
+      }
       if (at + 1 < scenes.length) scene(at + 1); else close();
     }
     function onClick(e) {
