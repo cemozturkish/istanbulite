@@ -49,6 +49,13 @@
   const BOTH = { at: '2027-02-01T09:30:00+03:00', night: '2027-02-01T21:00:00+03:00', from: '2027-01-01', to: '2027-01-31' };
   const LATE = { at: '2027-02-09T11:00:00+03:00', night: '2027-02-09T21:00:00+03:00', from: '2027-01-01', to: '2027-01-31' };
   const tieP = (x) => x.ps[1] && x.ps[0].s === x.ps[1].s, tieD = (x) => x.ds[1] && x.ds[0][1] === x.ds[1][1];
+  // The colour page's screens (renk.html): the app as a member who has seen
+  // every card finds it.
+  const LOOKS = [
+    { key: 'city', t: 'Harita' }, { key: 'petek', t: 'Petek' }, { key: 'games', t: 'Oyunlar' }, { key: 'event', t: 'Etkinlik' }, { key: 'week', t: 'Ajanda' },
+    { key: 'whole', t: 'Bütün petek' }, { key: 'profile', t: 'Profil' }, { key: 'customize', t: 'Kişiselleştir' }, { key: 'plan', t: 'Form' }, { key: 'month', t: 'Ay' },
+    { key: 'game.sozcel.red', t: 'Sözcel' }, { key: 'game.sozcel.end', t: 'Sözcel bitti' }, { key: 'game.guncel', t: 'Güncel' }, { key: 'game.guncel.end', t: 'Güncel bitti' }, { key: 'results', t: 'Hafta', when: true },
+  ].map(x => Object.assign({ petek: 'friends' }, x, { id: 'renk-' + x.key, tab: 'ilk', card: true, look: true, played: x.key === 'profile' }));
   const RESULTS = [
     { id: 'h-besli', t: 'İlk beştesin', s: 'İlçen de ilk beşte. En sık görülecek hâli.', when: WEEK, me: [0.75, 0.85], want: x => x.me >= 2 && x.me <= 5 && x.nb >= 2 && x.nb <= 5 && !tieP(x) && !tieD(x) },
     { id: 'h-birinci', t: 'Haftanın birincisi sensin', s: 'İlçen de birinci.', when: WEEK, me: [1, 1], want: x => x.me === 1 && x.nb === 1 && !tieP(x) && !tieD(x) },
@@ -61,16 +68,20 @@
     { id: 'a-ikisi', t: 'Ay başı pazartesiye denk geldi', s: '1 Şubat: önce ay çıkıyor, uygulamayı bir daha açınca hafta.', when: BOTH, me: [0.7, 0.8], both: true },
   ].map(x => Object.assign({ petek: 'friends' }, x, { tab: 'hafta' }));
   const ALL = [...STARTS, ...CARDS, ...RESULTS];
-  const byId = (id) => ALL.find(x => x.id === id);
+  const byId = (id) => ALL.find(x => x.id === id) || LOOKS.find(x => x.id === id);
+  // Standing inside renk.html this page is only a phone: no panel, nothing
+  // remembered, taken from screen to screen by window.SimPhone.
+  const PHONE = window.name.startsWith('telefon');
+  if (PHONE) document.documentElement.classList.add('phone-only');
   // Cards that never owe themselves to a scene that is not about them.
   const KEYS = CARDS.map(c => c.key);
 
   // ── What is remembered in this browser ──
   const KEEP = 'sim_v1';
   let st = { tab: 'ilk', at: 'yeni', lang: 'tr', hour: 'day', palette: 'mono', size: '393x852', notes: {}, copy: {} };
-  try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEEP) || '{}')); } catch (e) { /* a fresh one */ }
+  if (PHONE) st.size = 'fit'; else try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEEP) || '{}')); } catch (e) { /* a fresh one */ }
   if (!byId(st.at)) st.at = 'yeni';
-  const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(st)); } catch (e) { /* this visit only */ } };
+  const keep = () => { if (PHONE) return; try { localStorage.setItem(KEEP, JSON.stringify(st)); } catch (e) { /* this visit only */ } };
   let COPY = null, seen = new Set(), run = 0, win = null;
   const cur = () => byId(st.at);
   const copyId = (key) => key + '.' + st.lang;
@@ -87,7 +98,7 @@
     if (!again) await S.start({
       at: st.hour === 'night' ? w.night : w.at, fast: !!(x.card || x.when), fresh: !!x.fresh, door: x.door, petek: x.petek, games: x.games, played: x.played,
       lang: st.lang, palette: st.palette, hair: [null, 'short', 'long', 'curly-long', 'buzz', 'side', 'bob', 'bun', 'afro'], shirt: [null, 'black', 'striped', 'hoodie'],
-      seen: x.card ? seenAll : x.when ? KEYS : [],
+      seen: x.look ? KEYS : x.card ? seenAll : x.when ? KEYS : [],
       copy: KEYS.map(k => ({ key: 'intro.' + k, body_tr: st.copy[k + '.tr'] || null, body_en: st.copy[k + '.en'] || null })),
       league: x.when && { from: w.from, to: w.to, me: x.me, few: x.few, want: x.want },
       // Only the results a scene is about are owed.
@@ -109,12 +120,14 @@
     const x = cur(), mine = run;
     COPY = (win.IstOnboarding && win.IstOnboarding.COPY) || COPY;
     paint();
+    if (PHONE && !x.card) return;
     if (!x.card || !(await until(() => win.__fb && win.__fb.ready && q('#fb-petek .ist-hive-cell[data-me]')))) return;
     await wait(500);
     if (mine !== run) return;
     try {
       if (x.key.startsWith('game.')) { win.__fb.homeStop(1); await settled(); await DRIVE.game(x.key.split('.')[1], x.key.split('.')[2]); }
       else if (DRIVE[x.key]) await DRIVE[x.key]();
+      S.events.dispatchEvent(new CustomEvent('there', { detail: x.id }));
     } catch (err) { console.error('simulation: could not get to ' + x.key, err); }
   });
   S.events.addEventListener('seen', (e) => { seen = new Set(e.detail); paint(); });
@@ -199,5 +212,6 @@
     if (d.copy) { if (v.trim() && v !== COPY?.[d.copy]?.[st.lang]) st.copy[copyId(d.copy)] = v; else delete st.copy[copyId(d.copy)]; keep(); }
   });
   fit();
+  if (PHONE) { window.SimPhone = { LOOKS, events: S.events, get win() { return win; }, go(id, set) { Object.assign(st, set); return start(id); } }; parent.postMessage('telefon', '*'); return; }
   start(st.at);
 })();
