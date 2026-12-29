@@ -13,7 +13,7 @@
   <script src="guncel-kinds.js?v=2"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=7"></script>
-  <script src="avatar.js?v=7"></script>
+  <script src="avatar.js?v=8"></script>
   <script src="tbmm.js?v=1"></script>
   <!-- Shared with kahvehane.html so the Kahve tab's live preview reads a
        venue's schedule exactly the way the public board does. -->
@@ -6101,9 +6101,6 @@ const ONBOARDING_COPY_KEYS = [
   { key: "intro.game.bulmaca", label: "Çengel ilk açılış",
     tr: "Çengel: günün küçük bulmacası. Bir kareye bas, tanımını oku, harfleri yaz.",
     en: "Çengel: the day’s small crossword. Press a square, read its clue, type the letters." },
-  { key: "intro.game.ikilem", label: "İkilem: OYNA’dan sonra",
-    tr: "İstediğin anketten başla. Şehrin çoğunluğuyla aynı tarafı seçersen 3 puan senin.\n\nPetekte aynı anketi cevaplayanlar senin ne dediğini görebilir.",
-    en: "Start with any poll. Pick the side most of the city picked and 3 points are yours.\n\nPeople on your petek who answered the same poll can see what you said." },
   { key: "intro.game.guncel", label: "Güncel: OYNA’dan sonra",
     tr: "Kart sorunun cevabıysa sağa, değilse sola at. Dört kart seçince oyun biter.",
     en: "Throw the card right if it answers the question, left if not. The game ends when you have picked four." },
@@ -8949,8 +8946,16 @@ const PP_AVATAR_HAIR_OPTIONS = [
   { value: '', label: 'Kel' },
   { value: 'buzz', label: 'Çok Kısa Saç' },
   { value: 'short', label: 'Kısa Saç' },
+  { value: 'side', label: 'Yana taranmış saç' },
+  { value: 'curly', label: 'Kıvırcık kısa saç' },
+  { value: 'afro', label: 'Afro' },
   { value: 'long', label: 'Uzun Saç' },
+  { value: 'bob', label: 'Küt saç' },
+  { value: 'bangs', label: 'Kahküllü saç' },
   { value: 'curly-long', label: 'Kıvırcık Uzun Saç' },
+  { value: 'ponytail', label: 'At kuyruğu' },
+  { value: 'bun', label: 'Topuz' },
+  { value: 'braids', label: 'Örgülü saç' },
 ];
 const PP_AVATAR_HAT_OPTIONS = [
   { value: '', label: 'Yok' },
@@ -8962,6 +8967,9 @@ const PP_AVATAR_HAT_OPTIONS = [
 const PP_AVATAR_ACCESSORY_OPTIONS = [
   { value: '', label: 'Yok' },
   { value: 'glasses', label: 'Gözlük' },
+  { value: 'sunglasses', label: 'Güneş gözlüğü' },
+  { value: 'headphones', label: 'Kulaklık' },
+  { value: 'earrings', label: 'Küpe' },
 ];
 // No "Yok": nobody is bare-chested, politicians included, and '' resolves
 // to null, which IS the white shirt (avatar.js's DEFAULT_SHIRT). A separate
@@ -8970,6 +8978,9 @@ const PP_AVATAR_ACCESSORY_OPTIONS = [
 const PP_AVATAR_SHIRT_OPTIONS = [
   { value: '', label: 'Beyaz Tişört' },
   { value: 'black', label: 'Siyah Tişört' },
+  { value: 'striped', label: 'Çizgili Tişört' },
+  { value: 'collar', label: 'Gömlek' },
+  { value: 'hoodie', label: 'Kapüşonlu' },
 ];
 
 function personAvatarHTML(p) {

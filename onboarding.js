@@ -27,8 +27,10 @@
 // null — it is written straight away) and, after that, any account with
 // an intro record (profiles.intro_seen, db/onboarding_v2_intros.sql, or
 // this browser's own copy). A member who went through the old tour has
-// neither and sees nothing. The admin's kill switch
-// (app_settings.onboarding_enabled = false) turns all of it off.
+// neither and sees nothing, EXCEPT in a game they have never opened: a
+// game's cards are for everybody's first time in it (see newToGame). The
+// admin's kill switch (app_settings.onboarding_enabled = false) turns all
+// of it off.
 //
 // Mount once after auth:
 //   IstOnboarding.maybeRun({ sb, user })  → true on the account's first launch
@@ -152,10 +154,6 @@
       tr: 'Emin olmadığın bir kart gelirse aşağı kaydır: destenin altına girer, sonra yine gelir.',
       en: 'Not sure about a card? Swipe it down: it goes under the deck and comes round again.',
     },
-    'game.ikilem': {
-      tr: 'İstediğin anketten başla. Şehrin çoğunluğuyla aynı tarafı seçersen 3 puan senin.\n\nPetekte aynı anketi cevaplayanlar senin ne dediğini görebilir.',
-      en: 'Start with any poll. Pick the side most of the city picked and 3 points are yours.\n\nPeople on your petek who answered the same poll can see what you said.',
-    },
     event: {
       tr: 'Bu bir etkinlik: ne, nerede, ne zaman ve kim kefil. GİDİYORUM dersen peteğindekiler görür.\n\nKart açıkken petek bu etkinliğin misafir listesidir: gidenlerin altıgeni kırmızı.',
       en: 'This is an event: what, where, when, and who vouches for it. Say GOING and your petek sees it.\n\nWhile the card is open, the petek is its guest list: the hexagons of those going turn red.',
@@ -268,7 +266,6 @@
     'game.guncel.throw': (g) => [...g('.gn-dcard.d0'), ...g('#gn-pass'), ...clear(g('.gn-head'))],
     'game.tumcel':       (g) => [...g('.word-card'), ...g('#submit-btn'), ...clear(g('.play-area'))],
     'game.bulmaca':      (g) => g('#crossword-grid, #clue-bar'),
-    'game.ikilem':       (g) => [...g('.ik-poll').slice(0, 2), ...clear(g('.ik-head'))],
   };
   function placeFor(at) {
     if (at.indexOf('games.') === 0) {
@@ -291,6 +288,7 @@
   // ── State ──
   let sb = null, user = null, kefilName = '';
   let active = false;          // intros are on for this account
+  let gamesOpen = false;       // a game's cards may be owed even without intros
   let decided = false;         // maybeRun has finished deciding `active`
   let seen = new Set();        // keys already introduced
   let welcomePending = false;  // the next card carries WELCOME
@@ -316,14 +314,61 @@
       return Array.isArray(arr) ? arr : [];
     } catch (e) { return null; }
   }
+  // ── A member without intros, in a game they have never opened ──
+  // Whether a game is new to them is read off their own results: every game
+  // writes a row on its first move, so no row at all means never opened. It
+  // is asked once per game, at its first card, which comes before any move;
+  // the cards after that one (Sözcel's colours, Güncel's pass) may be days
+  // away, so the answer is kept. The record is its own and never intro_seen
+  // or ist_intro_: either of those would switch every other card on too.
+  const isGame = (key) => key.indexOf('game.') === 0;
+  const gameOf = (key) => key.split('.')[1];
+  const gamesKey = () => 'ist_intro_games_' + user.id;
+  const newGames = {};         // game → promise of true / false
+  let begun = new Set();       // games whose first card this member was owed
+  function readGames() {
+    try {
+      const rec = JSON.parse(localStorage.getItem(gamesKey())) || {};
+      begun = new Set(rec.games || []);
+      (rec.seen || []).forEach(k => seen.add(k));
+    } catch (e) { /* nothing kept */ }
+  }
+  function writeGames() {
+    try {
+      localStorage.setItem(gamesKey(), JSON.stringify({ games: [...begun], seen: [...seen] }));
+    } catch (e) { /* ignore */ }
+  }
+  function newToGame(game) {
+    if (begun.has(game)) return Promise.resolve(true);
+    if (!newGames[game]) {
+      newGames[game] = (async () => {
+        try {
+          const { data, error } = await sb.from('game_results')
+            .select('game').eq('user_id', user.id).eq('game', game).limit(1);
+          if (error || !data) throw error || new Error('no answer');
+          if (data.length) return false;
+          begun.add(game);
+          writeGames();
+          return true;
+        } catch (e) {
+          // Not known: no card now, and it is asked again the next time.
+          delete newGames[game];
+          return false;
+        }
+      })();
+    }
+    return newGames[game];
+  }
+
   function writeLocal() {
+    if (!active) { writeGames(); return; }
     try { localStorage.setItem(localKey(), JSON.stringify(Array.from(seen))); } catch (e) { /* ignore */ }
   }
   // Best-effort, fire-and-forget: the server copy is what carries the
   // record to a second device. A database without the column simply
   // never hears it.
   function writeServer() {
-    if (!hasColumn || !sb || !user) return;
+    if (!active || !hasColumn || !sb || !user) return;
     sb.from('profiles').update({ intro_seen: Array.from(seen) }).eq('id', user.id)
       .then(({ error }) => { if (error && error.code === '42703') hasColumn = false; },
             () => {});
@@ -943,7 +988,7 @@
   }
 
   function pump() {
-    if (!active || showing) return;
+    if (!(active || gamesOpen) || showing) return;
     // The page about an update has the screen (whats-new.js); it says when
     // it is gone.
     if (global.IstWhatsNew && IstWhatsNew.isOpen()) return;
@@ -966,7 +1011,14 @@
   // ── The one entry point project.html calls ──
   function first(key, opts) {
     if (!COPY[key]) return;
-    if (decided && !active) return;
+    if (seen.has(key) || showing === key) return;
+    if (decided && !active) {
+      if (gamesOpen && isGame(key)) newToGame(gameOf(key)).then(yes => { if (yes) enqueue(key, opts); });
+      return;
+    }
+    enqueue(key, opts);
+  }
+  function enqueue(key, opts) {
     if (seen.has(key) || showing === key) return;
     if (queue.some(q => q.key === key)) return;
     queue.push({ key, still: opts && opts.still, about: opts && opts.about });
@@ -1064,17 +1116,21 @@
       } else if (local || server) {
         active = true;
       }
-      if (!active) { queue.length = 0; return false; }
-
-      (local || []).forEach(k => seen.add(k));
-      (server || []).forEach(k => seen.add(k));
-      writeLocal();
+      if (active) {
+        (local || []).forEach(k => seen.add(k));
+        (server || []).forEach(k => seen.add(k));
+        writeLocal();
+      } else {
+        queue.length = 0;
+        readGames();
+      }
 
       try {
         const { data: rows } = await sb.from('onboarding_copy').select('key, body_tr, body_en');
         (rows || []).forEach(r => { dbCopy[r.key] = r; });
       } catch (e) { dbCopy = {}; }
 
+      gamesOpen = !active;
       wireNotices();
       return firstLaunch;
     } catch (e) {

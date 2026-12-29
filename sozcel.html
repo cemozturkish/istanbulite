@@ -45,19 +45,19 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="game-storage.js?v=3"></script>
-  <script src="i18n.js?v=55"></script>
+  <script src="i18n.js?v=56"></script>
   <script src="scoreboard.js?v=13"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=7"></script>
-  <script src="avatar.js?v=7"></script>
+  <script src="avatar.js?v=8"></script>
   <link rel="stylesheet" href="palette.css?v=25">
   <link rel="stylesheet" href="ui.css?v=4">
   <script src="game-locks.js?v=5" defer></script>
-  <script src="game-help.js?v=9" data-game="sozcel" defer></script>
+  <script src="game-help.js?v=10" data-game="sozcel" defer></script>
   <script src="game-switch.js?v=1" data-game="sozcel" defer></script>
-  <link rel="stylesheet" href="profile-card.css?v=136">
+  <link rel="stylesheet" href="profile-card.css?v=137">
   <link rel="stylesheet" href="profile-bar.css?v=10" media="(max-width: 768px)">
-  <script src="profile-card.js?v=153" defer></script>
+  <script src="profile-card.js?v=154" defer></script>
   <script src="sheet.js?v=8"></script>
   <script src="stops.js?v=1"></script>
   <script src="petek-rings.js?v=3"></script>
@@ -2348,6 +2348,10 @@
       padding-right: calc(var(--screen-inset, 18px) + 8px) !important;
       padding-bottom: 0 !important;
     }
+    /* A narrow screen gives the keys the paper at its edges. */
+    @media (max-width: 345px) {
+      html.ist-inline .game-panel { padding-left: 16px !important; padding-right: 16px !important; }
+    }
     html.ist-inline .ib-box,
     html.ist-inline .keyboard::before {
       box-sizing: border-box;
@@ -2358,8 +2362,8 @@
     html.ist-inline .play-area > .inline-band {
       grid-area: 4 / 1;
       width: calc(100% + 16px);
-      margin: 0 -8px 12px;
-      height: 96px;
+      margin: 0 -8px clamp(7px, 2.1vh, 12px);
+      height: clamp(84px, 17vh, 96px);
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr) minmax(0, 1fr);
       gap: clamp(5px, 2vw, 8px);
@@ -2373,7 +2377,7 @@
       color: var(--ink);
     }
     html.ist-inline .ib-k {
-      font: 800 min(0.52rem, 2.5vw)/1 var(--font-ui);
+      font: 800 min(0.6rem, 2.7vw)/1 var(--font-ui);
       /* "TAHMİNLER" is the long one: the tracking gives way on a narrow
          screen, and what still does not fit is clipped inside the box,
          never printed over its frame. */
@@ -2439,9 +2443,11 @@
     html.ist-inline .keyboard {
       position: relative;
       padding: 10px 0 11px;
-      /* The İstanbulite logo stands ~40px up off the bar into this frame,
-         so the card stops above it and floats. */
-      margin-bottom: 50px;
+      /* The İstanbulite logo stands a little up off the bar into this
+         frame, so the card stops above it and floats: well clear where
+         there is room, by just the logo on a short screen, where that
+         room is the board's and the keys'. */
+      margin-bottom: clamp(16px, calc((100vh - 380px) * 0.28), 50px);
       opacity: 0;
       transform: translateY(28px);
       transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
@@ -2851,9 +2857,9 @@
       animation: szi-drop 0.55s cubic-bezier(0.25, 1, 0.5, 1) both;
       animation-delay: calc(0.12s + var(--i) * 0.07s);
     }
-    /* What tonight's word is, in words, then its silhouette: the same
-       honeycomb, one filled hexagon per letter. */
-    .szi-about { margin: 4px 0 0; font-size: 0.92rem; line-height: 1.35; font-weight: 700; }
+    /* Tonight's word as its silhouette (the same honeycomb, one filled
+       hexagon per letter), then what it is in words under it. */
+    .szi-about { margin: 12px 0 2px; font-size: 0.92rem; line-height: 1.35; font-weight: 700; }
     .szi-shape {
       margin: 12px 0 4px;
       min-height: 56px;
@@ -2891,6 +2897,9 @@
     }
     .szi-sozcu-task[hidden] { display: none; }
     .szi-status { margin: 12px 0 2px; font-size: 0.92rem; line-height: 1.35; font-weight: 600; }
+    /* A board nobody has started says nothing here: the word's own line is enough. */
+    .szi-status:empty { display: none; }
+    .szi-about:not(:empty) + .szi-status { margin-top: 2px; }
     .szi-status small { display: block; margin-top: 2px; font-size: 0.78rem; color: var(--muted); font-weight: 500; }
     /* What the key colours mean, drawn with the keys themselves. */
     .szi-legend {
@@ -2923,7 +2932,7 @@
       box-shadow: none;
       transform: translateY(3px);
     }
-    .szi-lg span { font: 800 0.56rem/1.25 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+    .szi-lg span { font: 800 0.6rem/1.25 var(--font-ui); letter-spacing: 0.02em; text-transform: uppercase; }
     .szi-go-btn {
       margin-top: 14px;
       width: 100%;
@@ -2941,6 +2950,26 @@
     }
     .szi-go-btn:active { transform: translateY(4px); box-shadow: 0 0 0 var(--ink-red, #B93631); }
     .szi-foot { margin-top: 10px; font: 700 0.56rem/1 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+    /* A short screen: everything on the card steps down so that BAŞLA is
+       on the screen, never under it. */
+    @media (max-height: 430px) {
+      #sz-intro { padding-top: 6px; padding-bottom: 6px; }
+      .szi-card { padding: 10px 16px 10px; }
+      .szi-title { margin: 4px auto 6px; zoom: 0.72; }
+      .szi-shape { margin: 7px 0 2px; min-height: 40px; }
+      .szi-shape > .szi-stair { zoom: 0.72; }
+      .szi-about { font-size: 0.84rem; line-height: 1.25; }
+      .szi-sozcu { margin-top: 4px; }
+      .szi-status { margin: 6px 0 0; font-size: 0.84rem; line-height: 1.25; }
+      .szi-status small { font-size: 0.74rem; }
+      .szi-legend { margin: 7px 0 0; padding-top: 7px; }
+      .szi-lg { flex-direction: row; justify-content: center; gap: 6px; }
+      .szi-lg span { font-size: 0.6rem; letter-spacing: 0; text-align: left; }
+      .szi-key { flex: none; width: 21px; height: 25px; font-size: 0.75rem; }
+      .szi-go-btn { margin-top: 9px; padding: 9px; }
+      .szi-sozcu-task { margin-top: 8px; }
+      .szi-foot { display: none; }
+    }
 
     /* While the intro stands, everything it hands over to waits. */
     html.sz-intro-on .keyboard,
@@ -2958,9 +2987,9 @@
   <div id="sz-intro" hidden role="dialog" aria-modal="true" aria-labelledby="szi-title">
     <div class="szi-card">
       <div class="szi-stair szi-title" id="szi-title" aria-label="Sözcel"></div>
-      <div class="szi-about" id="szi-about"></div>
       <div class="szi-shape" id="szi-shape"></div>
       <div class="szi-meta szi-sozcu" id="szi-sozcu"></div>
+      <div class="szi-about" id="szi-about"></div>
       <div class="szi-status" id="szi-status"></div>
       <div class="szi-legend" id="szi-legend"></div>
       <button type="button" class="szi-go-btn" id="szi-go"></button>
@@ -5594,6 +5623,7 @@ function initWordGrid() {
 const KEY_ASPECT = 1.34;
 const KEY_MAX_W = 38;   // a key never needs to be wider than a thumb
 const KEY_MIN_W = 16;
+const KEY_H_MIN = 32;   // a narrow screen's thin keys stand this tall where there is room
 const KB_GAP = 4;       // between keys …
 const KB_ROW_GAP = 8;   // … and between rows (room for each key's 3px foot)
 // Share of the panel the keyboard may take at most. The cap only bites on
@@ -5624,19 +5654,23 @@ function layoutGame() {
   // widest key that fits twelve across (the Q…Ü row, which every other row
   // then reuses, the way a real keyboard is built), capped by the height
   // share above and by a thumb's width.
-  const byWidth = (innerW - 11 * KB_GAP) / 12;
+  const kbGap = innerW < 300 ? 3 : KB_GAP;
+  const byWidth = (innerW - 11 * kbGap) / 12;
   const byHeight = (innerH * KB_MAX_SHARE - 2 * KB_ROW_GAP) / (3 * KEY_ASPECT);
   const keyW = Math.max(KEY_MIN_W, Math.min(KEY_MAX_W, Math.floor(Math.min(byWidth, byHeight))));
+  // As wide as it can be and still small under a thumb: taller, out of
+  // height the board is not short of.
+  const keyH = Math.round(Math.max(keyW * KEY_ASPECT, Math.min(KEY_H_MIN, (innerH * 0.3 - 2 * KB_ROW_GAP) / 3)));
   // Writing nothing when nothing changed is what keeps the ResizeObserver
   // below from driving itself in a loop.
-  if (keyW !== _lastKeyW) {
-    _lastKeyW = keyW;
+  if (keyW + '/' + keyH !== _lastKeyW) {
+    _lastKeyW = keyW + '/' + keyH;
     kb.style.setProperty('--kb-key', keyW + 'px');
-    kb.style.setProperty('--kb-key-h', Math.round(keyW * KEY_ASPECT) + 'px');
-    kb.style.setProperty('--kb-gap', KB_GAP + 'px');
+    kb.style.setProperty('--kb-key-h', keyH + 'px');
+    kb.style.setProperty('--kb-gap', kbGap + 'px');
     kb.style.setProperty('--kb-row-gap', KB_ROW_GAP + 'px');
-    kb.style.setProperty('--kb-font', Math.max(11, Math.round(keyW * 0.5)) + 'px');
-    kb.style.setProperty('--kb-font-wide', Math.max(8, Math.round(keyW * 0.34)) + 'px');
+    kb.style.setProperty('--kb-font', Math.max(12, Math.round(keyW * 0.5)) + 'px');
+    kb.style.setProperty('--kb-font-wide', Math.max(9.5, Math.round(keyW * 0.42)) + 'px');
   }
 
   layoutBoard();
@@ -5667,7 +5701,7 @@ function layoutBoard() {
   const band = area.querySelector('.inline-band');
   const status = area.querySelector('.game-status');
   const statusH = band ? band.offsetHeight + 12 : (status ? status.offsetHeight : 0);
-  const availH = Math.max(56, areaH - statusH - (band ? 28 : 2 * PIPS_BAND));
+  const availH = Math.max(56, areaH - statusH - (band ? (areaH < 240 ? 10 : 28) : 2 * PIPS_BAND));
 
   // The log takes its width first, and keeps it whether or not there is
   // anything in it yet: a board that resized itself the first time the
@@ -5683,8 +5717,11 @@ function layoutBoard() {
     logW = cell * WORD_LENGTH;
     log.style.setProperty('--gl-w', logW + 'px');
     log.style.setProperty('--gl-cell', cell + 'px');
-    log.style.setProperty('--gl-row-gap', GL_ROW_GAP + 'px');
-    log.style.setProperty('--gl-font', Math.max(8, Math.round(cell * 1.05)) + 'px');
+    // On the home screen the rows stand in a box of their own, short on a
+    // short screen: five of them have to fit it under its label.
+    const low = band && band.offsetHeight < 94;
+    log.style.setProperty('--gl-row-gap', (band ? (low ? 1 : 1.5) : GL_ROW_GAP) + 'px');
+    log.style.setProperty('--gl-font', Math.max(low ? 8.5 : 9, Math.round(cell * 1.05)) + 'px');
   }
 
   // Both sides, not one: the board is centred in the play area, so the
@@ -8913,8 +8950,7 @@ document.addEventListener('gestureend', (e) => e.preventDefault());
                            : n + ' tahmin yaptın, ' + (MAX - n) + ' hakkın kaldı.';
         btn.textContent = E ? 'Carry on' : 'Devam et';
       } else {
-        st.textContent = E ? 'You have ' + MAX + ' guesses. Each one tells you something.'
-                           : MAX + ' hakkın var. Her tahmin sana bir şey söyler.';
+        st.textContent = '';
         btn.textContent = E ? 'Start' : 'Başla';
       }
       const sm = st.querySelector('small');

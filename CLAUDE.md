@@ -318,7 +318,7 @@ under project.html).
 ├── onboarding.js/.css    # New-account onboarding — project.html ONLY (see its own section)
 ├── whats-new.js/.css     # The page after an update: what changed. Every release adds an entry
 ├── app-update.js         # The required-update gate (app-version.json's ios.min_build, read live)
-├── ikilem.html           # İkilem: four this-or-that polls, points for siding with the majority
+├── ikilem.html           # İkilem: four this-or-that polls, points for being in the majority when you answer
 ├── game-feel.js          # Sound, touch and particles for the games (Güncel and İkilem)
 ├── game-locks.js         # Per-day game on/off enforcement (games are otherwise independent)
 ├── game-help.js          # NASIL OYNANIR: one help page for all five games, the open one first and in full
@@ -1835,9 +1835,18 @@ coordinates that say where each paper hangs.
 ### `ikilem.html` — İkilem
 - The fifth game (`db/ikilem.sql`): **four this-or-that polls on ONE screen, stacked like the poll
   stickers of a story**. Pressed, never swiped (the owner's call), in any order, and nobody has to
-  answer all four. **Whoever answers with the city's majority scores 3 at once**; a tie scores; the
+  answer all four. The reader gives their OWN answer (never worded as "guess the majority");
+  **whoever is with the city's majority at that moment scores 3**; a tie scores; the
   split shows only then. The points are settled at the moment of answering (`ikilem_votes.hit`) and
-  never move, though the split goes on moving. An answer is never changed.
+  never move, though the split goes on moving until midnight: a side that turns into the majority
+  later pays nobody who answered before, and that is the game, WHEN to answer is a decision. An answer
+  is never changed. `turned` says it on the poll ("Çoğunluk döndü, puanın sende" / "Sonradan sana
+  döndü, puan yok"), and the board is read again when the reader comes back to it (`refresh`).
+- **It teaches itself, to everybody, once** (`#ik-learn`, `LESSON`, "THE LESSON" in ikilem.html;
+  `ist_ikilem_learned_<uid>`): in the intro's place on the first opening, a practice poll that counts
+  for nothing is answered, is in the majority, and turns by the evening. It has no onboarding card,
+  because those reach only newer accounts. Never shown to somebody who has already answered today, so
+  the admin, whose first votes are in, does not get it.
 - **The four are not strangers to each other.** They share one subject (`theme_tr`, "Cumartesi
   akşamı"), and every answer puts a **clue** on the polls still open: what the people who gave the
   reader's newest answer said there ("Vapur diyenler burada %67 Midye dedi"). A clue is about the
@@ -1857,11 +1866,11 @@ coordinates that say where each paper hangs.
 - `game_results`: `attempts` = 10 × polls answered + polls with the majority (43 = four answered, three
   right), `won` always false (no first-solver bonus for an opinion). `pointsFor` is `3 * (attempts % 10)`;
   project.html calls it BİTTİ at 40, everything else that asks "played" reads `>= 1`.
-- **The end screen** is one screen like the other two: the score, then **İstanbul** (the four splits)
-  and **Peteğin**, the petek drawn by `petek-rings.js` one poll at a time (‹ › between them): ink for the
-  first answer, outlined for the second, faint for nobody yet, under the slider Peteğim · Peteğimin
-  peteği · **Koloni** (the owner's word here for the whole petek). It can be opened after the first
-  answer, and "Öbür anketlere dön" goes back.
+- **The end screen** is one screen like the other two: the score and **the reader's petek**, drawn by
+  `petek-rings.js` one poll at a time (‹ › between them): ink for the first answer, outlined for the
+  second, faint for nobody yet, under the slider Peteğim · Peteğimin peteği · **Koloni**. **The city's
+  result is not on it** (the owner's call): it stands on the polls themselves, "Anketlere dön" goes
+  back to them, and it goes on Instagram the next day. It can be opened after the first answer.
 - admin.html → Oyunlar → **İkilem**: the day, the subject, four polls with the admin's own answers, the
   question bank (last asked, how it split, "başa baş" within 5 of 50). Once a member has answered, the
   day's questions stand. The seven-day calendar says "anket yok" / "ilk oyun eksik" on a day that needs
@@ -1909,8 +1918,8 @@ coordinates that say where each paper hangs.
   in sozcel.html; not onboarding, which is said once). **A finished board never shows it** and opens
   straight on the results, as Güncel does: both ask `gameStorage.finishedToday` (this browser's save, then
   the result row) before the card may appear; the Sözcü's own night keeps the intro. It is: SÖZCEL dropped in letter by letter, tonight's word as its shape
-  (a hexagon per letter, a step per syllable, the letters shown once it is solved), the Sözcü, where
-  the reader stands (attempts left / found / missed), and a three-key legend of the keyboard's
+  (a hexagon per letter, a step per syllable, the letters shown once it is solved), the Sözcü, how many
+  letters and syllables it has, where the reader stands once they have guessed (attempts left / found / missed), and a three-key legend of the keyboard's
   colours. While it stands (`html.sz-intro-on`) the board, band and keyboard wait; a tap, its
   button, GİR or Enter lets them in (`closeSozcelIntro`) and the keyboard rises in a wave
   (`keyboardEnter`). Filled as things land via `fillSozcelIntro()`. Not on `?sozcu=1`.
@@ -2615,7 +2624,11 @@ jail bars; `outline()` grows all of them together for the two lines, so any hair
 The tones are fills in frames.css ("THE AVATAR IS DRAWN"), all mixed from `--av-paper` and `--av-ink`,
 and the ground is `--av-backdrop`, so it follows both palettes and the night by itself. A new hair,
 shirt or accessory is an entry in avatar.js, its option in profile-card.js, and a value the column's
-check constraint accepts (`db/avatar_*.sql`). The avatar steps down only a little at night: dimmed
+check constraint accepts (`db/avatar_wardrobe.sql` has the whole list; admin.html's `PP_AVATAR_*` lists
+are the politicians' copy). Every hair and piece of clothing is open to everybody. **Every accessory is
+locked behind a badge** (`badge` in `AVATAR_ACCESSORY_OPTIONS`: glasses Sözlük, sunglasses Hafta Birincisi,
+headphones Oyuncu, earrings 1000 Puan): the arrows show it under a lock and a line says which badge opens it
+and how it is earned. Look at a new one at 40px and with every hair before keeping it. The avatar steps down only a little at night: dimmed
 with the page, nobody could read it.
 
 **Nobody is bare-chested, so the shirt is the one layer with no "none"** (`DEFAULT_SHIRT` in
@@ -2759,6 +2772,12 @@ implementation in profile-bar.css ("THE TOP BAR"); the bottom bar's colors live 
 either bar's height as a number — the same value also reserves the space each page leaves at the
 bottom so its last row of cards clears the tab bar, and one copy left behind is how the two bars
 end up different heights. The game pages hide the bottom bar outright for their fullscreen board.
+
+**On a phone the bottom bar and the logo on it are one drawing, scaled with the screen's width**
+(`--fb-logo-w` 35.5vw, `--navbar-h` 8.65vw, `--fb-mark-foot` 2.3vw on project.html's body): the logo is
+the same share of every phone and stands over the bar's edge by the same part of itself. Never give one
+of the three a fixed number on a phone, or the logo sinks into the bar on a small one and climbs out of it
+on a big one.
 
 **Neither bar is a flat band — both are hexagon shoulders** (`--navbar-top-keep` /
 `--navbar-arc` / `--navbar-bevel`, "THE TWO BARS ARE HEXAGON SHOULDERS" in frames.css). Each one's
@@ -2942,7 +2961,7 @@ the finger carries them between the poses (`layersRender`, one continuous `hl.po
 | **0 Petek** (where it opens) | faded (0.38), its two shores **apart** (`VMAP_APART`) — Avrupa a little left and barely up, Anadolu right and well down — with the petek in the water between; the map keeps `MAP_PETEK_DROP` (0.55) of the city's drop, so walking down does not lift it back up | at rest, standing on the floor of its window | tonight's **game buttons** (`#fb-home-games`) stand on the dock line under the petek, **faded with the map** (`GAMES_DORMANT`, `.fbl-dormant`): a press there only walks down to the games stop. The petek's **"+" seats live here and nowhere else** (`.fbl-seats-off` hides them at the other stops and with a file open) — this is the stop where members attach. Under the top bar, leaning on it (`ADDS_GAP`, 2px), the **NOT / ETKİNLİK** buttons stand faded the same way (`ADDS_DORMANT`): a press only walks up to the city. The petek's window starts under them |
 | **+1 Oyunlar** (push up) | fainter still (0.1 — the most transparent the map ever is) | stays where it stands, as **tonight's board**: the friends' results on their hexagons | the game buttons step up `GAMES_LIFT` (28px), at full strength, and are pressable |
 
-Letting go settles on the nearest stop (or the next one, past a flick). **Which stop the reader is on is drawn down the left edge** under the top bar (`#fb-levels`, `ensureLevels`): three house-style tiles on a hairline — a map, a petek (the reader's hexagon filled, six around it), a game console — in the order the stops lie, the current one inked; pressing another walks there. It **stays up over the whole petek** (`railOverWhole` lifts it, and the board's caption, out of `#fb-home` meanwhile), where it changes the whole petek's floor. It is a `div` with `role="navigation"`, never a `<nav>`: the book's own nav rules stretch a nav across the screen, over the game buttons. The marks are the city's:
+Letting go settles on the nearest stop (or the next one, past a flick). **Which stop the reader is on is drawn down the left edge** under the top bar (`#fb-levels`, `ensureLevels`): three house-style tiles on a hairline — a map, a petek (the reader's hexagon filled, six around it), a game console — in the order the stops lie, the current one inked; pressing another walks there. **The tabs ride the finger as the shores do** (`paintRail`, every frame off `hl.pos`): between two stops one slides in as the other slides out, both of them paper; a tab is inked only once its level is reached; a pull on the whole petek moves only them (`hl.railPull`). It **stays up over the whole petek** (`railOverWhole` lifts it, and the board's caption, out of `#fb-home` meanwhile), where it changes the whole petek's floor. It is a `div` with `role="navigation"`, never a `<nav>`: the book's own nav rules stretch a nav across the screen, over the game buttons. The marks are the city's:
 they fade out by the petek stop so a mark never sits on a hexagon.
 
 - **The map is VECTORS** (`assets/map/istanbul-map-vector.json`, built by
@@ -3057,8 +3076,8 @@ they fade out by the petek stop so a mark never sits on a hexagon.
 - **The agenda and the month look like a PROFILE too** (`.fb-ag`): the same ink head (the reader's hexagon
   on AJANDAM, today's number on the month), the red band (how many events, when the next is), and each
   day a stop on the red rail with **its number in the hexagon** (`agendaDayHTML`, `IstProfileCard.dayHexHTML`;
-  today's filled, an empty day's dashed). An event is words with a red arrow (`agendaEvHTML`), not a box.
-  The month's calendar puts a red hexagon round every day with an event. The desktop's week column
+  today's filled, an empty day's dashed). **Each day stands in a frame beside its hexagon** (`.fb-ag-box`; pressed, an empty one sinks and starts a plan); an event in it is words with a red arrow (`agendaEvHTML`). The empty agenda's dashed box is a step darker inside than the paper round it.
+  The month's calendar puts a red hexagon round every day with an event. The days gone by carry the owner's own cross in red (`assets/cross-mark.png`, cross.png trimmed and small), the number still read on it. Under the calendar stands the petek's reset countdown, naming the month ("ARALIK PETEĞİNİN SIFIRLANMASINA", `monthResetHTML`; the whole petek's own sign and clock, `petekResetHTML`). The desktop's week column
   (`deskWeekHTML`) keeps its boxes.
 - **The drawer is the reader's AGENDA, not the city's listings** (`agendaListHTML`,
   head "AJANDAM"): its peek lists only what they are going to (`homeData.going`) and their own plans.
@@ -3089,7 +3108,7 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   from the evening steps aside while its own stays put sideways (`VMAP_OPEN`; a card turned to
   the other shore walks them across), the drawer goes
   down out of the way (`layersDrawerAway`, `hl.cardUp`), and the **petek pops up near the foot of
-  the screen, `FILE_PETEK_LIFT` (80px) above the dock line, as that evening's guest list**
+  the screen, `fileLift()` (80px, less on a short screen) above the dock line, as that evening's guest list**
   (`paintHiveEventStates`, unchanged). **The guest list is the KEFİL's petek, not the reader's**
   (`IstProfileCard.setHiveFocus(id)`, set in `renderHomeCard` before the pop): the rings, the fit
   and what is drawn count from the kefil's cell (`data-focus`; a plan's creator, a city evening's
@@ -3234,7 +3253,7 @@ The launch app is one screen, laid on the book's own İstanbul drawing (slide 12
   card's pages are the **whole week** (city evenings and plans together, soonest first, the
   agenda's own order — `homeWeekList`), turned with ‹ › or a sideways swipe on the card
   (`turnHomeCard`, `wireHomeCardSwipe`; left is the next evening, no wrap at either end). On the
-  layered home the ‹ 1 / 2 › stands UNDER the guest list, in the room `FILE_PETEK_LIFT` leaves
+  layered home the ‹ 1 / 2 › stands UNDER the guest list, in the room `fileLift()` leaves
   above the dock line (`#fb-evpager`, `--fbl-pager-y`), and a sideways drag ANYWHERE on the
   screen turns the page (`d.turn` in `layersMove`, `homeCardSwipeDrag` / `homeCardSwipeRelease`); the
   district, the mark and the petek's guest list follow the evening on the card. The same dot, the ×, Escape or a press on the bare map
@@ -5057,6 +5076,14 @@ how the onboarding and the week screen are reviewed. Rebuild it after changing e
 onboarding.js needs a line in `CARDS` (sim.js) and, if getting there is a new move, in `DRIVE`. A new
 query or RPC the home screen makes needs its answer in `sim-db.js`.
 
+**`telefonlar.html` in the same folder is the same app on every phone** (`devices.js`: 18 sizes from the
+320×568 iPhone SE to the Pro Max, Display Zoom and Android included; 25 screens), as the app (its insets,
+`html.ist-native`) and as the website (the height Safari leaves, an estimate). After build.cjs,
+`node scripts/simulasyon/shoot.cjs <out-dir> [phones] [screens] [app|web]` takes the wall's pictures
+(all 775 take about ten minutes) and `shots/olcum.json`, the text found cut off or too small. Pressing a
+picture opens the live app at that size. `BAD` in telefonlar.js is the list of what was
+found broken and how it stands now (its page is called "Düzelen yerler"); something newly broken goes to its top. Chromium draws it, not WebKit. Shoot `se1,se3` after changing a screen.
+
 ### Onboarding — first-time intros, not a tour (`onboarding.js` + `.css`)
 
 **Nothing walks a new member through the app.** They land on the home screen standing in their own
@@ -5079,7 +5106,7 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, three questions / only you see it, the app's colours, the kefil code |
 | `badges` | a badge place is first pressed | what the badges say, and why some are faded. Nothing is said about badges earned at evenings: there are none yet |
 | `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the two buttons; that notes are read by pressing the logo / the games, the petek's results (the logo: everybody's), scores on Instagram |
-| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on the other two | what to do first |
+| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on Tümcel and Çengel (İkilem teaches itself) | what to do first |
 | `game.sozcel.red` / `.black` / `.none` | the first time one of the reader's guesses has a red letter / a letter in its place / nothing at all | that colour, told with their own letters |
 | `game.guncel.throw` | the first card is thrown | a card can be passed |
 | `game.guncel.rest` | a left throw leaves only as many cards as picks to make; the results wait for it (`dealRest`) | the cards left have to be the answers |
@@ -5123,8 +5150,12 @@ matter. Do not fold them back into one card.
 - **Who gets them**: an account whose `onboarded_at` is null when the app opens — that is written at
   once, with `intro_seen = '{}'` and the derived `mascot` (never shown; admin-notification.js reads
   it) — and afterwards any account with an intro record (the column or this browser's copy). A member
-  who went through the old tour has neither and sees nothing. `maybeRun` answers `true` only on that
+  who went through the old tour has neither and sees nothing, except in a game. `maybeRun` answers `true` only on that
   first launch, which is what keeps the edition notice and iOS's push question off it.
+- **A game's cards are for EVERYBODY's first time in that game**, however old the account
+  (`newToGame`): no row of theirs in `game_results` for it, asked once at the game's first card, means
+  never opened. Kept in `ist_intro_games_<uid>`, never in `intro_seen` / `ist_intro_<uid>`, which would
+  switch every other card on for them. İkilem's own lesson does the same by itself.
 - **Everything is dimmed except the card and what it is about** (`FOCUS` / `focusFor` in
   onboarding.js), and what it is about is lit **in its own shape, never in a frame round it**
   (`litShape`): a hexagon, the "ist" mark, the logo's letters, a note's bubble, a button or a sheet
@@ -5908,6 +5939,12 @@ after the page it belongs to.
     than shrinking past pressable or clipping text; and a one-line label gives up its
     tracking and size (`min(…, Nvw)`) before it wraps, with an ellipsis as the last resort.
     Check a change at 320×500 as well as at a normal phone.
+    What gives on a short screen, by its own height: Çengel stands its definition and buttons BESIDE
+    the grid and never lets go of the keyboard (`bc-short` / `bc-side` / `bc-tall`, `layoutBoard`); the
+    evening's card goes wide and low and the guest list shrinks to stand under it (`filePose`,
+    `fileLift`); the whole petek's sign goes to the foot when members are drawn under the bar
+    (`placeWholeSign`); Güncel's Paylaş goes up to the corner and says so; Tümcel's hearts go up beside
+    the ?. The same games on a big phone are untouched by all of it (`max-height` queries).
 
 ---
 

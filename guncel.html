@@ -28,7 +28,7 @@
   <script src="guncel-kinds.js?v=2"></script>
   <script src="scoreboard.js?v=13"></script>
   <script src="game-storage.js?v=3"></script>
-  <script src="i18n.js?v=55"></script>
+  <script src="i18n.js?v=56"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=7"></script>
   <link rel="stylesheet" href="palette.css?v=25">
@@ -38,7 +38,7 @@
   <link rel="stylesheet" href="petek-rings.css?v=3">
   <script src="game-feel.js?v=1"></script>
   <script src="game-locks.js?v=5" defer></script>
-  <script src="game-help.js?v=9" data-game="guncel" defer></script>
+  <script src="game-help.js?v=10" data-game="guncel" defer></script>
   <script src="game-switch.js?v=1" data-game="guncel" defer></script>
   <link rel="stylesheet" href="frames.css?v=38">
   <style>
@@ -453,11 +453,12 @@
     .gr-pane:is(.fit1, .fit2, .fit3, .fit4) .gr-item { padding-top: 6px; padding-bottom: 6px; }
     .gr-pane:is(.fit1, .fit2, .fit3, .fit4) .gr-t { margin-top: 3px; font-size: 0.82rem; line-height: 1.2; }
     .gr-pane:is(.fit2, .fit3, .fit4) .gr-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-    .gr-pane:is(.fit3, .fit4) .gr-t { -webkit-line-clamp: 1; }
+    .gr-pane.fit4 .gr-t { -webkit-line-clamp: 1; }
     .gr-pane:is(.fit3, .fit4) .gr-d { display: none; }
-    .gr-pane.fit4 { gap: 4px; }
-    .gr-pane.fit4 .gr-item { padding-top: 3px; padding-bottom: 3px; border-bottom-width: 2px; }
-    .gr-pane.fit4 .gr-t { margin-top: 1px; }
+    /* The boxes close up before a sentence loses its second line. */
+    .gr-pane:is(.fit3, .fit4) { gap: 4px; }
+    .gr-pane:is(.fit3, .fit4) .gr-item { padding-top: 3px; padding-bottom: 3px; border-bottom-width: 2px; }
+    .gr-pane:is(.fit3, .fit4) .gr-t { margin-top: 1px; }
     /* A card as the post draws it: what it was on the top line (when it
        happened, in red capitals) and what the reader made of it at the
        other end; the sentence under it. */
@@ -584,8 +585,40 @@
     .gm-poll-n { margin-top: 8px; font: 700 0.62rem/1.3 var(--font-ui); letter-spacing: 0.12em; color: var(--muted); }
     @media (prefers-reduced-motion: reduce) { .gm-page, .gm-opt .gm-bar { transition: none; } }
     .gr-foot { display: grid; gap: 9px; text-align: center; transition: opacity 0.35s ease; }
-    /* A short screen: the cards take the room (Paylaş is in the corner too). */
-    @media (max-height: 540px) { .gn-results > .gr-foot { display: none; } .gn-results { gap: 8px; padding-bottom: 2px; } }
+    /* A short screen: the cards take the room, and the corner's ↗ says
+       PAYLAŞ in its place (the sound's button steps aside for the word). */
+    @media (max-height: 540px) {
+      .gn-results > .gr-foot { display: none; }
+      .gn-results { gap: 8px; padding-bottom: 4px; }
+      html.gn-done #gn-sound { display: none; }
+      html.gn-done #gn-share-top { width: auto; padding: 0 9px; gap: 6px; font-size: 0.8rem; }
+      html.gn-done #gn-share-top::before { content: attr(aria-label); font: 800 0.66rem/1 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
+    }
+    /* Shorter still: the score and the tabs step down, so every card keeps
+       two lines of its sentence. */
+    @media (max-height: 450px) {
+      html.gn-done .gn-head .ui-h { display: none; }
+      .gn-results { gap: 6px; }
+      .gr-score { padding: 7px 12px 6px; border-bottom-width: 4px; }
+      .gr-row { margin-top: 6px; }
+      .gr-line, .gr-pts b { font-size: 1.15rem; }
+      .gr-tabs .ui-chip { padding-top: 7px; padding-bottom: 6px; }
+      .gr-pane:is(.fit3, .fit4) .gr-t { -webkit-line-clamp: 2; font-size: 0.78rem; line-height: 1.14; }
+    }
+    /* THE DECK on a short screen: the page round it gives back its air, and
+       the card is as wide as the screen instead of holding 16:10 in the
+       height that is left (its sentence came out cut). */
+    @media (max-height: 520px) {
+      html.ist-inline .gn-page { gap: 8px; }
+      .gn-foot { min-height: 0; }
+      .gn-act { padding-top: 11px; padding-bottom: 9px; }
+    }
+    @media (max-height: 430px) { .gn-foot { display: none; } }
+    @container (max-height: 230px) {
+      .gn-dcard { width: min(100%, 440px); height: calc(100cqh - 22px); aspect-ratio: auto; padding: 9px 14px; }
+      .gn-dcard.d1 { transform: translateY(9px) scale(0.96); }
+      .gn-dcard.d2 { transform: translateY(17px) scale(0.92); }
+    }
     .gr-foot.gr-wait { opacity: 0; pointer-events: none; }
     .gr-foot .ui-btn { font-family: var(--font-ui); text-transform: none; }
     .gr-next { font: 800 0.58rem/1.3 var(--font-ui); letter-spacing: 0.14em; color: var(--muted); }
@@ -737,7 +770,7 @@
     html.ist-inline .gn-results { padding-left: 0; padding-right: 0; }
     html.ist-inline .gn-page {
       padding: 12px var(--screen-inset, 18px) 14px;
-      gap: 12px;
+      gap: clamp(8px, 2.2vh, 12px);
       opacity: 0;
       transition: opacity 0.25s ease;
     }
@@ -825,7 +858,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font: 900 0.52rem/1.1 var(--font-ui);
+      font: 900 0.62rem/1.1 var(--font-ui);
       letter-spacing: 0.08em;
     }
     .gi-mini b { max-width: 62px; padding: 3px 5px 2px; border: 2px solid; text-align: center; }
@@ -835,7 +868,7 @@
     @keyframes gi-swipe-r { 0%, 30%, 100% { transform: none; } 60% { transform: translateX(9px) rotate(9deg); } }
     #gn-intro-ov.gi-in .gi-mini.no { animation: gi-swipe-l 2.2s ease-in-out 0.8s infinite; }
     #gn-intro-ov.gi-in .gi-mini.yes { animation: gi-swipe-r 2.2s ease-in-out 1.9s infinite; }
-    .gi-lg span { font: 800 0.56rem/1.25 var(--font-ui); letter-spacing: 0.14em; text-transform: uppercase; }
+    .gi-lg span { font: 800 0.64rem/1.25 var(--font-ui); letter-spacing: 0.08em; text-transform: uppercase; }
     /* The house's primary button. */
     .gi-go {
       margin-top: 14px;

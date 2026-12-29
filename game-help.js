@@ -57,8 +57,8 @@
         'Dokuz olay tek tek gelir; dördü dün oldu. Dün olduğunu düşündüklerini sağa, olmadıklarını sola kaydır. Dört kart seçince biter ve hepsi açılır.',
         'Nine events come one at a time; four happened yesterday. Swipe the ones you think did to the right, the rest to the left. Pick four and it is over: all nine are revealed.');
       case 'ikilem': return L(
-        'Dört ikili anket. İstanbul\'un çoğunluğuyla aynı tarafı seçersen puanı hemen alırsın; her cevabın öbür anketlere bir ipucu bırakır.',
-        'Four this-or-that polls. Pick the side most of Istanbul picked and you score at once; every answer leaves a clue on the other polls.');
+        'Dört ikili anket. Kendi cevabını ver; o anda çoğunluktaysan puan alırsın. Çoğunluk gün içinde döner.',
+        'Four this-or-that polls. Give your own answer; be in the majority at that moment and you score. The majority turns during the day.');
     }
     return '';
   }
@@ -109,12 +109,12 @@
       case 'ikilem': return [
         L('Ekranda <strong>dört anket</strong> var, dördü de aynı konudan. İstediğinden başla, istediğin tarafa bas. Hepsini cevaplamak zorunda değilsin. Verdiğin cevap değişmez.',
           'There are <strong>four polls</strong>, all on one subject. Start with any and press a side. You do not have to answer them all. An answer cannot be changed.'),
-        L('Cevap verdiğin anda İstanbul\'un ne dediği açılır. <strong>Çoğunlukla aynı taraftaysan 3 puan</strong> alırsın. Eşitse de alırsın. Puan o andaki duruma göredir; oylar sonradan dönse de değişmez.',
-          'The moment you answer, you see what Istanbul said. <strong>Side with the majority and you get 3 points</strong>; a tie counts too. The points go by how it stood right then and stay yours if the votes turn later.'),
+        L('Cevap verdiğin anda İstanbul\'un ne dediği açılır. <strong>Çoğunlukla aynı taraftaysan 3 puan</strong> alırsın. Eşitse de alırsın. Puan o andaki duruma göredir: çoğunluk sonra dönerse aldığın puan gitmez, azınlıktayken cevap verdiysen de sonradan gelmez.',
+          'The moment you answer, you see what Istanbul said. <strong>Side with the majority and you get 3 points</strong>; a tie counts too. The points go by how it stood right then: if the majority turns later you keep them, and if you answered in the minority they do not come later.'),
         L('Her cevabın öbür anketlere bir <strong>ipucu</strong> bırakır: seninle aynı cevabı verenler orada ne demiş? Ama onlar şehrin çoğunluğu olmayabilir.',
           'Every answer leaves a <strong>clue</strong> on the other polls: what did the people who agreed with you say there? They may not be the city\'s majority, though.'),
-        L('Bir anketi cevaplayınca peteğinde kimin hangi tarafı seçtiğini görürsün. Petekte aynı anketi cevaplayanlar <strong>senin cevabını da görür</strong>. İstanbul sonucunda yalnızca toplamlar yazar, isim yazmaz.',
-          'Once you have answered a poll you see which side the people on your petek took. Those on the petek who answered it too <strong>see your answer as well</strong>. The city\'s result shows totals only, never names.'),
+        L('Bir anketi cevaplayınca peteğinde kimin hangi tarafı seçtiğini görürsün. Petekte aynı anketi cevaplayanlar <strong>senin cevabını da görür</strong>. İstanbul\'un sonucunda yalnızca toplamlar yazar, isim yazmaz; ertesi gün Instagram\'da paylaşılır.',
+          'Once you have answered a poll you see which side the people on your petek took. Those on the petek who answered it too <strong>see your answer as well</strong>. The city\'s result shows totals only, never names; it goes on Instagram the next day.'),
       ].map(p).join('');
     }
     return '';
