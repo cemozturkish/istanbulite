@@ -26,18 +26,21 @@
   const NOW = (face) => ({ id: 'simdi', name: 'Şimdiki', says: 'Uygulamada bugün olan.', face });
 
   // Today's with only the map's land darker. `map` is laid over what is live
-  // and only the agenda's two papers move with it (AGENDA); land and side start the colour pickers.
+  // and only the pages' paper moves with it (PAPER); land and side start the colour pickers.
   const LAND = (id, name, says, face, map) => ({ id, name, says, map, face: Object.assign({}, face, { land: map.land, side: map.side }) });
   const landTokens = (m) => ({ '--map-land': m.land, '--map-turkiye': mix(m.land, m.side, 0.35), '--map-edge': m.side, '--home-fill-home': m.home || mix(m.land, '#000000', 0.2), '--home-fill-pick': m.pick || mix(m.land, '#000000', 0.32), '--home-fill-friend': mix(m.land, '#000000', 0.1) });
-  // The agenda's paper and the inside of its dashed frame trade places: the
-  // paper is the darker one, what stands on it is lit. The note and plan
-  // forms share the drawer and keep the paper they have.
-  const AGENDA = [
-    { sel: '.fb.fb-layers .fbl-drawer:has(.fbl-evlist:not([hidden]))', prop: 'background', val: 'color-mix(in srgb, var(--paper) 77.35%, var(--ink))' },
-    { sel: '.fbl-evlist .ui-empty', prop: 'background', val: 'color-mix(in srgb, var(--paper) 91%, var(--ink))' },
-  ];
+  // One rule for every page of the app: the paper is the darker tone, and what
+  // stands on it (a box, a field, the dashed "nothing here") is the lit one.
+  // Words straight on that paper go down with it, or they would not read.
+  const DRAWER = '.fb.fb-layers .fbl-drawer', EMPTY = '.ui-empty, .fb-ag .ui-empty, .fbl-evlist .ui-empty, .po-tag-off, .po-pl-empty, .gr-tab:not([aria-selected="true"]), .ui-chip:not(.on):not([aria-checked="true"]):not([aria-pressed="true"])', LABELS = '.po .ui-label:not(.ui-quiet)', WEEK = '#ist-edn-root.ist-edn-week', NEWS = '#ist-whatsnew', PAPERS = ['.ist-sheet', '.po-page', DRAWER, WEEK, NEWS];
+  // A finished game is a page too: its results stand on the paper, not on the sea.
+  const DONE = 'html.ist-inline.ist-inline body:has(:is(.sz-results, .gn-results, .ik-results):not([hidden]))';
+  const paperRules = (paper, lit) => [DRAWER, '#ist-edn-root', WEEK, NEWS, '.ist-wn-foot', DONE].map(sel => ({ sel, prop: 'background', val: paper })).concat(EMPTY.split(', ').map(sel => ({ sel, prop: 'background', val: lit })), { sel: 'html.ist-inline .sz-results', prop: 'background', val: 'transparent' });
+  const PAPER = { mono: { paper: '#c5c5c5', lit: '#f4f4f4', soft: '#565656', red: '#96231e' }, earth: { paper: '#c9b6aa', lit: '#eddbd0', soft: '#65503f', red: '#8c3506' } };
+  const pageTokens = (state) => { const p = PAPER[state.split('-')[0]]; return { '--frame-bg': p.paper, '--page-bg': p.paper }; };
+  const pageRules = (state) => { const p = PAPER[state.split('-')[0]]; return paperRules(p.paper, p.lit).concat(PAPERS.map(sel => ({ sel, prop: '--muted', val: p.soft })), { sel: LABELS, prop: 'color', val: p.red }, { sel: WEEK + ' p.ui-label', prop: 'color', val: p.red }, { sel: DONE, prop: '--muted', val: p.soft }); };
   // The hexagons take their grey from the coast's side: they keep today's.
-  const landRules = (state, side) => [{ sel: 'html.ist-inline body', prop: '--map-edge', val: side }, ...(/^mono/.test(state) ? ['.ist-hive-page', '.hc-overlay'].map(sel => ({ sel, prop: '--hive-dim', val: side })) : []), ...AGENDA];
+  const landRules = (state, side) => [{ sel: 'html.ist-inline body', prop: '--map-edge', val: side }, ...(/^mono/.test(state) ? ['.ist-hive-page', '.hc-overlay'].map(sel => ({ sel, prop: '--hive-dim', val: side })) : []), ...pageRules(state)];
   const DAY = {
     mono: { sea: '#ebebeb', land: '#e3e3e3', side: '#d4d4d4', line: '#3d3d3d', card: '#ffffff', ink: '#000000', fire: '#b93631', bar: '#404040', me: '#f3f2ee', others: '#d4d4d4' },
     earth: { sea: '#d7c4b7', land: '#ead5c8', side: '#ceb7a6', line: '#6d503c', card: '#eddbd0', ink: '#4c382a', fire: '#cb5a16', bar: '#634936', me: '#fcf0e8', others: '#b88a62' },
@@ -46,7 +49,7 @@
   const SCHEMES = {
     'mono-light': [
       NOW(DAY.mono),
-      LAND('kara1', 'Şimdiki, kara bir tık koyu', 'Haritada kara denizden biraz daha koyu. Ajandanın kâğıdı koyu, içindeki kutu açık.', DAY.mono, { land: '#d2d2d2', side: '#b9b9b9', home: '#8c8c8c', pick: '#747474' }),
+      LAND('kara1', 'Şimdiki, kara bir tık koyu', 'Haritada kara denizden biraz daha koyu. Bütün sayfaların kâğıdı koyu, üstündeki kutular açık.', DAY.mono, { land: '#d2d2d2', side: '#b9b9b9', home: '#8c8c8c', pick: '#747474' }),
       LAND('kara2', 'Şimdiki, kara iki tık koyu', 'Aynısı, kara daha da koyu.', DAY.mono, { land: '#c1c1c1', side: '#a3a3a3', home: '#828282', pick: '#6c6c6c' }),
       T('gazete', 'Gazete', 'Kara bembeyaz, deniz gri, yazı simsiyah.', { sea: '#d6d6d4', land: '#ffffff', side: '#a9a9a6', line: '#1c1c1c', card: '#ffffff', sheet: '#f4f4f2', ink: '#111111', soft: '#626260', street: '#111111', red: '#c0261c', fire: '#cf2a1f', bar: '#161616', me: '#ffffff', others: '#a6a6a3' }),
       T('sis', 'Beyaz bar', 'Her yer açık. Barlar da beyaz, siyah olan yalnız yazı ve çizgi.', { sea: '#f1f1ef', land: '#dcdbd8', side: '#b3b1ad', line: '#2b2a28', card: '#ffffff', sheet: '#fafaf8', ink: '#171716', soft: '#666461', street: '#171716', red: '#b8281f', fire: '#c93128', bar: '#ffffff', me: '#ffffff', others: '#b5b3ae' }),
@@ -62,7 +65,7 @@
     ],
     'earth-light': [
       NOW(DAY.earth),
-      LAND('kara1', 'Şimdiki, kara bir tık koyu', 'Kara denizden biraz daha koyu (bugün daha açık). Ajandanın kâğıdı koyu, içindeki kutu açık.', DAY.earth, { land: '#c5a995', side: '#a98a73', home: '#a08069', pick: '#8c6c55' }),
+      LAND('kara1', 'Şimdiki, kara bir tık koyu', 'Kara denizden biraz daha koyu (bugün daha açık). Bütün sayfaların kâğıdı koyu, üstündeki kutular açık.', DAY.earth, { land: '#c5a995', side: '#a98a73', home: '#a08069', pick: '#8c6c55' }),
       LAND('kara2', 'Şimdiki, kara iki tık koyu', 'Aynısı, kara daha da koyu.', DAY.earth, { land: '#b5957e', side: '#96765e', home: '#91705a', pick: '#7e5e48' }),
       T('gazete', 'Eski harita', 'Pembesi gitti, yerine sarı kâğıt ve koyu kahve geldi.', { sea: '#d8c7a3', land: '#f8f0dd', side: '#ab9468', line: '#3b2817', card: '#fff9ea', sheet: '#f5ecd6', ink: '#2f1e10', soft: '#725b41', street: '#2f1e10', red: '#b03f0b', fire: '#c94f0c', bar: '#432c1a', me: '#fffaee', others: '#bf9a66' }),
       T('sis', 'Süt', 'Neredeyse beyaz. Barlar da açık, kahverengi yalnız çizgide.', { sea: '#f6efe1', land: '#e4d5ba', side: '#bda580', line: '#4a331f', card: '#fffcf4', sheet: '#fbf5e8', ink: '#382413', soft: '#7a634a', street: '#382413', red: '#b0420f', fire: '#c95212', bar: '#fffcf4', me: '#fffcf4', others: '#cba877' }),
@@ -121,7 +124,8 @@
     };
     const rules = [
       { sel: '.ist-hive-page', prop: '--hive-dim', val: c.others }, { sel: '.hc-overlay', prop: '--hive-dim', val: c.others },
-      { sel: '.po .ui-label:not(.ui-quiet)', prop: 'color', val: c.red },
+      { sel: LABELS, prop: 'color', val: c.red },
+      ...paperRules(c.sheet, c.card),
     ];
     // The bars are red while the whole petek is open: white on both.
     rules.push({ sel: 'html.fb-bar-lit #ist-pc-mount', prop: '--navbar-ink-label', val: w }, { sel: 'html.fb-bar-lit #ist-pc-mount', prop: '--navbar-ink-label-active', val: w });
@@ -135,7 +139,7 @@
       // foot is the lit block's own shadow side, and the open tab is grey.
       const foot = inv ? c.ink : mix(c.card, c.sea, 0.5), seat = '.ist-hive-page .ist-hive-cell.ist-hive-empty', none = '.ist-hive-page .ist-hive-cell[data-member-id][data-ev="none"]';
       if (!inv) for (const sel of ['.fb-home-games .fb-gbtn:not(.off):not(.done)', '.fbl-addbox:not(.on)']) rules.push({ sel, prop: 'border-color', val: foot });
-      rules.push({ sel: 'html.ist-inline .gn-head .ui-h', prop: 'color', val: c.street });
+      rules.push({ sel: 'html.ist-inline .gn-head .ui-h', prop: 'color', val: c.street }, { sel: DONE + ' .gn-head .ui-h', prop: 'color', val: c.ink });
       if (!inv) rules.push({ sel: '.gn-act.yes', prop: 'border-color', val: foot }, { sel: '.fbl-lv.on::before', prop: 'background', val: mix(c.sea, c.card, 0.36) });
       // A free place is where the next friend sits: it has to be seen.
       rules.push({ sel: seat, prop: '--hive-tone', val: mix(c.sea, c.street, 0.07) }, { sel: seat, prop: '--hive-edge', val: mix(c.sea, c.street, 0.6) }, { sel: seat, prop: '--hive-on', val: c.street },
@@ -177,5 +181,5 @@
     const g = (n) => token(n);
     return { sea: g('--map-sea'), land: g('--map-land'), side: g('--map-edge'), line: g('--map-ink'), card: g('--lit-hi'), sheet: g('--frame-bg'), ink: g('--ink'), soft: g('--muted'), street: g('--ink'), red: g('--lit-red'), fire: g('--map-red'), bar: g('--navbar-ink'), me: g('--hive-lite'), others: g('--map-edge') };
   }
-  global.IstRenk = { SCHEMES, landTokens, landRules, FIELDS, derive, checks, readNow, contrast };
+  global.IstRenk = { SCHEMES, landTokens, pageTokens, landRules, FIELDS, derive, checks, readNow, contrast };
 })(window);

@@ -1,7 +1,7 @@
 // The colour page: two phones on the same screen, one by day and one by
 // night, painted through the app's own preview pin (Palette.preview).
 (function () {
-  const { SCHEMES, landTokens, landRules, FIELDS, derive, checks, readNow } = window.IstRenk, $ = (id) => document.getElementById(id);
+  const { SCHEMES, landTokens, pageTokens, landRules, FIELDS, derive, checks, readNow } = window.IstRenk, $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const NAMES = { light: 'Gündüz', dark: 'Gece' }, PALS = [['mono', 'Siyah beyaz'], ['earth', 'Kahverengi']];
   const LOOKS = [['city', 'Harita'], ['petek', 'Petek'], ['games', 'Oyunlar'], ['event', 'Etkinlik'], ['week', 'Ajanda'], ['whole', 'Bütün petek'], ['profile', 'Profil'], ['customize', 'Kişiselleştir'], ['plan', 'Form'], ['month', 'Ay'], ['game.sozcel.red', 'Sözcel'], ['game.sozcel.end', 'Sözcel bitti'], ['game.guncel', 'Güncel'], ['results', 'Haftanın sonucu']];
@@ -24,7 +24,7 @@
     // Today's with another land: what is live, and the map's land over it.
     if (!s.sea && (s.map || changed) && Object.keys(edit).every(f => f === 'land' || f === 'side')) {
       const live = window.__simPalette || { v: 1, states: {} }, was = live.states[key(t)] || {}, land = edit.land ? { land: edit.land, side: edit.side || mixDark(edit.land) } : Object.assign({}, s.face, s.map, edit);
-      return { palette: st.pal, theme: t, overrides: { v: 1, states: Object.assign({}, live.states, { [key(t)]: { tokens: Object.assign({}, was.tokens, landTokens(land)), rules: (was.rules || []).concat(landRules(key(t), SCHEMES[key(t)][0].face.side)) } }) } };
+      return { palette: st.pal, theme: t, overrides: { v: 1, states: Object.assign({}, live.states, { [key(t)]: { tokens: Object.assign({}, was.tokens, landTokens(land), pageTokens(key(t))), rules: (was.rules || []).concat(landRules(key(t), SCHEMES[key(t)][0].face.side)) } }) } };
     }
     if (!s.sea && !changed) return { palette: st.pal, theme: t, overrides: window.__simPalette || null };
     return { palette: st.pal, theme: t, overrides: { v: 1, states: { [key(t)]: derive(base(t), key(t)) } } };

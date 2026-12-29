@@ -5077,7 +5077,7 @@ needs), painted live through `Palette.preview`; any base colour can be changed a
 copied as text. "Şimdiki" is the live palette. Nothing in it is on the site: a settled direction is
 baked into palette.css / frames.css / profile-card.css, and the `site_palette` row emptied (it
 outranks the stylesheets). Its screens are `LOOKS` in sim.js. A night direction with a `lamp`
-("Yanan düğmeler") is dark throughout and lights only what is pressed. The owner chose **Akşam üstü** (`aksam`) for the night, and today's colours for the day with the map's land darker than the sea (`kara1` / `kara2`: a `map` laid over what is live, with the agenda's paper and its dashed box trading places). Published as an artifact with
+("Yanan düğmeler") is dark throughout and lights only what is pressed. The owner chose **Akşam üstü** (`aksam`) for the night, and today's colours for the day with the map's land darker than the sea (`kara1` / `kara2`: a `map` laid over what is live). **One rule for every page, day and night** (`PAPER`, `paperRules`, `pageRules`): the page's own paper is the darker tone (agenda, forms, month, profiles, the week's results, what's new, a finished game's results) and whatever stands on it is the lit one: boxes, fields, chips not chosen, the dashed "nothing here". Published as an artifact with
 `renk.html` as `index.html`.
 
 ### Onboarding — first-time intros, not a tour (`onboarding.js` + `.css`)

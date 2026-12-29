@@ -53,7 +53,7 @@
   const LOOKS = [
     { key: 'city', t: 'Harita' }, { key: 'petek', t: 'Petek' }, { key: 'games', t: 'Oyunlar' }, { key: 'event', t: 'Etkinlik' }, { key: 'week', t: 'Ajanda' },
     { key: 'whole', t: 'Bütün petek' }, { key: 'profile', t: 'Profil' }, { key: 'customize', t: 'Kişiselleştir' }, { key: 'plan', t: 'Form' }, { key: 'month', t: 'Ay' },
-    { key: 'game.sozcel.red', t: 'Sözcel' }, { key: 'game.sozcel.end', t: 'Sözcel bitti' }, { key: 'game.guncel', t: 'Güncel' }, { key: 'results', t: 'Hafta', when: true },
+    { key: 'game.sozcel.red', t: 'Sözcel' }, { key: 'game.sozcel.end', t: 'Sözcel bitti' }, { key: 'game.guncel', t: 'Güncel' }, { key: 'game.guncel.end', t: 'Güncel bitti' }, { key: 'results', t: 'Hafta', when: true },
   ].map(x => Object.assign({ petek: 'friends' }, x, { id: 'renk-' + x.key, tab: 'ilk', card: true, look: true, played: x.key === 'profile' }));
   const RESULTS = [
     { id: 'h-besli', t: 'İlk beştesin', s: 'İlçen de ilk beşte. En sık görülecek hâli.', when: WEEK, me: [0.75, 0.85], want: x => x.me >= 2 && x.me <= 5 && x.nb >= 2 && x.nb <= 5 && !tieP(x) && !tieD(x) },
@@ -160,7 +160,8 @@
       await until(() => !g(front[2])); await wait(1300);
       if (moment === 'throw') g('#gn-yes').click();
       if (moment === 'rest') for (let i = 0; i < 5; i++) { g('#gn-no').click(); await wait(700); if (q('#ist-intro.show')) { q('#ist-intro').click(); await wait(900); } }
-      if (moment === 'early') for (let i = 0; i < 4; i++) { g('#gn-yes').click(); await wait(700); }
+      if (moment === 'early' || (moment === 'end' && game === 'guncel')) for (let i = 0; i < 4; i++) { g('#gn-yes').click(); await wait(700); }
+      if (moment === 'end' && game === 'guncel') return;
       // A letter already in its place is on the board and is not typed again.
       const word = async (w) => {
         const boxes = q('#fb-inline-frame').contentDocument.querySelectorAll('#syl-board .letter-box');
