@@ -189,6 +189,15 @@
 }
 .po-head { background: var(--ink); color: var(--po-on); padding: 0 0 18px; }
 .po-head > .po-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+/* A member's own head (headHTML): the hexagon stands centred over the first
+   two badges, its foot in the notch between them. The badges are 56px with
+   10px between (.po-bdg, .po-badges), so that middle is 61px into the row. */
+.po-head-me { --po-bdg-in: 8px; padding: 10px 0 22px; }
+/* Four badges are as wide as the smallest sheet: no step in there. */
+@media (max-width: 340px) { .po-head-me { --po-bdg-in: 0px; } }
+.po-head-me > .po-in { gap: 2px; }
+.po-head-me .ist-pc-cover { margin-left: calc(var(--po-bdg-in) + 61px - var(--ist-cover-frame-w) / 2); }
+.po-head-me .po-badges, .po-head-me .po-badge-say { margin-left: var(--po-bdg-in); }
 .po-band { background: var(--po-line-red); color: var(--po-on); }
 .po-band > .po-in {
   display: flex;
@@ -271,7 +280,7 @@
 .ist-pc-cover-name {
   margin: 2px 0 0;
   color: inherit;
-  font-size: clamp(0.85rem, calc((min(100vw, 552px) - 184px) / (var(--w, 6) * 0.76)), 2rem);
+  font-size: clamp(0.85rem, calc((min(100vw, 552px) - 205px) / (var(--w, 6) * 0.76)), 2rem);
   line-height: 1.04;
   overflow-wrap: anywhere;
 }
@@ -312,7 +321,7 @@
 .po-bar {
   position: absolute;
   top: 0;
-  left: 12px;
+  left: 17px;
   right: 54px;
   height: var(--po-strip);
   z-index: 2;
@@ -325,15 +334,15 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 34px;
+  gap: 5px;
+  min-height: 29px;
   margin: 0;
-  padding: 0 10px;
+  padding: 0 9px;
   border: 2px solid currentColor;
   border-radius: 0;
   background: none;
   color: inherit;
-  font: 800 min(0.68rem, 3vw) / 1 var(--font-ui);
+  font: 800 0.58rem / 1 var(--font-ui);
   letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -341,15 +350,15 @@
   -webkit-tap-highlight-color: transparent;
 }
 /* The whole height of the strip answers. */
-.po-bar-b::after { content: ''; position: absolute; inset: -10px -4px; }
-.po-bar-b svg { flex: none; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.po-bar-b::after { content: ''; position: absolute; inset: -12px -3px; }
+.po-bar-b svg { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
 .po-bar-b:active { background: var(--lit-hi, #fff); color: var(--ink); }
 .po-bar-b:focus-visible { outline: 2px solid var(--po-line-red, #B93631); outline-offset: 2px; }
 .po-bar-back { border-color: transparent; padding: 0 8px 0 0; }
 .po-bar-save { border-color: var(--lit-hi, #fff); background: var(--lit-hi, #fff); color: var(--ink); }
 .po-bar-save:active, .po-bar-save:disabled { opacity: 0.6; }
 /* In the middle of the sheet, not of the bar, which stops short of the cross. */
-.po-bar-t { position: absolute; left: 68px; right: 26px; margin: 0; font: 900 min(1.1rem, 4.5vw) / 1.2 var(--font-ui); letter-spacing: -0.01em; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-bar-t { position: absolute; left: 63px; right: 26px; margin: 0; font: 900 min(1.1rem, 4.5vw) / 1.2 var(--font-ui); letter-spacing: -0.01em; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 340px) {
   .po-bar { left: 8px; right: 46px; gap: 5px; }
   .po-bar-b { padding: 0 7px; gap: 4px; letter-spacing: 0.02em; }
