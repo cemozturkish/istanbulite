@@ -94,14 +94,16 @@ function petek() {
     return `<div class="seat" data-c="${c},${r}" style="${at}background:#e3e0d8"></div><div class="cell" data-c="${c},${r}" data-x="${cx}" data-y="${cy}" data-me="${+me}" style="${at}background:${me ? '#B93631' : '#cdc9c0'}">${fig}</div>`;
   }).join('') + '</div>';
 }
-// The two shores, cut down the Boğaz and drawn apart (APART px each way), the
-// way the app's own home screen opens them.
-const APART = +(new URLSearchParams(location.search).get('ara') || 130);
+// The desktop's long drawing (Silivri to Şile), its two shores cut down the
+// Boğaz and drawn apart the way the app's own home screen opens them. Sized
+// so the whole Karadeniz coast stands under the rule (TOP), and opened until
+// each shore's far end is on the outer edge of the picture.
+const K = 1.3, MAP_TOP = 34;
 const map = (d) => {
-  const k = 3240 / 2119, cut = d.divide.map(p => p.join(' ')).join('L');
-  const shore = (id, far, dx) => `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx / k} 0)"><g clip-path="url(#${id})">
+  const k = K, apart = (3240 - 2119 * k) / 2, cut = d.divide.map(p => p.join(' ')).join('L');
+  const shore = (id, far, dx) => `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${MAP_TOP - d.bounds[1] * k}) scale(${k})"><g clip-path="url(#${id})">
     <path d="${d.land}" fill="#ebe8e1" fill-rule="evenodd"/><path d="${d.edge}" fill="#dedbd3" fill-rule="evenodd"/><path d="${d.ink}" fill="#c9c5bb" fill-rule="evenodd"/></g></g>`;
-  return `<svg width="3240" height="1028" viewBox="0 ${965 - 1028 / k} 2119 ${1028 / k}" style="left:0;top:0">${shore('bati', -400, -APART)}${shore('dogu', 2600, APART)}</svg>`;
+  return `<svg width="3240" height="1276" viewBox="0 0 3240 1276" style="left:0;top:0">${shore('bati', -400, 0)}${shore('dogu', 2600, 2 * apart)}</svg>`;
 };
 
 fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then(d => {
