@@ -983,6 +983,21 @@
        date; the tag at its end is what the game will say about it,
        worked out from the date the same way guncel.html does. */
     .gn-rows { display: flex; flex-direction: column; gap: 6px; }
+    /* Tümcel's four sentences, one block each: kind, source and tümcül,
+       the four parts, then the whole sentence and what is missing. */
+    .tc-rows { display: flex; flex-direction: column; }
+    .tc-row {
+      display: grid; grid-template-columns: 20px repeat(4, minmax(0, 1fr));
+      gap: 6px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--rule);
+    }
+    .tc-row input, .tc-row select { margin: 0; min-width: 0; width: 100%; }
+    .tc-row ::placeholder, #tc-bulk::placeholder { color: var(--muted); opacity: 1; }
+    .tc-row .tc-n { font-size: 0.85rem; font-weight: 700; color: var(--muted); }
+    .tc-row .tc-src { grid-column: 3 / 5; }
+    .tc-row .tc-f1, .tc-row .tc-full { grid-column-start: 2; }
+    .tc-row .tc-full { grid-column-end: 5; }
+    .tc-row .tc-tag { font-size: 0.75rem; font-weight: 700; color: var(--muted); }
+    .tc-row .tc-tag.bad { color: var(--ink-red); }
     .gn-row {
       display: grid;
       grid-template-columns: 24px minmax(0, 1.4fr) minmax(0, 1fr) 164px 112px;
@@ -1021,6 +1036,10 @@
     .gn-count { font-size: 0.85rem; font-weight: 700; padding-bottom: 8px; }
     .gn-count.bad { color: var(--ink-red); }
     @media (max-width: 900px) {
+      .tc-row { grid-template-columns: 20px repeat(2, minmax(0, 1fr)); }
+      .tc-row .tc-pick { grid-column: 3; grid-row: 1; }
+      .tc-row .tc-src, .tc-row .tc-full, .tc-row .tc-tag { grid-column: 2 / 4; }
+      .tc-row .tc-f3 { grid-column-start: 2; }
       .gn-row { grid-template-columns: 24px minmax(0, 1fr) 130px; }
       .gn-row .gn-n { grid-column: 1; grid-row: 1; }
       .gn-row .gn-tr { grid-column: 2; grid-row: 1; }
@@ -3030,105 +3049,19 @@
         </div>
         <div class="dk-pages dk-steps">
 
-      <!-- Quote 1 -->
-      <div class="dk-page" data-label="Alıntı 1"><div class="md-body cols2" data-wrap>
-        <div class="dk-inline">
-          <b>Alıntı 1</b>
-          <select id="tc-color-1" style="width:auto;padding:5px 8px;font-size:0.85rem;">
-            <option value="cat1">Sözlü (kırmızı)</option>
-            <option value="cat2">Ezgi (mor)</option>
-            <option value="cat3">Yazılı (siyah)</option>
-            <option value="cat4">Halk Ağzı (gri)</option>
-          </select>
+        <div class="dk-page" data-label="Dört söz">
+          <div class="tc-rows" id="tc-rows" data-pager></div>
         </div>
-        <label style="margin-top:0;">Kaynak</label>
-        <input type="text" id="tc-source-1" placeholder="örn. Orhan Pamuk — Kar, 2002"/>
-        <label>1. parça</label>
-        <input type="text" id="tc-frag-1-1"/>
-        <label>2. parça</label>
-        <input type="text" id="tc-frag-1-2"/>
-        <label>3. parça</label>
-        <input type="text" id="tc-frag-1-3"/>
-        <label>4. parça</label>
-        <input type="text" id="tc-frag-1-4"/>
-        <label>Tam alıntı (çözülünce görünür)</label>
-        <textarea id="tc-fullquote-1" rows="2" placeholder="Boş bırakırsan 4 parça birleştirilir; farklıysa burayı doldur"></textarea>
-      </div></div>
-
-      <!-- Quote 2 -->
-      <div class="dk-page" data-label="Alıntı 2"><div class="md-body cols2" data-wrap>
-        <div class="dk-inline">
-          <b>Alıntı 2</b>
-          <select id="tc-color-2" style="width:auto;padding:5px 8px;font-size:0.85rem;">
-            <option value="cat1">Sözlü (kırmızı)</option>
-            <option value="cat2" selected>Ezgi (mor)</option>
-            <option value="cat3">Yazılı (siyah)</option>
-            <option value="cat4">Halk Ağzı (gri)</option>
-          </select>
-        </div>
-        <label style="margin-top:0;">Kaynak</label>
-        <input type="text" id="tc-source-2" placeholder="örn. Ahmet Hamdi Tanpınar — Huzur, 1949"/>
-        <label>1. parça</label>
-        <input type="text" id="tc-frag-2-1"/>
-        <label>2. parça</label>
-        <input type="text" id="tc-frag-2-2"/>
-        <label>3. parça</label>
-        <input type="text" id="tc-frag-2-3"/>
-        <label>4. parça</label>
-        <input type="text" id="tc-frag-2-4"/>
-        <label>Tam alıntı (çözülünce görünür)</label>
-        <textarea id="tc-fullquote-2" rows="2" placeholder="Boş bırakırsan 4 parça birleştirilir; farklıysa burayı doldur"></textarea>
-      </div></div>
-
-      <!-- Quote 3 -->
-      <div class="dk-page" data-label="Alıntı 3"><div class="md-body cols2" data-wrap>
-        <div class="dk-inline">
-          <b>Alıntı 3</b>
-          <select id="tc-color-3" style="width:auto;padding:5px 8px;font-size:0.85rem;">
-            <option value="cat1">Sözlü (kırmızı)</option>
-            <option value="cat2">Ezgi (mor)</option>
-            <option value="cat3" selected>Yazılı (siyah)</option>
-            <option value="cat4">Halk Ağzı (gri)</option>
-          </select>
-        </div>
-        <label style="margin-top:0;">Kaynak</label>
-        <input type="text" id="tc-source-3" placeholder="örn. Sabahattin Ali — Kuyucaklı Yusuf, 1937"/>
-        <label>1. parça</label>
-        <input type="text" id="tc-frag-3-1"/>
-        <label>2. parça</label>
-        <input type="text" id="tc-frag-3-2"/>
-        <label>3. parça</label>
-        <input type="text" id="tc-frag-3-3"/>
-        <label>4. parça</label>
-        <input type="text" id="tc-frag-3-4"/>
-        <label>Tam alıntı (çözülünce görünür)</label>
-        <textarea id="tc-fullquote-3" rows="2" placeholder="Boş bırakırsan 4 parça birleştirilir; farklıysa burayı doldur"></textarea>
-      </div></div>
-
-      <!-- Quote 4 -->
-      <div class="dk-page" data-label="Alıntı 4"><div class="md-body cols2" data-wrap>
-        <div class="dk-inline">
-          <b>Alıntı 4</b>
-          <select id="tc-color-4" style="width:auto;padding:5px 8px;font-size:0.85rem;">
-            <option value="cat1">Sözlü (kırmızı)</option>
-            <option value="cat2">Ezgi (mor)</option>
-            <option value="cat3">Yazılı (siyah)</option>
-            <option value="cat4" selected>Halk Ağzı (gri)</option>
-          </select>
-        </div>
-        <label style="margin-top:0;">Kaynak</label>
-        <input type="text" id="tc-source-4" placeholder="örn. Yakup Kadri Karaosmanoğlu — Kiralık Konak, 1922"/>
-        <label>1. parça</label>
-        <input type="text" id="tc-frag-4-1"/>
-        <label>2. parça</label>
-        <input type="text" id="tc-frag-4-2"/>
-        <label>3. parça</label>
-        <input type="text" id="tc-frag-4-3"/>
-        <label>4. parça</label>
-        <input type="text" id="tc-frag-4-4"/>
-        <label>Tam alıntı (çözülünce görünür)</label>
-        <textarea id="tc-fullquote-4" rows="2" placeholder="Boş bırakırsan 4 parça birleştirilir; farklıysa burayı doldur"></textarea>
-      </div></div>
+        <div class="dk-page" data-label="Toplu yapıştır"><div class="dk-scroll">
+          <p class="dk-note">
+            Her satıra bir söz: <code>Tür | dört parça, araya / | tam söz | kaynak</code>.
+            Tür: Sözlü, Ezgi, Yazılı ya da Halk Ağzı. İlk satıra oyun gününü de yazabilirsin (<code>2026-12-30</code>).
+          </p>
+          <textarea id="tc-bulk" rows="7" placeholder="2026-12-30
+Halk Ağzı | gün / doğmadan / neler / doğar | Gün doğmadan neler doğar. | Atasözü"></textarea>
+          <button class="btn btn-secondary" id="tc-bulk-btn" type="button" style="margin-top:6px;">Satırlara dağıt</button>
+          <div class="status-msg" id="tc-bulk-status"></div>
+        </div></div>
 
         </div>
         <div class="dk-foot">
@@ -10431,6 +10364,79 @@ let _tumcelPendingSuggestions = [];
 let _tumcelProfilesById = {};
 let _tumcelMembersList = null;
 
+// The four rows of the form. Every field keeps an id of its own (N is the
+// sentence, 1-4): the bank, the suggestions and the save all read them so.
+const TC_KINDS = { cat1: 'Sözlü (kırmızı)', cat2: 'Ezgi (mor)', cat3: 'Yazılı (siyah)', cat4: 'Halk Ağzı (gri)' };
+document.getElementById('tc-rows').innerHTML = [1, 2, 3, 4].map(i => `
+  <div class="tc-row" data-i="${i}">
+    <span class="tc-n">${i}</span>
+    <select id="tc-color-${i}" aria-label="Tür">${Object.keys(TC_KINDS).map((k, j) =>
+      `<option value="${k}"${j === i - 1 ? ' selected' : ''}>${TC_KINDS[k]}</option>`).join('')}</select>
+    <input type="text" class="tc-src" id="tc-source-${i}" placeholder="Kaynak (Orhan Pamuk — Kar, 2002)"/>
+    <select class="tc-pick" id="tc-pick-${i}" aria-label="Tümcül"></select>
+    ${[1, 2, 3, 4].map(j => `<input type="text" class="tc-f${j}" id="tc-frag-${i}-${j}" placeholder="${j}. parça"/>`).join('')}
+    <input type="text" class="tc-full" id="tc-fullquote-${i}" placeholder="Tam söz (boşsa parçalar birleştirilir)"/>
+    <span class="tc-tag"></span>
+    <input type="hidden" id="tc-suggestion-id-${i}"/><input type="hidden" id="tc-tumcul-id-${i}"/>
+  </div>`).join('');
+[1, 2, 3, 4].forEach(i => document.getElementById(`tc-pick-${i}`)
+  .addEventListener('change', () => onTumcelPickChange(i)));
+
+// What each sentence is missing, or when it was played before (the bank
+// knows, whatever day the form is on).
+function tcPaintTags() {
+  const val = (id) => document.getElementById(id).value.trim();
+  const board = val('tc-date'), editing = val('tc-editing-date');
+  document.querySelectorAll('#tc-rows .tc-row').forEach(row => {
+    const i = row.dataset.i;
+    const frags = [1, 2, 3, 4].map(j => val(`tc-frag-${i}-${j}`));
+    const n = frags.filter(Boolean).length;
+    const body = tcbNorm(val(`tc-fullquote-${i}`) || frags.join(' '));
+    const known = body && _tcBank.find(b => tcbNorm(b.body) === body);
+    const used = known && (known.used_on || []).filter(d => d !== board && d !== editing);
+    const tag = row.querySelector('.tc-tag');
+    const bad = n < 4 ? (n ? `${n} / 4 parça` : '') : !val(`tc-source-${i}`) ? 'Kaynak yok'
+      : used && used.length ? 'Daha önce: ' + used[0] : '';
+    tag.textContent = bad || (n ? 'Hazır' : '—');
+    tag.classList.toggle('bad', !!bad);
+  });
+}
+['input', 'change'].forEach(type => {
+  document.getElementById('tc-rows').addEventListener(type, tcPaintTags);
+  document.getElementById('tc-date').addEventListener(type, tcPaintTags);
+});
+
+// Paste a whole puzzle: "tür | a / b / c / d | tam söz | kaynak", one per
+// line, with the day on a line of its own if wanted. A line that cannot be
+// read is named and nothing is filled.
+document.getElementById('tc-bulk-btn').addEventListener('click', () => {
+  const status = document.getElementById('tc-bulk-status');
+  const fail = (msg) => { status.textContent = msg; status.className = 'status-msg err'; };
+  const lines = document.getElementById('tc-bulk').value.split('\n').map(l => l.trim()).filter(Boolean);
+  let date = '';
+  const rows = [];
+  for (const line of lines) {
+    if (/^\d{4}-\d{2}-\d{2}$/.test(line)) { date = line; continue; }
+    const parts = line.split('|').map(x => x.trim());
+    const name = tcbNorm(parts[0]);
+    const color = Object.keys(TCB_CATS).find(k => tcbNorm(TCB_CATS[k]) === name);
+    const say = `“${line.slice(0, 30)}…”: `;
+    if (!color) return fail(say + 'başta tür yok (Sözlü, Ezgi, Yazılı, Halk Ağzı).');
+    const fragments = (parts[1] || '').split('/').map(x => x.trim()).filter(Boolean);
+    if (fragments.length !== 4) return fail(say + `4 parça gerekiyor, ${fragments.length} var.`);
+    if (parts.length < 3 || parts.length > 4 || !parts[parts.length - 1]) return fail(say + 'sonda kaynak yok.');
+    rows.push({ category: color, fragments, body: parts.length > 3 ? parts[2] : '', source: parts[parts.length - 1] });
+  }
+  if (!rows.length) return fail('Önce sözleri yapıştır.');
+  if (rows.length > 4) return fail(`${rows.length} söz var, en çok 4 olabilir.`);
+  if (date) document.getElementById('tc-date').value = date;
+  rows.forEach((r, k) => tcbPick(r, k + 1));
+  tcbStatus('');
+  document.getElementById('tc-bulk').value = '';
+  status.textContent = '';
+  deskReveal(document.getElementById('tc-rows'));
+});
+
 async function ensureTumcelMembersList() {
   if (_tumcelMembersList) return _tumcelMembersList;
   const { data } = await sb.from('profiles')
@@ -10481,26 +10487,6 @@ async function loadTumcelSuggestionPickers() {
   const members = await ensureTumcelMembersList();
 
   for (let i = 1; i <= 4; i++) {
-    const colorEl = document.getElementById(`tc-color-${i}`);
-    if (!colorEl) continue;
-    const headerRow = colorEl.closest('div');
-    // Insert the picker block once, just after the color row.
-    let pickWrap = document.getElementById(`tc-pick-wrap-${i}`);
-    if (!pickWrap) {
-      pickWrap = document.createElement('div');
-      pickWrap.id = `tc-pick-wrap-${i}`;
-      pickWrap.style.cssText = 'margin:8px 0;';
-      pickWrap.innerHTML = `
-        <label style="margin-top:0;">Tümcül seç: öneriden ya da üyelerden (boş bırakırsan tümcül sen olursun)</label>
-        <select id="tc-pick-${i}"></select>
-        <div id="tc-suggested-body-${i}" style="display:none;margin-top:6px;padding:8px;background:var(--paper);border:1px solid var(--rule);font-family: var(--font-ui);font-size:0.85rem;line-height:1.4;"></div>
-        <input type="hidden" id="tc-suggestion-id-${i}"/>
-        <input type="hidden" id="tc-tumcul-id-${i}"/>
-      `;
-      headerRow.after(pickWrap);
-      const sel = pickWrap.querySelector(`#tc-pick-${i}`);
-      sel.addEventListener('change', () => onTumcelPickChange(i));
-    }
     // Always refresh the options
     const sel = document.getElementById(`tc-pick-${i}`);
     const currentVal = sel.value;
@@ -10510,7 +10496,7 @@ async function loadTumcelSuggestionPickers() {
     const memberOptions = members.map(p =>
       `<option value="member:${p.id}">${escapeHtml(memberLabel(p))}</option>`
     ).join('');
-    sel.innerHTML = `<option value="">Serbest giriş</option>` +
+    sel.innerHTML = `<option value="">Tümcül: sen</option>` +
       (suggestionOptions ? `<optgroup label="Bekleyen öneriler">${suggestionOptions}</optgroup>` : '') +
       `<optgroup label="Tüm üyeler">${memberOptions}</optgroup>`;
     // Try to preserve selection when refreshing
@@ -10522,13 +10508,10 @@ function onTumcelPickChange(i) {
   const sel = document.getElementById(`tc-pick-${i}`);
   const opt = sel.options[sel.selectedIndex];
   const val = sel.value || '';
-  const helper = document.getElementById(`tc-suggested-body-${i}`);
   if (val.startsWith('member:')) {
     // Direct member pick: credit them as tümcül, no suggestion to lock.
     document.getElementById(`tc-suggestion-id-${i}`).value = '';
     document.getElementById(`tc-tumcul-id-${i}`).value = val.slice('member:'.length);
-    helper.style.display = 'none';
-    helper.textContent = '';
     return;
   }
   const id = val;
@@ -10545,12 +10528,8 @@ function onTumcelPickChange(i) {
     // color that sorts it into the puzzle, not a lock: the admin can
     // still change it before saving.
     if (category) document.getElementById(`tc-color-${i}`).value = category;
-    helper.style.display = 'block';
-    helper.textContent = '“' + body + '”';
-  } else {
-    helper.style.display = 'none';
-    helper.textContent = '';
   }
+  tcPaintTags();
 }
 
 // ── The sentence bank (db/tumcel_bank.sql) ──
@@ -10580,6 +10559,7 @@ async function loadTumcelBank() {
   }
   _tcBank = data || [];
   renderTumcelBank();
+  tcPaintTags();
 }
 
 // "Son: 3 Kasım 2026 · 2 kez", or the day it is already set for.
@@ -10631,12 +10611,11 @@ function tcbPick(b, i) {
   // place was holding, keeping the member it is credited to.
   set(`tc-suggestion-id-${i}`, '');
   set(`tc-tumcul-id-${i}`, b.tumcul_id || '');
-  const helper = document.getElementById(`tc-suggested-body-${i}`);
-  if (helper) { helper.style.display = 'none'; helper.textContent = ''; }
   set(`tc-color-${i}`, b.category);
   set(`tc-source-${i}`, b.source);
   b.fragments.forEach((f, j) => set(`tc-frag-${i}-${j + 1}`, f));
   set(`tc-fullquote-${i}`, b.body);
+  tcPaintTags();
   renderTumcelBank();
   tcbStatus(`Alıntı ${i}: ${b.body}`);
 }
@@ -10704,6 +10683,13 @@ async function loadTumcelPuzzles() {
     .order('puzzle_date', { ascending: false })
     .limit(20);
   if (error) { listEl.innerHTML = '<div class="empty-state">Yüklenemedi: ' + escapeHtml(error.message) + '</div>'; return; }
+  // An untouched form stands on the next day that has no puzzle yet.
+  const dateEl = document.getElementById('tc-date');
+  if (!dateEl.value) {
+    let off = 1;
+    while (off < 30 && (data || []).some(p => p.puzzle_date === IstDate.iso(off))) off++;
+    dateEl.value = IstDate.iso(off);
+  }
   if (!data || !data.length) { listEl.innerHTML = '<div class="empty-state">Henüz bulmaca eklenmemiş.</div>'; return; }
 
   listEl.innerHTML = data.map(p => {
@@ -10763,13 +10749,12 @@ function fillTumcelForm(puzzle) {
         pickEl.value = '';
       }
     }
-    const helper = document.getElementById(`tc-suggested-body-${n}`);
-    if (helper) { helper.style.display = 'none'; helper.textContent = ''; }
   });
   document.getElementById('tc-form-mode-label').textContent = 'Tümcel bulmacasını düzenle';
   document.getElementById('tc-cancel-btn').style.display = 'inline-block';
   document.getElementById('tc-submit-btn').textContent = 'Güncelle';
-  deskReveal(document.getElementById('tc-frag-1-1'));
+  tcPaintTags();
+  deskReveal(document.getElementById('tc-rows'));
 }
 
 function resetTumcelForm() {
@@ -10793,9 +10778,8 @@ function resetTumcelForm() {
     if (sIdEl) sIdEl.value = '';
     const tIdEl = document.getElementById(`tc-tumcul-id-${i}`);
     if (tIdEl) tIdEl.value = '';
-    const helper = document.getElementById(`tc-suggested-body-${i}`);
-    if (helper) { helper.style.display = 'none'; helper.textContent = ''; }
   }
+  tcPaintTags();
   document.getElementById('tc-form-mode-label').textContent = 'Yeni Tümcel bulmacası';
   document.getElementById('tc-cancel-btn').style.display = 'none';
   document.getElementById('tc-submit-btn').textContent = 'Bulmacayı kaydet';
@@ -10849,8 +10833,9 @@ document.getElementById('tc-submit-btn').addEventListener('click', async () => {
 
   let result;
   if (editingDate && editingDate !== dateVal) {
-    await sb.from('tumcel_puzzles').delete().eq('puzzle_date', editingDate);
+    // The new day first: refused, the old one is still standing.
     result = await sb.from('tumcel_puzzles').insert([{ puzzle_date: dateVal, quotes }]);
+    if (!result.error) await sb.from('tumcel_puzzles').delete().eq('puzzle_date', editingDate);
   } else if (editingDate) {
     result = await sb.from('tumcel_puzzles').update({ quotes }).eq('puzzle_date', editingDate);
   } else {
@@ -10860,7 +10845,8 @@ document.getElementById('tc-submit-btn').addEventListener('click', async () => {
   btn.textContent = editingDate ? 'Güncelle' : 'Bulmacayı kaydet';
 
   if (result.error) {
-    statusEl.textContent = result.error.message;
+    statusEl.textContent = result.error.code === '23505'
+      ? 'O gün için zaten bir bulmaca var. Kayıtlı listesinden düzenle.' : result.error.message;
     statusEl.className = 'status-msg err';
     return;
   }
@@ -10871,11 +10857,25 @@ document.getElementById('tc-submit-btn').addEventListener('click', async () => {
       .update({ status: 'picked' })
       .in('id', pickedSuggestionIds);
   }
-  statusEl.textContent = editingDate ? 'Güncellendi!' : 'Kaydedildi!';
+  const done = editingDate ? 'Güncellendi!' : 'Kaydedildi!';
+  statusEl.textContent = done;
   statusEl.className = 'status-msg ok';
   resetTumcelForm();
   loadTumcelPuzzles();
-  setTimeout(() => { statusEl.textContent = ''; }, 3000);
+  // Saved is not played: the day's calendar has to carry Tümcel too.
+  let lineup = null;
+  try { lineup = await gameLineup(dateVal); } catch (e) {}
+  if (lineup && !lineup.includes('tumcel')) {
+    statusEl.className = 'status-msg err';
+    statusEl.innerHTML = `${done} Ama Tümcel ${escapeHtml(dateVal)} günü takvimde kapalı. <button type="button" class="btn btn-secondary">Takvimde aç</button>`;
+    statusEl.querySelector('button').addEventListener('click', async () => {
+      await toggleGameDay('tumcel', dateVal, true);
+      const now = await gameLineup(dateVal).catch(() => []);
+      if (now.includes('tumcel')) { statusEl.textContent = 'Tümcel o gün açık.'; statusEl.className = 'status-msg ok'; }
+    });
+    return;
+  }
+  setTimeout(() => { if (statusEl.textContent === done) statusEl.textContent = ''; }, 3000);
 });
 
 async function deleteTumcelPuzzle(date) {
