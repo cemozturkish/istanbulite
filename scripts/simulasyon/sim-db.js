@@ -226,7 +226,7 @@
     const hair = o.hair || [], shirt = o.shirt || [];
     const pick = (a) => (a.length ? a[Math.floor(R() * a.length)] : null);
     const mk = (id, first, nb, extra) => Object.assign({ id, first_name: first, last_name: '', neighborhood: nb, birth_place: nb, referral_code: 'SIM' + id.slice(-5), referred_by: null, joined_at: '2026-09-' + String(1 + Math.floor(R() * 28)).padStart(2, '0') + 'T09:00:00Z',
-      email: null, phone: null, avatar_hair: pick(hair), avatar_shirt: pick(shirt), avatar_accessory: null, avatar_hat: null, cover_badges: [], profile_tags: [], profile_prompts: [], show_birthplace: false, language_pref: 'default', palette_pref: 'mono', intro_seen: null, onboarded_at: '2026-09-30T00:00:00Z' }, extra);
+      email: null, phone: null, avatar_hair: pick(hair), avatar_shirt: pick(shirt), avatar_accessory: null, avatar_hat: null, cover_badges: [], profile_tags: [], profile_prompts: [], profile_items: null, show_birthplace: false, language_pref: 'default', palette_pref: 'mono', intro_seen: null, onboarded_at: '2026-09-30T00:00:00Z' }, extra);
     const people = PEOPLE.map(([n, d], i) => mk(uid(i + 1), n, d));
     const admin = mk(uid(900), 'Cem', 'bakirkoy', { _admin: true });
     const me = mk(ME, 'Deniz', 'kadikoy', { referred_by: admin.id, last_name: 'Yılmaz', joined_at: o.fresh ? new Date(+now() - 60e3).toISOString() : '2026-11-02T10:00:00Z',
@@ -246,6 +246,8 @@
         ev('e3', 2, '18:00', 'uskudar', 'Gün batımında çay', 'Tea at sunset', 'Salacak’ta termosla buluşuyoruz.', 'We meet at Salacak with a thermos.', uid(3)),
         ev('e4', 4, '21:00', 'beyoglu', 'Kısa film akşamı', 'Short film night', 'Üç kısa film, sonra sohbet.', 'Three short films, then talk.', uid(6)),
         ev('e5', 5, '13:00', 'fatih', 'Açık sofra', 'An open table', 'Bir tabak yemek getir, sofraya otur.', 'Bring a dish and sit down.', uid(5)),
+        // Over, and put on by the reader (o.filled puts it on their page).
+        ev('e0', -24, '19:00', 'kadikoy', 'Moda’da plak takası', 'A record swap in Moda', null, null, ME),
       ],
       map_notes: [], game_night_slots: [0, 1, 2].map(slot => ({ game_date: today, slot, game: lineup[slot] || null })),
       sozcel_used_answers: [{ used_on: today, word: 'DENİZ', syllables: ['DE', 'NİZ'], definition: JSON.stringify({ note: null, root: 'Eski Türkçe teŋiz', rootLang: 'Türkçe', own: 'Vapurla karşıya geçerken üstünde olduğun şey.', defs: [{ cls: 'isim', text: 'Yeryüzünün çoğunu örten tuzlu su.' }] }), sozcul_id: uid(9) }],

@@ -74,12 +74,12 @@
     // The profile sheet: a card for each of its faces and one for the list of
     // badges, each the first time it is opened.
     profile: {
-      tr: 'Burası senin sayfan. Adına basan herkes bunu görür.\n\nOynadığın oyunlar, kefil olduğun etkinlikler ve birinciliklerin kendiliğinden buraya yazılır. Gerisini sen kurarsın: Kişiselleştir’e bas.',
-      en: 'This is your page. Anybody who presses your name sees it.\n\nThe games you play, the events you vouch for and the weeks you win are written here by themselves. The rest is yours to make: press Customize.',
+      tr: 'Burası senin sayfan. Adına basan herkes bunu görür.\n\nBurada ne duracağını sen seçersin: bir sorunun cevabı, düzenlediğin bir etkinlik, bir başarın. Koymak için Kişiselleştir’e bas.',
+      en: 'This is your page. Anybody who presses your name sees it.\n\nYou choose what stands here: the answer to a question, an event you put on, something you won. Press Customize to put it up.',
     },
     customize: {
-      tr: 'Başkalarının gördüğü sayfayı burada kurarsın.\n\nAvatarını giydir, adının altındaki + yerlerine rozet tak. Aşağıda etiketlerin ve üç soru var: seninle karşılaşan biri söze nereden başlayacağını bilsin.',
-      en: 'This is where you make the page others see.\n\nDress your avatar and put badges in the + places under your name. Further down are your tags and three questions, so somebody who meets you knows where to start.',
+      tr: 'Başkalarının gördüğü sayfayı burada kurarsın.\n\nAvatarını giydir, adının altındaki + yerlerine rozet tak. Aşağıda etiketlerin ve sayfan var. Boş bir yere bas, istediğini koy; hiçbiri zorunlu değil.',
+      en: 'This is where you make the page others see.\n\nDress your avatar and put badges in the + places under your name. Further down are your tags and your page. Press an empty place and put what you like there; none of it is required.',
     },
     badges: {
       tr: 'Rozetler seni anlatır: nerede doğduğun, nerede oturduğun, burcun, oyunlarda yaptıkların. Dört tanesini takabilirsin.\n\nSoluk olanlar henüz sana açık değil. Kimin takabileceği altında yazar.',
