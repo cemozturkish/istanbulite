@@ -2604,7 +2604,7 @@
   // never a letter: Sözcel's and Tümcel's guesses, Güncel's four squares.
   // Çengel says how it went.
   function lineGameHTML(r, en) {
-    const cls = { correct: 'c', present: 'p' };
+    const cls = { correct: 'c', present: 'p', ...CAT_CLASS };
     const gridOf = (rows, sq) => `<div class="po-gg${sq ? ' po-gg-sq' : ''}" aria-hidden="true">${rows.map(row =>
       `<span>${(Array.isArray(row) ? row : []).map(x => `<i class="${cls[x] || 'a'}"></i>`).join('')}</span>`).join('')}</div>`;
     const a = Number(r.attempts) || 0;
@@ -5664,12 +5664,14 @@
     return [[0, 1, 2, 3].map(k => (k < guncelFound(r) ? 'correct' : 'absent'))];
   }
   const hiveGuncelHTML = (r) => hiveSquaresHTML(guncelFound(r) + '/4', hiveGuncelRows(r));
-  // Tümcel: a row of four per guess (tumcel.html, triedRow). All four right
-  // is a saying found.
-  const tumcelFound = (r) => r.guesses.filter(row => Array.isArray(row) && row.every(x => x === 'correct')).length;
+  // Tümcel: a row of four per guess, each part in its own saying's colour
+  // (tumcel.html, triedRow). Four of one colour is a saying found.
+  const tumcelFound = (r) => r.guesses.filter(row => Array.isArray(row) && row.every(x => x === row[0])).length;
+  const CAT_CLASS = { cat1: 'cat1', cat2: 'cat2', cat3: 'cat3', cat4: 'cat4' };
   function hiveSquaresHTML(score, rows) {
-    const cls = { correct: 'c', present: 'p' };
-    return `<span class="ist-hive-gg-score">${score}</span><span class="ist-hive-gg ist-hive-gg-sq">` +
+    const cls = { correct: 'c', ...CAT_CLASS };
+    const cats = rows.some(row => row[0] in CAT_CLASS);
+    return `<span class="ist-hive-gg-score">${score}</span><span class="ist-hive-gg ist-hive-gg-sq${cats ? ' ist-hive-gg-cat' : ''}">` +
       rows.map(row => '<span class="ist-hive-gg-row">' +
         (Array.isArray(row) ? row : []).map(x => `<i class="${cls[x] || 'a'}"></i>`).join('') + '</span>').join('') + '</span>';
   }

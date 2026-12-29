@@ -1708,9 +1708,9 @@ coordinates that say where each paper hangs.
   only the tiles standing in that row change places with the found ones (`clearTopRow`). The status line
   and the countdown keep their room when empty. Tiles are printed in capitals (`tr-TR`). A solved row: the kind in the top left
   corner, the words in quotation marks (none on Halk Ağzı), "— WHO, WHERE" in capitals under them (`solvedHTML`). No line of instructions over it; the ? says how to play.
-- **Every guess is kept as four colours** (`tried` / `triedRow` → `game_results.guesses`): the parts that belong
-  together, and the strays. The petek and a profile draw a row per guess, and Paylaş on the end screen prints them
-  in Güncel's emojis (🟫 🟧), longer with every guess, as Connections does. Never the words.
+- **Every guess is kept as four colours** (`tried` / `triedRow` → `game_results.guesses`, `'cat1'`..`'cat4'`): each part
+  in the colour of the saying it belongs to (`--cat1`..`--cat4`, palette.css), never the words. The petek and a profile
+  draw a row per guess, and Paylaş on the end screen prints them (🟥 🟪 ⬛️ ⬜️), longer with every guess, as Connections does.
 - `mistakes` in tumcel.html is the lives LEFT; a win stores exactly that in `attempts` (4 = clean)
 
 ### `bulmaca.html` — Crossword

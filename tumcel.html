@@ -25,12 +25,12 @@
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=7"></script>
   <script src="avatar.js?v=8"></script>
-  <link rel="stylesheet" href="palette.css?v=25">
+  <link rel="stylesheet" href="palette.css?v=26">
   <link rel="stylesheet" href="ui.css?v=4">
   <script src="game-locks.js?v=5" defer></script>
   <script src="stops.js?v=1"></script>
-  <script src="petek-rings.js?v=3"></script>
-  <link rel="stylesheet" href="petek-rings.css?v=3">
+  <script src="petek-rings.js?v=4"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=4">
   <script src="game-feel.js?v=2"></script>
   <script src="game-rise.js?v=1"></script>
   <script src="game-help.js?v=10" data-game="tumcel" defer></script>
@@ -44,13 +44,6 @@
     :root {
       --paper-card: #ddc4b5;
       --success: var(--accent-2);
-      /* Quote source-type fills: cat1 Sözlü/red, cat2 Ezgi/purple,
-         cat3 Yazılı/black, cat4 Halk Ağzı/gray — matches the color names
-         already used in admin.html's Tümcel category dropdown. */
-      --cat1: #B93631;
-      --cat2: #695F79;
-      --cat3: #171616;
-      --cat4: #8F8A92;
       /* cat4's fill is light, so dark ink text reads fine — but palette.css's
          mono override turns --cat4 into a near-black gray, at which point
          default --ink-deep text (also black in mono) becomes invisible.
@@ -1273,13 +1266,12 @@ let gameOver = false;
 let guessedCombos = []; // wrong guesses already tried, as comboKey() strings
 let tried = [];          // every guess in order, as triedRow() gives it
 
-// A guess as its colours, never its words: the parts that do belong
-// together 'correct', the ones that strayed in 'present'. No two of one
-// saying is four strays. What the petek draws and the share prints.
+// A guess as four colours, never its words: each part in the colour of the
+// saying it belongs to ('cat1'..'cat4', --cat1..4). Two sayings of one kind
+// on a night would share a colour, so then each takes its own by its place.
 function triedRow(quoteIdx) {
-  const n = (q) => quoteIdx.filter(x => x === q).length;
-  const main = quoteIdx.reduce((a, b) => (n(b) > n(a) ? b : a));
-  return quoteIdx.map(q => (q === main && n(q) > 1 ? 'correct' : 'present'));
+  const own = todaysPuzzle.quotes.map(q => q.color);
+  return quoteIdx.map(q => (new Set(own).size === 4 ? own[q] : 'cat' + (q + 1)));
 }
 
 function comboKey(fragments) {
@@ -1511,12 +1503,14 @@ function outcome(won, lives) {
       text: r.won ? '4/4' : Array.isArray(r.guesses) ? foundIn(r.guesses) + '/4' : '',
       rows: r.guesses,
     }),
-    // A row per guess in the emojis of Güncel's share: it grows as you play.
+    // A row per guess, longer the more it took: red, purple, black and gray.
     share: tried.length ? 'Tümcel ' + foundIn(tried) + '/4\n\n' +
-      tried.map(row => row.map(x => (x === 'correct' ? '\u{1F7EB}' : '\u{1F7E7}')).join('')).join('\n') + '\n\nistanbulite.net' : '',
+      tried.map(row => row.map(x => SHARE_CATS[x]).join('')).join('\n') + '\n\nistanbulite.net' : '',
   };
 }
-const foundIn = (rows) => rows.filter(row => row.every(x => x === 'correct')).length;
+// There is no gray square to send, so Halk Ağzı's is the white one.
+const SHARE_CATS = { cat1: '\u{1F7E5}', cat2: '\u{1F7EA}', cat3: '\u2B1B\uFE0F', cat4: '\u2B1C\uFE0F' };
+const foundIn = (rows) => rows.filter(row => row.every(x => x === row[0])).length;
 async function playRise(won) {
   const o = outcome(won, mistakes);
   const gained = await IstRise.play(o);
