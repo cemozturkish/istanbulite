@@ -39,12 +39,12 @@
   <link rel="stylesheet" href="onboarding.css?v=24">
   <script src="onboarding.js?v=58" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
-  <script src="whats-new.js?v=35" defer></script>
+  <script src="whats-new.js?v=36" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
-  <link rel="stylesheet" href="edition-notice.css?v=5">
+  <link rel="stylesheet" href="edition-notice.css?v=6">
   <script src="game-feel.js?v=2" defer></script>
-  <script src="edition-notice.js?v=10" defer></script>
+  <script src="edition-notice.js?v=11" defer></script>
 
   <style data-page="project">
     html, body {
@@ -14477,6 +14477,7 @@ async function runOnboarding() {
     const news = !!(signedIn && window.IstWhatsNew &&
       await IstWhatsNew.maybeShow({ user: signedIn, firstLaunch: onboardingRan, go: walkApp }));
     if (!onboardingRan && signedIn && !news) showNotices();
+    noticesOn = !onboardingRan && !!signedIn;
     logoIntroOn = true;
     // Somebody a link brought has just been told who they stand beside: the
     // logo waits until they come back to the petek.
@@ -14633,18 +14634,54 @@ document.addEventListener('ist-open-event', async (e) => {
 
 // A new month's or a new week's first launch plays back the one that ended
 // (the results in edition-notice.js). Both due at once: the month now, the
-// week on the next launch. ?sonuclar=ay / =hafta plays one any time and
-// records nothing. Otherwise the edition notice, parked with
+// week on the next launch or the next time the app is come back to
+// (wireNoticeReturn). ?sonuclar=ay / =hafta plays one any time and records
+// nothing; =yil is the month as the coming 1 January will show it. Otherwise the edition notice, parked with
 // the sun. Never both: they are the same screen.
+// An app is rarely closed: most members come into a new month or week by
+// bringing it back from the background, which is not a launch. So the same
+// question is asked again on every return to a home screen with nothing
+// open on it (noticesOn: never in an account's first session).
+let noticesOn = false;
+let noticeAsking = false;
+function homeIdle() {
+  const intro = document.getElementById('ist-intro');
+  return !!box && !document.hidden && !hiveWhole && !inlineGame && !homeOpen && !notePop &&
+    !hl.form && !drag && !hl.drag && !document.querySelector('.ist-sheet-overlay:not([hidden])') &&
+    !(intro && !intro.hidden) && !(window.IstWhatsNew && IstWhatsNew.isOpen());
+}
+let _noticeReturnWired = false;
+function wireNoticeReturn() {
+  if (_noticeReturnWired) return;
+  _noticeReturnWired = true;
+  const back = async () => {
+    if (!noticesOn || noticeAsking || !window.IstEditionNotice || /[?&]sonuclar=/.test(location.search) || !homeIdle()) return;
+    noticeAsking = true;
+    try {
+      const opts = { sb: IstRouter.sb, still: homeIdle };
+      if (await IstEditionNotice.showMonth(opts)) {
+        // The petek behind it is still last month's, from before the app
+        // was put away.
+        if (window.IstProfileCard && IstProfileCard.refreshHive) IstProfileCard.refreshHive();
+      } else await IstEditionNotice.showWeek(opts);
+    } catch (err) { console.warn('the results did not run', err); }
+    noticeAsking = false;
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) back(); });
+  window.addEventListener('focus', back);
+}
+
 async function showNotices() {
   if (!window.IstEditionNotice) return;
   let shown = false;
-  const ask = (/[?&]sonuclar=(ay|hafta)/.exec(location.search) || [])[1];
+  noticeAsking = true;
+  const ask = (/[?&]sonuclar=(ay|hafta|yil)/.exec(location.search) || [])[1];
   try {
     const sb = IstRouter.sb;
-    if (ask) shown = await IstEditionNotice[ask === 'ay' ? 'showMonth' : 'showWeek']({ sb, force: true });
+    if (ask) shown = await IstEditionNotice[ask === 'hafta' ? 'showWeek' : 'showMonth']({ sb, force: true, newYear: ask === 'yil' });
     else shown = await IstEditionNotice.showMonth({ sb }) || await IstEditionNotice.showWeek({ sb });
   } catch (err) { console.warn('the results did not run', err); }
+  noticeAsking = false;
   if (!shown) showEditionNotice();
 }
 
@@ -15085,8 +15122,8 @@ const HIVE_WASH_OUT_MS = 870;
 // ── THE PETEK'S RESET COUNTDOWN ──
 // The whole petek is cleared at the start of every İstanbul month (the
 // first on 1 January), and everybody attaches again. The reset itself is
-// done by hand on the database; this only says how long is left, over the
-// whole petek, just under the top bar (.fb-reset). Ticks once a second
+// the database's (db/hive_month_reset.sql); this only says how long is
+// left, over the whole petek, just under the top bar (.fb-reset). Ticks once a second
 // while the whole petek stands and not otherwise.
 let petekResetTimer = 0;
 function nextPetekReset() {
@@ -15871,6 +15908,7 @@ function mount() {
   // refreshed on -- nothing has been cast yet for it to re-read.
   syncEdition(true);
   wireEditionReturn();
+  wireNoticeReturn();
   buildCast();
   splitNavMarks();  // before paintLanes(): the wave needs its letters
   paintLanes();     // after buildCast: it paints the cast too

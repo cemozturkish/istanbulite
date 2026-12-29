@@ -170,9 +170,38 @@ body.ist-edn-locked { overflow: hidden !important; }
 .ist-wk-you-t { margin: 0; font-size: 0.95rem; line-height: 1.4; font-weight: 600; }
 
 .ist-wk-go { flex: none; margin-top: 20px; position: relative; }
+/* The way out of all of it, on every scene but the last. Its room is kept
+   there so the button over it does not move. */
+.ist-wk-quit { flex: none; align-self: center; margin-top: 6px; padding: 10px 16px; }
+.ist-wk-quit.off { visibility: hidden; }
+
+/* ── The new month's opening ── */
+.ist-wk-petek {
+  display: block;
+  width: min(62vw, 34vh, 260px);
+  margin: 4px auto 18px;
+  overflow: visible;
+}
+.ist-wk-petek .me { fill: var(--ink); }
+.ist-wk-petek .hole { fill: none; stroke: color-mix(in srgb, var(--ink) 45%, transparent); stroke-width: 34; stroke-dasharray: 110 80; }
+.ist-wk-petek .plus { fill: none; stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 60; }
+.ist-wk-petek .gone {
+  fill: color-mix(in srgb, var(--ink) 38%, var(--paper));
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: ist-wk-letgo 620ms cubic-bezier(.5, 0, .9, .6) calc(700ms + var(--i) * 130ms) both;
+}
+@keyframes ist-wk-letgo {
+  0%   { transform: none; opacity: 1; }
+  25%  { transform: translateY(-6%) rotate(-3deg); opacity: 1; }
+  100% { transform: translateY(75%) rotate(14deg); opacity: 0; }
+}
+.ist-wk-open-t { margin: 0 0 6px; }
+.ist-wk-open-b { margin: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .ist-wk-bar i, .ist-wk-you { transition: none; }
+  .ist-wk-petek .gone { animation: none; opacity: 0; }
 }
 /* A short screen's row holds one line: the second goes beside the first. */
 @media (max-height: 620px) {

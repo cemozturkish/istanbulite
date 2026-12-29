@@ -216,6 +216,9 @@
   const WEEK_SEEN_KEY = 'istanbulite_week_seen';
   const MONTH_SEEN_KEY = 'istanbulite_month_seen';
   const WEEK_TOP = 5;
+  // The first month whose beginning cleared the petek. Before it a month
+  // turned over with everybody still where they stood.
+  const FIRST_RESET = '2027-01-01';
   const GAME_NAMES = { sozcel: 'Sözcel', tumcel: 'Tümcel', bulmaca: 'Çengel', guncel: 'Güncel', ikilem: 'İkilem' };
   const MONTHS = {
     tr: ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'],
@@ -254,6 +257,20 @@
     youNb:    { tr: (d, r) => `${d} ${r}. sırada bitirdi.`, en: (d, r) => `${d} finished ${r}.` },
     skip:     { tr: 'Atla', en: 'Skip' },
     next:     { tr: 'Devam', en: 'Next' },
+  };
+
+  // What a new month opens on: the petek is empty again, and what standing
+  // beside somebody means until the next time. January says the year too.
+  const OPEN_COPY = {
+    kicker: { tr: (m, y) => `Yeni ay · ${m} ${y}`, en: (m, y) => `New month · ${m} ${y}` },
+    title:  { tr: 'Petekler sıfırlandı.', en: 'The peteks have been reset.' },
+    yearKicker: { tr: 'Yeni yıl', en: 'New year' },
+    yearTitle:  { tr: (y) => `Mutlu yıllar! ${y} başladı.`, en: (y) => `Happy new year! ${y} is here.` },
+    body: { tr: 'Birinin yanına geçince bir sonraki sıfırlanmaya kadar ayrılamazsın. Bu ay kimlerin yanında olmak istiyorsan ona göre seç.',
+            en: 'Once you stand beside somebody, you stay there until the next reset. Choose who you want beside you this month.' },
+    results: { tr: (m) => `${m} sonuçlarına bak`, en: (m) => `See ${m}’s results` },
+    goYear:  { tr: 'Yeni yıla başla', en: 'Start the new year' },
+    close:   { tr: 'Kapat', en: 'Close' },
   };
 
   function isoOf(d) {
@@ -433,6 +450,31 @@
       (i && r.out ? '<li class="ist-wk-gap" aria-hidden="true">…</li>' : '') + slotHTML(r)).join('')}</ol>`;
   }
 
+  // The small petek on the opening scene: the six round the reader let go
+  // one after another and their places stand empty.
+  const HEX = 'M 500 0 L 1000 288.7 L 1000 866.3 L 500 1155 L 0 866.3 L 0 288.7 Z';
+  function emptyPetekHTML() {
+    const six = [[-532, -921.5], [532, -921.5], [1064, 0], [532, 921.5], [-532, 921.5], [-1064, 0]];
+    return `<svg class="ist-wk-petek" viewBox="-1120 -980 3240 3115" aria-hidden="true">
+      ${six.map(([x, y]) => `<g transform="translate(${x} ${y})"><path class="hole" d="${HEX}"/><path class="plus" d="M 500 437.5 V 717.5 M 360 577.5 H 640"/></g>`).join('')}
+      <path class="me" d="${HEX}"/>
+      ${six.map(([x, y], i) => `<g transform="translate(${x} ${y})"><path class="gone" style="--i:${i}" d="${HEX}"/></g>`).join('')}
+    </svg>`;
+  }
+  // `start` is the first day of the month that has begun.
+  function openingOf(start, last, l) {
+    const O = OPEN_COPY, y = start.getFullYear(), jan = start.getMonth() === 0;
+    return {
+      open: true, year: jan,
+      kicker: jan ? O.yearKicker[l] : O.kicker[l](MONTHS[l][start.getMonth()], y),
+      title: jan ? O.yearTitle[l](y) : O.title[l],
+      html: `${emptyPetekHTML()}
+        ${jan ? `<p class="ui-title ist-wk-open-t">${esc(O.title[l])}</p>` : ''}
+        <p class="ui-body ist-wk-open-b">${esc(O.body[l])}</p>`,
+      go: O.results[l](last),
+    };
+  }
+
   // { title, after, html } per scene; `after` is the headline once the
   // first place has landed.
   function scenesOf(w, kind, l) {
@@ -502,22 +544,27 @@
   // Puts the scenes up one after another; resolves nothing, calls `done`
   // when the reader has left the last one.
   function playScenes(w, kind, l, done) {
-    const scenes = scenesOf(w, kind, l);
+    const scenes = w.districts.length ? scenesOf(w, kind, l) : [];
+    if (w.opening) scenes.unshift(openingOf(w.start, MONTHS[l][w.from.getMonth()], l));
+    const lastGo = w.opening && w.start.getMonth() === 0 ? OPEN_COPY.goYear[l] : PERIOD_COPY[kind].go[l];
     let root = document.getElementById(ROOT_ID);
     if (!root) root = buildRoot();
     root.classList.add('ist-edn-week');
     root.setAttribute('lang', l);
     const range = kind === 'month' ? `${MONTHS[l][w.from.getMonth()]} ${w.from.getFullYear()}` : rangeLabel(w.from, w.to, l);
     root.innerHTML = `<div class="ist-wk" role="dialog" aria-modal="true">
-        <p class="ui-label">${esc(PERIOD_COPY[kind].kicker[l]())} · ${esc(range)}</p>
+        <p class="ui-label ist-wk-k"></p>
         <h1 class="ist-wk-h" aria-live="polite"></h1>
         <div class="ist-wk-scene"></div>
         <button type="button" class="ui-btn ui-block ist-wk-go"></button>
+        <button type="button" class="ui-link ist-wk-quit">${esc(OPEN_COPY.close[l])}</button>
       </div>`;
     const page = root.firstElementChild;
     const head = page.querySelector('.ist-wk-h');
     const stage = page.querySelector('.ist-wk-scene');
     const go = page.querySelector('.ist-wk-go');
+    const quit = page.querySelector('.ist-wk-quit');
+    const kicker = page.querySelector('.ist-wk-k');
     let at = -1, timers = [], moves = [], pending = null, born = 0;
 
     const later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -538,7 +585,7 @@
       stage.classList.add('done');
       root.classList.remove('climbing');
       if (s.after) headline(s.after);
-      go.textContent = at === scenes.length - 1 ? PERIOD_COPY[kind].go[l] : COPY_ALL.next[l];
+      go.textContent = at === scenes.length - 1 ? lastGo : s.go || COPY_ALL.next[l];
     }
     function scene(i) {
       at = i;
@@ -548,6 +595,9 @@
       stage.classList.remove('done');
       stage.innerHTML = scenes[i].html;
       page.scrollTop = 0;
+      kicker.textContent = scenes[i].kicker || `${PERIOD_COPY[kind].kicker[l]()} · ${range}`;
+      // On the last one the button itself is the way out.
+      quit.classList.toggle('off', i === scenes.length - 1);
       headline(scenes[i].title);
       go.textContent = COPY_ALL.skip[l];
       // Last in the list first: the reader's own far row, then 5th to 1st.
@@ -555,7 +605,11 @@
       // are read.
       const cards = Array.from(stage.querySelectorAll('.ist-wk-card'));
       if (stage.querySelector('.ist-wk-ladder')) cards.reverse();
-      if (reducedMotion() || !cards.length || !cards[0].animate) { settle(); return; }
+      if (reducedMotion() || !cards.length || !cards[0].animate) {
+        settle();
+        if (scenes[i].year) Fx.confetti();
+        return;
+      }
       root.classList.add('climbing');
       const ranked = !!stage.querySelector('.ist-wk-ladder');
       let t = 420, end = t;
@@ -589,11 +643,16 @@
       if (pending) { settle(); born = Date.now(); return; }
       if (at + 1 < scenes.length) scene(at + 1); else close();
     }
-    function onClick() { press(); }
+    function onClick(e) {
+      if (e.target.closest('.ist-wk-quit')) { close(); return; }
+      // The opening is there to be read: only its button moves on.
+      if (scenes[at].open && !e.target.closest('.ist-wk-go')) return;
+      press();
+    }
     function onKey(e) {
       if (e.repeat) return;
       if (e.key === 'Escape') close();
-      else if ((e.key === 'Enter' || e.key === ' ') && e.target !== go) press();
+      else if ((e.key === 'Enter' || e.key === ' ') && e.target !== go && e.target !== quit) press();
     }
     root.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
@@ -602,15 +661,32 @@
     scene(0);
   }
 
+  // Did the reader join after this month had begun? Nothing of theirs was
+  // cleared and last month was not theirs. null when it cannot be read.
+  async function joinedSince(sb, start) {
+    const { data } = await sb.auth.getSession();
+    const me = data?.session?.user?.id;
+    if (!me) return null;
+    const { data: row, error } = await sb.from('profiles').select('joined_at').eq('id', me).maybeSingle();
+    if (error || !row) return null;
+    return !!row.joined_at && global.IstDate.now(new Date(row.joined_at)) >= start;
+  }
+
   // Shows the week (or month) that ended, if this browser has not been
   // told about it yet. Resolves true if it showed. One nobody played is
   // marked said and shows nothing; a fetch that failed is NOT marked, so
   // the next launch asks again. `force` shows it whatever has been said
-  // and records nothing (project.html?sonuclar=hafta / =ay).
+  // and records nothing (project.html?sonuclar=hafta / =ay); `newYear`
+  // with it shows the month as the coming 1 January will. `still` is asked
+  // again once everything has been fetched: a reader who has gone into
+  // something meanwhile is left alone, and it is not marked.
+  // It is owed for the whole of its week or month, whichever day the
+  // reader first comes in.
   async function showPeriod(kind, opts) {
     const sb = opts && opts.sb, force = !!(opts && opts.force);
     if (!sb || !global.IstScoreboard || !global.IstDate) return false;
-    const now = global.IstDate.now();
+    let now = global.IstDate.now();
+    if (opts.newYear) now = new Date(now.getFullYear() + 1, 0, 1);
     const start = kind === 'month' ? new Date(now.getFullYear(), now.getMonth(), 1) : global.IstScoreboard.weekCutoff();
     const from = kind === 'month' ? new Date(start.getFullYear(), start.getMonth() - 1, 1)
       : new Date(start.getFullYear(), start.getMonth(), start.getDate() - 7);
@@ -621,16 +697,27 @@
     let seen = null;
     try { seen = localStorage.getItem(seenKey); } catch (e) { /* ignore */ }
     if (seen === id && !force) return false;
-    // A browser that has never been told about a month, well into one
-    // (the release this arrived with, a new phone): last month is old news.
-    if (kind === 'month' && !seen && now.getDate() > 7 && !force) { mark(); return false; }
+    const opening = kind === 'month' && (force || id >= FIRST_RESET);
+    // Before there was a reset to tell, a month well under way is old news
+    // to a browser that has never been told about one.
+    if (kind === 'month' && !opening && !seen && now.getDate() > 7) { mark(); return false; }
     let w;
-    try { w = await results(sb, from, to); }
-    catch (err) { console.warn('results: could not read the last ' + kind, err); return false; }
-    if (!w || !w.districts.length) { mark(); return false; }
+    try {
+      if (kind === 'month' && !force) {
+        const late = await joinedSince(sb, start);
+        if (late === null) return false;
+        if (late) { mark(); return false; }
+      }
+      w = await results(sb, from, to);
+    } catch (err) { console.warn('results: could not read the last ' + kind, err); return false; }
+    if (!w || !w.districts.length) {
+      if (!opening) { mark(); return false; }
+      w = { districts: [] };                    // nobody played; the reset is still news
+    }
+    if (!force && opts.still && !opts.still()) return false;
     // Something else took the screen while we were fetching.
     if (document.getElementById(ROOT_ID)?.classList.contains('show')) return false;
-    playScenes({ ...w, from, to }, kind, lang(), mark);
+    playScenes({ ...w, from, to, start, opening }, kind, lang(), mark);
     return true;
   }
   const showWeek = (opts) => showPeriod('week', opts);

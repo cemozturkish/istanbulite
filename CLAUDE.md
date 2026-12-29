@@ -55,11 +55,19 @@ press while they climb seats everybody (**Atla**), the next moves on; Escape lea
 seats them at once. The numbers are the board's own (`IstScoreboard.totals` over the period's days,
 asked one game at a time so each game's best can be named; a district is the sum of its members, as
 instagram.html adds them; ties share a rank). Kept per browser (`istanbulite_week_seen`,
-`istanbulite_month_seen`); a period nobody played is marked said and shows nothing, a failed fetch is
-not marked. Both due at once: the month now, the week on the next launch; a browser with no month on
-record past the 7th marks it quietly. Never on an account's first launch, and never stacked with the
+`istanbulite_month_seen`) and **owed for the whole of its week or month**: whichever day the member first
+comes in, launch or return from the background (`wireNoticeReturn` / `homeIdle` in project.html; only onto
+a home screen with nothing open). A failed fetch is not marked. Both due at once: the month now, the week
+the next time. **The month opens on the reset** (`openingOf`, `OPEN_COPY`): "Petekler sıfırlandı", that a
+place holds until the next reset, choose accordingly; in January "Mutlu yıllar! 2027 başladı." over it. One
+scene, only its button moves on, and **Kapat** on every scene leaves all of it. It stands even when nobody
+played. From `FIRST_RESET` (1 January 2027); a member who joined after the month began is marked quietly
+(`joinedSince`). Never on an account's first launch, and never stacked with the
 edition notice (`showNotices` in project.html), which reuses the same root and gets its two lines back
-on dismissal. `project.html?sonuclar=hafta` / `=ay` plays one any time and records nothing.
+on dismissal. `project.html?sonuclar=hafta` / `=ay` plays one any time and records nothing; `=yil` shows
+the month as the coming 1 January will.
+**The petek clears itself** at 00:00 İstanbul on the first (`db/hive_month_reset.sql`, pg_cron, once per
+month, a copy first). Until that file has been run it is done by hand.
 
 **A member's record** is the red band under the head of both profile sheets (your own and anybody
 else's, see "The line"): **Toplam Puan** — every point they have ever scored — and **Hafta Birinciliği** —
@@ -3716,9 +3724,9 @@ history entry, no `onOpen`, scroll position kept.
 >
 > - **A countdown to the petek's reset stands just under the top bar** while the whole petek is
 >   up (`.fb-reset`, `paintPetekReset` / `petekResetClock`, ticking once a second only then): the
->   petek is cleared by hand at the start of every İstanbul month (the first on 1 January 2027)
+>   petek is cleared at the start of every İstanbul month (the first on 1 January 2027)
 >   and members attach again, and `nextPetekReset()` is that next month start. Change the cadence
->   there. The reset itself is not done by the app.
+>   there and in `db/hive_month_reset.sql`, which does the reset.
 >
 > - **The field covers the whole screen at every width** (`measureHiveFieldReach` in
 >   profile-card.js): on the home screen a desktop measures the window, not the resting middle
