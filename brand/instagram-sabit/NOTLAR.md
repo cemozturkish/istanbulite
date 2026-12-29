@@ -26,3 +26,11 @@ uygulamadakinin aynısı çizilir.
   - `callArrive`: yeni gelen, yanındakilerle tek parça halinde dışarıdan belirir (1,1 sn), kısa bekler
     (0,35 sn), yerine vurur (0,52 sn), kırmızı bir halka yayılır, herkes vuruşla hafifçe itilip döner.
   - Bizim çizdiğimiz dönerek gelme ve büyüme kalkacak.
+
+## Üçünde de
+- Zemin #f3f2ee; görüntünün son hali neyse video onunla başlar ve biter.
+- Kapakta başlıklar Instagram'ın pin sembolüne yer bırakır (AYLIK sağdan 218px içeride, başlıklar
+  134px). Videoda sembol yok: yarım saniye sonra AYLIK bloğu sağa kayıp kenara oturabilir, başlıklar
+  büyüyebilir; loop biterken kapaktaki yerlerine dönerler.
+- Kartların yerleri değişti; hareket.js'teki koordinatlar (pencere 84,92 / etkinlik 394 / ilçe 1210,640)
+  yeni yerlere göre güncellenecek.

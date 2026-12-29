@@ -1,5 +1,5 @@
 // Draws the three pinned Instagram posts (kaynak.html) as 1080×1440 PNGs
-// beside this file; 'haritasiz' as an argument leaves the map out. Needs Playwright:  node brand/instagram-sabit/ciz.cjs
+// beside this file; 'renkli' colours the headings, 'haritasiz' leaves the map out. Needs Playwright:  node brand/instagram-sabit/ciz.cjs
 const path = require('path');
 const { chromium } = require('playwright');
 require('./sunucu.cjs')(async (base) => {
