@@ -5,8 +5,8 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const NAMES = { light: 'Gündüz', dark: 'Gece' }, PALS = [['mono', 'Siyah beyaz'], ['earth', 'Kahverengi']];
   const LOOKS = [['city', 'Harita'], ['petek', 'Petek'], ['games', 'Oyunlar'], ['event', 'Etkinlik'], ['week', 'Ajanda'], ['whole', 'Bütün petek'], ['profile', 'Profil'], ['customize', 'Kişiselleştir'], ['plan', 'Form'], ['month', 'Ay'], ['game.sozcel.red', 'Sözcel'], ['game.sozcel.end', 'Sözcel bitti'], ['game.guncel', 'Güncel'], ['results', 'Haftanın sonucu']];
-  const KEEP = 'renk_v1';
-  let st = { pal: 'mono', look: 'city', show: 'light', note: '', pick: { 'mono-light': 'gazete', 'mono-dark': 'vitrin', 'earth-light': 'gazete', 'earth-dark': 'vitrin' }, edit: {} };
+  const KEEP = 'renk_v2';
+  let st = { pal: 'mono', look: 'city', show: 'dark', note: '', pick: { 'mono-light': 'gazete', 'mono-dark': 'lamba', 'earth-light': 'gazete', 'earth-dark': 'lamba' }, edit: {} };
   try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEEP) || '{}')); } catch (e) { /* a fresh one */ }
   const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify(st)); } catch (e) { /* this visit only */ } };
   const phones = {}, open = new Set(), wide = matchMedia('(min-width: 901px)');
@@ -63,7 +63,7 @@
     const el = $('side-' + t); if (!el) return;
     const k = key(t), c = base(t), changed = Object.keys(st.edit[editKey(t)] || {}).length;
     el.innerHTML = `<h2>${NAMES[t]}</h2><div class="list">${SCHEMES[k].map(s => `<button type="button" class="dir" id="dir-${t}-${s.id}" data-dir="${s.id}" data-t="${t}" aria-pressed="${s === picked(t)}">${thumb(s.sea ? Object.assign({}, s, st.edit[k + '/' + s.id]) : now[k] || s.face)}<span><b>${esc(s.name)}</b><small>${esc(s.says)}</small></span></button>`).join('')}</div>
-      <details data-edit="${t}"${open.has(t) ? ' open' : ''}><summary>${esc(picked(t).name)}: renkleri değiştir${changed ? ' (' + changed + ')' : ''}</summary>${c ? `<div class="cols">${FIELDS.map(([f, n]) => `<label>${n}<input type="color" id="c-${t}-${f}" data-c="${f}" data-t="${t}" value="${c[f]}"></label>`).join('')}</div>
+      <details data-edit="${t}"${open.has(t) ? ' open' : ''}><summary>${esc(picked(t).name)}: renkleri değiştir${changed ? ' (' + changed + ')' : ''}</summary>${c ? `<div class="cols">${FIELDS.filter(([f]) => c[f]).map(([f, n]) => `<label>${n}<input type="color" id="c-${t}-${f}" data-c="${f}" data-t="${t}" value="${c[f]}"></label>`).join('')}</div>
       <ul class="reads" id="reads-${t}">${reads(c)}</ul>${changed ? `<button type="button" class="btn ghost" data-undo="${t}">İlk hâline dön</button>` : ''}` : '<p class="small">Telefon açılınca gelecek.</p>'}</details>`;
     $('h-' + t).innerHTML = NAMES[t] + ' <span>' + esc(picked(t).name) + '</span>';
   }

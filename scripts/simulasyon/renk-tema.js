@@ -13,11 +13,13 @@
   // border, and the hexagons' own outline. card: what is pressed or read.
   // sheet: a whole page. ink, soft: words on them. street: words straight on
   // the sea. red: words and buttons. fire: red on the map and the petek.
-  // bar: the two bars. me, others: the petek, from the reader outwards.
+  // bar: the two bars. lamp (only where the cards are dark): what is pressed,
+  // the one lit thing on the screen.
+  // me, others: the petek, from the reader outwards.
   const FIELDS = [
     ['sea', 'Deniz'], ['land', 'Kara'], ['side', 'Kıyının yanı'], ['line', 'Çizgiler'],
     ['card', 'Kartlar'], ['sheet', 'Sayfalar'], ['ink', 'Yazı'], ['soft', 'Silik yazı'], ['street', 'Denizin üstündeki yazı'],
-    ['red', 'Kırmızı (yazı)'], ['fire', 'Kırmızı (harita, petek)'], ['bar', 'Üst ve alt bar'], ['me', 'Senin altıgenin'], ['others', 'Uzak altıgenler'],
+    ['red', 'Kırmızı (yazı)'], ['fire', 'Kırmızı (harita, petek)'], ['bar', 'Üst ve alt bar'], ['lamp', 'Yanan düğmeler'], ['me', 'Senin altıgenin'], ['others', 'Uzak altıgenler'],
   ];
   const T = (id, name, says, c) => Object.assign({ id, name, says }, c);
   // Today's: `face` is only for its thumbnail, December 2026.
@@ -32,6 +34,7 @@
     ],
     'mono-dark': [
       NOW({ sea: '#b3b3b3', land: '#949494', side: '#8c8c8c', line: '#2b2b2b', card: '#c8c8c8', ink: '#101010', fire: '#9e2e2a', bar: '#333333', me: '#f3f2ee', others: '#8c8c8c' }),
+      T('lamba', 'Yanan düğmeler', 'Yeni. Deniz, kartlar ve sayfalar koyu, yalnız basılacak şey yanıyor.', { sea: '#141414', land: '#444443', side: '#080808', line: '#020202', card: '#2f2f2e', sheet: '#212120', ink: '#ecebe6', soft: '#aeada8', street: '#ecebe6', red: '#ff7d6e', fire: '#d8362b', bar: '#050505', lamp: '#eceae2', me: '#f4f2ec', others: '#6c6c6a' }),
       T('vitrin', 'Vitrin', 'Sokak karanlık, basılan her şey ışığı yanan bir dükkân.', { sea: '#191919', land: '#3d3d3d', side: '#0c0c0c', line: '#050505', card: '#efefed', sheet: '#dededb', ink: '#121212', soft: '#54534f', street: '#efefed', red: '#b3241b', fire: '#d8362b', bar: '#000000', me: '#ffffff', others: '#6c6c6a' }),
       T('karanlik', 'Karanlık oda', 'Kartlar ve sayfalar da siyah, yazı beyaz.', { sea: '#121212', land: '#343434', side: '#070707', line: '#000000', card: '#2a2a2a', sheet: '#1d1d1d', ink: '#f2f2f0', soft: '#a9a9a5', street: '#f2f2f0', red: '#ff6a5c', fire: '#d8362b', bar: '#000000', me: '#ffffff', others: '#6c6c6a' }),
       T('bogaz', 'Boğaz gecesi', 'Lacivert deniz, beyaz ışıklar.', { sea: '#0e2230', land: '#38505e', side: '#081720', line: '#040d13', card: '#eef2f2', sheet: '#dce4e6', ink: '#0f1d25', soft: '#4a5d67', street: '#eef2f2', red: '#b32c17', fire: '#de4429', bar: '#071219', me: '#ffffff', others: '#6d8492' }),
@@ -45,6 +48,7 @@
     ],
     'earth-dark': [
       NOW({ sea: '#a88e72', land: '#8c7158', side: '#6c513b', line: '#241a12', card: '#e4cba8', ink: '#1e150e', fire: '#ad4c13', bar: '#2d2219', me: '#f7e7d3', others: '#96683f' }),
+      T('lamba', 'Yanan düğmeler', 'Yeni. Her yer koyu kahve, yalnız basılacak şey sarı lamba gibi yanıyor.', { sea: '#1c130b', land: '#573e27', side: '#0f0905', line: '#070402', card: '#3d2b1d', sheet: '#2b1e13', ink: '#f3e3c9', soft: '#c3a988', street: '#f3e3c9', red: '#f8934f', fire: '#d8581a', bar: '#100904', lamp: '#f3d59c', me: '#ffedcf', others: '#8f6438' }),
       T('vitrin', 'Vitrin', 'Sokak koyu kahve, kartlar sarı lamba ışığında.', { sea: '#21160d', land: '#503822', side: '#120b05', line: '#0b0603', card: '#f6e0b9', sheet: '#ecd1a3', ink: '#25170b', soft: '#664a2c', street: '#f6e0b9', red: '#a33a08', fire: '#c94f10', bar: '#110a05', me: '#fff0d4', others: '#8f6438' }),
       T('karanlik', 'Türk kahvesi', 'Kartlar ve sayfalar da koyu kahve, yazı krem.', { sea: '#1a110a', land: '#473220', side: '#0e0804', line: '#070402', card: '#38271a', sheet: '#281b11', ink: '#f7e8d0', soft: '#bfa483', street: '#f7e8d0', red: '#f58a45', fire: '#d8581a', bar: '#0e0804', me: '#fff0d4', others: '#8f6438' }),
       T('bogaz', 'Boğaz gecesi', 'Koyu petrol deniz, kahverengi kara, sarı pencereler.', { sea: '#0d2a30', land: '#5a432d', side: '#07191d', line: '#040f12', card: '#f7e4c1', sheet: '#ecd4aa', ink: '#1f160d', soft: '#5f492f', street: '#f7e4c1', red: '#a33a08', fire: '#cc5012', bar: '#07181c', me: '#fff0d4', others: '#967044' }),
@@ -57,6 +61,18 @@
 
   const HEADS = ['.po-head'], HEAD_GROUND = ['.ist-sheet.po-sheet.ist-sheet-head::before', '.fb-plan-sheet:has(.po-page).ist-sheet-head::before', '.fb-plan-sheet > .ist-sheet-body:has(.po-page)', '.po-sheet > .ist-sheet-body:has(> .po-page)', '.fbl-drawer:has(:is(.fbl-fmfile, .fbl-evlist):not([hidden]))::before'];
   const WHITE_ON_RED = ['.key.present', '.hit .gr-v', '.hit .gm-v', '.hit .ik-chip', '.hit .ik-opt.mine'];
+
+  // With a lamp: what is pressed. Each one's own paper, words and red are
+  // turned to the lit paper's; a chosen answer keeps the red it has.
+  const LAMPS = ['.fb-home-games .fb-gbtn:not(.off):not(.done)', '.fbl-addbox', '.gn-act:not(.yes):not(.pass)'];
+  const LAMP_INKED = ['.ui-btn:not(.ui-ghost):not(.ui-danger):not(:disabled)', '.fb-evcard-btns button:first-child:not(.on):not(.dim)', '.gn-act.yes', '.fbl-lv.on'];
+
+  // Around them the frames step back, or every white line on the screen
+  // shines as much as the lamp: a card's most, a quiet button's less.
+  const FRAMES = ['.fb-evcard', '.fb-evcard-tail', '.fb-evcard-leaf', '.fb-evcard-leaf .h', '.fb-evcard-btns', '.fb-evcard-btns button + button', '.fb-notepop', '.fb-np-tail', '.fb-note-replab', '.fb-note-reply', '.fb-reset', '.fb-ag-box', '.fb-score-list', '.fb-score-list .scoreboard-item', '.fb.fb-layers .fbl-drawer', '.fbl-gcap.fbl-gcap-whole',
+    '.ist-sheet-overlay.hc-overlay .ist-sheet.hc-card', '.ist-sheet', '.ui-box', '.ui-row', '.szw-card', '.sr-score', '.sr-row', '.sr-sz-card', '.result-card', 'html.ist-inline .ib-box', 'html.ist-inline .keyboard::before', '.szi-card', '.szi-legend',
+    '.gn-hud', '.gn-dcard', '.gr-score', '.gr-item', '.gm-page', '.gm-head', '.gi-card', '.gi-q', '.gi-legend', '.gi-mini', '.ik-card', '.ik-hud', '.ik-two', '.ik-opt + .ik-opt', '.il-poll', '.ist-wk-hole', '.ist-wk-card', '.ist-wk-you'];
+  const QUIET = ['.fb-gbtn.off', '.fb-gbtn.done', '.fb-planbtn', '.ui-field', '.ui-btn.ui-ghost:not(.ui-danger)', '.ui-chip:not(.on):not([aria-checked="true"])', '.ui-step-btn', '.po-tag', '.game-ctrl-btn', '.sr-sz-open:not(.on)', '.sr-sz-btn.ghost', '.game-back-btn', 'html.ist-inline body.embedded-game .game-back-btn', 'html.ist-inline .game-ctrl-btn', 'html .keyboard button.key:not(.present):not(.correct):not(.absent):not(.key-disabled):not(.kb-ready)', '.gn-act.pass', '.gm-opt', '.gn-ctrl', '.ik-ctrl', '.ist-gswitch', '.fb-evcard-poke'];
 
   function derive(c, state) {
     const night = /dark$/.test(state), inv = lum(c.card) < 0.18, w = '#ffffff', k = '#000000';
@@ -112,6 +128,16 @@
       rules.push({ sel: '.fbl-drawer:has(:is(.fbl-fmfile, .fbl-evlist):not([hidden])) .fbl-grip', prop: 'background', val: c.ink });
       for (const sel of ['.game-back-btn img', '#help-btn img', '.gm-back img', '.game-ctrl-btn img', 'input::-webkit-calendar-picker-indicator']) rules.push({ sel, prop: 'filter', val: 'invert(1)' });
       rules.push({ sel: '.fb-evlt', prop: 'background', val: c.me });
+      if (c.lamp) {
+        const dark = c.sheet, spill = '0 0 22px -3px ' + mix(c.lamp, c.sea, 0.25) + '80';
+        for (const sel of LAMPS) rules.push({ sel, prop: '--lit-hi', val: c.lamp }, { sel, prop: '--ink', val: dark }, { sel, prop: 'background', val: c.lamp }, { sel, prop: 'color', val: dark }, { sel, prop: 'border-color', val: mix(c.lamp, c.sea, 0.42) }, { sel, prop: 'box-shadow', val: spill });
+        for (const sel of FRAMES) rules.push({ sel, prop: 'border-color', val: mix(c.card, c.ink, 0.24) });
+        for (const sel of QUIET) rules.push({ sel, prop: 'border-color', val: mix(c.card, c.ink, 0.46) });
+        rules.push({ sel: '.ui-btn:not(.ui-ghost):not(.ui-danger):not(:disabled)', prop: 'border-bottom-color', val: mix(c.lamp, c.sea, 0.42) }, { sel: '.po-band', prop: 'color', val: c.bar });
+        rules.push({ sel: '.fbl-addbox.on', prop: 'background', val: mix(c.lamp, c.sea, 0.35) });
+        for (const sel of LAMP_INKED) rules.push({ sel, prop: '--ink', val: c.lamp }, { sel, prop: '--lit-hi', val: dark });
+        rules.push({ sel: '.gn-act.yes', prop: 'border-color', val: mix(c.lamp, c.sea, 0.42) }, { sel: '.gn-act.yes', prop: 'box-shadow', val: spill });
+      }
       for (const sel of WHITE_ON_RED) rules.push({ sel, prop: '--ink-red', val: c.fire });
     }
     return { tokens, rules };
@@ -121,7 +147,7 @@
   function checks(c) {
     return [
       ['Yazı, kartın üstünde', c.ink, c.card, 7], ['Silik yazı, sayfanın üstünde', c.soft, c.sheet, 4.5], ['Kırmızı yazı, kartın üstünde', c.red, c.card, 4.5],
-      ['Yazı, denizin üstünde', c.street, c.sea, 4.5], ['Beyaz yazı, kırmızı altıgende', '#ffffff', c.fire, 3], ['Kart, denizin üstünde', c.card, c.sea, 1.15], ['Kara, denizin yanında', c.land, c.sea, 1.15],
+      ['Yazı, denizin üstünde', c.street, c.sea, 4.5], ['Beyaz yazı, kırmızı altıgende', '#ffffff', c.fire, 3], ['Kart, denizin üstünde', c.card, c.sea, 1.15], ...(c.lamp ? [['Yazı, yanan düğmede', c.sheet, c.lamp, 7]] : []), ['Kara, denizin yanında', c.land, c.sea, 1.15],
     ].map(([t, a, b, need]) => ({ t, v: contrast(a, b), need }));
   }
   // Today's own colours in the same words, so they can be started from.

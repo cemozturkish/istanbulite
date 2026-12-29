@@ -5076,7 +5076,8 @@ about fourteen base colours, `derive()` turns them into every token and the few 
 needs), painted live through `Palette.preview`; any base colour can be changed and the choice is
 copied as text. "Şimdiki" is the live palette. Nothing in it is on the site: a settled direction is
 baked into palette.css / frames.css / profile-card.css, and the `site_palette` row emptied (it
-outranks the stylesheets). Its screens are `LOOKS` in sim.js. Published as an artifact with
+outranks the stylesheets). Its screens are `LOOKS` in sim.js. A night direction with a `lamp`
+("Yanan düğmeler", the recommended one) is dark throughout and lights only what is pressed. Published as an artifact with
 `renk.html` as `index.html`.
 
 ### Onboarding — first-time intros, not a tour (`onboarding.js` + `.css`)

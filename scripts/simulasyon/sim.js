@@ -130,7 +130,7 @@
   async function press(sel, opened) {
     for (let i = 0; i < 8; i++) {
       tap(await until(() => q(sel)));
-      const end = Date.now() + 700;
+      const end = Date.now() + 1800;
       while (Date.now() < end) { if (q(opened)) return; await wait(60); }
     }
   }
