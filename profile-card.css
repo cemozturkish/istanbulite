@@ -651,6 +651,11 @@ li.po-tag:not(:has(.po-tag-x)) { border-color: transparent; background: color-mi
 .po-gg i.c { background: var(--ink); }
 .po-gg i.p { background: var(--lit-red, var(--ink-red, #B93631)); }
 
+/* A question and its answer are printed in capitals (the owner's call), as
+   the tags are; what is being typed is left as it is typed. An answer
+   carries its own lang (tagLang), which is what decides i → İ or I. */
+.po-ask, .po-pl-caps .po-pl-q, .po-pl-caps .po-pl-a, .po-caps { text-transform: uppercase; }
+.po-pl-caps .po-pl-draft { text-transform: none; }
 /* An answer, beside its hexagon. */
 .po-ask { display: grid; gap: 4px; align-content: start; }
 /* The question small and quiet, the answer large -- the answer is what
@@ -663,16 +668,16 @@ li.po-tag:not(:has(.po-tag-x)) { border-color: transparent; background: color-mi
 }
 .po-prompt-a {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 900;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  line-height: 1.22;
+  letter-spacing: 0;
   color: var(--ink);
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
 @media (max-width: 380px) {
-  .po-prompt-a { font-size: 1.15rem; }
+  .po-prompt-a { font-size: 1.05rem; }
 }
 /* The kefil, the last line of the page. */
 .po-kefil { margin: 0; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); font-size: 0.92rem; font-weight: 800; }
