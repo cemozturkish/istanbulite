@@ -962,14 +962,19 @@
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=7"></script>
   <script src="avatar.js?v=8"></script>
-  <link rel="stylesheet" href="palette.css?v=25">
+  <link rel="stylesheet" href="palette.css?v=26">
   <link rel="stylesheet" href="ui.css?v=4">
   <script src="game-locks.js?v=5" defer></script>
+  <script src="game-feel.js?v=2"></script>
+  <script src="game-rise.js?v=1"></script>
+  <script src="stops.js?v=1"></script>
+  <script src="petek-rings.js?v=4"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=4">
   <script src="game-help.js?v=10" data-game="bulmaca" defer></script>
   <script src="game-switch.js?v=1" data-game="bulmaca" defer></script>
-  <link rel="stylesheet" href="profile-card.css?v=137">
+  <link rel="stylesheet" href="profile-card.css?v=138">
   <link rel="stylesheet" href="profile-bar.css?v=10" media="(max-width: 768px)">
-  <script src="profile-card.js?v=154" defer></script>
+  <script src="profile-card.js?v=155" defer></script>
 </head>
 <body>
 
@@ -1559,6 +1564,7 @@ function handleKey(key) {
     selectCell(first.row, first.col);
     if (key === '←') return;
   }
+  Sfx.play(key === '←' ? 'pass' : 'tap'); buzz('pick');
   if (key === '←') {
     // Clear this square; if it was already empty, step back and clear that.
     const { row, col } = activeCell;
@@ -1699,6 +1705,44 @@ async function restoreState() {
   } catch (e) { return false; }
 }
 
+mountSpeaker();   // game-feel.js
+
+// The end: the score climbs, the reader climbs the week's board, then the
+// end screen (game-rise.js), which is also what a finished board opens on.
+function outcome(checks) {
+  const en = I18N.isEnglish();
+  return {
+    sb, game: 'bulmaca', name: 'Çengel',
+    points: IstScoreboard.pointsFor('bulmaca', checks, true),
+    verdict: checks <= 1 ? (en ? 'Flawless!' : 'Kusursuz!') : checks === 2 ? (en ? 'Great!' : 'Harika!')
+      : checks === 3 ? (en ? 'Not bad!' : 'Fena değil!') : (en ? 'Got there!' : 'Sonunda!'),
+    tab: en ? 'CROSSWORD' : 'BULMACA',
+    answers(el) {
+      const cells = [];
+      PUZZLE.forEach((line, r) => line.forEach((ch, c) => {
+        cells.push(`<rect x="${c * 10 + 0.4}" y="${r * 10 + 0.4}" width="9.2" height="9.2" fill="${ch ? 'var(--lit-hi, #fff)' : 'var(--ink)'}" stroke="var(--ink)" stroke-width="0.5"/>` +
+          (ch ? `<text x="${c * 10 + 5}" y="${r * 10 + 5.2}" font-size="5.4" font-weight="800" text-anchor="middle" dominant-baseline="central" fill="var(--ink)">${ch}</text>` : ''));
+      }));
+      el.innerHTML = `<svg viewBox="0 0 ${COLS * 10} ${ROWS * 10}" style="flex:1 1 0;min-height:0;max-height:420px;width:100%">${cells.join('')}</svg>`;
+    },
+    // `attempts` is how many times they pressed the check.
+    cell: (r) => ({ state: r.won ? 'full' : 'part', text: r.won ? Math.min(r.attempts, 6) + '/6' : 'X/6' }),
+  };
+}
+async function reopenEnd() {
+  let checks = checkAttempts;
+  if (!checks) {
+    // Finished on another device: how it went is in the reader's own row.
+    const { data: { session } } = await gameStorage.session();
+    const { data } = await sb.from('game_results').select('attempts')
+      .eq('user_id', session.user.id).eq('game', 'bulmaca').eq('date', dailySeed).gte('attempts', 1).limit(1);
+    if (!data || !data[0]) return;
+    checks = data[0].attempts;
+  }
+  const o = outcome(checks);
+  IstRise.end({ ...o, points: (await IstRise.gained(o)) ?? o.points });
+}
+
 // Check & clear buttons
 document.getElementById('check-btn').addEventListener('click', async () => {
   if (gameCompleted) return;
@@ -1723,17 +1767,27 @@ document.getElementById('check-btn').addEventListener('click', async () => {
     msgEl.style.color = 'var(--success)';
     document.getElementById('reset-info').textContent = getTimeUntilNextNight();
     gameCompleted = true;
+    Sfx.play('win'); buzz('win'); Fx.confetti();
+    // The squares rise in a wave from the top left.
+    if (!REDUCED) cells.forEach(c => c.animate([{ transform: 'none' }, { transform: 'translateY(-7px)' }, { transform: 'none' }],
+      { duration: 380, delay: 60 * (+c.dataset.row + +c.dataset.col), easing: 'ease-in-out' }));
     // Insert the winning row first so renderStats() (Supabase-backed)
     // reflects this game immediately. Streaks are derived from row data.
     await recordGameResult('bulmaca', dailySeed, checkAttempts, true, userNeighborhood);
     renderStats();
   } else {
+    Sfx.play('miss'); buzz('miss');
     msgEl.textContent = 'Bazı cevaplar yanlış!';
     msgEl.style.color = 'var(--accent)';
     // A second wrong check: suggest the other game (game-switch.js).
     if (checkAttempts >= 2) if (window.IstGameSwitch) IstGameSwitch.nudge();
   }
   await saveState();
+  if (!allCorrect) return;
+  await wait(REDUCED ? 0 : 1500);
+  const o = outcome(checkAttempts);
+  const gained = await IstRise.play(o);
+  IstRise.end({ ...o, points: gained ?? o.points });
 });
 
 document.getElementById('clear-btn').addEventListener('click', () => {
@@ -1913,6 +1967,7 @@ async function markPlayedGames() {
   await restoreState();
   // Finished on another device but its board never reached the server.
   if (!gameCompleted && await gameStorage.finishedElsewhere('bulmaca', dailySeed)) gameCompleted = true;
+  if (gameCompleted) reopenEnd().catch(() => {});
   // Start in the first word, so the bar has a definition from the outset.
   if (!gameCompleted && !activeCell) {
     const first = firstOpenCell();

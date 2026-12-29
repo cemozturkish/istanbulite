@@ -2541,7 +2541,6 @@
     rows.forEach(r => { if (r.iso === iso && !byGame.has(r.game)) byGame.set(r.game, r); });
     const games = Object.keys(GAME_LABELS).filter(g => byGame.has(g)).map(g => byGame.get(g));
     await Promise.all(games.map(async (r) => {
-      if (r.game === 'guncel') r.board_n = await hiveGuncelBoardSize(sb, iso.split('-').map(Number).join('-'));
       if (!window.IstScoreboard) return;
       const t = await IstScoreboard.totals(sb, [iso], { game: r.game });
       const mine = t.scores && t.scores.get(userId);
@@ -2602,10 +2601,10 @@
   }
 
   // One game of that day: the score, and the board as its colours only --
-  // never a letter. Sözcel's guesses and Güncel's board have one to draw;
-  // Tümcel and Çengel say how it went.
+  // never a letter: Sözcel's and Tümcel's guesses, Güncel's four squares.
+  // Çengel says how it went.
   function lineGameHTML(r, en) {
-    const cls = { correct: 'c', present: 'p' };
+    const cls = { correct: 'c', present: 'p', ...CAT_CLASS };
     const gridOf = (rows, sq) => `<div class="po-gg${sq ? ' po-gg-sq' : ''}" aria-hidden="true">${rows.map(row =>
       `<span>${(Array.isArray(row) ? row : []).map(x => `<i class="${cls[x] || 'a'}"></i>`).join('')}</span>`).join('')}</div>`;
     const a = Number(r.attempts) || 0;
@@ -2614,13 +2613,16 @@
       score = `${r.won ? a : 'X'}/6`;
       if (Array.isArray(r.guesses) && r.guesses.length) grid = gridOf(r.guesses);
     } else if (r.game === 'guncel') {
-      const g = hiveGuncelGrid(r);
+      const g = hiveGuncelRows(r);
       if (g) {
-        score = `${g.reduce((n, row) => n + row.filter(x => x === 'correct').length, 0)}/4`;
+        score = `${guncelFound(r)}/4`;
         grid = gridOf(g, true);
       }
     } else if (r.game === 'ikilem') {
       score = `${a % 10}/${Math.floor(a / 10)}`;
+    } else if (r.game === 'tumcel' && Array.isArray(r.guesses)) {
+      score = `${tumcelFound(r)}/4`;
+      grid = gridOf(r.guesses);
     } else if (r.game === 'tumcel' && r.won && a < 4) {
       score = `✓ ${4 - a}✗`;
     }
@@ -5564,39 +5566,15 @@
   const _hiveGameRows = new Map();   // key -> { at, promise, rows }
   const HIVE_GAME_ROWS_FRESH = 15000;
   function hiveGameRowsKey(list, seed) { return list.join(',') + '|' + seed; }
-  // How many cards the night's Güncel board had (9 or 16), read off the
-  // puzzle itself: an older result row carries only its presses, and the
-  // presses cannot say the board's size. Kept per night; a failed or
-  // empty ask answers null and the row keeps its ✓/✗ marks.
-  const _hiveGuncelN = new Map();
-  function hiveGuncelBoardSize(sb, seed) {
-    if (_hiveGuncelN.has(seed)) return _hiveGuncelN.get(seed);
-    const p = String(seed).split('-').map(Number);
-    if (p.length !== 3 || p.some(n => !n)) return Promise.resolve(null);
-    const iso = p[0] + '-' + String(p[1]).padStart(2, '0') + '-' + String(p[2]).padStart(2, '0');
-    const ask = Promise.resolve(sb.from('guncel_puzzles').select('cards').eq('puzzle_date', iso).maybeSingle())
-      .then(({ data, error }) => {
-        const n = !error && data && Array.isArray(data.cards) ? data.cards.length : 0;
-        if (n !== 9 && n !== 16) { _hiveGuncelN.delete(seed); return null; }
-        return n;
-      })
-      .catch(() => { _hiveGuncelN.delete(seed); return null; });
-    _hiveGuncelN.set(seed, ask);
-    return ask;
-  }
   function hiveGameRows(sb, list, seed, maxAge) {
     const key = hiveGameRowsKey(list, seed);
     const hit = _hiveGameRows.get(key);
     if (hit && Date.now() - hit.at < maxAge) return hit.promise;
     const entry = { at: Date.now(), rows: hit ? hit.rows : null, promise: null };
-    entry.promise = Promise.all([
-      sb.from('game_results')
-        .select('user_id, game, won, attempts, guesses').in('game', list).eq('date', seed).gte('attempts', 1),
-      list.includes('guncel') ? hiveGuncelBoardSize(sb, seed) : null,
-    ])
-      .then(([{ data, error }, boardN]) => {
+    entry.promise = Promise.resolve(sb.from('game_results')
+      .select('user_id, game, won, attempts, guesses').in('game', list).eq('date', seed).gte('attempts', 1))
+      .then(({ data, error }) => {
         if (error || !data) throw error || new Error('no rows');
-        if (boardN) data.forEach(r => { if (r.game === 'guncel') r.board_n = boardN; });
         entry.rows = data;
         return data;
       })
@@ -5625,7 +5603,8 @@
   // of the check button), so each is read the way its own page writes it.
   function hiveGameScoreHTML(game, r) {
     if (game === 'sozcel') return hiveGameResultHTML(r);
-    if (game === 'guncel' && hiveGuncelGrid(r)) return hiveGuncelGridHTML(r);
+    if (game === 'guncel' && hiveGuncelRows(r)) return hiveGuncelHTML(r);
+    if (game === 'tumcel' && Array.isArray(r.guesses)) return hiveSquaresHTML(tumcelFound(r) + '/4', r.guesses);
     const a = Number(r.attempts) || 0;
     // İkilem: with the majority, out of the polls answered (db/ikilem.sql).
     if (game === 'ikilem') return `<span class="ist-hive-gg-score">${a % 10}/${Math.floor(a / 10)}</span>`;
@@ -5675,47 +5654,26 @@
     return `${head}<span class="ist-hive-gg">${rows}</span>`;
   }
 
-  // A finished Güncel, drawn the way its share does: the board, one small
-  // square per card in the board's own order -- ink a find, red a wrong
-  // press, pale a card never pressed -- under the score (found/answers, X
-  // on a lost board). guncel.html records it as rows of those three
-  // words; rows from before that (a flat list of presses) answer null and
-  // keep the ✓/✗ marks.
-  // Rows written the older way -- a flat list of presses in PRESS order
-  // (an app still holding a cached guncel.html writes these) -- are drawn
-  // as a board too, so every Güncel on the petek reads the same: the
-  // presses laid out in the order they were made, then the cards never
-  // pressed. Where each card stood is not known for those rows, only what
-  // was found and what was missed, which is what the picture says. Two
-  // things it will not guess: the board's size, which comes from the
-  // night's puzzle (r.board_n, set by hiveGameRows -- a 16-card run never
-  // has more than 7 presses, so the presses cannot say it), and the
-  // presses themselves -- a row with no list keeps the ✓/✗ marks, since
-  // a loss's attempts are fixed whatever was found before it.
-  function hiveGuncelGrid(r) {
-    const g = r && r.guesses;
-    if (Array.isArray(g) && g.length && g.every(Array.isArray)) return g;
-    const n = Number(r && r.board_n);
-    if (!(n === 9 || n === 16)) return null;
-    if (!Array.isArray(g) || !g.length || !g.every(x => typeof x === 'string') || g.length > n) return null;
-    const cols = n === 16 ? 4 : 3;
-    const cells = g.map(x => x === 'correct' ? 'correct' : 'present')
-      .concat(Array(n - g.length).fill('absent'));
-    const rows = [];
-    for (let i = 0; i < n; i += cols) rows.push(cells.slice(i, i + cols));
-    return rows;
+  // A finished Güncel, drawn the way its share is: four squares, as many
+  // inked as were found. The row keeps the whole board (guncel.html,
+  // pickGrid; before that a flat list of presses), and only the count is
+  // read off it. A row with no list answers null and keeps the ✓/✗ marks.
+  const guncelFound = (r) => Math.min(4, r.guesses.flat().filter(x => x === 'correct').length);
+  function hiveGuncelRows(r) {
+    if (!r || !Array.isArray(r.guesses) || !r.guesses.length) return null;
+    return [[0, 1, 2, 3].map(k => (k < guncelFound(r) ? 'correct' : 'absent'))];
   }
-  function hiveGuncelGridHTML(r) {
-    const g = hiveGuncelGrid(r);
-    const found = g.reduce((n, row) => n + row.filter(x => x === 'correct').length, 0);
-    // How many of the four were found. Güncel is four blind picks now,
-    // and a board with three right is not `won` (that is all four) but is
-    // still three found -- so the count is printed, never an X.
-    const head = `<span class="ist-hive-gg-score">${found}/4</span>`;
-    const cls = { correct: 'c', present: 'p' };
-    const rows = g.map(row => '<span class="ist-hive-gg-row">' +
-      row.map(x => `<i class="${cls[x] || 'a'}"></i>`).join('') + '</span>').join('');
-    return `${head}<span class="ist-hive-gg ist-hive-gg-sq">${rows}</span>`;
+  const hiveGuncelHTML = (r) => hiveSquaresHTML(guncelFound(r) + '/4', hiveGuncelRows(r));
+  // Tümcel: a row of four per guess, each part in its own saying's colour
+  // (tumcel.html, triedRow). Four of one colour is a saying found.
+  const tumcelFound = (r) => r.guesses.filter(row => Array.isArray(row) && row.every(x => x === row[0])).length;
+  const CAT_CLASS = { cat1: 'cat1', cat2: 'cat2', cat3: 'cat3', cat4: 'cat4' };
+  function hiveSquaresHTML(score, rows) {
+    const cls = { correct: 'c', ...CAT_CLASS };
+    const cats = rows.some(row => row[0] in CAT_CLASS);
+    return `<span class="ist-hive-gg-score">${score}</span><span class="ist-hive-gg ist-hive-gg-sq${cats ? ' ist-hive-gg-cat' : ''}">` +
+      rows.map(row => '<span class="ist-hive-gg-row">' +
+        (Array.isArray(row) ? row : []).map(x => `<i class="${cls[x] || 'a'}"></i>`).join('') + '</span>').join('') + '</span>';
   }
 
   // ── Swapping what is written on the hexagons, smoothly ──

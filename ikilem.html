@@ -20,13 +20,15 @@
   <script src="i18n.js?v=56"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=7"></script>
-  <link rel="stylesheet" href="palette.css?v=25">
+  <link rel="stylesheet" href="palette.css?v=26">
   <link rel="stylesheet" href="ui.css?v=4">
   <script src="avatar.js?v=8"></script>
   <script src="stops.js?v=1"></script>
-  <script src="petek-rings.js?v=3"></script>
-  <link rel="stylesheet" href="petek-rings.css?v=3">
-  <script src="game-feel.js?v=1"></script>
+  <script src="petek-rings.js?v=4"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=4">
+  <script src="game-feel.js?v=2"></script>
+  <script src="scoreboard.js?v=13"></script>
+  <script src="game-rise.js?v=1"></script>
   <script src="game-locks.js?v=5" defer></script>
   <script src="game-help.js?v=10" data-game="ikilem" defer></script>
   <script src="game-switch.js?v=1" data-game="ikilem" defer></script>
@@ -473,6 +475,7 @@ $('ik-polls').addEventListener('click', async (e) => {
     setTimeout(() => { Sfx.play('hit', hits() - 1); buzz('hit'); Fx.burst(centerOf(document.querySelectorAll('.ik-gem')[k]), 'small'); }, 300);
     if (hits() === board.polls.length) setTimeout(() => { Sfx.play('win'); buzz('win'); Fx.confetti(); }, 900);
   } else if (!now.opening) setTimeout(() => { Sfx.play('miss'); buzz('miss'); }, 300);
+  if (isOver()) endIkilem();
 });
 // Two answers can be on their way at once; the board that knows more stands.
 function take(data) {
@@ -480,6 +483,21 @@ function take(data) {
 }
 
 // ── The results ──
+// The fourth answer is the end: a look at how it split, then the score
+// climbs, the reader climbs the week's board (game-rise.js), the results.
+let risen = false;
+async function endIkilem() {
+  if (risen) return;
+  risen = true;
+  await wait(REDUCED ? 600 : 2600);
+  await IstRise.play({ sb, game: 'ikilem', name: 'İkilem', points: hits() * POINTS, verdict: verdict() });
+  if ($('ik-results').hidden) openResults();
+}
+function verdict() {
+  const h = hits(), of = scored();
+  return !of ? L('Günü sen açtın', 'You opened the day') : h === of ? L('Kusursuz!', 'Flawless!') : h >= 3 ? L('Harika!', 'Great!')
+    : h === 2 ? L('Yarı yarıya', 'Half and half') : h ? L('Kendi yolun', 'Your own way') : L('Hep azınlık', 'All minority');
+}
 let asked = 0, petek = null, rings = null;
 async function openResults() {
   root.classList.add('ik-res');
@@ -501,8 +519,7 @@ function drawResults() {
   const n = answered(), h = hits(), of = scored(), done = isOver();
   // 1'inde, 2'sinde, 3'ünde, 4'ünde, 0'ında
   const suf = ['ında', 'inde', 'sinde', 'ünde', 'ünde'][h];
-  $('ir-rib').textContent = upper(!of ? L('Günü sen açtın', 'You opened the day') : !done ? L(n + ' anket cevapladın', n + ' answered')
-    : h === of ? L('Kusursuz!', 'Flawless!') : h >= 3 ? L('Harika!', 'Great!') : h === 2 ? L('Yarı yarıya', 'Half and half') : h ? L('Kendi yolun', 'Your own way') : L('Hep azınlık', 'All minority'));
+  $('ir-rib').textContent = upper(of && !done ? L(n + ' anket cevapladın', n + ' answered') : verdict());
   $('ir-line').textContent = !of ? L('İlk oylar senin', 'The first votes are yours') : L(of + "'" + ['', 'in', 'nin', 'ün', 'ün'][of] + ' ' + h + "'" + suf + ' çoğunlukta', h + ' of ' + of + ' with the city');
   $('ir-pts').textContent = h * POINTS;
   $('ir-pl').textContent = upper(L('puan', 'points'));
@@ -559,16 +576,7 @@ function showToast(msg) {
 }
 
 // ── The speaker ──
-function paintSound() {
-  const b = $('ik-sound');
-  b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M3.5 9.2h3.8L12 5v14l-4.7-4.2H3.5z"/><path d="' +
-    (Sfx.on ? 'M15.5 8.8a4.6 4.6 0 0 1 0 6.4M18.2 6.2a8.4 8.4 0 0 1 0 11.6' : 'M16 9.5l5 5M21 9.5l-5 5') + '"/></svg>';
-  b.setAttribute('aria-pressed', String(Sfx.on));
-  b.title = Sfx.on ? L('Ses açık', 'Sound on') : L('Ses kapalı', 'Sound off');
-  b.setAttribute('aria-label', b.title);
-}
-$('ik-sound').onclick = () => { Sfx.set(!Sfx.on); if (Sfx.on) { Sfx.unlock(); Sfx.play('tap'); } paintSound(); };
-paintSound();
+soundButton($('ik-sound'));
 
 // ── Opening ──
 async function loadBoard() {
@@ -610,7 +618,7 @@ async function init() {
   else if (answered()) showFaces();
 }
 if (window.I18N && I18N.onChange) I18N.onChange(() => {
-  paintSound(); paintIntro(); if (lesson && !introDone) paintLesson();
+  paintIntro(); if (lesson && !introDone) paintLesson();
   if (!board) return;
   build(); draw();
   if (!$('ik-results').hidden) { rings = null; drawResults(); }

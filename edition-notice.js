@@ -495,43 +495,8 @@
     return !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
-  // One card's whole move: up from under the screen, held large while its
-  // points count, then down into its place. `ms` is the length of it; the
-  // first place is held longer. Resolves nothing: the caller keeps time.
-  function climb(card, ms, l) {
-    const q = card.getBoundingClientRect();
-    const from = innerHeight - q.top + 24;
-    const peak = innerHeight * 0.44 - (q.top + q.height / 2);
-    // Never wider than the screen while it is held.
-    const big = Math.min(1.14, (innerWidth - 12) / q.width);
-    card.classList.add('up');
-    const anim = card.animate([
-      { transform: `translateY(${from}px) scale(${big})`, easing: 'cubic-bezier(.12,.85,.25,1)' },
-      { transform: `translateY(${peak}px) scale(${big})`, offset: 0.42 },
-      { transform: `translateY(${peak - 5}px) scale(${big})`, offset: 0.7, easing: 'cubic-bezier(.6,0,.8,.5)' },
-      { transform: 'translateY(0) scale(1)', offset: 0.88, easing: 'ease-out' },
-      { transform: 'translateY(4px) scale(1.012, .94)', offset: 0.93, easing: 'ease-in-out' },
-      { transform: 'none' },
-    ], { duration: ms, fill: 'none' });
-    const num = card.querySelector('[data-count]');
-    const to = Number(num && num.dataset.count) || 0;
-    let raf = 0;
-    const tick = () => {
-      const k = Math.min(1, (anim.currentTime || 0) / (ms * 0.62));
-      num.textContent = fmtN(Math.round(to * (1 - Math.pow(1 - k, 2))), l);
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    if (num) tick();
-    const land = () => {
-      cancelAnimationFrame(raf);
-      if (num) num.textContent = fmtN(to, l);
-      card.classList.remove('up');
-      card.classList.add('in');
-    };
-    anim.onfinish = land;
-    return { finish() { anim.onfinish = null; anim.cancel(); land(); } };
-  }
-
+  // One card's whole move is game-feel.js's climbCard: the games end with
+  // the same one, and it sounds the same.
   const CLIMB_MS = 1150, CLIMB_LAST_MS = 1900, CLIMB_STEP = 0.66;
 
   // Puts the scenes up one after another; resolves nothing, calls `done`
@@ -596,7 +561,10 @@
       let t = 420, end = t;
       cards.forEach((c, n) => {
         const ms = ranked && n === cards.length - 1 ? CLIMB_LAST_MS : CLIMB_MS;
-        later(() => moves.push(climb(c, ms, l)), t);
+        later(() => moves.push(climbCard(c, ms, v => fmtN(v, l), () => {
+          if (!ranked || n < cards.length - 1) { Sfx.play('tick', 2 * n); buzz('pick'); return; }
+          Sfx.play('win'); buzz('win'); Fx.confetti();   // the first place
+        })), t);
         end = t + ms;
         t += CLIMB_MS * CLIMB_STEP;
       });

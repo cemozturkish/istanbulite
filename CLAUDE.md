@@ -319,7 +319,10 @@ under project.html).
 ├── whats-new.js/.css     # The page after an update: what changed. Every release adds an entry
 ├── app-update.js         # The required-update gate (app-version.json's ios.min_build, read live)
 ├── ikilem.html           # İkilem: four this-or-that polls, points for being in the majority when you answer
-├── game-feel.js          # Sound, touch and particles for the games (Güncel and İkilem)
+├── game-feel.js          # THE FEEL of the whole app: sound, touch, particles, the speaker button and the climb.
+│                         All five games and project.html (the week's results) load it
+├── game-rise.js          # The end of every game: the score climbs, the reader climbs the week's board, then the
+│                         end screen (its own for Tümcel and Çengel)
 ├── game-locks.js         # Per-day game on/off enforcement (games are otherwise independent)
 ├── game-help.js          # NASIL OYNANIR: one help page for all five games, the open one first and in full
 ├── game-switch.js        # ÖBÜR OYUNA GEÇ: the tile beside each game's back arrow that swaps to tonight's
@@ -1705,6 +1708,18 @@ coordinates that say where each paper hangs.
   stored**: `admin_tumcel_bank()` reads it off `tumcel_puzzles`. A trigger there files every
   sentence a saved puzzle carries into the bank and stamps its `bank_id` on the quote, so
   hand-typed and member-offered ones are counted too.
+- **It moves and sounds like Güncel** ("THE MOVES" in tumcel.html): a tile picked rings a step higher, the
+  four chosen hop one by one before the answer, right ones fly together into the solved box, a wrong guess
+  shakes and breaks a heart. The guess is judged and SAVED before any of it plays (`checkGuess`, `busy`).
+- It ends as every game does (see "The end of a game"), on the shared end screen: Peteğin and Sözler.
+- **The board never moves** (`.tm-board`, the owner's call): four rows of one height (`--tm-row`) from the first
+  tile to the last answer. A solved quote takes exactly one row and its words are fitted to it (`fitSolved`);
+  only the tiles standing in that row change places with the found ones (`clearTopRow`). The status line
+  and the countdown keep their room when empty. Tiles are printed in capitals (`tr-TR`). A solved row: the kind in the top left
+  corner, the words in quotation marks (none on Halk Ağzı), "— WHO, WHERE" in capitals under them (`solvedHTML`). No line of instructions over it; the ? says how to play.
+- **Every guess is kept as four colours** (`tried` / `triedRow` → `game_results.guesses`, `'cat1'`..`'cat4'`): each part
+  in the colour of the saying it belongs to (`--cat1`..`--cat4`, palette.css), never the words. The petek and a profile
+  draw a row per guess, and Paylaş on the end screen prints them (🟥 🟪 ⬛️ ⬜️), longer with every guess, as Connections does.
 - `mistakes` in tumcel.html is the lives LEFT; a win stores exactly that in `attempts` (4 = clean)
 
 ### `bulmaca.html` — Crossword
@@ -1800,6 +1815,9 @@ coordinates that say where each paper hangs.
   off with the speaker in the corner (`ist_game_sfx`); haptics go through the app's Capacitor
   Haptics plugin if one is installed, else `navigator.vibrate`. None of the motion runs under
   `prefers-reduced-motion`.
+- **A result is FOUR SQUARES everywhere** (`fourOf`, `hiveGuncelRows` in profile-card.js): as many 🟫 as were found, the
+  rest ⬜️, in the share, on the petek and on a profile; never the 3×3 board. The row still keeps the whole board
+  (`pickGrid`), because who picked which card is read back off it.
 - **The save is `{ mode: 'deck', order, picks, deck, passed, out, moves, over, recorded }`** in `game_state`.
   `picks` are card indices, so `guncel_pick_rates` (Instagram) reads it as before. A save from the
   old press-a-tile board restores only if it had already ended (`OLD_LIVES`); a half-played one
@@ -2241,6 +2259,29 @@ re-types. Before writing layout or chrome for a new surface, check whether it is
 If it is, use it as it is — do not restate its geometry, its transition or its markup in a page's
 own stylesheet, and do not invent a second version "just for this page". If the default is wrong
 for everyone, change the default.
+
+### One feel — `game-feel.js`
+
+Sound, haptics, particles and the climb are one file, and **the same thing sounds the same everywhere**
+(the list is at its top: tap, pick, pass, flip, tick, hit, miss, win, lose). A game or a scene calls
+`Sfx.play` / `buzz` / `Fx` and never makes a sound or a vibration of its own. One speaker setting
+(`ist_game_sfx`) for all of them: `soundButton(el)` for a game with controls of its own, `mountSpeaker()`
+for one without. In Sözcel the speaker stands in the share arrow's place until there is a result to share.
+It decides nothing: the game is scored and saved the same without it, and nothing moves under
+`prefers-reduced-motion`. iPhone vibration needs `@capacitor/haptics` in the build (from build 18);
+before that an iPhone is silent to the touch.
+
+### The end of a game — `game-rise.js`
+
+Every game ends in the same two steps. **The rise** (`IstRise.play`, after the result row is written):
+the score climbs up from under the screen (`climbCard`), then the reader climbs the week's board past
+everybody this score took them over. The numbers are `IstScoreboard.totals`; "before" is the same board
+without what this game brought today. **Then the end screen, never the board again**: Sözcel, Güncel and
+İkilem have their own; Tümcel and Çengel share `IstRise.end` (the score, and two tabs: Peteğin, drawn by
+`petek-rings.js`, and the answers). `play` answers with the points the board gave, first-solver bonus
+included, and the end screen prints that number, so the two never disagree. The rise plays once, as the
+game ends; a finished board opened again is its end screen at once. Güncel's picks are turned over after
+the rise; İkilem's rise comes after the fourth answer.
 
 ### One typeface and one set of components — `--font-ui` + `ui.css`
 

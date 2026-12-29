@@ -31,12 +31,13 @@
   <script src="i18n.js?v=56"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=7"></script>
-  <link rel="stylesheet" href="palette.css?v=25">
+  <link rel="stylesheet" href="palette.css?v=26">
   <link rel="stylesheet" href="ui.css?v=4">
   <script src="stops.js?v=1"></script>
-  <script src="petek-rings.js?v=3"></script>
-  <link rel="stylesheet" href="petek-rings.css?v=3">
-  <script src="game-feel.js?v=1"></script>
+  <script src="petek-rings.js?v=4"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=4">
+  <script src="game-feel.js?v=2"></script>
+  <script src="game-rise.js?v=1"></script>
   <script src="game-locks.js?v=5" defer></script>
   <script src="game-help.js?v=10" data-game="guncel" defer></script>
   <script src="game-switch.js?v=1" data-game="guncel" defer></script>
@@ -993,7 +994,7 @@ const GAME = 'guncel';
 const OLD_LIVES = 4;
 // How many cards the board has. A board is nine cards with four answers;
 // one written before that is sixteen and is played as it was written.
-// The shape (3 or 4 across) is what the share and the petek draw.
+// The shape (3 or 4 across) is how game_results.guesses keeps it.
 const BOARD_SIZES = { 9: 3, 16: 4 };
 let CARD_COUNT = 9;
 function boardShape(n) { CARD_COUNT = n; }
@@ -1502,7 +1503,11 @@ async function decide(way, fromY) {
   if (over) {
     if (rest) await dealRest(rest);
     else { await wait(REDUCED ? 0 : 700); await sayEndedEarly(); }
-    await showResults(true);
+    // The score climbs and the reader climbs the week's board (game-rise.js);
+    // then the results, where the picks are turned over.
+    await saving;
+    const gained = await IstRise.play({ sb, game: GAME, name: 'Güncel', points: boardPoints(), verdict: scoreWords().title });
+    await showResults(true, gained);
   } else if (seat) {
     // The next throw could be this very card: not before it is in place.
     await landed;
@@ -1860,7 +1865,7 @@ function scoreWords() {
 }
 // Lays the results out; `animate` turns them over one by one (the board
 // has just ended), otherwise they stand turned (a reopened board).
-async function showResults(animate) {
+async function showResults(animate, gained) {
   const root = document.documentElement;
   const anim = animate && !REDUCED;
   revealed = anim ? 0 : Infinity;
@@ -1874,17 +1879,19 @@ async function showResults(animate) {
   $('gr-picks').innerHTML = picks.map(i => resultItemHTML(i, anim)).join('');
   $('gr-rest').innerHTML = restOrdered.map(i => resultItemHTML(i, false)).join('');
   const sw = scoreWords();
-  const pts = boardPoints();
+  const pts = gained ?? boardPoints();
+  if (gained == null) IstRise.gained({ sb, game: GAME }).then(v => { if (v != null) $('gr-pts').textContent = '+' + v; });
   $('gr-score').classList.toggle('low', found() < target() - 1);
   $('gr-ribbon').textContent = upper(sw.title);
-  $('gr-pts').textContent = '+' + (anim ? 0 : pts);
+  $('gr-pts').textContent = '+' + pts;
   $('gr-pts-label').textContent = L('PUAN', 'POINTS');
   $('gr-line').textContent = sw.line;
   $('gr-share').textContent = upper(L('Paylaş', 'Share'));
   $('gr-next').textContent = upper(IstDate.untilNextNight({ prefixTr: 'Yeni Güncel', prefixEn: 'New Güncel in' }));
-  // The score, the tabs and the buttons keep their places while the picks
-  // are being turned over, and come in after them.
-  ['gr-score', 'gr-tabs', 'gr-foot'].forEach(id => $(id).classList.toggle('gr-wait', anim));
+  // The score has been told already (the rise); the tabs and the buttons
+  // keep their places while the picks are being turned over, and come in
+  // after them.
+  ['gr-tabs', 'gr-foot'].forEach(id => $(id).classList.toggle('gr-wait', anim));
   loadPetek().then(() => {
     if (!petekData || petekData === 'off' || !over) return;
     renderPetek();
@@ -1914,19 +1921,8 @@ async function showResults(animate) {
   }
   revealed = Infinity;
   await wait(200);
-  // How it went: the box rises and the points count up.
-  $('gr-score').classList.remove('gr-wait');
-  const won = boardWon();
-  Sfx.play(found() >= target() - 1 ? 'win' : 'lose');
-  buzz(won ? 'win' : 'pick');
-  if (won) setTimeout(() => Fx.confetti(), 200);
-  const t0 = performance.now() + 360, dur = 600;
-  (function step(t) {
-    const k = Math.max(0, Math.min(1, (t - t0) / dur));
-    $('gr-pts').textContent = '+' + Math.round(pts * (1 - Math.pow(1 - k, 3)));
-    if (k < 1) requestAnimationFrame(step);
-  })(performance.now());
-  setTimeout(() => ['gr-tabs', 'gr-foot'].forEach(id => $(id).classList.remove('gr-wait')), 700);
+  if (boardWon()) { Sfx.play('win'); buzz('win'); Fx.confetti(); }
+  setTimeout(() => ['gr-tabs', 'gr-foot'].forEach(id => $(id).classList.remove('gr-wait')), 200);
 }
 // The three tabs: one pane at a time, its cards fitted to the height it has.
 function paneTab(key) { return $('gr-tabs').querySelector('[data-pane-tab="' + key + '"]'); }
@@ -1959,8 +1955,8 @@ window.addEventListener('resize', fitPane);
 // ── THE PETEK'S BOARD (see the stylesheet) ──
 // Who is on the reader's petek comes from hive_map() (the reader's own
 // map, positions relative to them, blocked members already left out), and
-// what each of them picked from game_results.guesses: the board as the
-// share draws it, row by row in the board's own order -- 'correct' a
+// what each of them picked from game_results.guesses: the board, row by
+// row in its own order -- 'correct' a
 // right pick, 'present' a wrong one, 'absent' not picked -- and that
 // order is the same for everybody (boardOrder). game_results is readable
 // by every member and the petek already draws each neighbour's grid
@@ -1968,7 +1964,7 @@ window.addEventListener('resize', fitPane);
 // the petek itself, each hexagon with how many that member found, and a
 // slider under it: Peteğim, Peteğimin peteği, Koloni (petek-rings.js).
 let petekView = null;   // the drawing, once mounted
-let petekData = null;   // { members: [{ id, d }], boards: Map(id -> { d, picked: Set, found, rows }) } or 'none' / 'off'
+let petekData = null;   // { members: [{ id, d }], boards: Map(id -> { d, picked: Set, found }) } or 'none' / 'off'
 let petekPromise = null;
 function hexDist(q, r) { return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2; }
 function loadPetek() {
@@ -2004,7 +2000,7 @@ function loadPetek() {
               if (w === 'correct' || w === 'present') picked.add(order[pos]);
               if (w === 'correct') found++;
             });
-            boards.set(r.user_id, { d: ring.get(r.user_id), picked, found, rows: r.guesses });
+            boards.set(r.user_id, { d: ring.get(r.user_id), picked, found });
           });
       }
       petekData = { members, boards };
@@ -2017,9 +2013,9 @@ function renderPetek() {
   const cells = d.members.map(m => {
     const b = d.boards.get(m.id);
     return { id: m.id, q: m.q, r: m.r, name: m.name || L('Anonim', 'Anonymous'),
-      state: b ? (b.found >= target() ? 'full' : 'part') : 'none', text: b ? b.found + '/' + target() : '', rows: b && b.rows };
+      state: b ? (b.found >= target() ? 'full' : 'part') : 'none', text: b ? b.found + '/' + target() : '', rows: b && fourOf(b.found) };
   });
-  cells.push({ q: 0, r: 0, me: true, name: L('Sen', 'You'), text: found() + '/' + target(), rows: shareGrid() });
+  cells.push({ q: 0, r: 0, me: true, name: L('Sen', 'You'), text: found() + '/' + target(), rows: fourOf(found()) });
   petekView = IstPetekRings.mount($('gr-petek'), {
     cells, en: en(),
     onStop: (n) => Sfx.play('tick', n),
@@ -2051,16 +2047,15 @@ function renderAll() {
 }
 
 // ── Sharing ──
-// The board as everybody sees it (`order`, see boardOrder), one emoji
-// per card: a wrong pick 🟧, a right one 🟫, a card not picked ⬜️ -- so
-// an answer left unpicked is white too. Only what the reader DID is told,
-// never which cards were the answers.
-const SHARE_HIT = '\u{1F7EB}', SHARE_MISS = '\u{1F7E7}', SHARE_NONE = '\u2B1C\uFE0F';
-// The same picture as words, row by row, for game_results.guesses: the
-// petek's board draws it exactly as the share does (profile-card.js,
-// hiveGuncelGridHTML) -- 'correct' a right pick, 'present' a wrong one,
-// 'absent' a card not picked.
-function shareGrid() {
+// Four squares, one per answer: as many 🟫 as were found, the rest ⬜️. The
+// petek draws the same four (fourOf; profile-card.js, hiveGuncelRows).
+const SHARE_HIT = '\u{1F7EB}', SHARE_NONE = '\u2B1C\uFE0F';
+const fourOf = (n) => [Array.from({ length: target() }, (_, k) => (k < n ? 'correct' : 'absent'))];
+// The whole board, row by row in the board's own order, for
+// game_results.guesses: 'correct' a right pick, 'present' a wrong one,
+// 'absent' a card not picked. What each member picked is read back off it
+// (loadPetek), so it is stored whole though only the count is drawn.
+function pickGrid() {
   const cols = BOARD_SIZES[CARD_COUNT] || 3;
   const cells = order.map(i => !picks.includes(i) ? 'absent' : (isAnswer(i) ? 'correct' : 'present'));
   const rows = [];
@@ -2068,10 +2063,8 @@ function shareGrid() {
   return rows;
 }
 function shareText() {
-  const emoji = { correct: SHARE_HIT, present: SHARE_MISS, absent: SHARE_NONE };
-  const rows = shareGrid().map(row => row.map(x => emoji[x]).join(''));
-  const head = 'Güncel ' + found() + '/' + answers().length;
-  return head + '\n\n' + rows.join('\n') + '\n\nistanbulite.net';
+  return 'Güncel ' + found() + '/' + target() + '\n\n' +
+    fourOf(found())[0].map(x => (x === 'correct' ? SHARE_HIT : SHARE_NONE)).join('') + '\n\nistanbulite.net';
 }
 function showToast(msg) {
   const t = $('gn-toast');
@@ -2080,40 +2073,14 @@ function showToast(msg) {
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => t.classList.remove('on'), 2500);
 }
-async function copyShare(text) {
-  try { await navigator.clipboard.writeText(text); showToast(L('Kopyalandı!', 'Copied!')); } catch (e) {}
-}
 async function shareBoard() {
-  if (!over) return;
-  const text = shareText();
-  if (navigator.share) {
-    try { await navigator.share({ text }); }
-    catch (e) { if (e && e.name !== 'AbortError') copyShare(text); }
-  } else {
-    copyShare(text);
-  }
+  if (over && await IstRise.share(shareText())) showToast(L('Kopyalandı!', 'Copied!'));
 }
 $('gr-share').addEventListener('click', shareBoard);
 $('gn-share-top').addEventListener('click', shareBoard);
 
 // ── The speaker in the corner ──
-const SND_ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M3.5 9.2h3.8L12 5v14l-4.7-4.2H3.5z"/><path d="M15.5 8.8a4.6 4.6 0 0 1 0 6.4M18.2 6.2a8.4 8.4 0 0 1 0 11.6"/></svg>';
-const SND_OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M3.5 9.2h3.8L12 5v14l-4.7-4.2H3.5z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>';
-function paintSound() {
-  const b = $('gn-sound');
-  if (!b) return;
-  b.innerHTML = Sfx.on ? SND_ON : SND_OFF;
-  b.setAttribute('aria-pressed', Sfx.on ? 'true' : 'false');
-  const t = Sfx.on ? L('Ses açık', 'Sound on') : L('Ses kapalı', 'Sound off');
-  b.title = t;
-  b.setAttribute('aria-label', t);
-}
-$('gn-sound').addEventListener('click', () => {
-  Sfx.set(!Sfx.on);
-  if (Sfx.on) { Sfx.unlock(); Sfx.play('tap'); }
-  paintSound();
-});
-paintSound();
+soundButton($('gn-sound'));
 
 // ── Results ──
 // One "started" row on the first throw (attempts 0), one finished row at
@@ -2153,7 +2120,7 @@ async function recordResult() {
     const row = {
       user_id: session.user.id, game: GAME, date: SEED,
       attempts: resultAttempts(), won: boardWon(), neighborhood: userNeighborhood,
-      guesses: shareGrid(),
+      guesses: pickGrid(),
     };
     let { error } = await sb.from('game_results').insert([row]);
     // A database without game_results_v2 has no `guesses` column; the
@@ -2344,7 +2311,7 @@ async function initBoard() {
 
 // Everything the language decides is re-drawn when it changes: the
 // question, the stamps, the English halves of the cards.
-if (window.I18N && I18N.onChange) I18N.onChange(() => { paintSound(); if (puzzle) renderAll(); });
+if (window.I18N && I18N.onChange) I18N.onChange(() => { if (puzzle) renderAll(); });
 
 
 // ── THE INTRO: the night's front page, until the board is finished ──
