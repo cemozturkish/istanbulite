@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" class="tm-wait">
 <head>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/favicon.png">
@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="petek-rings.css?v=4">
   <script src="game-feel.js?v=3"></script>
   <script src="game-rise.js?v=1"></script>
+  <script src="game-intro.js?v=1"></script>
   <script src="game-help.js?v=11" data-game="tumcel" defer></script>
   <script src="game-switch.js?v=2" data-game="tumcel" defer></script>
   <link rel="stylesheet" href="profile-card.css?v=145">
@@ -318,9 +319,9 @@
 
     /* cat1 (red) and cat2 (purple) are dark fills, so they need light text;
        cat3 (near-black) already did. cat4 (light gray) keeps dark ink. */
-    .solved-group.cat1 { background: var(--cat1); color: var(--paper); }
-    .solved-group.cat2 { background: var(--cat2); color: var(--paper); }
-    .solved-group.cat3 { background: var(--cat3); color: var(--paper); }
+    .solved-group.cat1 { background: var(--cat1); color: var(--lit-hi, var(--paper)); }
+    .solved-group.cat2 { background: var(--cat2); color: var(--lit-hi, var(--paper)); }
+    .solved-group.cat3 { background: var(--cat3); color: var(--lit-hi, var(--paper)); }
     .solved-group.cat4 { background: var(--cat4); color: var(--cat4-ink); }
 
     .solved-head {
@@ -740,6 +741,8 @@
     @keyframes tm-heart { 0% { scale: 1; } 30% { scale: 1.7; color: var(--ink-red); } 100% { scale: 1; } }
     .mistakes .heart.breaking { animation: tm-heart 0.45s ease-out; }
     .mistakes .heart { display: inline-block; }
+    /* The board waits until the front page is put away (game-intro.js). */
+    html.tm-wait .game-container { visibility: hidden; }
     /* A tile on its way into the solved box: a copy, over everything. */
     .tm-fly { position: fixed; z-index: 300; margin: 0; pointer-events: none; }
     @media (prefers-reduced-motion: reduce) {
@@ -1953,6 +1956,27 @@ async function markPlayedGames() {
   });
 }
 
+// ── The front page ── on every opening until the board is finished.
+function introSays() {
+  const en = I18N.isEnglish(), found = solvedQuotes.length;
+  const begun = found > 0 || mistakes < 4;
+  return {
+    title: 'Tümcel',
+    ask: en ? '16 pieces, 4 sayings.' : '16 parça, 4 söz.',
+    note: en ? 'Find the four pieces of the same saying.' : 'Aynı sözün dört parçasını bul.',
+    chips: todaysPuzzle.quotes.map((q, i) => ({ q, done: solvedQuotes.includes(i) }))
+      .sort((a, b) => a.q.color < b.q.color ? -1 : a.q.color > b.q.color ? 1 : 0)
+      .map(({ q, done }) => ({
+        text: tumcelCategoryLabel(q).toLocaleUpperCase('tr-TR'), done,
+        color: `var(--${q.color})`, ink: q.color === 'cat4' ? 'var(--cat4-ink)' : 'var(--lit-hi, var(--paper))',
+      })),
+    status: !begun ? '' : en
+      ? `You have found ${found} of 4.\n${mistakes} ${mistakes === 1 ? 'heart' : 'hearts'} left.`
+      : `${found}/4 söz buldun.\n${mistakes} kalbin kaldı.`,
+    button: begun ? (en ? 'CARRY ON' : 'DEVAM ET') : (en ? 'PLAY' : 'OYNA'),
+  };
+}
+
 // ── Init ──
 (async () => {
   // Enforce game-lock gating BEFORE loading the puzzle or wiring up the UI —
@@ -1964,7 +1988,9 @@ async function markPlayedGames() {
   }
 
   const puzzle = await loadTodaysPuzzle();
+  const showBoard = () => document.documentElement.classList.remove('tm-wait');
   if (!puzzle) {
+    showBoard();
     document.getElementById('tm-board').hidden = true;
     document.getElementById('mistakes').textContent = '';
     const statusEl = document.getElementById('game-status');
@@ -1985,20 +2011,22 @@ async function markPlayedGames() {
   if (!gameOver && await gameStorage.finishedElsewhere('tumcel', dailySeed)) gameOver = true;
   if (gameOver) reopenEnd().catch(() => {});
   renderFragments();
-  // The tiles are dealt onto the board, one after another.
-  if (!gameOver && !REDUCED) allFragments.forEach((f, k) => f.el.animate(
-    [{ opacity: 0, transform: 'translateY(18px) scale(0.9)' }, { opacity: 1, transform: 'none' }],
-    { duration: 320, delay: k * 28, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)', fill: 'backwards' }));
   if (!restored) renderMistakesHearts();
   renderStats();
   loadScoreboard();
   markPlayedGames();
   renderTumcelSuggestionPanel();
-  if (!gameOver && window.self !== window.top) {
-    // The board is up: its first-time card may come (project.html, wireGameMoments).
-    parent.postMessage({ type: 'ist-game-moment', game: 'tumcel', moment: 'begun' }, '*');
-  }
   if (typeof applyGameLocks === 'function') applyGameLocks(sb);
+  if (!gameOver) { await IstGameIntro.open(introSays); Sfx.unlock(); }
+  showBoard();
+  // The tiles are dealt onto the board, one after another.
+  if (!gameOver && !REDUCED) allFragments.forEach((f, k) => f.el.animate(
+    [{ opacity: 0, transform: 'translateY(18px) scale(0.9)' }, { opacity: 1, transform: 'none' }],
+    { duration: 320, delay: k * 28, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)', fill: 'backwards' }));
+  // Dealt: its first-time card may come (project.html, wireGameMoments).
+  if (!gameOver && window.self !== window.top) setTimeout(() => {
+    if (!gameOver) parent.postMessage({ type: 'ist-game-moment', game: 'tumcel', moment: 'begun' }, '*');
+  }, REDUCED ? 0 : 850);
 })();
 
 // ── Günün Tümcülleri: members credited for today's picked quotes ──
