@@ -61,7 +61,7 @@ a home screen with nothing open). A failed fetch is not marked. Both due at once
 the next time. **The month opens on the reset** (`openingOf`, `OPEN_COPY`): the colony the member stood on
 as last month ended (`hive_last_month()`, off the reset's own copy) empties from the outside in until only
 they are left (`runColony`), then "Petekler sıfırlandı" and what it means; in January "Mutlu yıllar! 2027 başladı." over it. One
-scene, only its button moves on, and **Kapat** on every scene leaves all of it. It stands even when nobody
+scene, only its button moves on. It stands even when nobody
 played. From `FIRST_RESET` (1 January 2027); a member who joined after the month began is marked quietly
 (`joinedSince`). Never on an account's first launch, and never stacked with the
 edition notice (`showNotices` in project.html), which reuses the same root and gets its two lines back

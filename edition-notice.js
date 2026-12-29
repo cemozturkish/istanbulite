@@ -272,7 +272,6 @@
     colony: { tr: (m, n) => `${m} kolonin · ${n} kişi`, en: (m, n) => `Your ${m} colony · ${n} people` },
     results: { tr: (m) => `${m} sonuçlarına bak`, en: (m) => `See ${m}’s results` },
     goYear:  { tr: 'Yeni yıla başla', en: 'Start the new year' },
-    close:   { tr: 'Kapat', en: 'Close' },
   };
 
   function isoOf(d) {
@@ -604,13 +603,11 @@
         <h1 class="ist-wk-h" aria-live="polite"></h1>
         <div class="ist-wk-scene"></div>
         <button type="button" class="ui-btn ui-block ist-wk-go"></button>
-        <button type="button" class="ui-link ist-wk-quit">${esc(OPEN_COPY.close[l])}</button>
       </div>`;
     const page = root.firstElementChild;
     const head = page.querySelector('.ist-wk-h');
     const stage = page.querySelector('.ist-wk-scene');
     const go = page.querySelector('.ist-wk-go');
-    const quit = page.querySelector('.ist-wk-quit');
     const kicker = page.querySelector('.ist-wk-k');
     let at = -1, timers = [], moves = [], pending = null, hurry = null, born = 0;
 
@@ -646,8 +643,6 @@
       stage.innerHTML = scenes[i].html;
       page.scrollTop = 0;
       kicker.textContent = scenes[i].kicker || `${PERIOD_COPY[kind].kicker[l]()} · ${range}`;
-      // On the last one the button itself is the way out.
-      quit.classList.toggle('off', i === scenes.length - 1);
       headline(scenes[i].title);
       go.textContent = COPY_ALL.skip[l];
       // Last in the list first: the reader's own far row, then 5th to 1st.
@@ -712,7 +707,6 @@
       if (at + 1 < scenes.length) scene(at + 1); else close();
     }
     function onClick(e) {
-      if (e.target.closest('.ist-wk-quit')) { close(); return; }
       // The opening is there to be read: only its button moves on.
       if (scenes[at].open && !e.target.closest('.ist-wk-go')) return;
       press();
@@ -720,7 +714,7 @@
     function onKey(e) {
       if (e.repeat) return;
       if (e.key === 'Escape') close();
-      else if ((e.key === 'Enter' || e.key === ' ') && e.target !== go && e.target !== quit) press();
+      else if ((e.key === 'Enter' || e.key === ' ') && e.target !== go) press();
     }
     root.addEventListener('click', onClick);
     document.addEventListener('keydown', onKey);
