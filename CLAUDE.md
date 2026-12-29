@@ -1708,6 +1708,9 @@ coordinates that say where each paper hangs.
   only the tiles standing in that row change places with the found ones (`clearTopRow`). The status line
   and the countdown keep their room when empty. Tiles are printed in capitals (`tr-TR`). A solved row: the kind in the top left
   corner, the words in quotation marks (none on Halk Ağzı), "— WHO, WHERE" in capitals under them (`solvedHTML`). No line of instructions over it; the ? says how to play.
+- **Every guess is kept as four colours** (`tried` / `triedRow` → `game_results.guesses`): the parts that belong
+  together, and the strays. The petek and a profile draw a row per guess, and Paylaş on the end screen prints them
+  in Güncel's emojis (🟫 🟧), longer with every guess, as Connections does. Never the words.
 - `mistakes` in tumcel.html is the lives LEFT; a win stores exactly that in `attempts` (4 = clean)
 
 ### `bulmaca.html` — Crossword
@@ -1803,6 +1806,9 @@ coordinates that say where each paper hangs.
   off with the speaker in the corner (`ist_game_sfx`); haptics go through the app's Capacitor
   Haptics plugin if one is installed, else `navigator.vibrate`. None of the motion runs under
   `prefers-reduced-motion`.
+- **A result is FOUR SQUARES everywhere** (`fourOf`, `hiveGuncelRows` in profile-card.js): as many 🟫 as were found, the
+  rest ⬜️, in the share, on the petek and on a profile; never the 3×3 board. The row still keeps the whole board
+  (`pickGrid`), because who picked which card is read back off it.
 - **The save is `{ mode: 'deck', order, picks, deck, passed, out, moves, over, recorded }`** in `game_state`.
   `picks` are card indices, so `guncel_pick_rates` (Instagram) reads it as before. A save from the
   old press-a-tile board restores only if it had already ended (`OLD_LIVES`); a half-played one

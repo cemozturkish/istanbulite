@@ -211,6 +211,7 @@
   // Shapes for tonight's boards on the friends' hexagons.
   function guesses(game, n, R) {
     if (game === 'guncel') return [0, 1, 2].map(i => [0, 1, 2].map(j => ((i * 3 + j) % 9 < 4 ? (R() < 0.8 ? 'correct' : 'absent') : R() < 0.15 ? 'present' : 'absent')));
+    if (game === 'tumcel') return [...Array(4 - n)].map(() => ['correct', 'correct', 'present', 'correct']).concat([...Array(4)].map(() => Array(4).fill('correct')));
     return Array.from({ length: n }, (_, i) => Array.from({ length: 5 }, () => (i === n - 1 ? 'correct' : ['absent', 'present', 'correct'][Math.floor(R() * 3)])));
   }
 

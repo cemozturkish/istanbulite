@@ -35,9 +35,9 @@
   <script src="game-rise.js?v=1"></script>
   <script src="game-help.js?v=10" data-game="tumcel" defer></script>
   <script src="game-switch.js?v=1" data-game="tumcel" defer></script>
-  <link rel="stylesheet" href="profile-card.css?v=137">
+  <link rel="stylesheet" href="profile-card.css?v=138">
   <link rel="stylesheet" href="profile-bar.css?v=10" media="(max-width: 768px)">
-  <script src="profile-card.js?v=154" defer></script>
+  <script src="profile-card.js?v=155" defer></script>
   <script src="sheet.js?v=8"></script>
   <link rel="stylesheet" href="sheet.css?v=11">
   <style>
@@ -1219,13 +1219,14 @@ const neighborhoodNames = {
 })();
 
 async function recordGameResult(game, date, attempts, won, neighborhood) {
+  // Every guess as four colours (triedRow), as Sözcel and Güncel keep theirs.
   try {
     const { data: { session } } = await gameStorage.session();
     if (!session) return;
-    await sb.from('game_results').insert([{
-      user_id: session.user.id,
-      game, date, attempts, won, neighborhood
-    }]);
+    const row = { user_id: session.user.id, game, date, attempts, won, neighborhood };
+    const { error } = await sb.from('game_results').insert([{ ...row, guesses: tried }]);
+    // A database without the `guesses` column still gets the result.
+    if (error) await sb.from('game_results').insert([row]);
     // Refresh nav locks: a win can unlock the next gated game.
     if (won && typeof applyGameLocks === 'function') applyGameLocks(sb);
   } catch (e) {}
@@ -1270,6 +1271,16 @@ let solvedQuotes = [];   // quoteIndex values
 let mistakes = 4;
 let gameOver = false;
 let guessedCombos = []; // wrong guesses already tried, as comboKey() strings
+let tried = [];          // every guess in order, as triedRow() gives it
+
+// A guess as its colours, never its words: the parts that do belong
+// together 'correct', the ones that strayed in 'present'. No two of one
+// saying is four strays. What the petek draws and the share prints.
+function triedRow(quoteIdx) {
+  const n = (q) => quoteIdx.filter(x => x === q).length;
+  const main = quoteIdx.reduce((a, b) => (n(b) > n(a) ? b : a));
+  return quoteIdx.map(q => (q === main && n(q) > 1 ? 'correct' : 'present'));
+}
 
 function comboKey(fragments) {
   return fragments.map(f => `${f.quoteIndex}-${f.fragIndex}`).sort().join(',');
@@ -1494,13 +1505,18 @@ function outcome(won, lives) {
       el.innerHTML = order.map(k => `<div class="solved-group ${todaysPuzzle.quotes[k].color}${found.includes(k) ? '' : ' missed'}">${solvedHTML(todaysPuzzle.quotes[k])}</div>`).join('');
     },
     shown: fitSolved,
-    // `attempts` is the lives left on a won board.
-    cell: (r) => {
-      const left = r.won ? r.attempts : 0;
-      return { state: r.won ? 'full' : 'part', text: left + '/4', rows: [[0, 1, 2, 3].map(k => (k < left ? 'correct' : 'absent'))] };
-    },
+    // How many of the four they found, and their guesses, a row for each.
+    cell: (r) => ({
+      state: r.won ? 'full' : 'part',
+      text: r.won ? '4/4' : Array.isArray(r.guesses) ? foundIn(r.guesses) + '/4' : '',
+      rows: r.guesses,
+    }),
+    // A row per guess in the emojis of Güncel's share: it grows as you play.
+    share: tried.length ? 'Tümcel ' + foundIn(tried) + '/4\n\n' +
+      tried.map(row => row.map(x => (x === 'correct' ? '\u{1F7EB}' : '\u{1F7E7}')).join('')).join('\n') + '\n\nistanbulite.net' : '',
   };
 }
+const foundIn = (rows) => rows.filter(row => row.every(x => x === 'correct')).length;
 async function playRise(won) {
   const o = outcome(won, mistakes);
   const gained = await IstRise.play(o);
@@ -1511,10 +1527,11 @@ async function reopenEnd() {
   if (!won && mistakes > 0) {
     // Finished on another device: how it went is in the reader's own row.
     const { data: { session } } = await gameStorage.session();
-    const { data } = await sb.from('game_results').select('attempts, won')
+    const { data } = await sb.from('game_results').select('attempts, won, guesses')
       .eq('user_id', session.user.id).eq('game', 'tumcel').eq('date', dailySeed).gte('attempts', 1).limit(1);
     if (!data || !data[0]) return;
     ({ won, attempts: lives } = data[0]);
+    tried = Array.isArray(data[0].guesses) ? data[0].guesses : [];
   }
   const o = outcome(won, lives);
   IstRise.end({ ...o, points: (await IstRise.gained(o)) ?? o.points });
@@ -1586,6 +1603,7 @@ async function checkGuess() {
 
   busy = true;
   submitBtn.disabled = true;
+  tried.push(triedRow(chosen.map(f => f.quoteIndex)));
   let saved;
 
   if (allSame) {
@@ -1722,6 +1740,7 @@ async function saveState() {
     mistakes,
     gameOver,
     guessedCombos,
+    tried,
     fragmentOrder: allFragments.map(f => ({ quoteIndex: f.quoteIndex, fragIndex: f.fragIndex }))
   };
   await gameStorage.set(SAVE_KEY, JSON.stringify(state));
@@ -1768,6 +1787,9 @@ async function restoreState() {
     mistakes = typeof state.mistakes === 'number' ? state.mistakes : 4;
     gameOver = state.gameOver || false;
     guessedCombos = state.guessedCombos || [];
+    // A board saved before the guesses were kept in order: the wrong ones, then the found.
+    tried = state.tried || guessedCombos.map(k => triedRow(k.split(',').map(x => +x.split('-')[0])))
+      .concat(solvedQuotes.map(q => triedRow([q, q, q, q])));
 
     if (state.fragmentOrder) {
       allFragments = state.fragmentOrder

@@ -15,12 +15,14 @@
 // It answers as it starts to leave, so what comes next is already under it.
 //
 //   IstRise.end({ sb, game, name, points, verdict, tab, answers(el), shown(el),
-//                 cell(row) → { state, text, rows } });
+//                 cell(row) → { state, text, rows }, share });
 //
 // THE END SCREEN, for a game with none of its own (Tümcel, Çengel; Sözcel,
 // Güncel and İkilem have theirs): the score, and two tabs under it, the
 // reader's petek (petek-rings.js) and the answers. One screen, no scroll.
-// Also what a finished board opens on.
+// Also what a finished board opens on. `share` is the text its Paylaş sends;
+// without one there is no button. IstRise.share(text) is that send, for every
+// game: the phone's share sheet, else the clipboard (answers true if copied).
 //
 // Needs scoreboard.js, ist-date.js, game-feel.js and ui.css; the end screen
 // also stops.js and petek-rings.js/.css.
@@ -240,7 +242,7 @@
     if (!session || error) return null;
     const uid = session.user.id;
     const members = (cells || []).filter(c => c.member_id && c.member_id !== uid);
-    let q = o.sb.from('game_results').select('user_id, attempts, won')
+    let q = o.sb.from('game_results').select('user_id, attempts, won, guesses')
       .eq('game', o.game).eq('date', IstDate.gameNightSeed()).gte('attempts', 1);
     // A petek too big to be named in one address asks for the night whole.
     if (members.length < 100) q = q.in('user_id', members.map(m => m.member_id).concat(uid));
@@ -264,9 +266,17 @@
           <button type="button" class="ui-chip" role="tab">${L('PETEĞİN', 'YOUR PETEK')}</button>
           <button type="button" class="ui-chip" role="tab">${esc(o.tab)}</button></div>
         <div class="ge-pane"></div><div class="ge-pane"></div>
+        ${o.share ? `<button type="button" class="ui-btn ui-block ge-share">${L('PAYLAŞ', 'SHARE')}</button>` : ''}
         <div class="ge-next">${esc(IstDate.untilNextNight({ prefixTr: 'Yeni ' + o.name, prefixEn: 'New ' + o.name + ' in' }))}</div></div>`;
     document.body.appendChild(root);
     const tabs = [...root.querySelectorAll('.ui-chip')], panes = [...root.querySelectorAll('.ge-pane')];
+    const send = root.querySelector('.ge-share');
+    if (send) send.addEventListener('click', async () => {
+      Sfx.play('tap');
+      if (!await share(o.share)) return;
+      send.textContent = L('KOPYALANDI!', 'COPIED!');
+      setTimeout(() => { send.textContent = L('PAYLAŞ', 'SHARE'); }, 2000);
+    });
     let view = null;
     const show = (n) => {
       tabs.forEach((b, k) => { b.classList.toggle('on', k === n); b.setAttribute('aria-selected', k === n); });
@@ -288,6 +298,14 @@
     });
   }
 
+  async function share(text) {
+    if (navigator.share) {
+      try { await navigator.share({ text }); return false; }
+      catch (e) { if (e && e.name === 'AbortError') return false; }
+    }
+    try { await navigator.clipboard.writeText(text); return true; } catch (e) { return false; }
+  }
+
   // What tonight's game has brought the reader, bonuses included; null when
   // it cannot be read. For a finished board that is opened again.
   async function gained(o) {
@@ -298,5 +316,5 @@
     } catch (e) { return null; }
   }
 
-  global.IstRise = { play, end, gained };
+  global.IstRise = { play, end, gained, share };
 })(window);

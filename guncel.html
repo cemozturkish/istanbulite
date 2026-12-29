@@ -994,7 +994,7 @@ const GAME = 'guncel';
 const OLD_LIVES = 4;
 // How many cards the board has. A board is nine cards with four answers;
 // one written before that is sixteen and is played as it was written.
-// The shape (3 or 4 across) is what the share and the petek draw.
+// The shape (3 or 4 across) is how game_results.guesses keeps it.
 const BOARD_SIZES = { 9: 3, 16: 4 };
 let CARD_COUNT = 9;
 function boardShape(n) { CARD_COUNT = n; }
@@ -1955,8 +1955,8 @@ window.addEventListener('resize', fitPane);
 // ── THE PETEK'S BOARD (see the stylesheet) ──
 // Who is on the reader's petek comes from hive_map() (the reader's own
 // map, positions relative to them, blocked members already left out), and
-// what each of them picked from game_results.guesses: the board as the
-// share draws it, row by row in the board's own order -- 'correct' a
+// what each of them picked from game_results.guesses: the board, row by
+// row in its own order -- 'correct' a
 // right pick, 'present' a wrong one, 'absent' not picked -- and that
 // order is the same for everybody (boardOrder). game_results is readable
 // by every member and the petek already draws each neighbour's grid
@@ -1964,7 +1964,7 @@ window.addEventListener('resize', fitPane);
 // the petek itself, each hexagon with how many that member found, and a
 // slider under it: Peteğim, Peteğimin peteği, Koloni (petek-rings.js).
 let petekView = null;   // the drawing, once mounted
-let petekData = null;   // { members: [{ id, d }], boards: Map(id -> { d, picked: Set, found, rows }) } or 'none' / 'off'
+let petekData = null;   // { members: [{ id, d }], boards: Map(id -> { d, picked: Set, found }) } or 'none' / 'off'
 let petekPromise = null;
 function hexDist(q, r) { return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2; }
 function loadPetek() {
@@ -2000,7 +2000,7 @@ function loadPetek() {
               if (w === 'correct' || w === 'present') picked.add(order[pos]);
               if (w === 'correct') found++;
             });
-            boards.set(r.user_id, { d: ring.get(r.user_id), picked, found, rows: r.guesses });
+            boards.set(r.user_id, { d: ring.get(r.user_id), picked, found });
           });
       }
       petekData = { members, boards };
@@ -2013,9 +2013,9 @@ function renderPetek() {
   const cells = d.members.map(m => {
     const b = d.boards.get(m.id);
     return { id: m.id, q: m.q, r: m.r, name: m.name || L('Anonim', 'Anonymous'),
-      state: b ? (b.found >= target() ? 'full' : 'part') : 'none', text: b ? b.found + '/' + target() : '', rows: b && b.rows };
+      state: b ? (b.found >= target() ? 'full' : 'part') : 'none', text: b ? b.found + '/' + target() : '', rows: b && fourOf(b.found) };
   });
-  cells.push({ q: 0, r: 0, me: true, name: L('Sen', 'You'), text: found() + '/' + target(), rows: shareGrid() });
+  cells.push({ q: 0, r: 0, me: true, name: L('Sen', 'You'), text: found() + '/' + target(), rows: fourOf(found()) });
   petekView = IstPetekRings.mount($('gr-petek'), {
     cells, en: en(),
     onStop: (n) => Sfx.play('tick', n),
@@ -2047,16 +2047,15 @@ function renderAll() {
 }
 
 // ── Sharing ──
-// The board as everybody sees it (`order`, see boardOrder), one emoji
-// per card: a wrong pick 🟧, a right one 🟫, a card not picked ⬜️ -- so
-// an answer left unpicked is white too. Only what the reader DID is told,
-// never which cards were the answers.
-const SHARE_HIT = '\u{1F7EB}', SHARE_MISS = '\u{1F7E7}', SHARE_NONE = '\u2B1C\uFE0F';
-// The same picture as words, row by row, for game_results.guesses: the
-// petek's board draws it exactly as the share does (profile-card.js,
-// hiveGuncelGridHTML) -- 'correct' a right pick, 'present' a wrong one,
-// 'absent' a card not picked.
-function shareGrid() {
+// Four squares, one per answer: as many 🟫 as were found, the rest ⬜️. The
+// petek draws the same four (fourOf; profile-card.js, hiveGuncelRows).
+const SHARE_HIT = '\u{1F7EB}', SHARE_NONE = '\u2B1C\uFE0F';
+const fourOf = (n) => [Array.from({ length: target() }, (_, k) => (k < n ? 'correct' : 'absent'))];
+// The whole board, row by row in the board's own order, for
+// game_results.guesses: 'correct' a right pick, 'present' a wrong one,
+// 'absent' a card not picked. What each member picked is read back off it
+// (loadPetek), so it is stored whole though only the count is drawn.
+function pickGrid() {
   const cols = BOARD_SIZES[CARD_COUNT] || 3;
   const cells = order.map(i => !picks.includes(i) ? 'absent' : (isAnswer(i) ? 'correct' : 'present'));
   const rows = [];
@@ -2064,10 +2063,8 @@ function shareGrid() {
   return rows;
 }
 function shareText() {
-  const emoji = { correct: SHARE_HIT, present: SHARE_MISS, absent: SHARE_NONE };
-  const rows = shareGrid().map(row => row.map(x => emoji[x]).join(''));
-  const head = 'Güncel ' + found() + '/' + answers().length;
-  return head + '\n\n' + rows.join('\n') + '\n\nistanbulite.net';
+  return 'Güncel ' + found() + '/' + target() + '\n\n' +
+    fourOf(found())[0].map(x => (x === 'correct' ? SHARE_HIT : SHARE_NONE)).join('') + '\n\nistanbulite.net';
 }
 function showToast(msg) {
   const t = $('gn-toast');
@@ -2076,18 +2073,8 @@ function showToast(msg) {
   clearTimeout(showToast._t);
   showToast._t = setTimeout(() => t.classList.remove('on'), 2500);
 }
-async function copyShare(text) {
-  try { await navigator.clipboard.writeText(text); showToast(L('Kopyalandı!', 'Copied!')); } catch (e) {}
-}
 async function shareBoard() {
-  if (!over) return;
-  const text = shareText();
-  if (navigator.share) {
-    try { await navigator.share({ text }); }
-    catch (e) { if (e && e.name !== 'AbortError') copyShare(text); }
-  } else {
-    copyShare(text);
-  }
+  if (over && await IstRise.share(shareText())) showToast(L('Kopyalandı!', 'Copied!'));
 }
 $('gr-share').addEventListener('click', shareBoard);
 $('gn-share-top').addEventListener('click', shareBoard);
@@ -2133,7 +2120,7 @@ async function recordResult() {
     const row = {
       user_id: session.user.id, game: GAME, date: SEED,
       attempts: resultAttempts(), won: boardWon(), neighborhood: userNeighborhood,
-      guesses: shareGrid(),
+      guesses: pickGrid(),
     };
     let { error } = await sb.from('game_results').insert([row]);
     // A database without game_results_v2 has no `guesses` column; the
