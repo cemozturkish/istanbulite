@@ -54,6 +54,7 @@
   <link rel="stylesheet" href="ui.css?v=4">
   <script src="game-locks.js?v=5" defer></script>
   <script src="game-feel.js?v=2"></script>
+  <script src="game-rise.js?v=1"></script>
   <script src="game-help.js?v=10" data-game="sozcel" defer></script>
   <script src="game-switch.js?v=1" data-game="sozcel" defer></script>
   <link rel="stylesheet" href="profile-card.css?v=137">
@@ -6331,8 +6332,8 @@ function submitGuess(fullGuess) {
       renderStats();
       enableShareButton(true, firstTier);
       // A beat to see the final flip + win message, then the end screen
-      // (THE RESULTS), turned over as it comes in.
-      setTimeout(() => openSozcelResults(true), 1500);
+      // (THE RESULTS), after the climb up the week's board.
+      setTimeout(endSozcel, 1500);
     } else if (rowSnap === 5) {
       document.getElementById('game-message').textContent = `Kelime: ${TARGET_WORD}`;
       document.getElementById('game-message').className = 'game-message lose';
@@ -6343,7 +6344,7 @@ function submitGuess(fullGuess) {
       await saveState();
       renderStats();
       enableShareButton(false);
-      setTimeout(() => openSozcelResults(true), 1500);
+      setTimeout(endSozcel, 1500);
     } else {
       updateDisplay(); // shows the newly-locked letters, clears the rest for the next attempt
       renderHints();
@@ -8469,6 +8470,7 @@ function renderSrScore(anim) {
   const ptsBox = document.getElementById('sr-pts-box');
   ptsBox.hidden = pts == null;
   document.getElementById('sr-pts-label').textContent = srL('PUAN', 'POINTS');
+  if (pts != null && srGained != null) pts = srGained;
   document.getElementById('sr-pts').textContent = '+' + (anim ? 0 : (pts || 0));
   document.getElementById('sr-grid').innerHTML = mine ? srMiniHTML(mine.rows) : '';
   return pts;
@@ -8649,6 +8651,17 @@ function srSozcuMsg(text, err) {
 
 // Lays the results out; `animate` is the moment the board has just
 // ended (the score box rises and the points count up).
+// The score climbs and the reader climbs the week's board (game-rise.js),
+// then the results.
+async function endSozcel() {
+  const mine = srMine();
+  srGained = await IstRise.play({ sb, game: 'sozcel', name: 'Sözcel',
+    points: gamePoints(mine.attempts, mine.won) + (mine.won ? firstSolverBonus(lastResultFirstTier) : 0),
+    verdict: !mine.won ? srL('Bu sefer olmadı', 'Not this time') : mine.attempts <= 2 ? srL('Kusursuz!', 'Flawless!')
+      : mine.attempts <= 4 ? srL('Harika!', 'Great!') : srL('Buldun!', 'Got it!') });
+  openSozcelResults(false);
+}
+let srGained = null;   // what the board gave for it, once the climb has said it
 async function openSozcelResults(animate) {
   if (!TARGET_WORD) return;
   const root = document.documentElement;

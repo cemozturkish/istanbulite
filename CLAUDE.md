@@ -321,7 +321,8 @@ under project.html).
 ├── ikilem.html           # İkilem: four this-or-that polls, points for being in the majority when you answer
 ├── game-feel.js          # THE FEEL of the whole app: sound, touch, particles, the speaker button and the climb.
 │                         All five games and project.html (the week's results) load it
-├── game-rise.js          # The end of a game: the score climbs up, then the reader climbs the week's board (Tümcel)
+├── game-rise.js          # The end of every game: the score climbs, the reader climbs the week's board, then the
+│                         end screen (its own for Tümcel and Çengel)
 ├── game-locks.js         # Per-day game on/off enforcement (games are otherwise independent)
 ├── game-help.js          # NASIL OYNANIR: one help page for all five games, the open one first and in full
 ├── game-switch.js        # ÖBÜR OYUNA GEÇ: the tile beside each game's back arrow that swaps to tonight's
@@ -1701,15 +1702,12 @@ coordinates that say where each paper hangs.
 - **It moves and sounds like Güncel** ("THE MOVES" in tumcel.html): a tile picked rings a step higher, the
   four chosen hop one by one before the answer, right ones fly together into the solved box, a wrong guess
   shakes and breaks a heart. The guess is judged and SAVED before any of it plays (`checkGuess`, `busy`).
-- **When it ends the reader climbs the week's board** (`playRise` → `IstRise.play`, game-rise.js): the score comes
-  up from under the screen (`climbCard`, the week's results' own move), then they pass, one place at a time,
-  everybody this score took them over. The numbers are `IstScoreboard.totals`; "before" is the same board
-  without what this game brought today. Once, as the game ends; a finished board opened again is quiet.
+- It ends as every game does (see "The end of a game"), on the shared end screen: Peteğin and Sözler.
 - **The board never moves** (`.tm-board`, the owner's call): four rows of one height (`--tm-row`) from the first
   tile to the last answer. A solved quote takes exactly one row and its words are fitted to it (`fitSolved`);
   only the tiles standing in that row change places with the found ones (`clearTopRow`). The status line
   and the countdown keep their room when empty. Tiles are printed in capitals (`tr-TR`). A solved row: the kind in the top left
-  corner, the words in quotation marks (none on Halk Ağzı), "— who, where" under them (`solvedHTML`). No line of instructions over it; the ? says how to play.
+  corner, the words in quotation marks (none on Halk Ağzı), "— WHO, WHERE" in capitals under them (`solvedHTML`). No line of instructions over it; the ? says how to play.
 - `mistakes` in tumcel.html is the lives LEFT; a win stores exactly that in `attempts` (4 = clean)
 
 ### `bulmaca.html` — Crossword
@@ -2257,6 +2255,18 @@ for one without. In Sözcel the speaker stands in the share arrow's place until 
 It decides nothing: the game is scored and saved the same without it, and nothing moves under
 `prefers-reduced-motion`. iPhone vibration needs `@capacitor/haptics` in the build (from build 18);
 before that an iPhone is silent to the touch.
+
+### The end of a game — `game-rise.js`
+
+Every game ends in the same two steps. **The rise** (`IstRise.play`, after the result row is written):
+the score climbs up from under the screen (`climbCard`), then the reader climbs the week's board past
+everybody this score took them over. The numbers are `IstScoreboard.totals`; "before" is the same board
+without what this game brought today. **Then the end screen, never the board again**: Sözcel, Güncel and
+İkilem have their own; Tümcel and Çengel share `IstRise.end` (the score, and two tabs: Peteğin, drawn by
+`petek-rings.js`, and the answers). `play` answers with the points the board gave, first-solver bonus
+included, and the end screen prints that number, so the two never disagree. The rise plays once, as the
+game ends; a finished board opened again is its end screen at once. Güncel's picks are turned over after
+the rise; İkilem's rise comes after the fourth answer.
 
 ### One typeface and one set of components — `--font-ui` + `ui.css`
 

@@ -37,6 +37,7 @@
   <script src="petek-rings.js?v=3"></script>
   <link rel="stylesheet" href="petek-rings.css?v=3">
   <script src="game-feel.js?v=2"></script>
+  <script src="game-rise.js?v=1"></script>
   <script src="game-locks.js?v=5" defer></script>
   <script src="game-help.js?v=10" data-game="guncel" defer></script>
   <script src="game-switch.js?v=1" data-game="guncel" defer></script>
@@ -1502,7 +1503,11 @@ async function decide(way, fromY) {
   if (over) {
     if (rest) await dealRest(rest);
     else { await wait(REDUCED ? 0 : 700); await sayEndedEarly(); }
-    await showResults(true);
+    // The score climbs and the reader climbs the week's board (game-rise.js);
+    // then the results, where the picks are turned over.
+    await saving;
+    const gained = await IstRise.play({ sb, game: GAME, name: 'Güncel', points: boardPoints(), verdict: scoreWords().title });
+    await showResults(true, gained);
   } else if (seat) {
     // The next throw could be this very card: not before it is in place.
     await landed;
@@ -1860,7 +1865,7 @@ function scoreWords() {
 }
 // Lays the results out; `animate` turns them over one by one (the board
 // has just ended), otherwise they stand turned (a reopened board).
-async function showResults(animate) {
+async function showResults(animate, gained) {
   const root = document.documentElement;
   const anim = animate && !REDUCED;
   revealed = anim ? 0 : Infinity;
@@ -1874,17 +1879,19 @@ async function showResults(animate) {
   $('gr-picks').innerHTML = picks.map(i => resultItemHTML(i, anim)).join('');
   $('gr-rest').innerHTML = restOrdered.map(i => resultItemHTML(i, false)).join('');
   const sw = scoreWords();
-  const pts = boardPoints();
+  const pts = gained ?? boardPoints();
+  if (gained == null) IstRise.gained({ sb, game: GAME }).then(v => { if (v != null) $('gr-pts').textContent = '+' + v; });
   $('gr-score').classList.toggle('low', found() < target() - 1);
   $('gr-ribbon').textContent = upper(sw.title);
-  $('gr-pts').textContent = '+' + (anim ? 0 : pts);
+  $('gr-pts').textContent = '+' + pts;
   $('gr-pts-label').textContent = L('PUAN', 'POINTS');
   $('gr-line').textContent = sw.line;
   $('gr-share').textContent = upper(L('Paylaş', 'Share'));
   $('gr-next').textContent = upper(IstDate.untilNextNight({ prefixTr: 'Yeni Güncel', prefixEn: 'New Güncel in' }));
-  // The score, the tabs and the buttons keep their places while the picks
-  // are being turned over, and come in after them.
-  ['gr-score', 'gr-tabs', 'gr-foot'].forEach(id => $(id).classList.toggle('gr-wait', anim));
+  // The score has been told already (the rise); the tabs and the buttons
+  // keep their places while the picks are being turned over, and come in
+  // after them.
+  ['gr-tabs', 'gr-foot'].forEach(id => $(id).classList.toggle('gr-wait', anim));
   loadPetek().then(() => {
     if (!petekData || petekData === 'off' || !over) return;
     renderPetek();
@@ -1914,19 +1921,8 @@ async function showResults(animate) {
   }
   revealed = Infinity;
   await wait(200);
-  // How it went: the box rises and the points count up.
-  $('gr-score').classList.remove('gr-wait');
-  const won = boardWon();
-  Sfx.play(found() >= target() - 1 ? 'win' : 'lose');
-  buzz(won ? 'win' : 'pick');
-  if (won) setTimeout(() => Fx.confetti(), 200);
-  const t0 = performance.now() + 360, dur = 600;
-  (function step(t) {
-    const k = Math.max(0, Math.min(1, (t - t0) / dur));
-    $('gr-pts').textContent = '+' + Math.round(pts * (1 - Math.pow(1 - k, 3)));
-    if (k < 1) requestAnimationFrame(step);
-  })(performance.now());
-  setTimeout(() => ['gr-tabs', 'gr-foot'].forEach(id => $(id).classList.remove('gr-wait')), 700);
+  if (boardWon()) { Sfx.play('win'); buzz('win'); Fx.confetti(); }
+  setTimeout(() => ['gr-tabs', 'gr-foot'].forEach(id => $(id).classList.remove('gr-wait')), 200);
 }
 // The three tabs: one pane at a time, its cards fitted to the height it has.
 function paneTab(key) { return $('gr-tabs').querySelector('[data-pane-tab="' + key + '"]'); }

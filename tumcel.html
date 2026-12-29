@@ -28,6 +28,9 @@
   <link rel="stylesheet" href="palette.css?v=25">
   <link rel="stylesheet" href="ui.css?v=4">
   <script src="game-locks.js?v=5" defer></script>
+  <script src="stops.js?v=1"></script>
+  <script src="petek-rings.js?v=3"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=3">
   <script src="game-feel.js?v=2"></script>
   <script src="game-rise.js?v=1"></script>
   <script src="game-help.js?v=10" data-game="tumcel" defer></script>
@@ -345,8 +348,9 @@
     }
     .solved-source {
       margin-bottom: auto;
-      font-size: calc(0.75rem * var(--fit, 1));
-      font-weight: 500;
+      font-size: calc(0.66rem * var(--fit, 1));
+      font-weight: 700;
+      letter-spacing: 0.06em;
       line-height: 1.25;
     }
     .solved-tumcul {
@@ -358,6 +362,9 @@
       letter-spacing: 0;
       text-transform: none;
     }
+    /* The same boxes on the end screen (game-rise.js). */
+    .ge-pane .solved-group { flex: 0 1 84px; animation: none; }
+    .ge-pane .solved-group.missed { opacity: 0.6; }
     .solved-tumcul .name { font-weight: 700; }
 
     /* A fragment is a thing that is pressed, so it is the house's box
@@ -1316,6 +1323,7 @@ function escapeHtml(s) { return I18N.escapeHtml(s); }
 // type steps down until the words fit the row.
 function fitSolved() {
   document.querySelectorAll('.solved-group').forEach(g => {
+    if (!g.clientHeight) return;   // on the tab that is not open
     for (let k = 1; k >= 0.55; k -= 0.05) {
       g.style.setProperty('--fit', k);
       if ([...g.children].reduce((h, c) => h + c.offsetHeight, 12) <= g.clientHeight) break;
@@ -1468,17 +1476,48 @@ async function gather(frags, group) {
     { duration: 300, easing: 'ease-out' });
 }
 
-// The game is over: the score climbs, then the reader climbs the week's
-// board (game-rise.js). Once, as the game ends; a finished board that is
-// opened again stands as it is.
-async function playRise(won) {
-  const { data: { session } } = await gameStorage.session();
-  if (!session || !window.IstRise) return;
+// The game is over: the score climbs, the reader climbs the week's board,
+// and then the end screen (game-rise.js). A finished board that is opened
+// again is the end screen at once.
+function outcome(won, lives) {
   const en = I18N.isEnglish();
-  const said = !won ? (en ? 'Not this time' : 'Bu sefer olmadı')
-    : [en ? 'By a hair!' : 'Kıl payı!', en ? 'Not bad!' : 'Fena değil!', en ? 'Great!' : 'Harika!', en ? 'Flawless!' : 'Kusursuz!'][mistakes - 1];
-  await IstRise.play({ sb, uid: session.user.id, game: 'tumcel', name: 'Tümcel', verdict: said,
-    points: IstScoreboard.pointsFor('tumcel', won ? mistakes : 4, won), districtNames: neighborhoodNames });
+  return {
+    sb, game: 'tumcel', name: 'Tümcel',
+    points: IstScoreboard.pointsFor('tumcel', won ? lives : 4, won),
+    verdict: !won ? (en ? 'Not this time' : 'Bu sefer olmadı')
+      : [en ? 'By a hair!' : 'Kıl payı!', en ? 'Not bad!' : 'Fena değil!', en ? 'Great!' : 'Harika!', en ? 'Flawless!' : 'Kusursuz!'][lives - 1],
+    tab: en ? 'QUOTES' : 'SÖZLER',
+    // The ones the reader found first, the ones they did not, paler.
+    answers(el) {
+      const all = todaysPuzzle.quotes.map((q, k) => k), found = won ? all : solvedQuotes;
+      const order = solvedQuotes.concat(all.filter(k => !solvedQuotes.includes(k)));
+      el.innerHTML = order.map(k => `<div class="solved-group ${todaysPuzzle.quotes[k].color}${found.includes(k) ? '' : ' missed'}">${solvedHTML(todaysPuzzle.quotes[k])}</div>`).join('');
+    },
+    shown: fitSolved,
+    // `attempts` is the lives left on a won board.
+    cell: (r) => {
+      const left = r.won ? r.attempts : 0;
+      return { state: r.won ? 'full' : 'part', text: left + '/4', rows: [[0, 1, 2, 3].map(k => (k < left ? 'correct' : 'absent'))] };
+    },
+  };
+}
+async function playRise(won) {
+  const o = outcome(won, mistakes);
+  const gained = await IstRise.play(o);
+  IstRise.end({ ...o, points: gained ?? o.points });
+}
+async function reopenEnd() {
+  let won = solvedQuotes.length === 4, lives = mistakes;
+  if (!won && mistakes > 0) {
+    // Finished on another device: how it went is in the reader's own row.
+    const { data: { session } } = await gameStorage.session();
+    const { data } = await sb.from('game_results').select('attempts, won')
+      .eq('user_id', session.user.id).eq('game', 'tumcel').eq('date', dailySeed).gte('attempts', 1).limit(1);
+    if (!data || !data[0]) return;
+    ({ won, attempts: lives } = data[0]);
+  }
+  const o = outcome(won, lives);
+  IstRise.end({ ...o, points: (await IstRise.gained(o)) ?? o.points });
 }
 
 let markingPlayed = false;
@@ -1523,7 +1562,7 @@ function solvedHTML(quote) {
   return `
     <div class="solved-head"><span>${escapeHtml(tumcelCategoryLabel(quote))}</span>${tumculTagHtml(quote)}</div>
     <div class="solved-quote">${escapeHtml(quote.color === 'cat4' ? said : '“' + said + '”')}</div>
-    ${source ? `<div class="solved-source">— ${escapeHtml(source)}</div>` : ''}
+    ${source ? `<div class="solved-source">— ${escapeHtml(source.toLocaleUpperCase('tr-TR'))}</div>` : ''}
   `;
 }
 
@@ -1928,6 +1967,7 @@ async function markPlayedGames() {
   const restored = await restoreState();
   // Finished on another device but its board never reached the server.
   if (!gameOver && await gameStorage.finishedElsewhere('tumcel', dailySeed)) gameOver = true;
+  if (gameOver) reopenEnd().catch(() => {});
   renderFragments();
   // The tiles are dealt onto the board, one after another.
   if (!gameOver && !REDUCED) allFragments.forEach((f, k) => f.el.animate(
