@@ -1370,11 +1370,6 @@
     + '<polyline points="9 22 9 12 15 12 15 22"></polyline>'
     + '</svg>';
 
-  const ARROW_ICON_LEFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-    + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>';
-  const ARROW_ICON_RIGHT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-    + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>';
-
   // Index into AVATAR_SHIRT_OPTIONS / AVATAR_HAIR_OPTIONS / AVATAR_HAT_
   // OPTIONS / AVATAR_ACCESSORY_OPTIONS matching the currently-saved value
   // (defaulting to each list's first/"none" entry).
@@ -1393,19 +1388,6 @@
   function accessoryOptionIndex(avatarAccessory) {
     const i = AVATAR_ACCESSORY_OPTIONS.findIndex(o => o.value === avatarAccessory);
     return i === -1 ? 0 : i;
-  }
-
-  // The shared avatar preview — the shirt, hair, hat, and accessory rows
-  // all browse independently (see wireShirtCarousel/wireHairCarousel/
-  // wireHatCarousel/wireAccessoryCarousel) but always render into this same
-  // composite (base + shirt + hair + hat + accessory), so picking any one
-  // of them immediately shows how it looks combined with whatever the
-  // other three are currently set to. `locked` renders the
-  // browsed-but-not-available layer with the lock badge, without actually
-  // committing it (see wireHatCarousel's / wireAccessoryCarousel's
-  // render()).
-  function avatarPreviewHTML(avatarHair, avatarHat, avatarAccessory, avatarShirt, locked) {
-    return IstAvatar.html(null, avatarHair, avatarHat, avatarAccessory, avatarShirt) + (locked ? AVATAR_LOCK_SVG : '');
   }
 
   // One badge in its hexagon, on the red ground; no badge is the dashed
@@ -1485,7 +1467,6 @@
   // member may wear first, the locked ones saying who they are for.
   function badgePickerHTML(state) {
     const { profile, I18N } = state;
-    if (state.badgeSlot == null) return '';
     const en = profileIsEn(I18N);
     const worn = badgePlaces(profile);
     const year = memberYear(profile, state.user);
@@ -1529,10 +1510,6 @@
     };
     return `
         <section class="po-sec">
-          <div class="po-badge-h">
-            <div class="ui-label">${en ? 'Badges' : 'Rozetler'} · ${worn.filter(Boolean).length}/${BADGE_PLACES}</div>
-            <button type="button" class="ui-link" data-badge-shut>${en ? 'Close' : 'Kapat'}</button>
-          </div>
           <div class="ui-chips po-badge-tabs" role="group" aria-label="${en ? 'Badge kinds' : 'Rozet türleri'}" lang="${en ? 'en' : 'tr'}">${groups.map(([key, label]) => `
             <button type="button" class="ui-chip" data-badge-tab="${key}" aria-pressed="${key === tab}">${label}</button>`).join('')}
           </div>
@@ -1654,10 +1631,9 @@
     pick.innerHTML = badgePickerHTML(state);
   }
 
-  function wireBadges(state) {
-    const pick = document.getElementById('po-badge-pick');
-    const head = document.querySelector('#profile-overlay-body .po-head');
-    if (!pick || !head) return;
+  // What the badges and the accessories ask about this member: the board's
+  // record and their birthday, each read once per opening.
+  function askBadgeFacts(state) {
     // The band asks for the same record; scoreboard.js answers both once.
     if (state.weeksWon === undefined && !state.weeksAsk) {
       const board = window.IstScoreboard;
@@ -1667,16 +1643,22 @@
           state.weeksWon = rec ? rec.weeksWon : null;
           state.gameWeeksWon = rec ? rec.gameWeeksWon : null;
           state.points = rec ? rec.points : null;
-          if (state.badgeSlot != null) paintBadges(state);
-          if (state.onBoard) state.onBoard();
+          paintBadges(state);
+          paintAvatarFace(state);
         });
     }
     if (state.birth === undefined && !state.birthAsk) {
       state.birthAsk = readBirth(state).then(birth => {
         if (state.birth === undefined) state.birth = birth;
-        if (state.badgeSlot != null) paintBadges(state);
+        paintBadges(state);
       });
     }
+  }
+
+  function wireBadges(state) {
+    const pick = document.getElementById('po-badge-pick');
+    const head = document.querySelector('#profile-overlay-body .po-head');
+    if (!pick || !head) return;
     pick.addEventListener('change', (e) => {
       const key = e.target.dataset.birth;
       if (!key) return;
@@ -1690,17 +1672,15 @@
       const btn = e.target.closest('[data-badge-slot]');
       if (!btn) return;
       const slot = Number(btn.dataset.badgeSlot);
-      state.badgeSlot = state.badgeSlot === slot ? null : slot;
+      state.badgeSlot = slot;
       // A place with a badge in it opens on that badge's own kind.
       const there = badgePlaces(state.profile)[slot];
       if (there) state.badgeTab = badgeKind(there);
       paintBadges(state);
       const again = document.querySelector(`#po-badges [data-badge-slot="${slot}"]`);
       if (again) again.focus({ preventScroll: true });
-      if (state.badgeSlot != null) pick.scrollIntoView({ block: 'nearest' });
     });
     pick.addEventListener('click', (e) => {
-      if (e.target.closest('[data-badge-shut]')) { state.badgeSlot = null; paintBadges(state); return; }
       if (e.target.closest('[data-birth-cancel]')) { state.birthFor = null; paintBadges(state); return; }
       const tab = e.target.closest('[data-badge-tab]');
       if (tab) {
@@ -1747,7 +1727,11 @@
       return;
     }
     if (!await saveBadges(places, state)) return;
-    if (at < 0) state.badgeSlot = null;
+    // Put on: the next empty place is the one the next press fills.
+    if (at < 0) {
+      const free = badgePlaces(profile).findIndex(b => !b);
+      if (free >= 0) state.badgeSlot = free;
+    }
     paintBadges(state);
   }
 
@@ -2194,6 +2178,7 @@
       <div class="ist-sheet-backdrop" id="profile-overlay-backdrop"></div>
       <div class="ist-sheet ist-sheet-head po-sheet profile-overlay-sheet" id="profile-overlay-sheet">
         <button type="button" class="ist-sheet-close" id="profile-overlay-close" aria-label="Kapat" title="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
+        <div class="po-bar" id="po-bar"></div>
         <div class="ist-sheet-body profile-overlay-body" id="profile-overlay-body"></div>
       </div>
     `;
@@ -2217,15 +2202,8 @@
     if (_ov.avatarHat === undefined) _ov.avatarHat = _ov.profile?.avatar_hat || null;
     if (_ov.avatarAccessory === undefined) _ov.avatarAccessory = _ov.profile?.avatar_accessory || null;
     if (_ov.avatarShirt === undefined) _ov.avatarShirt = _ov.profile?.avatar_shirt || null;
-    // On a parts-bin page the sheet opens read-only every time and
-    // Kişiselleştir turns the avatar's rows on (see settingsPageHTML /
-    // avatarStepsHTML). There is nothing to save: each row and the
-    // palette chips commit the moment they are pressed.
-    //
-    // Every page, Sen included, opens on Profil; the other two faces are
-    // one press away.
+    // Always on the page everybody sees; everything else is a press away.
     _ov.face = 'account';
-    _ov.customizing = false;
     renderOverlayBody();
     document.getElementById('profile-overlay-body').scrollTop = 0;
     IstSheet.open('profile-overlay');
@@ -2238,8 +2216,71 @@
   function renderOverlayBody() {
     const body = document.getElementById('profile-overlay-body');
     if (!body || !_ov) return;
+    renderBar(_ov);
     body.innerHTML = settingsPageHTML(_ov);
     wireSettingsEvents(_ov);
+  }
+
+  // ── The faces of your own sheet ──
+  // Profil is your page as everybody sees it, with two buttons on the strip
+  // over it: Kişiselleştir and Ayarlar. Everything past it is one step
+  // further in, its name on that same strip and "Geri" where the buttons
+  // stood. On Kişiselleştir the page is the same page with everything on it
+  // pressable, and a press opens a face for that one thing alone. Nothing
+  // unfolds in place, nothing is saved by hand.
+  const FACE_UP = { customize: 'account', settings: 'account', avatar: 'customize', badges: 'customize', tags: 'customize', piece: 'customize' };
+
+  function goFace(state, face) {
+    const body = document.getElementById('profile-overlay-body');
+    if (_ov !== state || !body) return;
+    const from = state.face;
+    state.scrolls = state.scrolls || {};
+    state.scrolls[from] = body.scrollTop;
+    const back = FACE_UP[from] === face;
+    state.face = face;
+    if (face !== 'piece' && state.pieces) {
+      // A question picked and nothing written for it is nothing to keep.
+      const d = state.pieceDrafts.get('new');
+      if (d && !d.a.trim()) state.pieceDrafts.delete('new');
+      state.pieceOpen = state.pieceKind = null;
+      state.pieceAsks = false;
+    }
+    renderOverlayBody();
+    // Back is back to where they were standing.
+    body.scrollTop = back ? state.scrolls[face] || 0 : 0;
+    const page = body.querySelector('.po-page');
+    if (page) page.classList.add(back ? 'po-from-l' : 'po-from-r');
+  }
+
+  function barTitle(state, en) {
+    if (state.face === 'piece') return pieceTitle(state, en);
+    if (state.face === 'customize') return state.I18N.t('profile.customize');
+    if (state.face === 'settings') return state.I18N.t('profile.tab.ayarlar');
+    return { avatar: 'Avatar', badges: en ? 'Badges' : 'Rozetler', tags: en ? 'Tags' : 'Etiketler' }[state.face] || '';
+  }
+
+  const barIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  function renderBar(state) {
+    const bar = document.getElementById('po-bar');
+    if (!bar) return;
+    const show = sectionsFor(state.page), en = profileIsEn(state.I18N);
+    document.getElementById('profile-overlay-sheet').dataset.face = state.face;
+    bar.lang = en ? 'en' : 'tr';
+    if (state.face === 'account') {
+      bar.innerHTML = [['customize', 'profile.customize', show.settings, LINE_ICONS.write],
+        ['settings', 'profile.tab.ayarlar', show.settings || show.account, '<path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/>']]
+        .filter(x => x[2]).map(([face, label, , icon]) =>
+          `<button type="button" class="po-bar-b" data-face="${face}">${barIcon(icon)}<span>${esc(state.I18N.t(label))}</span></button>`).join('');
+    } else {
+      bar.innerHTML = `<button type="button" class="po-bar-b po-bar-back" data-face-back>${barIcon('<path d="M15 5l-7 7 7 7"/>')}<span>${en ? 'Back' : 'Geri'}</span></button>
+        <h2 class="po-bar-t">${esc(barTitle(state, en))}</h2>`;
+    }
+    bar.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.face) goFace(state, b.dataset.face);
+      else if (!(state.face === 'piece' && pieceStepBack(state))) goFace(state, FACE_UP[state.face] || 'account');
+    };
   }
 
   // ── THE PETEK PAGE ──
@@ -2626,7 +2667,7 @@
     }
     const pts = r.pts == null ? '' : `<div class="po-game-p">${r.pts} ${en ? 'pts' : 'puan'}</div>`;
     return `
-              <div class="ui-box ui-foot po-game">
+              <div class="po-game">
                 <div class="po-game-n" lang="tr">${esc(GAME_LABELS[r.game])}</div>
                 <div class="po-game-b"><div><div class="po-game-s">${score}</div>${pts}</div>${grid}</div>
               </div>`;
@@ -2724,7 +2765,7 @@
   function pieceStopHTML(p, { events, day, en }) {
     if (p.t === 'prompt') {
       const q = profilePromptById(p.q);
-      return stopHTML('say', `<div class="ui-box po-ask"><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`, 'po-stop-ask');
+      return stopHTML('say', `<div class="po-ask"><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`, 'po-stop-ask');
     }
     if (p.t === 'games') return lineDayStopHTML(day, en);
     if (p.t === 'won') return `<li class="po-stop po-stop-won" data-won="${esc(p.k)}">${lineNodeHTML('medal')}<div class="po-stop-t">…</div></li>`;
@@ -2817,13 +2858,7 @@
     const stops = profilePieces(profile).map(p => pieceStopHTML(p, { events, day: line.day, en })).join('');
     return `
           ${stops ? `<ol class="po-line">${stops}</ol>` : ''}
-          ${kefil ? `
-          <div class="ui-box ui-rows">
-            <div class="ui-row">
-              <div class="ui-row-k">${esc(I18N.t('profile.kefil'))}</div>
-              <div class="ui-row-v">${kefil}</div>
-            </div>
-          </div>` : ''}`;
+          ${kefil ? `<p class="po-kefil"><span class="ui-label ui-quiet">${esc(I18N.t('profile.kefil'))}</span> ${kefil}</p>` : ''}`;
   }
 
   async function openMemberSheet(userId) {
@@ -2890,9 +2925,10 @@
       ? `<button type="button" class="kefil-link" data-user-id="${esc(kefilId)}">${esc(kefilName.toLocaleUpperCase('tr-TR'))}</button>` : '';
     body.innerHTML = `
       <div class="po-page" lang="${en ? 'en' : 'tr'}">
-        ${headHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, place: nb, since: data.joined_at, I18N, badges: 'show', tags: true })}
+        ${headHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, place: nb, since: data.joined_at, I18N, badges: 'show' })}
         ${bandHTML(userId)}
         <div class="po">
+          ${profileTagsHTML(data)}
           ${publicBodyHTML({ line, profile: data, kefil, events: memberEvents, I18N })}
         </div>
       </div>
@@ -3069,39 +3105,30 @@
 
   // THE HEAD: the hexagon, the member's name, under it the district they
   // live in and how long they have been here, their badges (`badges`: 'edit'
-  // on your own sheet, 'show' on anybody else's) and (`tags`) their tags.
+  // while you are changing them, 'show' otherwise). `edit`: the hexagon is
+  // the way to the avatar.
   function headHTML(opts) {
-    const { profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place, since, I18N, tags, badges, editable, customizing } = opts;
+    const { profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place, since, I18N, badges, edit } = opts;
     const name = String(displayName || '').toLocaleUpperCase('tr-TR');
     // The type steps down for a long word rather than breaking it
     // (.ist-pc-cover-name divides the room by this).
     const longest = Math.max(5, ...name.split(/\s+/).map(w => w.length));
     const placeUp = place && place !== '—' ? String(place).toLocaleUpperCase('tr-TR') : '';
     const sinceText = since && I18N && I18N.formatMemberSince ? I18N.formatMemberSince(since) : '';
-    // The avatar art layer is its own element inside the frame: the
-    // carousels replace its whole innerHTML on every arrow press.
-    let artHTML;
-    if (editable && customizing) {
-      const hairOpt = AVATAR_HAIR_OPTIONS[hairOptionIndex(avatarHair)];
-      const hatOpt = AVATAR_HAT_OPTIONS[hatOptionIndex(avatarHat)];
-      const accessoryOpt = AVATAR_ACCESSORY_OPTIONS[accessoryOptionIndex(avatarAccessory)];
-      const shirtOpt = AVATAR_SHIRT_OPTIONS[shirtOptionIndex(avatarShirt)];
-      const title = `${hairOpt.label} · ${hatOpt.label} · ${accessoryOpt.label} · ${shirtOpt.label}`;
-      artHTML = `<div class="ist-pc-cover-art" id="po-avatar-preview" title="${esc(title)}">${avatarPreviewHTML(avatarHair, avatarHat, avatarAccessory, avatarShirt, false)}</div>`;
-    } else {
-      artHTML = `<div class="ist-pc-cover-art">${coverAvatarHTML(avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt)}</div>`;
-    }
+    const artHTML = `
+              <div class="ist-pc-cover-avatar">
+                <div class="ist-pc-cover-art">${coverAvatarHTML(avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt)}</div>
+              </div>`;
     // A <div>, never a <header>: project.html pins every header to the
     // bottom bar.
     return `
       <div class="po-head">
         <div class="po-in">
           <div class="ist-pc-cover">
-            <div class="ist-pc-cover-picker">
-              <div class="ist-pc-cover-avatar">
-                ${artHTML}
-              </div>
-            </div>
+            ${edit ? `<button type="button" class="ist-pc-cover-picker po-av-edit" id="po-avatar-edit" aria-label="${profileIsEn(I18N) ? 'Change your avatar' : 'Avatarını değiştir'}">${artHTML}
+              <span class="po-pen" aria-hidden="true">${barIcon(LINE_ICONS.write)}</span>
+            </button>` : `<div class="ist-pc-cover-picker">${artHTML}
+            </div>`}
             <div class="ist-pc-cover-words">
               <h2 class="ist-pc-cover-name ui-h" lang="tr" style="--w:${longest}">${esc(name)}</h2>
               ${placeUp ? `<div class="ist-pc-cover-place" lang="tr">${esc(placeUp)}</div>` : ''}
@@ -3109,7 +3136,6 @@
             </div>
           </div>
           ${badges ? badgesRowHTML(profile, I18N, badges === 'edit', null) : ''}
-          ${tags ? profileTagsHTML(profile) : ''}
         </div>
       </div>
     `;
@@ -5817,14 +5843,6 @@
     mount.querySelectorAll('.ist-hive-cell[data-dir], .ist-hive-cell[data-member-id], .ist-hive-cell[data-me]')
       .forEach(cell => wireHiveCell(state, cell));
 
-    // The arrows flanking your own hexagon at level 0 (see
-    // hiveAvatarPickerHTML). These are the profile sheet's own carousels,
-    // reused unchanged — each press commits the pick on its own, so this
-    // page needs no Kaydet of its own either.
-    wireHairCarousel(state);
-    wireHatCarousel(state);
-    wireAccessoryCarousel(state);
-    wireShirtCarousel(state);
   }
 
   // ══════════════════════════════════════════════════════════════
@@ -6441,58 +6459,92 @@
   // refuses a bond inside the week it was made in (see
   // db/hive_lattice_v4.sql); nothing calls it from here for the moment.
 
-  // One labelled row per part of the avatar that has something to choose
-  // between: what it is on the left, the choice between two arrows on
-  // the right. A part with a single option (the hat, while its only
-  // drawn value is "none") gets no row -- two arrows that lead nowhere
-  // are a control that is broken. The ids are the ones the four
-  // wire*Carousel functions and the onboarding tour already look for.
-  const AVATAR_STEPS = [
-    { key: 'hat',       label: 'profile.avatar.hat',       options: () => AVATAR_HAT_OPTIONS,       index: (st) => hatOptionIndex(st.avatarHat) },
-    { key: 'hair',      label: 'profile.avatar.hair',      options: () => AVATAR_HAIR_OPTIONS,      index: (st) => hairOptionIndex(st.avatarHair) },
-    { key: 'accessory', label: 'profile.avatar.accessory', options: () => AVATAR_ACCESSORY_OPTIONS, index: (st) => accessoryOptionIndex(st.avatarAccessory) },
-    { key: 'shirt',     label: 'profile.avatar.shirt',     options: () => AVATAR_SHIRT_OPTIONS,     index: (st) => shirtOptionIndex(st.avatarShirt) },
+  // ── The avatar's face ──
+  // Themselves large, and under them every option of one part at a time,
+  // each drawn on their own figure: you press the picture of what you want.
+  // A part with nothing to choose between has no tab. A locked one is tried
+  // on without being worn, and the line says what opens it.
+  const AVATAR_PARTS = [
+    { col: 'avatarHair',      label: 'profile.avatar.hair',      options: AVATAR_HAIR_OPTIONS,      at: hairOptionIndex },
+    { col: 'avatarShirt',     label: 'profile.avatar.shirt',     options: AVATAR_SHIRT_OPTIONS,     at: shirtOptionIndex },
+    { col: 'avatarAccessory', label: 'profile.avatar.accessory', options: AVATAR_ACCESSORY_OPTIONS, at: accessoryOptionIndex },
+    { col: 'avatarHat',       label: 'profile.avatar.hat',       options: AVATAR_HAT_OPTIONS,       at: hatOptionIndex },
   ];
+  const avatarPart = (state) => AVATAR_PARTS.find(p => p.col === state.avatarPart) || AVATAR_PARTS[0];
+  const avatarLocked = (opt, state) => accessoryLocked(opt, state)
+    || (!!opt.requiresSozcuCount && (state.sozcuCount || 0) < opt.requiresSozcuCount);
+  // This member's figure with one part of it swapped.
+  function avatarWithHTML(state, col, value) {
+    const v = (k) => (k === col ? value : worn(state, k));
+    return IstAvatar.html(null, v('avatarHair'), v('avatarHat'), v('avatarAccessory'), v('avatarShirt'));
+  }
+  const avatarHexHTML = (art, id) => `<span class="ist-pc-cover-picker"><span class="ist-pc-cover-avatar"><span class="ist-pc-cover-art"${id ? ` id="${id}"` : ''}>${art}</span></span></span>`;
+
+  function avatarStageHTML(state) {
+    const part = avatarPart(state), look = state.avatarTry;
+    return avatarWithHTML(state, look ? part.col : null, look && look.value) + (look ? AVATAR_LOCK_SVG : '');
+  }
+  function avatarOptionsHTML(state) {
+    const en = profileIsEn(state.I18N), part = avatarPart(state);
+    const on = part.at(worn(state, part.col)), look = state.avatarTry;
+    return `
+          <div class="po-wear" role="group">${part.options.map((o, i) => {
+            const locked = avatarLocked(o, state);
+            return `
+            <button type="button" class="po-wear-o${locked ? ' locked' : ''}${look === o ? ' look' : ''}" data-wear="${i}" aria-pressed="${i === on}">
+              ${avatarHexHTML(avatarWithHTML(state, part.col, o.value))}
+              <span class="po-wear-n">${locked ? `<span class="po-wear-lock">${LOCK_ICON}</span>` : ''}${esc(en ? o.en : o.short)}</span>
+            </button>`;
+          }).join('')}</div>`;
+  }
+  const avatarLockSay = (state) => (!state.avatarTry
+    ? (avatarPart(state).options.some(o => avatarLocked(o, state))
+      ? (profileIsEn(state.I18N) ? 'The locked ones open with a badge. Press one to see which.' : 'Kilitli olanlar rozetle açılır. Hangisiyle açıldığını görmek için bas.') : '')
+    : state.avatarTry.badge ? accessoryLockSay(state.avatarTry, state)
+    : `Bunun için ${state.avatarTry.requiresSozcuCount} kez Sözcü olmak gerekiyor. Sen ${state.sozcuCount || 0} kez oldun.`);
+  function avatarFaceHTML(state) {
+    const parts = AVATAR_PARTS.filter(p => p.options.length > 1), now = avatarPart(state);
+    return `
+        <div class="po-head po-stage"><div class="po-in">${avatarHexHTML(avatarStageHTML(state), 'po-avatar-preview')}
+          <div class="po-stage-say" id="po-wear-say" role="status" aria-live="polite">${esc(avatarLockSay(state))}</div>
+        </div></div>
+        <div class="po">
+          <div class="ui-chips ui-fill po-tabs" role="group" aria-label="${esc(state.I18N.t('profile.avatar'))}">${parts.map(p =>
+            `<button type="button" class="ui-chip" data-wear-part="${p.col}" aria-pressed="${p === now}">${esc(state.I18N.t(p.label))}</button>`).join('')}</div>
+          <div class="ui-note ui-err po-msg" id="po-avatar-msg" role="status" aria-live="polite"></div>
+          <div id="po-wear">${avatarOptionsHTML(state)}</div>
+        </div>`;
+  }
+  function paintAvatarFace(state) {
+    const box = document.getElementById('po-wear');
+    if (_ov !== state || !box) return;
+    // The board may have answered while a locked one was tried on.
+    if (state.avatarTry && !avatarLocked(state.avatarTry, state)) state.avatarTry = null;
+    const held = document.activeElement && document.activeElement.dataset.wear;
+    box.innerHTML = avatarOptionsHTML(state);
+    document.getElementById('po-avatar-preview').innerHTML = avatarStageHTML(state);
+    document.getElementById('po-wear-say').textContent = avatarLockSay(state);
+    document.querySelectorAll('[data-wear-part]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.wearPart === avatarPart(state).col)));
+    const again = held != null && box.querySelector(`[data-wear="${held}"]`);
+    if (again) again.focus({ preventScroll: true });
+  }
+  function wireAvatarFace(state) {
+    const box = document.getElementById('po-wear');
+    if (!box) return;
+    box.parentElement.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-wear-part]'), opt = e.target.closest('[data-wear]');
+      if (tab) { state.avatarPart = tab.dataset.wearPart; state.avatarTry = null; paintAvatarFace(state); return; }
+      if (!opt) return;
+      const part = avatarPart(state), o = part.options[Number(opt.dataset.wear)];
+      state.avatarTry = avatarLocked(o, state) ? o : null;
+      // Asked for before it is drawn: `worn` answers with the wish.
+      if (!state.avatarTry) saveAvatar(state, part.col, o.value);
+      paintAvatarFace(state);
+    });
+  }
   const LOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" '
     + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10"></rect>'
     + '<path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';
-
-  // What stands between a stepper's arrows: the option's short name in
-  // the reader's language, with a lock beside one that cannot be worn.
-  function stepValueHTML(opt, locked, I18N) {
-    const en = I18N && I18N.isEnglish && I18N.isEnglish();
-    const name = (en ? opt.en : opt.short) || opt.label;
-    return esc(name) + (locked ? `<span class="po-step-lock">${LOCK_ICON}</span>` : '');
-  }
-  function setStepValue(key, opt, locked, I18N) {
-    const el = document.getElementById(`po-${key}-val`);
-    if (el) el.innerHTML = stepValueHTML(opt, locked, I18N);
-  }
-
-  function avatarStepsHTML(state) {
-    const t = (k) => (state.I18N && state.I18N.t) ? state.I18N.t(k) : k;
-    const rows = AVATAR_STEPS.filter(s => s.options().length > 1).map(s => {
-      const opt = s.options()[s.index(state)];
-      const name = t(s.label);
-      return `
-        <div class="ui-row">
-          <div class="ui-row-k" id="po-${s.key}-lab">${esc(name)}</div>
-          <div class="ui-step po-step" role="group" aria-labelledby="po-${s.key}-lab">
-            <button type="button" class="ui-step-btn" id="po-${s.key}-prev" aria-label="${esc(t('profile.avatar.prev'))}">${ARROW_ICON_LEFT}</button>
-            <span class="ui-step-v" id="po-${s.key}-val" aria-live="polite">${stepValueHTML(opt, false, state.I18N)}</span>
-            <button type="button" class="ui-step-btn" id="po-${s.key}-next" aria-label="${esc(t('profile.avatar.next'))}">${ARROW_ICON_RIGHT}</button>
-          </div>
-        </div>`;
-    }).join('');
-    if (!rows) return '';
-    return `
-      <section class="po-sec">
-        <div class="ui-label">${esc(t('profile.avatar'))}</div>
-        <div class="ui-box ui-rows po-steps" id="po-avatar-steps">${rows}</div>
-        <div class="ui-note po-lock-say" id="po-accessory-lock" role="status" aria-live="polite"></div>
-        <div class="ist-pc-avatar-msg ui-note ui-err" id="po-avatar-msg" role="status" aria-live="polite"></div>
-      </section>`;
-  }
 
   // ══════════════════════════════════════════════════════════════
   // TAGS AND PROMPTS (db/profile_prompts.sql)
@@ -6566,15 +6618,14 @@
           </ul>`;
   }
 
-  // ── The editors (the Kişiselleştir face) ──
-  // At rest neither looks like a form: the tags are the row of tags a
-  // profile shows, and each piece is one line. A press opens the one
-  // thing that was pressed (state.tagsOpen / state.pieceOpen) and
-  // nothing else. Dashed with a "+" always means "press to add".
+  // ── The tags, on Kişiselleştir and on their own face ──
+  // On Kişiselleştir they are the row of tags a profile shows, each a way
+  // into the face where they are added and taken off. Dashed with a "+"
+  // always means "press to add".
   function profileTagsEditorHTML(state) {
     const { profile, I18N } = state;
     const en = profileIsEn(I18N);
-    const open = !!state.tagsOpen;
+    const open = state.face === 'tags';
     const tags = profileTags(profile);
     const lower = tags.map(t => t.toLocaleLowerCase('tr-TR'));
     const sugg = PROFILE_TAG_SUGGEST.filter(s => !lower.includes(s)).slice(0, 10);
@@ -6586,10 +6637,8 @@
       : `<li><button type="button" class="po-tag" lang="${tagLang(text)}" data-tags-open>${esc(text)}</button></li>`;
     return `
         <section class="po-sec" id="po-tags-ed">
-          <div class="po-ed-head">
-            <div class="ui-label">${esc(en ? 'Tags' : 'Etiketler')}${open ? ` · ${tags.length}/${PROFILE_TAG_MAX}` : ''}</div>
-            ${open ? `<button type="button" class="ui-link" data-tags-close>${esc(en ? 'Done' : 'Bitti')}</button>` : ''}
-          </div>
+          ${open ? `<p class="ui-body">${en ? 'A word or two about you.<br>They stand at the top of your page.' : 'Seni anlatan bir iki kelime.<br>Sayfanın en üstünde durur.'}</p>` : ''}
+          <div class="ui-label">${esc(en ? 'Tags' : 'Etiketler')} · ${tags.length}/${PROFILE_TAG_MAX}</div>
           <ul class="po-tags po-tags-ed">
             ${tags.map((t, i) => tag(t, `data-tag-del="${i}"`)).join('')}
             ${!open && !full ? `<li><button type="button" class="po-tag po-tag-off" data-tags-open="add">+ ${esc(en ? 'Add a tag' : 'Etiket ekle')}</button></li>` : ''}
@@ -6674,111 +6723,147 @@
   }
   const PIECE_ICON = { event: 'event', won: 'medal' };
 
+  // #po-pieces: on Kişiselleştir the page itself, a row per piece, and on
+  // the 'piece' face the one that was pressed (or what to put in an empty
+  // place): what is it, then which one, one question a screen.
   function piecesEditorHTML(state) {
+    return state.pieceOpen == null ? piecesListHTML(state) : pieceFaceHTML(state);
+  }
+  const PIECE_MSG = '<div class="ui-note ui-err po-msg" id="po-piece-msg" role="status"></div>';
+  function pieceWordsNow(p, state) {
+    const en = profileIsEn(state.I18N), w = pieceWords(p, state);
+    return w || { icon: PIECE_ICON[p.t], label: p.t === 'event' ? (en ? 'Event' : 'Etkinlik') : (en ? 'Achievement' : 'Başarı'),
+      title: w === null ? (en ? 'Gone, it does not show on your page' : 'Artık yok, sayfanda görünmüyor') : '…' };
+  }
+  const pieceUnsaved = (state, key) => (state.pieceDrafts.has(key) ? `<span class="po-pl-draft">${profileIsEn(state.I18N) ? 'Not saved' : 'Kaydedilmedi'}</span>` : '');
+  function piecesListHTML(state) {
     const en = profileIsEn(state.I18N);
-    const T = (tr, eng) => esc(en ? eng : tr);
-    const { pieces, pieceOpen, profile } = state;
+    const { pieces, profile } = state;
     const max = pieceMax(profile);
-    const msg = '<div class="ui-note ui-err po-msg" id="po-piece-msg" role="status"></div>';
-    const words = (p) => {
-      const w = pieceWords(p, state);
-      return w || { icon: PIECE_ICON[p.t], label: p.t === 'event' ? (en ? 'Event' : 'Etkinlik') : (en ? 'Achievement' : 'Başarı'),
-        title: w === null ? T('Artık yok, sayfanda görünmüyor', 'Gone, it does not show on your page') : '…' };
-    };
-    const lines = (w, extra) => `<span class="po-pl-q">${esc(w.label)}${extra || ''}</span><span class="po-pl-a">${w.title}</span>`;
-    const unsaved = (key) => (state.pieceDrafts.has(key) ? `<span class="po-pl-draft">${T('Kaydedilmedi', 'Not saved')}</span>` : '');
-    const cancel = `<button type="button" class="ui-link" data-piece-close>${T('Vazgeç', 'Cancel')}</button>`;
-    // Up, down and off, on a piece that is already on the page.
-    const tools = (i) => `
-              <div class="po-piece-tools">
-                <button type="button" class="ui-btn ui-ghost ui-small" data-piece-move="-1"${i ? '' : ' disabled'} aria-label="${T('Yukarı al', 'Move up')}">↑</button>
-                <button type="button" class="ui-btn ui-ghost ui-small" data-piece-move="1"${i < pieces.length - 1 ? '' : ' disabled'} aria-label="${T('Aşağı al', 'Move down')}">↓</button>
-                <button type="button" class="ui-link po-delete" data-piece-del>${T('Kaldır', 'Remove')}</button>
-              </div>`;
-
-    const promptForm = (p, key) => {
-      const d = state.pieceDrafts.get(key) || p || { q: '', a: '' };
-      // A question already on the page is greyed out.
-      const taken = pieces.filter(x => x !== p && x.t === 'prompt').map(x => x.q);
-      const opts = PROFILE_PROMPTS.map(q => `<option value="${q.id}"${q.id === d.q ? ' selected' : ''}${taken.includes(q.id) ? ' disabled' : ''}>${esc(en ? q.en : q.tr)}</option>`).join('');
-      return `
-              <select class="ui-field" id="po-prompt-sel" aria-label="${T('Soru', 'Question')}">
-                <option value="">${T('Bir soru seç', 'Pick a question')}</option>${opts}
-              </select>
-              <textarea class="ui-field" id="po-prompt-in" rows="2" maxlength="${PROFILE_ANSWER_LEN}" aria-label="${T('Cevabın', 'Your answer')}" placeholder="${T('Cevabın', 'Your answer')}">${esc(d.a)}</textarea>
-              <div class="po-prompt-foot">
-                <button type="button" class="ui-btn ui-small" data-piece-save>${T('Kaydet', 'Save')}</button>
-                ${cancel}
-                <span class="po-prompt-count" id="po-prompt-count">${d.a.length}/${PROFILE_ANSWER_LEN}</span>
-              </div>`;
-    };
-    // What there is to choose from, less what is already up.
-    const LIST = 8;
-    const choices = (list, none) => {
-      if (list === undefined) return `<p class="ui-note">${T('Bakılıyor…', 'Looking…')}</p>`;
-      if (list === null) return `<p class="ui-note">${T('Şu an bakılamadı, sonra tekrar dene.', 'Could not look just now, try again later.')}</p>`;
-      if (!list.length) return `<div class="ui-empty">${none}</div>`;
-      const shown = state.pieceAll ? list : list.slice(0, LIST);
-      return shown.map(p => `<button type="button" class="ui-box po-pl" data-piece-put="${esc(JSON.stringify(p))}">${lines(words(p))}</button>`).join('')
-        + (list.length > shown.length ? `<button type="button" class="ui-link" data-piece-all>${T(`${list.length - shown.length} tane daha`, `Show ${list.length - shown.length} more`)}</button>` : '');
-    };
-    const adder = () => {
-      const kinds = piecesOn(profile)
-        ? [['prompt', T('Soru', 'Question')], ['event', T('Etkinlik', 'Event')], ['won', T('Başarı', 'Achievement')], ['games', T('Oyunlar', 'Games')]].filter(k => k[0] !== 'games' || !pieces.some(p => p.t === 'games'))
-        : [];
-      const kind = kinds.length ? state.pieceKind : 'prompt';
-      const up = (t, k) => pieces.filter(p => p.t === t).map(p => p[k]);
-      const evs = state.line ? state.ownEvents : undefined;
-      const day = state.line ? state.line.day : undefined;
-      const inner = kind === 'prompt' ? promptForm(null, 'new')
-        : kind === 'event' ? choices(evs && evs.filter(e => !up('event', 'id').includes(e.id)).map(e => ({ t: 'event', id: e.id })),
-            up('event', 'id').length ? T('Düzenlediğin başka etkinlik yok.', 'You have put on no other events.') : T('Henüz bir etkinlik düzenlemedin.', 'You have not put on an event yet.'))
-        : kind === 'won' ? choices(state.won && state.won.filter(m => !up('won', 'k').includes(m.key)).map(m => ({ t: 'won', k: m.key })),
-            up('won', 'k').length ? T('Başka başarın yok.', 'You have no other achievements.') : T('Henüz bir başarın yok. Haftayı ilk beşte bitirirsen burada çıkar.', 'No achievements yet. Finish a week in the top five and it turns up here.'))
-        : kind === 'games' ? choices(day && (day.iso ? [{ t: 'games' }] : []), T('Daha oynamadın.', 'You have not played yet.'))
-        : '';
-      return `
-            <div class="ui-box po-prompt-ed">
-              ${kinds.length ? `<div class="ui-label">${T('Ne koyacaksın?', 'What will you put here?')}</div>
-              <div class="ui-chips po-kinds" role="radiogroup">${kinds.map(([k, w]) => `<button type="button" class="ui-chip" role="radio" data-piece-kind="${k}" aria-checked="${kind === k}">${w}</button>`).join('')}</div>` : ''}
-              ${inner}
-              ${kind === 'prompt' ? '' : `<div class="po-prompt-foot">${cancel}</div>`}
-              ${msg}
-            </div>`;
-    };
-
     const rows = pieces.map((p, i) => {
-      const w = words(p);
-      return stopHTML(w.icon, pieceOpen !== i
-        ? `<button type="button" class="ui-box po-pl po-pl-held" data-piece-open="${i}" aria-expanded="false">${lines(w, unsaved(p))}</button>`
-        : `<div class="ui-box po-prompt-ed">
-              ${p.t === 'prompt' ? promptForm(p, p) : `<div class="po-pl-full">${lines(w)}</div>
-              ${w.plan ? `<p class="ui-note">${T('Bunu, etkinliği kime açtıysan onlar görür.', 'Whoever you opened the event to sees this.')}</p>` : ''}
-              <div class="po-prompt-foot"><button type="button" class="ui-link" data-piece-close>${T('Kapat', 'Close')}</button></div>`}
-              ${tools(i)}
-              ${msg}
-            </div>`, w.won ? 'po-stop-won' : '');
+      const w = pieceWordsNow(p, state);
+      return stopHTML(w.icon, `<button type="button" class="ui-box po-pl po-pl-held" data-piece-open="${i}">
+              <span class="po-pl-q">${esc(w.label)}${pieceUnsaved(state, p)}</span><span class="po-pl-a">${w.title}</span>
+              ${pieces.length > 1 ? '<span class="po-grip" aria-hidden="true"></span>' : ''}
+            </button>`, w.won ? 'po-stop-won' : '');
     });
-    // Empty places: three to begin with, then always one more, up to the most.
-    if (pieceOpen === 'new') rows.push(stopHTML('plus', adder(), 'po-stop-off'));
-    else for (let i = pieces.length; i < Math.min(max, Math.max(3, pieces.length + 1)); i++) {
-      rows.push(stopHTML('plus', `<button type="button" class="po-pl po-pl-empty" data-piece-open="new" aria-expanded="false">+ ${piecesOn(profile) ? T('Bir şey koy', 'Put something here') : T('Bir soru seç', 'Pick a question')}${i === pieces.length ? unsaved('new') : ''}</button>`, 'po-stop-off'));
+    // One empty place at a time, until the page is full.
+    if (pieces.length < max) {
+      rows.push(stopHTML('plus', `<button type="button" class="po-pl po-pl-empty" data-piece-open="new">${piecesOn(profile) ? (en ? 'Put something here' : 'Bir şey koy') : (en ? 'Pick a question' : 'Bir soru seç')}${pieceUnsaved(state, 'new')}</button>`, 'po-stop-off'));
     }
     return `
         <section class="po-sec" id="po-pieces">
-          <div class="ui-label">${T('Sayfan', 'Your page')} · ${pieces.length}/${max}</div>
-          <p class="ui-note">${en ? 'Shown in this order.' : 'Bu sırayla görünür.'}${pieces.length > 1 ? `<br>${en ? 'Press and hold one to move it.' : 'Yerini değiştirmek için basılı tut, sürükle.'}` : ''}<br>${en ? 'An empty place is seen by nobody.' : 'Boş yeri kimse görmez.'}</p>
+          <div class="ui-label">${en ? 'Your page' : 'Sayfan'} · ${pieces.length}/${max}</div>
           <ol class="po-line po-line-ed">${rows.join('')}</ol>
-          ${pieceOpen == null ? msg : ''}
+          ${pieces.length > 1 ? `<p class="ui-note">${en ? 'Press and hold one to move it.' : 'Yerini değiştirmek için basılı tut, sürükle.'}</p>` : ''}
+          ${PIECE_MSG}
+        </section>`;
+  }
+
+  // What the 'piece' face is asking: 'kinds' (what will you put here?),
+  // 'asks' (which question?), 'answer', 'event', 'won', or 'up' for one
+  // that is on the page and has nothing to write.
+  function pieceStep(state) {
+    const { pieces, pieceOpen, pieceDrafts } = state;
+    if (pieceOpen !== 'new') {
+      const p = pieces[pieceOpen];
+      return p.t !== 'prompt' ? 'up' : state.pieceAsks ? 'asks' : 'answer';
+    }
+    const kind = piecesOn(state.profile) ? state.pieceKind : 'prompt';
+    if (!kind) return 'kinds';
+    if (kind !== 'prompt') return kind;
+    return state.pieceAsks || !(pieceDrafts.get('new') || {}).q ? 'asks' : 'answer';
+  }
+  function pieceTitle(state, en) {
+    const w = { kinds: ['Bir şey koy', 'Put something'], asks: ['Soru seç', 'Pick a question'], answer: ['Cevabın', 'Your answer'],
+      event: ['Etkinliklerin', 'Your events'], won: ['Başarıların', 'Achievements'], up: ['Sayfanda', 'On your page'] }[pieceStep(state)];
+    return w[en ? 1 : 0];
+  }
+  // "Geri" on this face is one question back; false when it leaves the face.
+  function pieceStepBack(state) {
+    const step = pieceStep(state), isNew = state.pieceOpen === 'new';
+    if (step === 'answer' && isNew) state.pieceAsks = true;
+    else if (step === 'asks' && !isNew) state.pieceAsks = false;
+    else if (isNew && step !== 'kinds' && piecesOn(state.profile)) { state.pieceKind = null; state.pieceAsks = false; }
+    else return false;
+    repaintPieces(state, true);
+    return true;
+  }
+  function pieceFaceHTML(state) {
+    const en = profileIsEn(state.I18N);
+    const T = (tr, eng) => esc(en ? eng : tr);
+    const { pieces, pieceOpen } = state;
+    const step = pieceStep(state);
+    const p = pieceOpen === 'new' ? null : pieces[pieceOpen];
+    const opt = (icon, attr, title, sub, off, won) => `<button type="button" class="po-opt${won ? ' po-stop-won' : ''}" ${attr}${off ? ' disabled' : ''}>
+              ${icon ? lineNodeHTML(icon) : ''}<span class="po-opt-w"><span class="ui-title">${title}</span>${sub ? `<span class="ui-sub">${sub}</span>` : ''}</span><b class="po-opt-go" aria-hidden="true">›</b>
+            </button>`;
+    const off = p ? `<button type="button" class="ui-link po-delete po-off" data-piece-del>${T('Sayfandan kaldır', 'Take it off your page')}</button>` : '';
+    let inner;
+    if (step === 'kinds') {
+      const games = pieces.some(x => x.t === 'games'), day = state.line && state.line.day;
+      inner = `<div class="ui-box po-opts">
+            ${opt('say', 'data-piece-kind="prompt"', T('Bir sorunun cevabı', 'An answer'), T('Seni anlatan bir soru seç, cevapla.', 'Pick a question about you and answer it.'))}
+            ${opt('event', 'data-piece-kind="event"', T('Bir etkinliğin', 'An event of yours'), T('Düzenlediğin etkinliklerden biri.', 'One you put on.'))}
+            ${opt('medal', 'data-piece-kind="won"', T('Bir başarın', 'An achievement'), T('Haftanın, ayın dereceleri.', 'Where you finished in a week or a month.'))}
+            ${opt('games', `data-piece-put="${esc(JSON.stringify({ t: 'games' }))}"`, T('Oyunların', 'Your games'),
+              games ? T('Sayfanda.', 'On your page.') : day && !day.iso ? T('Daha oynamadın.', 'You have not played yet.') : T('Son oynadığın günün sonuçları.', 'How your last day went.'), games || !(day && day.iso))}
+          </div>`;
+    } else if (step === 'asks') {
+      const cur = state.pieceDrafts.get(p || 'new') || p || {};
+      const taken = pieces.filter(x => x !== p && x.t === 'prompt').map(x => x.q);
+      inner = `<div class="ui-box po-opts">${PROFILE_PROMPTS.map(q =>
+        opt('', `data-piece-ask="${q.id}"${q.id === cur.q ? ' aria-current="true"' : ''}`, esc(en ? q.en : q.tr), taken.includes(q.id) ? T('Sayfanda.', 'On your page.') : '', taken.includes(q.id))).join('')}</div>`;
+    } else if (step === 'answer') {
+      const d = state.pieceDrafts.get(p || 'new') || p, q = profilePromptById(d.q);
+      inner = `<div class="po-answer">
+            <h3 class="ui-h">${q ? esc(en ? q.en : q.tr) : ''}</h3>
+            <textarea class="ui-field" id="po-prompt-in" rows="4" maxlength="${PROFILE_ANSWER_LEN}" aria-label="${T('Cevabın', 'Your answer')}" placeholder="${T('Kendi sözünle yaz', 'In your own words')}">${esc(d.a)}</textarea>
+            <div class="po-prompt-foot">
+              <button type="button" class="ui-link" data-piece-asks>${T('Başka soru seç', 'Another question')}</button>
+              <span class="po-prompt-count" id="po-prompt-count">${d.a.length}/${PROFILE_ANSWER_LEN}</span>
+            </div>
+            <button type="button" class="ui-btn ui-block" data-piece-save>${p ? T('Kaydet', 'Save') : T('Sayfama koy', 'Put it on my page')}</button>
+          </div>${off}`;
+    } else if (step === 'up') {
+      const w = pieceWordsNow(p, state);
+      inner = `<ol class="po-line">${stopHTML(w.icon, stopWordsHTML(w.label, w.title, w.sub), w.won ? 'po-stop-won' : '')}</ol>
+          ${w.plan ? `<p class="ui-note">${T('Bunu, etkinliği kime açtıysan onlar görür.', 'Whoever you opened the event to sees this.')}</p>` : ''}
+          ${off.replace('ui-link po-delete', 'ui-btn ui-ghost ui-danger ui-block')}`;
+    } else {
+      // What there is to choose from, less what is already up.
+      const LIST = 12, key = step === 'event' ? 'id' : 'k';
+      const up = pieces.filter(x => x.t === step).map(x => x[key]);
+      const from = step === 'event' ? (state.line ? state.ownEvents : undefined) : state.won;
+      const list = from && from.map(x => (step === 'event' ? { t: 'event', id: x.id } : { t: 'won', k: x.key })).filter(x => !up.includes(x[key]));
+      const none = step === 'event'
+        ? (up.length ? T('Düzenlediğin başka etkinlik yok.', 'You have put on no other events.') : T('Henüz bir etkinlik düzenlemedin.', 'You have not put on an event yet.'))
+        : (up.length ? T('Başka başarın yok.', 'You have no other achievements.') : `${T('Henüz bir başarın yok.', 'No achievements yet.')}<br>${T('Haftayı ilk beşte bitirirsen burada çıkar.', 'Finish a week in the top five and it turns up here.')}`);
+      const shown = list && (state.pieceAll ? list : list.slice(0, LIST));
+      inner = from === undefined ? `<p class="ui-note">${T('Bakılıyor…', 'Looking…')}</p>`
+        : !from ? `<p class="ui-note">${T('Şu an bakılamadı, sonra tekrar dene.', 'Could not look just now, try again later.')}</p>`
+        : !list.length ? `<div class="ui-empty">${none}</div>`
+        : `<div class="ui-box po-opts">${shown.map(x => { const w = pieceWordsNow(x, state);
+            return opt(w.icon, `data-piece-put="${esc(JSON.stringify(x))}"`, w.title, esc(w.label), false, w.won); }).join('')}</div>${
+            list.length > shown.length ? `<button type="button" class="ui-link" data-piece-all>${T(`${list.length - shown.length} tane daha`, `Show ${list.length - shown.length} more`)}</button>` : ''}`;
+    }
+    return `
+        <section class="po-sec po-piece" id="po-pieces">
+          ${inner}
+          ${PIECE_MSG}
         </section>`;
   }
   // Something it was waiting for has landed. Never under somebody typing.
-  function repaintPieces(state) {
+  function repaintPieces(state, pressed) {
     const cur = document.getElementById('po-pieces');
     // Nor under a piece in the hand: the drop repaints.
-    if (!cur || state.pieceDrag || cur.querySelector('#po-prompt-sel, #po-prompt-in')) return;
+    if (!cur || state.pieceDrag || (!pressed && cur.querySelector('#po-prompt-in'))) return;
     cur.outerHTML = piecesEditorHTML(state);
     wirePieces(state);
+    if (!pressed) return;
+    // The next question of the same face.
+    renderBar(state);
+    document.getElementById('profile-overlay-body').scrollTop = 0;
   }
 
   async function saveProfileFields(state, patch) {
@@ -6838,15 +6923,7 @@
       addTag(document.getElementById('po-tag-in').value, true);
     });
     sec.addEventListener('click', (e) => {
-      const opener = e.target.closest('[data-tags-open]');
-      if (opener) {
-        state.tagsOpen = true;
-        // "+ Etiket ekle" is ready to type into; a press on a tag only
-        // brings the ×s out, with no keyboard over them.
-        rerender(opener.dataset.tagsOpen === 'add');
-        return;
-      }
-      if (e.target.closest('[data-tags-close]')) { state.tagsOpen = false; rerender(false); return; }
+      if (e.target.closest('[data-tags-open]')) { goFace(state, 'tags'); return; }
       const del = e.target.closest('[data-tag-del]');
       if (del) {
         const tags = profileTags(state.profile).slice();
@@ -6863,35 +6940,38 @@
     const sec = document.getElementById('po-pieces');
     if (!sec) return;
     const en = profileIsEn(state.I18N);
-    const sel = document.getElementById('po-prompt-sel');
     const ta = document.getElementById('po-prompt-in');
     const say = (text) => { const m = document.getElementById('po-piece-msg'); if (m) m.textContent = text; };
     const at = state.pieceOpen;
     const key = at === 'new' ? 'new' : state.pieces[at];
-    const show = (next, kind) => {
-      state.pieceOpen = next;
-      state.pieceKind = kind || null;
-      state.pieceAll = false;
-      paint();
-    };
     const paint = () => {
       const cur = document.getElementById('po-pieces');
       if (!cur) return;
       cur.outerHTML = piecesEditorHTML(state);
       wirePieces(state);
     };
+    // An index, 'new', or null for the page itself.
+    const show = (next) => {
+      state.pieceKind = null;
+      state.pieceAll = state.pieceAsks = false;
+      if (next == null) { if (state.face === 'piece') goFace(state, 'customize'); else paint(); return; }
+      state.pieceOpen = next;
+      // What was half written there is what it opens on again.
+      if (next === 'new' && state.pieceDrafts.has('new')) state.pieceKind = 'prompt';
+      goFace(state, 'piece');
+    };
     // Written the moment something is put, moved or taken off.
-    const commit = async (next, open) => {
+    const commit = async (next) => {
       const out = next.map(p => Object.assign({}, p));
       const asked = out.filter(p => p.t === 'prompt').slice(0, PROFILE_PROMPT_COUNT).map(p => ({ q: p.q, a: p.a }));
       const patch = piecesOn(state.profile) ? { profile_items: out, profile_prompts: asked } : { profile_prompts: asked };
-      const were = Array.from(sec.querySelectorAll('button, select, textarea')).filter(x => !x.disabled);
+      const were = Array.from(sec.querySelectorAll('button, textarea')).filter(x => !x.disabled);
       were.forEach(x => { x.disabled = true; });
       try {
         await saveProfileFields(state, patch);
         Object.assign(state.profile, patch);
         state.pieces = next;
-        show(open == null ? null : open);
+        show(null);
         return true;
       } catch (err) {
         console.error('[profil sayfası]', err);
@@ -6900,16 +6980,28 @@
         return false;
       }
     };
-    const keep = () => {
-      const p = at === 'new' ? { q: '', a: '' } : key;
-      if (sel.value === p.q && ta.value === p.a) state.pieceDrafts.delete(key);
-      else state.pieceDrafts.set(key, { q: sel.value, a: ta.value });
+    const draft = () => state.pieceDrafts.get(key) || (at === 'new' ? { q: '', a: '' } : { q: key.q, a: key.a });
+    const keep = (d) => {
+      if (at !== 'new' && d.q === key.q && d.a === key.a) state.pieceDrafts.delete(key);
+      else state.pieceDrafts.set(key, d);
       say('');
     };
-    if (sel) sel.addEventListener('change', () => { keep(); if (sel.value && !ta.value) ta.focus(); });
     if (ta) ta.addEventListener('input', () => {
-      keep();
+      keep({ q: draft().q, a: ta.value });
       document.getElementById('po-prompt-count').textContent = `${ta.value.length}/${PROFILE_ANSWER_LEN}`;
+    });
+    // The arrow keys move the row they are on, for whoever cannot drag.
+    sec.addEventListener('keydown', async (e) => {
+      const b = e.target.closest('.po-pl-held'), by = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+      if (!b || !by) return;
+      e.preventDefault();
+      const from = Number(b.dataset.pieceOpen), to = from + by;
+      if (state.pieceDrag || to < 0 || to >= state.pieces.length) return;
+      const next = state.pieces.slice();
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      if (!await commit(next)) return;
+      const row = document.querySelector(`#po-pieces [data-piece-open="${to}"]`);
+      if (row) row.focus();
     });
     wirePieceDrag(state, sec, async (from, to) => {
       if (from === to) { state.pieceDrag = false; paint(); return; }
@@ -6928,39 +7020,38 @@
       if (!b || state.pieceDrag) return;
       const d = b.dataset, pieces = state.pieces;
       if (d.pieceOpen != null) {
-        const isNew = d.pieceOpen === 'new';
-        // What was half written there is what it opens on again.
-        show(isNew ? 'new' : Number(d.pieceOpen), isNew && state.pieceDrafts.has('new') ? 'prompt' : null);
+        show(d.pieceOpen === 'new' ? 'new' : Number(d.pieceOpen));
       } else if (d.pieceKind) {
-        show('new', d.pieceKind);
+        state.pieceKind = d.pieceKind; repaintPieces(state, true);
+      } else if (d.pieceAsks != null) {
+        state.pieceAsks = true; repaintPieces(state, true);
+      } else if (d.pieceAsk) {
+        keep({ q: d.pieceAsk, a: draft().a });
+        state.pieceAsks = false;
+        repaintPieces(state, true);
+        const box = document.getElementById('po-prompt-in');
+        if (box) box.focus({ preventScroll: true });
       } else if (d.pieceAll != null) {
         state.pieceAll = true; paint();
-      } else if (d.pieceClose != null) {
-        state.pieceDrafts.delete(key); show(null);
       } else if (d.piecePut) {
         commit(pieces.concat(JSON.parse(d.piecePut)));
       } else if (d.pieceDel != null) {
         if (await commit(pieces.filter((_, i) => i !== at))) state.pieceDrafts.delete(key);
-      } else if (d.pieceMove) {
-        const to = at + Number(d.pieceMove), next = pieces.slice();
-        next.splice(to, 0, next.splice(at, 1)[0]);
-        commit(next, to);
       } else if (d.pieceSave != null) {
-        const a = ta.value.replace(/\s+/g, ' ').trim();
-        if (!sel.value) { say(en ? 'Pick a question first.' : 'Önce bir soru seç.'); return; }
-        if (!a) { say(en ? 'Write an answer first.' : 'Önce bir cevap yaz.'); return; }
-        const p = { t: 'prompt', q: sel.value, a: a.slice(0, PROFILE_ANSWER_LEN) };
+        const a = ta.value.replace(/\s+/g, ' ').trim(), was = draft();
+        if (!a) { say(en ? 'Write an answer first.' : 'Önce bir cevap yaz.'); ta.focus(); return; }
+        const p = { t: 'prompt', q: was.q, a: a.slice(0, PROFILE_ANSWER_LEN) };
         const next = at === 'new' ? pieces.concat(p) : pieces.map((x, i) => (i === at ? p : x));
-        const draft = state.pieceDrafts.get(key);
         state.pieceDrafts.delete(key);
-        if (!(await commit(next)) && draft) state.pieceDrafts.set(key, draft);
+        if (!(await commit(next)) && was.a) state.pieceDrafts.set(key, was);
       }
     });
   }
 
   // A piece is held until it lifts, then carried up or down the rail; the
   // others make room as it passes and it drops into the gap. A finger that
-  // moves before the lift is scrolling. A mouse may simply start dragging.
+  // moves before the lift is scrolling. By its grip, or with a mouse, a piece
+  // may simply be dragged.
   const PIECE_HOLD_MS = 260;
   function wirePieceDrag(state, sec, drop) {
     let g = null;   // the press, and once lifted the drag
@@ -7021,8 +7112,7 @@
       if (!sec.isConnected) { state.pieceDrag = false; forget(); return; }
       if (g.scroller) {
         const r = g.scroller.getBoundingClientRect();
-        const bar = g.scroller.querySelector('.po-actions');
-        const top = Math.max(r.top, bar ? bar.getBoundingClientRect().bottom : 0) + 56;
+        const top = r.top + (parseFloat(getComputedStyle(g.scroller).paddingTop) || 0) + 56;
         const foot = Math.min(r.bottom, innerHeight) - 72;
         const past = g.y < top ? g.y - top : g.y > foot ? g.y - foot : 0;
         // No further than the pieces themselves go.
@@ -7039,9 +7129,8 @@
       g.y = e.clientY;
       if (g.up) return;
       const far = Math.hypot(e.clientX - g.x1, e.clientY - g.y1);
-      if (e.pointerType === 'mouse' ? far > 5 : far > 9) {
-        if (e.pointerType === 'mouse') lift(); else forget();
-      }
+      const now = g.grip || e.pointerType === 'mouse';
+      if (now ? far > 5 : far > 9) { if (now) lift(); else forget(); }
     };
     const land = (to) => {
       const { rows, box, from } = g;
@@ -7069,7 +7158,7 @@
     sec.addEventListener('pointerdown', (e) => {
       const b = e.target.closest('.po-pl-held');
       if (g || state.pieceDrag || !b || b.disabled || e.button || !e.isPrimary || state.pieces.length < 2) return;
-      g = { id: e.pointerId, from: Number(b.dataset.pieceOpen), x1: e.clientX, y1: e.clientY, y: e.clientY };
+      g = { id: e.pointerId, from: Number(b.dataset.pieceOpen), x1: e.clientX, y1: e.clientY, y: e.clientY, grip: !!e.target.closest('.po-grip') };
       if (e.pointerType !== 'mouse') g.timer = setTimeout(lift, PIECE_HOLD_MS);
       addEventListener('pointermove', move);
       addEventListener('pointerup', up);
@@ -7119,14 +7208,14 @@
   // facts first, the two ways out last. Which blocks a page shows is
   // PROFILE_SECTIONS'.
   function settingsPageHTML(state) {
-    const { I18N, user, profile, sponsoredList, kefilOfUser, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, customizing } = state;
-    // Three faces, one at a time: Profil ('account', where it opens) is
-    // this member's page as everybody else sees it and nothing on it can be
-    // changed; Kişiselleştir is what they see and you choose (badges,
-    // avatar, tags, the pieces of the page); Ayarlar is yours alone (the app's colours,
-    // the kefil code and the people vouched for, the account, the way out).
-    const face = state.face || (customizing ? 'customize' : 'account');
-    const onAccount = face === 'account';
+    const { I18N, user, profile, sponsoredList, kefilOfUser, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt } = state;
+    // One face at a time (see goFace): Profil ('account') is this member's
+    // page as everybody else sees it; Kişiselleştir the same page with
+    // everything on it pressable, and a face per thing under it; Ayarlar is
+    // theirs alone (the app's colours, the kefil code and the people vouched
+    // for, the account, the way out).
+    const face = state.face;
+    const onAccount = face === 'account', editing = face === 'customize';
     const show = sectionsFor(state.page);
     const t = (k) => (I18N && I18N.t) ? I18N.t(k) : k;
     const firstName = profile?.first_name || '';
@@ -7151,24 +7240,25 @@
     // lang="tr" whatever the reader chose, so the sheet says which it is
     // in ("Sign out" would otherwise print "SİGN OUT").
     const lang = (I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr';
-    const extrasEd = customizing && show.settings && profileExtrasOn(profile);
-    if (extrasEd) ensurePieces(state);
-    state.badgeSlot = null;   // the list of badges starts shut on every face
+    const extras = show.settings && profileExtrasOn(profile);
+    if (extras) ensurePieces(state);
+    const en = lang === 'en';
+    if (face === 'avatar') return `<div class="po-page" lang="${lang}">${avatarFaceHTML(state)}</div>`;
+    if (face === 'badges') return `
+      <div class="po-page" lang="${lang}">
+        <div class="po-head po-stage"><div class="po-in">${badgesRowHTML(profile, I18N, true, state.badgeSlot)}</div></div>
+        <div class="po"><div id="po-badge-pick">${badgePickerHTML(state)}</div></div>
+      </div>`;
+    if (face === 'tags' || face === 'piece') return `
+      <div class="po-page" lang="${lang}"><div class="po">${face === 'tags' ? profileTagsEditorHTML(state) : piecesEditorHTML(state)}</div></div>`;
     return `
       <div class="po-page" lang="${lang}">
-        ${headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, badges: customizing ? 'edit' : onAccount ? 'show' : '', tags: onAccount, editable: true, customizing })}
+        ${face === 'settings' ? '' : headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, badges: editing ? 'edit' : 'show', edit: editing })}
         ${onAccount && show.line ? bandHTML(user.id) : ''}
       <div class="po">
-        ${(show.settings || show.account) ? `
-        <div class="po-actions">
-          ${[['account', 'profile.tab.profil', true], ['customize', 'profile.customize', show.settings], ['settings', 'profile.tab.ayarlar', true]]
-            .filter(x => x[2]).map(([k, label]) => `<button type="button" class="ui-btn ui-ghost ui-block" id="po-${k}" data-face="${k}" aria-pressed="${face === k}">${esc(t(label))}</button>`).join('')}
-        </div>` : ''}
-        <div id="po-badge-pick"></div>
-
-        ${customizing ? avatarStepsHTML(state) : ''}
-
-        ${extrasEd ? profileTagsEditorHTML(state) + piecesEditorHTML(state) : ''}
+        ${editing ? `<p class="ui-body po-how">${en ? 'Press what you want to change.<br>It is saved by itself.' : 'Değiştirmek istediğine bas.<br>Kendiliğinden kaydedilir.'}</p>` : ''}
+        ${editing && extras ? profileTagsEditorHTML(state) + piecesEditorHTML(state) : ''}
+        ${onAccount && show.line ? profileTagsHTML(profile) : ''}
 
         ${face === 'settings' && show.settings ? `
         <section class="po-sec">
@@ -7214,7 +7304,7 @@
     if (!line) return profilePieces(profile).length ? '<div class="po-games-wait"></div>' : '';
     const kefil = k ? esc((`${k.first_name || ''} ${k.last_name || ''}`.trim() || I18N.t('profile.unnamed')).toLocaleUpperCase('tr-TR')) : '';
     const bare = profileExtrasOn(profile) && !profilePieces(profile).length
-      ? `<button type="button" class="po-pl po-pl-empty" data-go-customize>+ ${esc(en ? 'Put something on your page' : 'Sayfana bir şey koy')}</button>` : '';
+      ? `<button type="button" class="po-pl po-pl-empty" data-go-customize>${esc(en ? 'Put something on your page' : 'Sayfana bir şey koy')}</button>` : '';
     return bare + publicBodyHTML({ line, profile, kefil, events: state.ownEvents, I18N });
   }
 
@@ -7222,11 +7312,18 @@
     const { sb, I18N, user } = state;
     const t = (k) => (I18N && I18N.t) ? I18N.t(k) : k;
 
-    wireBadges(state);
-    wireHairCarousel(state);
-    wireHatCarousel(state);
-    wireAccessoryCarousel(state);
-    wireShirtCarousel(state);
+    if (state.face !== 'account' && state.face !== 'settings') askBadgeFacts(state);
+    if (state.face === 'badges') wireBadges(state);
+    wireAvatarFace(state);
+    const av = document.getElementById('po-avatar-edit');
+    if (av) av.addEventListener('click', () => goFace(state, 'avatar'));
+    // On Kişiselleştir a place under the name opens the face it is filled on.
+    if (state.face === 'customize') document.querySelectorAll('#po-badges [data-badge-slot]').forEach(b => b.addEventListener('click', () => {
+      state.badgeSlot = Number(b.dataset.badgeSlot);
+      const there = badgePlaces(state.profile)[state.badgeSlot];
+      if (there) state.badgeTab = badgeKind(there);
+      goFace(state, 'badges');
+    }));
     // Every block below is optional: which ones exist depends on the page
     // this was opened from (see PROFILE_SECTIONS). The petek is no
     // longer one of them — it is a page of its own now (Hane), with its
@@ -7240,7 +7337,7 @@
         if (!box) return;
         box.innerHTML = ownPublicHTML(state);
         const go = box.querySelector('[data-go-customize]');
-        if (go) go.addEventListener('click', () => showFace('customize'));
+        if (go) go.addEventListener('click', () => goFace(state, 'customize'));
         fillBand(sb, user.id, I18N, document.getElementById('profile-overlay-body'), state.line.sozcu, state.profile);
       };
       if (state.line) paint();
@@ -7249,19 +7346,6 @@
         state.lineAsk.then(([line, events]) => { state.line = line; state.ownEvents = events; paint(); });
       }
     }
-    // The three faces, one press each. A face always opens at rest, with
-    // nothing on it unfolded.
-    function showFace(face) {
-      if (state.face === face) return;
-      state.face = face;
-      state.tagsOpen = false;
-      state.pieceOpen = null;
-      state.customizing = face === 'customize';
-      renderOverlayBody();
-      const body = document.getElementById('profile-overlay-body');
-      if (body) body.scrollTop = 0;
-    }
-    document.querySelectorAll('.po-actions [data-face]').forEach(b => b.addEventListener('click', () => showFace(b.dataset.face)));
     wireProfileTagsEditor(state);
     wirePieces(state);
     askWon(state);
@@ -7324,81 +7408,8 @@
     const el = document.getElementById('po-avatar-msg');
     if (!el) return;
     el.textContent = text;
-    el.classList.add('show');
     clearTimeout(_ovAvatarMsgTimer);
-    _ovAvatarMsgTimer = setTimeout(() => el.classList.remove('show'), 5000);
-  }
-
-  // Every copy of the reader's avatar that carries the preview id. The
-  // petek (mounted early and kept shut) draws the reader's own hexagon
-  // with this same id, so getElementById alone finds ITS copy first and
-  // the sheet's cover never repainted until reopened. Paint them all.
-  function paintAvatarPreviews(html, locked) {
-    document.querySelectorAll('#po-avatar-preview').forEach(el => {
-      el.innerHTML = html;
-      el.classList.toggle('locked', !!locked);
-    });
-  }
-
-  // Wires the hair row's prev/next arrows. Browsing is purely local — `idx`
-  // tracks whatever hair is currently shown, independent of what's actually
-  // saved — and each step immediately picks it (hair is never locked, so
-  // this always commits). All four carousels render into the same
-  // #po-avatar-preview, using the *other* three's current value for the
-  // layers they don't control (state.avatarHat/avatarAccessory/avatarShirt
-  // here).
-  function wireHairCarousel(state) {
-    const prevBtn = document.getElementById('po-hair-prev');
-    const nextBtn = document.getElementById('po-hair-next');
-    const previewEl = document.getElementById('po-avatar-preview');
-    if (!prevBtn || !nextBtn || !previewEl) return;
-
-    let idx = hairOptionIndex(worn(state, 'avatarHair'));
-
-    function render() {
-      const hair = AVATAR_HAIR_OPTIONS[idx].value;
-      paintAvatarPreviews(avatarPreviewHTML(hair, worn(state, 'avatarHat'), worn(state, 'avatarAccessory'), worn(state, 'avatarShirt'), false), false);
-      setStepValue('hair', AVATAR_HAIR_OPTIONS[idx], false, state.I18N);
-    }
-
-    function step(delta) {
-      idx = (idx + delta + AVATAR_HAIR_OPTIONS.length) % AVATAR_HAIR_OPTIONS.length;
-      render();
-      pickOverlayHair(AVATAR_HAIR_OPTIONS[idx].value, state);
-    }
-
-    prevBtn.addEventListener('click', () => step(-1));
-    nextBtn.addEventListener('click', () => step(1));
-  }
-
-  // Wires the hat row's prev/next arrows — same immediate-pick convention,
-  // except landing on a locked hat shows it (with the lock badge) on the
-  // shared preview without committing, so browsing further or away doesn't
-  // leave a half-saved state (see pickOverlayHat's own lock check, which is
-  // the actual source of truth — this is just the matching visual).
-  function wireHatCarousel(state) {
-    const prevBtn = document.getElementById('po-hat-prev');
-    const nextBtn = document.getElementById('po-hat-next');
-    const previewEl = document.getElementById('po-avatar-preview');
-    if (!prevBtn || !nextBtn || !previewEl) return;
-
-    let idx = hatOptionIndex(worn(state, 'avatarHat'));
-
-    function render() {
-      const opt = AVATAR_HAT_OPTIONS[idx];
-      const locked = !!opt.requiresSozcuCount && (state.sozcuCount || 0) < opt.requiresSozcuCount;
-      paintAvatarPreviews(avatarPreviewHTML(worn(state, 'avatarHair'), opt.value, worn(state, 'avatarAccessory'), worn(state, 'avatarShirt'), locked), locked);
-      setStepValue('hat', opt, locked, state.I18N);
-    }
-
-    function step(delta) {
-      idx = (idx + delta + AVATAR_HAT_OPTIONS.length) % AVATAR_HAT_OPTIONS.length;
-      render();
-      pickOverlayHat(AVATAR_HAT_OPTIONS[idx].value, state);
-    }
-
-    prevBtn.addEventListener('click', () => step(-1));
-    nextBtn.addEventListener('click', () => step(1));
+    _ovAvatarMsgTimer = setTimeout(() => { el.textContent = ''; }, 5000);
   }
 
   const accessoryBadge = (opt) => BADGES.find(b => b.id === opt.badge);
@@ -7410,70 +7421,8 @@
       : `${opt.label} takabilmen için ${badgeName(b, en)} rozetini alman lazım. `) + badgeBoardSay(b, state, en);
   }
 
-  // Wires the accessory row's prev/next arrows. A locked one is
-  // shown with the lock and what opens it, and never commits.
-  function wireAccessoryCarousel(state) {
-    const prevBtn = document.getElementById('po-accessory-prev');
-    const nextBtn = document.getElementById('po-accessory-next');
-    const previewEl = document.getElementById('po-avatar-preview');
-    if (!prevBtn || !nextBtn || !previewEl) return;
-
-    let idx = accessoryOptionIndex(worn(state, 'avatarAccessory'));
-
-    function render() {
-      const opt = AVATAR_ACCESSORY_OPTIONS[idx];
-      const locked = accessoryLocked(opt, state);
-      paintAvatarPreviews(avatarPreviewHTML(worn(state, 'avatarHair'), worn(state, 'avatarHat'), opt.value, worn(state, 'avatarShirt'), locked), locked);
-      setStepValue('accessory', opt, locked, state.I18N);
-      const say = document.getElementById('po-accessory-lock');
-      if (say) say.textContent = locked ? accessoryLockSay(opt, state) : '';
-    }
-
-    function step(delta) {
-      idx = (idx + delta + AVATAR_ACCESSORY_OPTIONS.length) % AVATAR_ACCESSORY_OPTIONS.length;
-      render();
-      pickOverlayAccessory(AVATAR_ACCESSORY_OPTIONS[idx].value, state);
-    }
-
-    // The board has answered while a locked one was up: say it with the
-    // numbers, or put it on if it turns out to be theirs.
-    state.onBoard = () => {
-      if (!prevBtn.isConnected || AVATAR_ACCESSORY_OPTIONS[idx].value === worn(state, 'avatarAccessory')) return;
-      render();
-      pickOverlayAccessory(AVATAR_ACCESSORY_OPTIONS[idx].value, state);
-    };
-
-    prevBtn.addEventListener('click', () => step(-1));
-    nextBtn.addEventListener('click', () => step(1));
-  }
-
-  // Wires the shirt row's prev/next arrows — never locked, like the hair.
-  function wireShirtCarousel(state) {
-    const prevBtn = document.getElementById('po-shirt-prev');
-    const nextBtn = document.getElementById('po-shirt-next');
-    const previewEl = document.getElementById('po-avatar-preview');
-    if (!prevBtn || !nextBtn || !previewEl) return;
-
-    let idx = shirtOptionIndex(worn(state, 'avatarShirt'));
-
-    function render() {
-      const shirt = AVATAR_SHIRT_OPTIONS[idx].value;
-      paintAvatarPreviews(avatarPreviewHTML(worn(state, 'avatarHair'), worn(state, 'avatarHat'), worn(state, 'avatarAccessory'), shirt, false), false);
-      setStepValue('shirt', AVATAR_SHIRT_OPTIONS[idx], false, state.I18N);
-    }
-
-    function step(delta) {
-      idx = (idx + delta + AVATAR_SHIRT_OPTIONS.length) % AVATAR_SHIRT_OPTIONS.length;
-      render();
-      pickOverlayShirt(AVATAR_SHIRT_OPTIONS[idx].value, state);
-    }
-
-    prevBtn.addEventListener('click', () => step(-1));
-    nextBtn.addEventListener('click', () => step(1));
-  }
-
   // WHAT IS WORN IS SAVED ONE WRITE AT A TIME. With a dozen options the
-  // arrows are pressed faster than a write comes back, and writes let loose
+  // pictures are pressed faster than a write comes back, and writes let loose
   // together can land out of order. So a press only says what is wanted
   // (`avatarWant`), and one loop per column writes the newest wish until the
   // row holds it. `worn` is what the previews draw: the wish, else the row.
@@ -7489,31 +7438,12 @@
       const v = want[key];
       const { data, error } = await sb.from('profiles').update({ [AVATAR_COLS[key]]: v }).eq('id', user.id).select('id');
       if (want[key] !== v) { if (!error && data && data.length) state[key] = v; continue; }
-      if (error) { delete want[key]; showOverlayAvatarMsg('Avatar kaydedilemedi: ' + error.message); return; }
-      if (!data || data.length === 0) { delete want[key]; showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return; }
+      if (error) { delete want[key]; paintAvatarFace(state); showOverlayAvatarMsg('Avatar kaydedilemedi: ' + error.message); return; }
+      if (!data || data.length === 0) { delete want[key]; paintAvatarFace(state); showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return; }
       state[key] = v;
     }
     delete want[key];
     if (typeof state.onAvatarChange === 'function') state.onAvatarChange(state.avatarHair, state.avatarHat, state.avatarAccessory, state.avatarShirt);
-  }
-
-  const pickOverlayHair = (hair, state) => saveAvatar(state, 'avatarHair', hair);
-  const pickOverlayShirt = (shirt, state) => saveAvatar(state, 'avatarShirt', shirt);
-
-  function pickOverlayHat(hat, state) {
-    const { sozcuCount } = state;
-    const opt = AVATAR_HAT_OPTIONS.find(o => o.value === hat);
-    if (opt && opt.requiresSozcuCount && (sozcuCount || 0) < opt.requiresSozcuCount) {
-      showOverlayAvatarMsg(`Bu şapka kilitli — ${opt.requiresSozcuCount} kez Sözcü olmak gerekiyor (${sozcuCount || 0}/${opt.requiresSozcuCount}).`);
-      return;
-    }
-    return saveAvatar(state, 'avatarHat', hat);
-  }
-
-  function pickOverlayAccessory(accessory, state) {
-    const opt = AVATAR_ACCESSORY_OPTIONS.find(o => o.value === accessory);
-    if (opt && accessoryLocked(opt, state)) return;
-    return saveAvatar(state, 'avatarAccessory', accessory);
   }
 
   // ══════════════════════════════════════════════════════════════
