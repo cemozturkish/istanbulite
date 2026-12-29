@@ -5890,6 +5890,10 @@ question points outward — a place, an evening, something to teach or argue abo
   only what this member really has; a press puts it up and saves. Pressing one that is up opens it alone:
   ↑ ↓, Kaldır, and for a question its form. An answer typed and not saved is kept while the sheet is open and
   its line says "Kaydedilmedi" (`pieceDrafts`).
+- **A piece is moved by holding it** (`wirePieceDrag`): after 260ms it lifts off the rail, is carried up or
+  down while the others make room and the sheet scrolls along at its ends, and saves where it is dropped.
+  A finger that moves sooner is scrolling; a mouse just drags. ↑ ↓ stay for whoever cannot drag. Nothing
+  may repaint the editor while `state.pieceDrag` is on.
 - Gated on the database: a row without `profile_prompts` draws nothing and offers no editor; the
   member sheet asks for the two columns in a separate query so it still opens without them.
 - Reported like the rest of a member, from Şikayet et at the foot of their sheet.
