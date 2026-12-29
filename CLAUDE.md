@@ -2837,7 +2837,8 @@ bottom so its last row of cards clears the tab bar, and one copy left behind is 
 end up different heights. The game pages hide the bottom bar outright for their fullscreen board.
 
 **On a phone the bottom bar and the logo on it are one drawing, scaled with the screen's width**
-(`--fb-logo-w` 35.5vw, `--navbar-h` 8.65vw, `--fb-mark-foot` 2.3vw on project.html's body): the logo is
+(`--fb-logo-w` 184/430, `--navbar-h` 34/430, `--fb-mark-foot` 9/430 of the width, on project.html's body; the
+reference is how it stands on the owner's own 430px iPhone, so never change those three without being asked): the logo is
 the same share of every phone and stands over the bar's edge by the same part of itself. Never give one
 of the three a fixed number on a phone, or the logo sinks into the bar on a small one and climbs out of it
 on a big one.

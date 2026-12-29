@@ -2333,12 +2333,14 @@
        every phone: over the bar's edge by the same part of itself, and
        the same part of the screen wide. It used to be "what the two
        words leave" over a bar of a fixed height: inside the bar at 320px,
-       a long way out of it at 440. The numbers are a 393px phone's. */
+       a long way out of it at 440. The numbers are the owner's own
+       430px phone's as it always stood there (184 / 34 / 9): that is the
+       reference, and every other phone is it, scaled. */
     @media (max-width: 768px) {
       body {
-        --fb-logo-w: min(35.5vw, 208px);
-        --navbar-h: min(8.65vw, 50.7px);
-        --fb-mark-foot: min(2.3vw, 13.5px);
+        --fb-logo-w: min(calc(100vw * 184 / 430), 208px);
+        --navbar-h: min(calc(100vw * 34 / 430), 38.4px);
+        --fb-mark-foot: min(calc(100vw * 9 / 430), 10.2px);
       }
     }
     /* The KÜTÜPHANE word, while the news is parked (NEWS_ENABLED).
