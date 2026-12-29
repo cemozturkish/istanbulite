@@ -2799,7 +2799,7 @@
   function pieceStopHTML(p, { events, day, en }) {
     if (p.t === 'prompt') {
       const q = profilePromptById(p.q);
-      return stopHTML('say', `<div class="po-tile po-ask"><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`, 'po-stop-ask');
+      return stopHTML('say', `<div class="po-tile po-ask"><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a" lang="${tagLang(p.a)}">${esc(p.a)}</p></div>`, 'po-stop-ask');
     }
     if (p.t === 'games') return lineDayStopHTML(day, en);
     if (p.t === 'won') return `<li class="po-stop po-stop-won" data-won="${esc(p.k)}">${lineNodeHTML('medal')}<div class="po-stop-t">…</div></li>`;
@@ -6758,7 +6758,7 @@
   // null: it is not there any more. undefined: not known (yet).
   function pieceWords(p, state) {
     const en = profileIsEn(state.I18N);
-    if (p.t === 'prompt') { const q = profilePromptById(p.q); return { icon: 'say', label: en ? q.en : q.tr, title: esc(p.a) }; }
+    if (p.t === 'prompt') { const q = profilePromptById(p.q); return { icon: 'say', label: en ? q.en : q.tr, title: `<span lang="${tagLang(p.a)}">${esc(p.a)}</span>`, caps: true }; }
     if (p.t === 'games') {
       const day = state.line && state.line.day;
       return { icon: 'games', label: en ? 'Games' : 'Oyunlar', title: esc((en ? 'The last day you played' : 'Son oynadığın gün') + (day && day.iso ? ` · ${lineDayText(day.iso, en)}` : '')) };
@@ -6793,7 +6793,7 @@
     const max = pieceMax(profile);
     const rows = pieces.map((p, i) => {
       const w = pieceWordsNow(p, state);
-      return stopHTML(w.icon, `<button type="button" class="ui-box po-pl po-pl-held" data-piece-open="${i}">
+      return stopHTML(w.icon, `<button type="button" class="ui-box po-pl po-pl-held${w.caps ? ' po-pl-caps' : ''}" data-piece-open="${i}">
               <span class="po-pl-q">${esc(w.label)}${pieceUnsaved(state, p)}</span><span class="po-pl-a">${w.title}</span>
               ${pieces.length > 1 ? '<span class="po-grip" aria-hidden="true"></span>' : ''}
             </button>`, w.won ? 'po-stop-won' : '');
@@ -6868,7 +6868,7 @@
     } else if (step === 'answer') {
       const d = state.pieceDrafts.get(p || 'new') || p, q = profilePromptById(d.q);
       inner = `<div class="po-answer">
-            <h3 class="ui-h">${q ? esc(en ? q.en : q.tr) : ''}</h3>
+            <h3 class="ui-h po-caps">${q ? esc(en ? q.en : q.tr) : ''}</h3>
             <textarea class="ui-field" id="po-prompt-in" rows="4" maxlength="${PROFILE_ANSWER_LEN}" aria-label="${T('Cevabın', 'Your answer')}" placeholder="${T('Kendi sözünle yaz', 'In your own words')}">${esc(d.a)}</textarea>
             <div class="po-prompt-foot">
               <button type="button" class="ui-link" data-piece-asks>${T('Başka soru seç', 'Another question')}</button>

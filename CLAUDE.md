@@ -5867,7 +5867,8 @@ A profile reads like a card you could walk up to somebody about. Under the name 
 born is a badge now, not a tag (`show_birthplace` stays in the database and nothing reads it). Then
 the **pieces** (see "The line"). A question piece is one of
 `PROFILE_PROMPTS` in profile-card.js answered in the member's own words (≤160 characters;
-question small and quiet, answer large). Every
+question small and quiet, answer large, **both printed in capitals** (the owner's call; the answer with its own
+`lang` from `tagLang`), and stored and typed as written). Every
 question points outward — a place, an evening, something to teach or argue about.
 
 - Columns: `profile_tags text[]`, `show_birthplace boolean`, `profile_prompts jsonb` (`[{q, a}]`,
