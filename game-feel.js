@@ -115,12 +115,13 @@ function buzz(kind) {
     const cap = window.Capacitor || (window.parent && window.parent !== window && window.parent.Capacitor);
     const H = cap && cap.Plugins && cap.Plugins.Haptics;
     if (H) {
-      if (kind === 'miss') H.notification({ type: 'ERROR' });
+      // Wrong is the one that must be felt: the phone's own error, then a thud.
+      if (kind === 'miss') { H.notification({ type: 'ERROR' }); setTimeout(() => H.impact({ style: 'HEAVY' }), 260); }
       else if (kind === 'win') H.notification({ type: 'SUCCESS' });
       else H.impact({ style: kind === 'hit' ? 'MEDIUM' : 'LIGHT' });
       return;
     }
-    if (navigator.vibrate) navigator.vibrate(kind === 'miss' ? [35, 45, 35] : kind === 'win' ? [20, 40, 20, 40, 60] : 14);
+    if (navigator.vibrate) navigator.vibrate(kind === 'miss' ? [60, 45, 60, 45, 110] : kind === 'win' ? [20, 40, 20, 40, 60] : 14);
   } catch (e) {}
 }
 

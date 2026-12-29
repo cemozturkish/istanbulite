@@ -262,13 +262,6 @@
       min-height: 0;
     }
 
-    .instructions {
-      text-align: center;
-      font-size: 0.85rem;
-      line-height: 1.4;
-      color: var(--muted);
-    }
-
     .mistakes {
       text-align: center;
       display: flex;
@@ -286,25 +279,42 @@
       transform: scale(0.85);
     }
 
-    .solved-groups {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    /* THE BOARD NEVER MOVES. It is four rows of one height from the first
+       tile to the last answer: a solved quote takes exactly one row, and
+       every line of text around the board has its room kept whether or not
+       it is saying anything. The two lists inside have no box of their
+       own, so a solved box and a tile stand in the same grid. --tm-row is
+       what the sheet has left over, between a pressable tile and a box
+       that holds a whole quote. */
+    .tm-board {
+      --tm-rest: 252px;
+      --tm-row: clamp(48px, calc((100dvh - var(--tm-rest)) / 4), 84px);
+      display: grid;
+      /* minmax(0, …), not a bare 1fr: a bare 1fr is minmax(auto, 1fr), so
+         one long fragment widened its whole column and pushed the fourth
+         one (and the Gönder button under it) off the edge of the board. */
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(4, var(--tm-row));
+      gap: 6px;
+      flex-shrink: 0;
     }
+    .tm-board[hidden] { display: none; }
+    .solved-groups, .words-grid { display: contents; }
 
     /* A solved quote is the house's box in its own colour: square, in
        the 2px ink border every card on the site stands in. */
     .solved-group {
-      padding: 12px 14px;
+      padding: 4px 12px;
       border: 2px solid var(--ink);
       border-radius: 0;
       color: var(--ink-deep);
       font-family: var(--font-ui);
       animation: slideIn 0.3s ease;
-      /* All four solved boxes are equalized to a shared height by JS
-         (equalizeSolvedGroupHeights()), floored to the word-card tuş's own
-         min-height — this just centers each box's content within that
-         shared height instead of letting it sit top-aligned. */
+      /* One row of the board, right across it; the words are made to fit
+         the row (fitSolved), never the row to the words. */
+      box-sizing: border-box;
+      grid-column: 1 / -1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -320,15 +330,15 @@
 
     .solved-quote {
       font-family: var(--font-ui);
-      font-size: 0.95rem;
+      font-size: calc(0.95rem * var(--fit, 1));
       font-weight: 700;
-      line-height: 1.4;
-      margin-bottom: 6px;
+      line-height: 1.25;
+      margin-bottom: 4px;
     }
 
     .solved-source {
       font-family: var(--font-ui);
-      font-size: 0.66rem;
+      font-size: calc(0.66rem * var(--fit, 1));
       font-weight: 800;
       letter-spacing: 0.14em;
       text-transform: uppercase;
@@ -336,19 +346,10 @@
 
     .solved-tumcul {
       font-family: var(--font-ui);
-      font-size: 0.75rem;
+      font-size: calc(0.75rem * var(--fit, 1));
       margin-top: 4px;
     }
     .solved-tumcul .name { font-weight: 700; }
-
-    .words-grid {
-      display: grid;
-      /* minmax(0, …), not a bare 1fr: a bare 1fr is minmax(auto, 1fr), so
-         one long fragment widened its whole column and pushed the fourth
-         one (and the Gönder button under it) off the edge of the board. */
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-    }
 
     /* A fragment is a thing that is pressed, so it is the house's box
        with its foot (ui.css): square, 2px ink, a 5px base it sinks into.
@@ -371,8 +372,9 @@
       -webkit-tap-highlight-color: transparent;
       font-family: var(--font-ui);
       line-height: 1.25;
-      min-height: 60px;
+      min-height: 0;
       min-width: 0;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -391,6 +393,7 @@
       display: flex;
       gap: 8px;
       justify-content: center;
+      margin-top: var(--tm-foot, 20px);
     }
     .controls .ui-btn { flex: 1 1 0; min-width: 0; max-width: 11rem; padding-left: 6px; padding-right: 6px; }
     /* Three buttons share a 320px sheet: the type and its tracking step
@@ -402,8 +405,11 @@
 
     .game-status {
       text-align: center;
+      box-sizing: border-box;
+      height: 30px;
       font-size: 0.66rem;
-      min-height: 24px;
+      line-height: 1.2;
+      white-space: nowrap;
       font-weight: 800;
       font-family: var(--font-ui);
       letter-spacing: 0.14em;
@@ -422,6 +428,7 @@
       font-size: 0.72rem;
       color: var(--muted);
       flex-shrink: 0;
+      min-height: 1.4em;
     }
 
     .dist-bar-wrap {
@@ -710,14 +717,8 @@
       60% { transform: translateX(-5px) translateY(-2px); }
       80% { transform: translateX(5px) translateY(-2px); }
     }
-    @keyframes shake-base {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-5px); }
-      40% { transform: translateX(5px); }
-      60% { transform: translateX(-5px); }
-      80% { transform: translateX(5px); }
-    }
-    .word-card.shake { animation: shake-base 0.35s ease; }
+    .word-card.shake { animation: tm-no 0.5s ease; border-color: var(--ink-red); background: var(--ink-red); }
+    @keyframes tm-no { 0%, 100% { translate: 0; } 12%, 60% { translate: -7px; } 24%, 72% { translate: 7px; } 36%, 84% { translate: -5px; } 48%, 92% { translate: 4px; } }
 
     /* ══ THE FEEL ══ The sound, the touch and the particles are
        game-feel.js, the end is game-rise.js; what moves on the board is
@@ -745,10 +746,9 @@
     /* Game-over reveal: the tile grid + controls fade out first, then the
        remaining unsolved quotes slide in one at a time (see
        revealUnsolvedQuotes()), instead of everything popping in at once. */
-    .words-grid, .controls {
+    .controls {
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
-    .words-grid.fade-out,
     .controls.fade-out {
       opacity: 0;
       transform: translateY(6px) scale(0.98);
@@ -1007,13 +1007,10 @@
         overflow: hidden;
         gap: 6px;
       }
-      .instructions { font-size: 0.85rem; }
       .mistakes .heart { font-size: 1.1rem; }
-      .words-grid { gap: 6px; }
       .word-card {
         padding: 6px 3px;
         font-size: 13px;
-        min-height: 52px;
       }
       /* A board taller than the sheet SCROLLS. On a short screen (a small
          iPhone, Display Zoom, Safari's page zoom) the fourth row of tiles
@@ -1025,28 +1022,26 @@
       body.embedded-game main { overflow-x: hidden; overflow-y: auto; }
       .game-panel { flex: 1 0 auto; overflow: visible; }
       .game-container { overflow: visible; max-height: none; }
-      .solved-groups { gap: 5px; }
-      .solved-group { padding: 8px 10px; }
-      .solved-quote { font-size: 0.92rem; margin-bottom: 3px; }
-      .solved-source { font-size: 0.65rem; }
-      .solved-tumcul { font-size: 0.62rem; }
+      .solved-group { padding: 4px 10px; }
+      .solved-quote { font-size: calc(0.92rem * var(--fit, 1)); margin-bottom: 3px; }
+      .solved-source { font-size: calc(0.65rem * var(--fit, 1)); }
+      .solved-tumcul { font-size: calc(0.62rem * var(--fit, 1)); }
       .controls { gap: 6px; }
-      .game-status { min-height: 14px; }
     }
     /* A short sheet: the four rows AND the three buttons under them are on
-       the screen. The hearts go up to the controls' own line, the sentence
-       of instructions steps down (the ? says all of it), and the tiles are
-       a little lower. */
+       the screen. The hearts go up to the controls' own line and
+       the board's gaps step down. */
     @media (max-width: 768px) and (max-height: 520px) {
       .game-panel { padding-top: 50px; padding-bottom: 10px; }
-      .instructions { font-size: 0.74rem; line-height: 1.25; }
-      .game-status:empty, .reset-info:empty { display: none; }
-      .word-card { min-height: 48px; padding: 4px 2px; border-bottom-width: 4px; line-height: 1.15; }
-      .words-grid { gap: 5px; }
+      .tm-board { --tm-rest: 224px; gap: 5px; }
+      .controls { --tm-foot: 12px; }
+      .game-status { height: 24px; }
+      .game-status:not(:empty) { padding: 3px 10px 2px; }
+      .word-card { padding: 4px 2px; border-bottom-width: 4px; line-height: 1.15; }
       .controls .ui-btn { padding-top: 10px; padding-bottom: 8px; }
     }
     @media (max-width: 768px) and (max-height: 430px) {
-      .instructions { display: none; }
+      .tm-board { --tm-rest: 202px; }
       body.embedded-game .mistakes { position: absolute; top: 19px; right: 90px; gap: 1px; z-index: 5; }
       body.embedded-game .mistakes .heart { font-size: 0.8rem; }
     }
@@ -1114,17 +1109,14 @@
     </script>
     <section class="game-panel">
       <div class="game-container">
-        <div class="instructions">
-          4 parça seç — aynı alıntıya ait olduklarını düşündüklerini bul. 4 alıntı var!
-        </div>
-
         <div class="mistakes" id="mistakes"></div>
 
         <div class="game-status" id="game-status"></div>
 
-        <div class="solved-groups" id="solved-groups"></div>
-
-        <div class="words-grid" id="words-grid"></div>
+        <div class="tm-board" id="tm-board">
+          <div class="solved-groups" id="solved-groups"></div>
+          <div class="words-grid" id="words-grid"></div>
+        </div>
 
         <div class="controls">
           <button class="ui-btn ui-ghost" id="shuffle-btn">Karıştır</button>
@@ -1314,18 +1306,15 @@ function shuffleArray(arr) {
 // four copies rendered the literal text "null" for a null argument.
 function escapeHtml(s) { return I18N.escapeHtml(s); }
 
-// All four solved-group boxes should read as the same-size rectangle,
-// floored to the word-card tuş's own min-height (60px desktop / 52px
-// mobile — kept in sync with the .word-card rule in the <style> above).
-// Re-measured on every reveal since quote length varies per box.
-function equalizeSolvedGroupHeights() {
-  const groups = document.querySelectorAll('.solved-group');
-  if (!groups.length) return;
-  groups.forEach(g => { g.style.height = ''; });
-  const tileMinHeight = window.innerWidth <= 768 ? 52 : 60;
-  let max = tileMinHeight;
-  groups.forEach(g => { max = Math.max(max, g.offsetHeight); });
-  groups.forEach(g => { g.style.height = max + 'px'; });
+// A solved quote stands in one row of the board, whatever its length: the
+// type steps down until the words fit the row.
+function fitSolved() {
+  document.querySelectorAll('.solved-group').forEach(g => {
+    for (let k = 1; k >= 0.55; k -= 0.05) {
+      g.style.setProperty('--fit', k);
+      if ([...g.children].reduce((h, c) => h + c.offsetHeight, 8) <= g.clientHeight) break;
+    }
+  });
 }
 
 // ── Render ──
@@ -1373,10 +1362,17 @@ function fitFragments(grid) {
     // printed across two tiles is not.
     if (want < 8.5) c.style.overflowWrap = 'anywhere';
   });
+  // A row has one height, so three lines on a short screen are set smaller.
+  const tall = cards[0].clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const words = document.createRange();
+  cards.forEach(c => {
+    words.selectNodeContents(c);
+    for (let f = parseFloat(c.style.fontSize) || base; f > 8.5 && words.getBoundingClientRect().height > tall + 1; f -= 0.5) c.style.fontSize = f - 0.5 + 'px';
+  });
 }
 // Measured again once the typeface is in (a narrower stand-in measured
 // first let a word through that Inter then broke) and when the room changes.
-const refitFragments = () => { const g = document.getElementById('words-grid'); if (g) fitFragments(g); };
+const refitFragments = () => { const g = document.getElementById('words-grid'); if (g) fitFragments(g); fitSolved(); };
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitFragments);
 window.addEventListener('resize', refitFragments);
 
@@ -1415,6 +1411,14 @@ async function hopChosen(frags) {
     setTimeout(() => Sfx.play('tick', 2 * k), k * 95);
   });
   await wait(3 * 95 + 300);
+}
+
+// The answer takes the board's first free row. Whatever stood there and is
+// not part of it changes places with the found tiles; nobody else moves.
+function clearTopRow(found) {
+  const holes = allFragments.map((f, k) => k).filter(k => k > 3 && found.includes(allFragments[k]));
+  allFragments.slice(0, 4).filter(f => !found.includes(f)).forEach(f => { allFragments[holes.shift()] = f; });
+  allFragments = allFragments.slice(4);
 }
 
 // Redraws the tiles and slides every one that was already there from where
@@ -1537,7 +1541,7 @@ async function checkGuess() {
 
   if (allSame) {
     solvedQuotes.push(qIdx);
-    allFragments = allFragments.filter(f => f.quoteIndex !== qIdx);
+    clearTopRow(chosen);
     selectedFragments = [];
     const won = gameOver = solvedQuotes.length === 4;
     // `mistakes` is the lives LEFT (4 on a clean board), which is what
@@ -1550,7 +1554,7 @@ async function checkGuess() {
     groupDiv.className = `solved-group ${quote.color}`;
     groupDiv.innerHTML = solvedHTML(quote);
     document.getElementById('solved-groups').appendChild(groupDiv);
-    equalizeSolvedGroupHeights();
+    fitSolved();
     await gather([...chosen].sort((a, b) => a.fragIndex - b.fragIndex), groupDiv);
     if (REDUCED) renderFragments();
     Sfx.play('hit', solvedQuotes.length - 1); buzz('hit');
@@ -1582,14 +1586,15 @@ async function checkGuess() {
   saved = lost ? recordGameResult('tumcel', dailySeed, 4, false, userNeighborhood).then(saveState) : saveState();
 
   await hopChosen(chosen);
-  chosen.forEach(f => f.el.classList.add('shake'));
+  // The pop of the press that chose it would hold the shake back.
+  chosen.forEach(f => { f.el.classList.remove('pop'); f.el.classList.add('shake'); });
   Sfx.play('miss'); buzz('miss');
   renderMistakesHearts();
   const heart = document.querySelectorAll('#mistakes .heart')[mistakes];
   if (heart) heart.classList.add('breaking');
   if (lost) say('Oyun bitti!', 'var(--accent)', true);
   else say(oneAway ? 'Bir tane uzaktasın!' : 'Yanlış tahmin!', 'var(--accent)');
-  await wait(REDUCED ? 0 : 420);
+  await wait(REDUCED ? 0 : 560);
   selectedFragments = [];
 
   if (lost) {
@@ -1615,11 +1620,9 @@ function revealUnsolvedQuotes() {
   // them (renderFragments() is always called again right after this by
   // both call sites — checkGuess() and restoreState() — so clearing here
   // is enough to keep them from reappearing under the reveal) and fade
-  // the now-empty grid + controls out instead of yanking them away.
+  // the controls out instead of yanking them away.
   allFragments = [];
-  const grid = document.getElementById('words-grid');
   const controls = document.querySelector('.controls');
-  if (grid) grid.classList.add('fade-out');
   if (controls) controls.classList.add('fade-out');
 
   const solvedDiv = document.getElementById('solved-groups');
@@ -1635,7 +1638,7 @@ function revealUnsolvedQuotes() {
       groupDiv.className = `solved-group ${quote.color} reveal-unsolved`;
       groupDiv.innerHTML = solvedHTML(quote);
       solvedDiv.appendChild(groupDiv);
-      equalizeSolvedGroupHeights();
+      fitSolved();
       if (!busy) return;   // a finished board opened again is quiet
       Sfx.play('flip');
     }, 260 + i * 260);
@@ -1737,7 +1740,7 @@ async function restoreState() {
       groupDiv.innerHTML = solvedHTML(quote);
       solvedDiv.appendChild(groupDiv);
     });
-    equalizeSolvedGroupHeights();
+    fitSolved();
 
     renderMistakesHearts();
 
@@ -1897,7 +1900,7 @@ async function markPlayedGames() {
 
   const puzzle = await loadTodaysPuzzle();
   if (!puzzle) {
-    document.getElementById('words-grid').innerHTML = '';
+    document.getElementById('tm-board').hidden = true;
     document.getElementById('mistakes').textContent = '';
     const statusEl = document.getElementById('game-status');
     statusEl.textContent = 'Bugünkü bulmaca henüz hazır değil.';
