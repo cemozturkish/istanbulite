@@ -332,7 +332,7 @@ under project.html).
 │                         All five games and project.html (the week's results) load it
 ├── game-rise.js          # The end of every game: the score climbs, the reader climbs the week's board, then the
 │                         end screen (its own for Tümcel and Çengel)
-├── game-intro.js         # A game's front page until its board is finished (Tümcel; the others drew their own)
+├── game-intro.js         # A game's front page until its board is finished (Tümcel, Çengel; the others drew their own)
 ├── game-locks.js         # Per-day game on/off enforcement (games are otherwise independent)
 ├── game-help.js          # NASIL OYNANIR: one help page for all five games, the open one first and in full
 ├── game-switch.js        # ÖBÜR OYUNA GEÇ: the tile beside each game's back arrow that swaps to tonight's
@@ -1741,6 +1741,8 @@ coordinates that say where each paper hangs.
 ### `bulmaca.html` — Crossword
 - Fully functional interactive crossword puzzle
 - CSS-based grid, JavaScript game mechanics
+- It opens on the shared front page every time until it is finished (`introSays`, `game-intro.js`): the night's own grid with
+  the letters written so far.
 - **The night's puzzle is admin-drawn, not generated.** It used to be a hardcoded pool of
   seven grids in this file's own `PUZZLES` array, picked by a seeded random over the
   night's key — there is no pool any more. `bulmaca_puzzles` (`db/bulmaca_puzzles.sql`)
@@ -5174,7 +5176,7 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, the page's places / only you see it, the app's colours, the kefil code |
 | `badges` | a badge place is first pressed | what the badges say, and why some are faded. Nothing is said about badges earned at evenings: there are none yet |
 | `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the two buttons; that notes are read by pressing the logo / the games, the petek's results (the logo: everybody's), scores on Instagram |
-| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel, Güncel and Tümcel, once the board is up on Çengel (İkilem teaches itself) | what to do first |
+| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA (İkilem teaches itself) | what to do first |
 | `game.sozcel.red` / `.black` / `.none` | the first time one of the reader's guesses has a red letter / a letter in its place / nothing at all | that colour, told with their own letters |
 | `game.guncel.throw` | the first card is thrown | a card can be passed |
 | `game.guncel.rest` | a left throw leaves only as many cards as picks to make; the results wait for it (`dealRest`) | the cards left have to be the answers |

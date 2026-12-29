@@ -23,7 +23,8 @@
     ikilem: async () => { await games('ikilem'); await until(() => inGame('#ik-intro.in')); for (let i = 0; i < 6 && inGame('.ik-intro-on'); i++) { await wait(700); inGame('#ii-go').click(); } await wait(900); (await until(() => inGame('#ik-polls button'))).click(); await wait(1500); },
     'tumcel-giris': async () => { await games('tumcel'); await until(() => inGame('#gin.in')); await wait(1000); },
     tumcel: async () => { await games('tumcel'); await until(() => inGame('#gin.in')); await wait(700); inGame('#gin-go').click(); await wait(1800); },
-    cengel: async () => { await games('bulmaca'); await wait(2500); },
+    'cengel-giris': async () => { await games('bulmaca'); await until(() => inGame('#gin.in')); await wait(1000); },
+    cengel: async () => { await games('bulmaca'); await until(() => inGame('#gin.in')); await wait(700); inGame('#gin-go').click(); await wait(1800); },
   };
   const FILLED = {
     cover_badges: [{ id: 'boga', slot: 0 }], profile_tags: ['kahve', 'eski plaklar', 'balıkçı', 'yürüyüş'],

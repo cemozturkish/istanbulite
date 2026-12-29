@@ -2,10 +2,11 @@
 // game-intro.js — a game's front page, on every opening until its board is
 // finished: the name, what tonight asks, where the reader stands, one button.
 //
-// Tümcel wears it. Sözcel, Güncel and İkilem drew their own before this file
-// existed; a game that has none yet takes this one.
+// Tümcel and Çengel wear it. Sözcel, Güncel and İkilem drew their own before
+// this file existed; a new game takes this one.
 //
-//   await IstGameIntro.open(() => ({ title, ask, note, chips, status, button }))
+//   await IstGameIntro.open(() => ({ title, ask, note, figure, chips, status, button }))
+//     figure: an <svg> of tonight's board, as markup
 //     chips: [{ text, color, ink, done }]   the answer's kinds, in their colours
 //
 // It resolves when the reader puts it away: the button, a press anywhere on
@@ -32,6 +33,8 @@
     .gin-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
     .gin-chip { display: flex; justify-content: space-between; gap: 6px; padding: 9px 10px 7px; border: 2px solid var(--ink); border-bottom-width: 4px;
       font-size: 0.66rem; font-weight: 800; line-height: 1.2; letter-spacing: 0.1em; }
+    .gin-figure { margin-top: 12px; }
+    .gin-figure svg { display: block; width: 100%; height: min(190px, 30vh); }
     .gin-status { margin: 12px 0 0; font-size: 0.9rem; line-height: 1.35; font-weight: 700; white-space: pre-line; }
     .gin .ui-btn { width: 100%; margin-top: 14px; text-transform: none; }
     @media (max-height: 430px) {
@@ -39,7 +42,7 @@
       .gin-card { padding: 10px 14px; }
       .gin-title { font-size: 1.9rem; }
       .gin-chip { padding: 6px 8px 4px; }
-      .gin-chips, .gin-status, .gin .ui-btn { margin-top: 9px; }
+      .gin-figure, .gin-chips, .gin-status, .gin .ui-btn { margin-top: 9px; }
     }
     @media (prefers-reduced-motion: reduce) { .gin, .gin-card { transition: none !important; } }`;
 
@@ -65,6 +68,7 @@
         <h1 class="gin-title" id="gin-title" lang="tr">${esc(s.title)}</h1>
         <p class="gin-ask">${esc(s.ask)}</p>
         ${s.note ? `<p class="gin-note">${esc(s.note)}</p>` : ''}
+        ${s.figure ? `<div class="gin-figure" aria-hidden="true">${s.figure}</div>` : ''}
         ${s.chips ? `<div class="gin-chips" lang="tr">${s.chips.map(c =>
           `<span class="gin-chip" style="background:${c.color};color:${c.ink}"><span>${esc(c.text)}</span>${c.done ? '<b>✓</b>' : ''}</span>`).join('')}</div>` : ''}
         ${s.status ? `<p class="gin-status">${esc(s.status)}</p>` : ''}
@@ -86,7 +90,9 @@
         resolve();
       };
       const key = (e) => {
-        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (e.key === 'Escape' || e.key === 'Tab') return;
+        // Nothing typed here may land on the board underneath.
+        if (e.key !== 'Enter' && e.key !== ' ') { e.stopImmediatePropagation(); return; }
         // A corner button in focus answers its own key.
         const on = document.activeElement;
         if (on && on !== document.body && !ov.contains(on)) return;
