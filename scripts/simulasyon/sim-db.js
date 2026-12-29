@@ -264,7 +264,7 @@
         ['Yılın ilk pazartesisinde iş başı yapıldı.', 'People went back to work on the first Monday of the year.', istDay(-1)],
         ['Kış Olimpiyatları Milano’da açıldı.', 'The Winter Olympics opened in Milan.', '2026-02-06'],
       ].map(([text, text_en, date]) => ({ text, text_en, date })) }],
-      tumcel_puzzles: [{ puzzle_date: today, quotes: [['Bir elin', 'nesi var,', 'iki elin', 'sesi var.'], ['Sakla', 'samanı,', 'gelir', 'zamanı.'], ['Komşu', 'komşunun', 'külüne', 'muhtaçtır.'], ['Gülü', 'seven', 'dikenine', 'katlanır.']].map((fragments, i) => ({ source: 'Atasözü', color: ['yellow', 'green', 'blue', 'purple'][i], fragments })) }],
+      tumcel_puzzles: [{ puzzle_date: today, quotes: [['Bir elin', 'nesi var,', 'iki elin', 'sesi var.'], ['Sakla', 'samanı,', 'gelir', 'zamanı.'], ['Komşu', 'komşunun', 'külüne', 'muhtaçtır.'], ['Gülü', 'seven', 'dikenine', 'katlanır.']].map((fragments, i) => ({ source: 'Atasözü', color: 'cat' + (i + 1), fragments })) }],
       bulmaca_puzzles: [{ puzzle_date: today, rows: 4, cols: 4, grid: [['M', 'A', 'S', 'A'], ['A', null, null, 'Y'], ['R', null, null, 'A'], ['T', 'A', 'R', 'Z']],
         clues: { across: [{ num: 1, row: 0, col: 0, len: 4, clue: 'Üstünde yemek yenir' }, { num: 3, row: 3, col: 0, len: 4, clue: 'Biçem, üslup' }], down: [{ num: 1, row: 0, col: 0, len: 4, clue: 'Yılın üçüncü ayı' }, { num: 2, row: 0, col: 3, len: 4, clue: 'Kuru, keskin soğuk' }] } }],
       game_results: [],

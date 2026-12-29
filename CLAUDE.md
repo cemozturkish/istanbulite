@@ -332,6 +332,7 @@ under project.html).
 │                         All five games and project.html (the week's results) load it
 ├── game-rise.js          # The end of every game: the score climbs, the reader climbs the week's board, then the
 │                         end screen (its own for Tümcel and Çengel)
+├── game-intro.js         # A game's front page until its board is finished (Tümcel; the others drew their own)
 ├── game-locks.js         # Per-day game on/off enforcement (games are otherwise independent)
 ├── game-help.js          # NASIL OYNANIR: one help page for all five games, the open one first and in full
 ├── game-switch.js        # ÖBÜR OYUNA GEÇ: the tile beside each game's back arrow that swaps to tonight's
@@ -1721,6 +1722,8 @@ coordinates that say where each paper hangs.
   what it is missing or when it was played before (`tcPaintTags`), and "Toplu yapıştır": a line per sentence,
   `Tür | a / b / c / d | tam söz | kaynak`, with the day on a line of its own if wanted. It stands on the next day
   with no puzzle, and after a save it says so if Tümcel is off in that day's calendar, with a button that turns it on.
+- **It opens on a front page every time until the board is finished** (`introSays`, `game-intro.js`): the four kinds in
+  their colours, what is found so far, OYNA. The tiles are dealt, and the first-time card asked for, once it is put away.
 - **It moves and sounds like Güncel** ("THE MOVES" in tumcel.html): a tile picked rings a step higher, the
   four chosen hop one by one before the answer, right ones fly together into the solved box, a wrong guess
   shakes and breaks a heart. The guess is judged and SAVED before any of it plays (`checkGuess`, `busy`).
@@ -5169,7 +5172,7 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, the page's places / only you see it, the app's colours, the kefil code |
 | `badges` | a badge place is first pressed | what the badges say, and why some are faded. Nothing is said about badges earned at evenings: there are none yet |
 | `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the two buttons; that notes are read by pressing the logo / the games, the petek's results (the logo: everybody's), scores on Instagram |
-| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on Tümcel and Çengel (İkilem teaches itself) | what to do first |
+| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel, Güncel and Tümcel, once the board is up on Çengel (İkilem teaches itself) | what to do first |
 | `game.sozcel.red` / `.black` / `.none` | the first time one of the reader's guesses has a red letter / a letter in its place / nothing at all | that colour, told with their own letters |
 | `game.guncel.throw` | the first card is thrown | a card can be passed |
 | `game.guncel.rest` | a left throw leaves only as many cards as picks to make; the results wait for it (`dealRest`) | the cards left have to be the answers |
