@@ -78,8 +78,8 @@
       en: 'This is your page. Anybody who presses your name sees it.\n\nYou choose what stands here: the answer to a question, an event you put on, something you won. Press Customize to put it up.',
     },
     customize: {
-      tr: 'Başkalarının gördüğü sayfayı burada kurarsın.\n\nAvatarını giydir, adının altındaki + yerlerine rozet tak. Aşağıda etiketlerin ve sayfan var. Boş bir yere bas, istediğini koy; hiçbiri zorunlu değil.',
-      en: 'This is where you make the page others see.\n\nDress your avatar and put badges in the + places under your name. Further down are your tags and your page. Press an empty place and put what you like there; none of it is required.',
+      tr: 'Başkalarının gördüğü sayfayı burada kurarsın.\n\nAvatarını giydir, adının altındaki + yerlerine rozet tak. Aşağıda etiketlerin ve sayfan var. Boş bir yere bas, istediğini koy; hiçbiri zorunlu değil. Bitince Kaydet’e bas.',
+      en: 'This is where you make the page others see.\n\nDress your avatar and put badges in the + places under your name. Further down are your tags and your page. Press an empty place and put what you like there; none of it is required. Press Save when you are done.',
     },
     badges: {
       tr: 'Rozetler seni anlatır: nerede doğduğun, nerede oturduğun, burcun, oyunlarda yaptıkların. Dört tanesini takabilirsin.\n\nSoluk olanlar henüz sana açık değil. Kimin takabileceği altında yazar.',

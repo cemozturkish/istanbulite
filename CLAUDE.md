@@ -5436,10 +5436,13 @@ buttons in the middle of the sheet that jumped as the head over them changed hei
 unfolded in place. The rules that replaced them:
 
 - **The strip never moves** (`renderBar`, `#po-bar`, the row the cross stands on). On Profil it carries
-  **Kişiselleştir** and **Ayarlar**; on every other face **‹ Geri** and the face's name. Back returns to where
+  **Kişiselleştir** and **Ayarlar**; on every other face a way out and the face's name. On Kişiselleştir, the avatar,
+  the badges and the tags that is a light **✓ Kaydet** (`SAVE_FACES`, `saveFace`), never "Geri": presses are still written as
+  they are made, and Kaydet waits for those writes, writes what was only typed (a tag, an answer) and stays on the face
+  if any of it failed. Ayarlar and the piece's questions say **‹ Geri**. Either returns to where
   the reader was standing (`state.scrolls`); a step in slides from the right, a step back from the left.
-- **A border says "press".** On a page that is only read nothing is boxed: tags stand on a tint, the answers and
-  events are type beside the rail. On Kişiselleştir the same things wear borders.
+- **A border says "press".** On a page that is only read tags and pieces stand on a borderless tint of their own
+  (`.po-tile`, the games' own; the owner's call, never bare type beside the rail). On Kişiselleştir the same things wear borders.
 - **A press opens one screen for that one thing.** Nothing unfolds in place, and everything saves by itself
   except an answer being written.
 
@@ -5447,8 +5450,10 @@ The faces:
 
 - **Profil** (`'account'`, where it opens): the reader's page **as everybody else sees it**: the head, the band,
   the tags, then `publicBodyHTML`, the function another member's sheet prints. Bare, one dashed line leads on.
-- **Kişiselleştir** (`'customize'`): the same head with a pen on the hexagon and + in the empty badge places,
-  the tags and the rail as rows.
+- **Kişiselleştir** (`'customize'`): the same head with + in the empty badge places, an **"Avatarını değiştir"** row
+  (`avatarRowHTML`), the tags and the rail as rows.
+- **The hexagon is a button on Profil and Kişiselleştir both**, with "DEĞİŞTİR" written on its foot (a pen alone was not
+  understood): it opens the avatar's face, which goes back to where it was opened from (`faceUp`).
 - **`'avatar'`** (`avatarFaceHTML`, `AVATAR_PARTS`): the reader large and held at the top (`.po-stage`), under it a
   tab per part and **every option drawn on their own figure**; a press wears it and saves. A locked accessory is
   tried on under a lock and the line says which badge opens it (`state.avatarTry`, never saved). A part with one

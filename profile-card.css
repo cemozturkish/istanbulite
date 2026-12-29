@@ -346,6 +346,8 @@
 .po-bar-b:active { background: var(--lit-hi, #fff); color: var(--ink); }
 .po-bar-b:focus-visible { outline: 2px solid var(--po-line-red, #B93631); outline-offset: 2px; }
 .po-bar-back { border-color: transparent; padding: 0 8px 0 0; }
+.po-bar-save { border-color: var(--lit-hi, #fff); background: var(--lit-hi, #fff); color: var(--ink); }
+.po-bar-save:active, .po-bar-save:disabled { opacity: 0.6; }
 /* In the middle of the sheet, not of the bar, which stops short of the cross. */
 .po-bar-t { position: absolute; left: 68px; right: 26px; margin: 0; font: 900 min(1.1rem, 4.5vw) / 1.2 var(--font-ui); letter-spacing: -0.01em; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 340px) {
@@ -359,23 +361,29 @@
 .po-page { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .po-from-r > *, .po-from-l > * { animation: none; } }
 
-/* On Kişiselleştir the hexagon is a button, with a pen on its corner. */
+/* Your own hexagon is a button, and the word on its foot says so. */
 .po-av-edit { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .po-av-edit:active { scale: 0.97; }
 .po-pen {
   position: absolute;
-  right: -7px;
-  bottom: -1px;
+  left: 50%;
+  bottom: -9px;
+  translate: -50% 0;
   z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
+  padding: 5px 8px 4px;
   border: 2px solid var(--ink);
   background: var(--po-on);
   color: var(--ink);
+  font: 800 0.62rem / 1 var(--font-ui);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
-.po-pen svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.po-av-row { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 10px 14px 10px 10px; border-radius: 0; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.po-av-looks { flex: none; display: flex; }
+.po-av-looks .ist-pc-cover-picker { width: 38px; --hexframe-stroke: var(--ink); }
+.po-av-looks .ist-pc-cover-picker + .ist-pc-cover-picker { margin-left: 3px; }
+@media (max-width: 350px) { .po-av-looks .ist-pc-cover-picker:nth-child(3) { display: none; } }
 .po-how { margin: 0; color: var(--muted); }
 
 /* ── THE STAGE ── what is being changed, held at the top of its own face
@@ -618,7 +626,10 @@ li.po-tag:not(:has(.po-tag-x)) { border-color: transparent; background: color-mi
 .po-stop-won .po-node-hex { fill: var(--lit-red, var(--ink-red, #B93631)); }
 /* An evening they put on (eventStopHTML). One still ahead is pressable
    and says so with the red arrow after its name. */
-.po-ev { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+/* A piece's own box: a tint, as the games stand on. */
+.po-tile { box-sizing: border-box; min-width: 0; margin-top: -9px; padding: 11px 13px 13px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+/* A border says "press". */
+.po-ev { display: block; width: 100%; border: 2px solid var(--ink); border-radius: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .po-ev-go { color: var(--ink-red, #B93631); }
 
 /* The day's games, side by side. */

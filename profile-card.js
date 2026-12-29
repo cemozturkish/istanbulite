@@ -1726,7 +1726,7 @@
       if (row) row.focus({ preventScroll: true });
       return;
     }
-    if (!await saveBadges(places, state)) return;
+    if (!await writing(state, saveBadges(places, state))) return;
     // Put on: the next empty place is the one the next press fills.
     if (at < 0) {
       const free = badgePlaces(profile).findIndex(b => !b);
@@ -2228,6 +2228,9 @@
   // stood. On Kişiselleştir the page is the same page with everything on it
   // pressable, and a press opens a face for that one thing alone. Nothing
   // unfolds in place, nothing is saved by hand.
+  // The avatar can be reached from Profil too, and goes back to where it was
+  // opened from.
+  const faceUp = (state) => (state.face === 'avatar' && state.avatarFrom) || FACE_UP[state.face] || 'account';
   const FACE_UP = { customize: 'account', settings: 'account', avatar: 'customize', badges: 'customize', tags: 'customize', piece: 'customize' };
 
   function goFace(state, face) {
@@ -2236,7 +2239,8 @@
     const from = state.face;
     state.scrolls = state.scrolls || {};
     state.scrolls[from] = body.scrollTop;
-    const back = FACE_UP[from] === face;
+    const back = faceUp(state) === face;
+    if (face === 'avatar') state.avatarFrom = from;
     state.face = face;
     if (face !== 'piece' && state.pieces) {
       // A question picked and nothing written for it is nothing to keep.
@@ -2250,6 +2254,32 @@
     body.scrollTop = back ? state.scrolls[face] || 0 : 0;
     const page = body.querySelector('.po-page');
     if (page) page.classList.add(back ? 'po-from-l' : 'po-from-r');
+  }
+
+  // Kaydet. What is pressed on these faces is written as it is pressed; this
+  // waits for those writes, writes what was only typed (a tag, an answer),
+  // and leaves only when all of it is in. What failed is said on the face.
+  const SAVE_FACES = ['customize', 'avatar', 'badges', 'tags'];
+  function writing(state, p) {
+    const all = state.writes || (state.writes = new Set());
+    all.add(p);
+    const done = () => all.delete(p);
+    p.then(done, done);
+    return p;
+  }
+  async function saveFace(state, btn) {
+    const face = state.face;
+    btn.disabled = true;
+    const tag = document.getElementById('po-tag-in');
+    if (tag && tag.value.trim()) {
+      tag.form.requestSubmit();
+      const left = document.getElementById('po-tag-in');
+      if (left && left.value.trim()) { btn.disabled = false; return; }
+    }
+    const ok = (await Promise.allSettled(state.writes || [])).every(x => x.status === 'fulfilled' && x.value !== false)
+      && (face !== 'customize' || await saveDrafts(state));
+    btn.disabled = false;
+    if (ok && _ov === state && state.face === face) goFace(state, faceUp(state));
   }
 
   function barTitle(state, en) {
@@ -2272,14 +2302,16 @@
         .filter(x => x[2]).map(([face, label, , icon]) =>
           `<button type="button" class="po-bar-b" data-face="${face}">${barIcon(icon)}<span>${esc(state.I18N.t(label))}</span></button>`).join('');
     } else {
-      bar.innerHTML = `<button type="button" class="po-bar-b po-bar-back" data-face-back>${barIcon('<path d="M15 5l-7 7 7 7"/>')}<span>${en ? 'Back' : 'Geri'}</span></button>
+      const keep = SAVE_FACES.includes(state.face);
+      bar.innerHTML = `<button type="button" class="po-bar-b ${keep ? 'po-bar-save' : 'po-bar-back'}" data-face-back>${barIcon(keep ? '<path d="M4 12.5l5.5 5.5L20 6.5"/>' : '<path d="M15 5l-7 7 7 7"/>')}<span>${keep ? (en ? 'Save' : 'Kaydet') : (en ? 'Back' : 'Geri')}</span></button>
         <h2 class="po-bar-t">${esc(barTitle(state, en))}</h2>`;
     }
     bar.onclick = (e) => {
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.face) goFace(state, b.dataset.face);
-      else if (!(state.face === 'piece' && pieceStepBack(state))) goFace(state, FACE_UP[state.face] || 'account');
+      else if (SAVE_FACES.includes(state.face)) saveFace(state, b);
+      else if (!(state.face === 'piece' && pieceStepBack(state))) goFace(state, faceUp(state));
     };
   }
 
@@ -2632,6 +2664,8 @@
             ${body}
           </li>`;
   }
+  // What a piece says stands on a tint of its own, like the games' boards.
+  const tileHTML = (inner) => `<div class="po-tile">${inner}</div>`;
   function stopWordsHTML(label, title, sub, lang) {
     return `
             <div class="ui-label">${esc(label)}</div>
@@ -2765,7 +2799,7 @@
   function pieceStopHTML(p, { events, day, en }) {
     if (p.t === 'prompt') {
       const q = profilePromptById(p.q);
-      return stopHTML('say', `<div class="po-ask"><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`, 'po-stop-ask');
+      return stopHTML('say', `<div class="po-tile po-ask"><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`, 'po-stop-ask');
     }
     if (p.t === 'games') return lineDayStopHTML(day, en);
     if (p.t === 'won') return `<li class="po-stop po-stop-won" data-won="${esc(p.k)}">${lineNodeHTML('medal')}<div class="po-stop-t">…</div></li>`;
@@ -2780,7 +2814,7 @@
       const m = all.find(x => x.key === li.dataset.won);
       if (!m) { li.remove(); return; }
       const w = milestoneWords(m, en);
-      li.outerHTML = stopHTML(w.icon, stopWordsHTML(w.label, w.title, w.sub), 'po-stop-won');
+      li.outerHTML = stopHTML(w.icon, tileHTML(stopWordsHTML(w.label, w.title, w.sub)), 'po-stop-won');
     });
   }
 
@@ -3067,8 +3101,8 @@
   }
   function eventStopHTML(e, en) {
     const w = eventWords(e, en);
-    if (e.past) return stopHTML('event', stopWordsHTML(w.label, w.title, w.sub), 'po-stop-ev');
-    return stopHTML('event', `<button type="button" class="po-ev" data-ev-id="${esc(e.id)}">${
+    if (e.past) return stopHTML('event', tileHTML(stopWordsHTML(w.label, w.title, w.sub)), 'po-stop-ev');
+    return stopHTML('event', `<button type="button" class="po-tile po-ev" data-ev-id="${esc(e.id)}">${
       stopWordsHTML(w.label, `${w.title} <span class="po-ev-go" aria-hidden="true">›</span>`, w.sub)}
             </button>`, 'po-stop-ev');
   }
@@ -3126,7 +3160,7 @@
         <div class="po-in">
           <div class="ist-pc-cover">
             ${edit ? `<button type="button" class="ist-pc-cover-picker po-av-edit" id="po-avatar-edit" aria-label="${profileIsEn(I18N) ? 'Change your avatar' : 'Avatarını değiştir'}">${artHTML}
-              <span class="po-pen" aria-hidden="true">${barIcon(LINE_ICONS.write)}</span>
+              <span class="po-pen" aria-hidden="true">${profileIsEn(I18N) ? 'Change' : 'Değiştir'}</span>
             </button>` : `<div class="ist-pc-cover-picker">${artHTML}
             </div>`}
             <div class="ist-pc-cover-words">
@@ -6480,6 +6514,23 @@
   }
   const avatarHexHTML = (art, id) => `<span class="ist-pc-cover-picker"><span class="ist-pc-cover-avatar"><span class="ist-pc-cover-art"${id ? ` id="${id}"` : ''}>${art}</span></span></span>`;
 
+  // The way in on Kişiselleştir, said in words: their own figure in three
+  // other hairs.
+  function avatarRowHTML(state) {
+    const en = profileIsEn(state.I18N), hair = AVATAR_PARTS[0];
+    const now = hair.at(worn(state, hair.col)), n = hair.options.length;
+    const looks = [3, 7, 11].map(by => hair.options[(now + by) % n]);
+    return `
+        <section class="po-sec">
+          <div class="ui-label">Avatar</div>
+          <button type="button" class="ui-box po-av-row" id="po-avatar-row">
+            <span class="po-av-looks" aria-hidden="true">${looks.map(o => avatarHexHTML(avatarWithHTML(state, hair.col, o.value))).join('')}</span>
+            <span class="po-opt-w"><span class="ui-title">${en ? 'Change your avatar' : 'Avatarını değiştir'}</span><span class="ui-sub">${en ? 'Hair, clothes, accessories' : 'Saç, kıyafet, aksesuar'}</span></span>
+            <b class="po-opt-go" aria-hidden="true">›</b>
+          </button>
+        </section>`;
+  }
+
   function avatarStageHTML(state) {
     const part = avatarPart(state), look = state.avatarTry;
     return avatarWithHTML(state, look ? part.col : null, look && look.value) + (look ? AVATAR_LOCK_SVG : '');
@@ -6538,7 +6589,7 @@
       const part = avatarPart(state), o = part.options[Number(opt.dataset.wear)];
       state.avatarTry = avatarLocked(o, state) ? o : null;
       // Asked for before it is drawn: `worn` answers with the wish.
-      if (!state.avatarTry) saveAvatar(state, part.col, o.value);
+      if (!state.avatarTry) writing(state, saveAvatar(state, part.col, o.value));
       paintAvatarFace(state);
     });
   }
@@ -6827,7 +6878,7 @@
           </div>${off}`;
     } else if (step === 'up') {
       const w = pieceWordsNow(p, state);
-      inner = `<ol class="po-line">${stopHTML(w.icon, stopWordsHTML(w.label, w.title, w.sub), w.won ? 'po-stop-won' : '')}</ol>
+      inner = `<ol class="po-line">${stopHTML(w.icon, tileHTML(stopWordsHTML(w.label, w.title, w.sub)), w.won ? 'po-stop-won' : '')}</ol>
           ${w.plan ? `<p class="ui-note">${T('Bunu, etkinliği kime açtıysan onlar görür.', 'Whoever you opened the event to sees this.')}</p>` : ''}
           ${off.replace('ui-link po-delete', 'ui-btn ui-ghost ui-danger ui-block')}`;
     } else {
@@ -6896,12 +6947,13 @@
       const prev = {};
       Object.keys(patch).forEach(k => { prev[k] = state.profile[k]; state.profile[k] = patch[k]; });
       rerender(focusInput);
-      try { await saveProfileFields(state, patch); }
+      try { await saveProfileFields(state, patch); return true; }
       catch (err) {
         console.error('[profil etiket]', err);
         Object.assign(state.profile, prev);
         rerender(false);
         const m = msg(); if (m) m.textContent = profileSaveError(err, en);
+        return false;
       }
     };
     const addTag = (raw, focusInput) => {
@@ -6915,7 +6967,7 @@
         if (m) m.textContent = en ? 'You already have that tag.' : 'Bu etiket zaten var.';
         return;
       }
-      commit({ profile_tags: tags.concat(t) }, focusInput);
+      writing(state, commit({ profile_tags: tags.concat(t) }, focusInput));
     };
     const form = document.getElementById('po-tag-form');
     if (form) form.addEventListener('submit', (e) => {
@@ -6928,12 +6980,44 @@
       if (del) {
         const tags = profileTags(state.profile).slice();
         tags.splice(Number(del.dataset.tagDel), 1);
-        commit({ profile_tags: tags }, false);
+        writing(state, commit({ profile_tags: tags }, false));
         return;
       }
       const add = e.target.closest('[data-tag-add]');
       if (add) addTag(add.dataset.tagAdd, false);
     });
+  }
+
+  async function writePieces(state, next) {
+    const out = next.map(p => Object.assign({}, p));
+    const asked = out.filter(p => p.t === 'prompt').slice(0, PROFILE_PROMPT_COUNT).map(p => ({ q: p.q, a: p.a }));
+    const patch = piecesOn(state.profile) ? { profile_items: out, profile_prompts: asked } : { profile_prompts: asked };
+    await saveProfileFields(state, patch);
+    Object.assign(state.profile, patch);
+    state.pieces = next;
+  }
+  const answerOf = (text) => String(text || '').replace(/\s+/g, ' ').trim().slice(0, PROFILE_ANSWER_LEN);
+  // The answers typed and left without their own Kaydet. An emptied one is
+  // no answer: what was up stays.
+  async function saveDrafts(state) {
+    const drafts = state.pieceDrafts;
+    if (!state.pieces || !drafts || !drafts.size) return true;
+    const next = state.pieces.map(p => {
+      const d = drafts.get(p), a = d && answerOf(d.a);
+      return a ? { t: 'prompt', q: d.q, a } : p;
+    });
+    const add = drafts.get('new');
+    if (add && add.q && answerOf(add.a) && next.length < pieceMax(state.profile)) next.push({ t: 'prompt', q: add.q, a: answerOf(add.a) });
+    try {
+      if (next.length !== state.pieces.length || next.some((p, i) => p !== state.pieces[i])) await writePieces(state, next);
+      drafts.clear();
+      return true;
+    } catch (err) {
+      console.error('[profil sayfası]', err);
+      const m = document.getElementById('po-piece-msg');
+      if (m) { m.textContent = profileSaveError(err, profileIsEn(state.I18N)); m.scrollIntoView({ block: 'nearest' }); }
+      return false;
+    }
   }
 
   function wirePieces(state) {
@@ -6962,15 +7046,10 @@
     };
     // Written the moment something is put, moved or taken off.
     const commit = async (next) => {
-      const out = next.map(p => Object.assign({}, p));
-      const asked = out.filter(p => p.t === 'prompt').slice(0, PROFILE_PROMPT_COUNT).map(p => ({ q: p.q, a: p.a }));
-      const patch = piecesOn(state.profile) ? { profile_items: out, profile_prompts: asked } : { profile_prompts: asked };
       const were = Array.from(sec.querySelectorAll('button, textarea')).filter(x => !x.disabled);
       were.forEach(x => { x.disabled = true; });
       try {
-        await saveProfileFields(state, patch);
-        Object.assign(state.profile, patch);
-        state.pieces = next;
+        await writePieces(state, next);
         show(null);
         return true;
       } catch (err) {
@@ -6999,7 +7078,7 @@
       if (state.pieceDrag || to < 0 || to >= state.pieces.length) return;
       const next = state.pieces.slice();
       next.splice(to, 0, next.splice(from, 1)[0]);
-      if (!await commit(next)) return;
+      if (!await writing(state, commit(next))) return;
       const row = document.querySelector(`#po-pieces [data-piece-open="${to}"]`);
       if (row) row.focus();
     });
@@ -7007,7 +7086,7 @@
       if (from === to) { state.pieceDrag = false; paint(); return; }
       const next = state.pieces.slice();
       next.splice(to, 0, next.splice(from, 1)[0]);
-      const ok = await commit(next);
+      const ok = await writing(state, commit(next));
       state.pieceDrag = false;
       if (ok) return;
       // Not saved: everything back where it was, and the reason under it.
@@ -7038,9 +7117,9 @@
       } else if (d.pieceDel != null) {
         if (await commit(pieces.filter((_, i) => i !== at))) state.pieceDrafts.delete(key);
       } else if (d.pieceSave != null) {
-        const a = ta.value.replace(/\s+/g, ' ').trim(), was = draft();
+        const a = answerOf(ta.value), was = draft();
         if (!a) { say(en ? 'Write an answer first.' : 'Önce bir cevap yaz.'); ta.focus(); return; }
-        const p = { t: 'prompt', q: was.q, a: a.slice(0, PROFILE_ANSWER_LEN) };
+        const p = { t: 'prompt', q: was.q, a };
         const next = at === 'new' ? pieces.concat(p) : pieces.map((x, i) => (i === at ? p : x));
         state.pieceDrafts.delete(key);
         if (!(await commit(next)) && was.a) state.pieceDrafts.set(key, was);
@@ -7253,10 +7332,11 @@
       <div class="po-page" lang="${lang}"><div class="po">${face === 'tags' ? profileTagsEditorHTML(state) : piecesEditorHTML(state)}</div></div>`;
     return `
       <div class="po-page" lang="${lang}">
-        ${face === 'settings' ? '' : headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, badges: editing ? 'edit' : 'show', edit: editing })}
+        ${face === 'settings' ? '' : headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, badges: editing ? 'edit' : 'show', edit: show.settings })}
         ${onAccount && show.line ? bandHTML(user.id) : ''}
       <div class="po">
-        ${editing ? `<p class="ui-body po-how">${en ? 'Press what you want to change.<br>It is saved by itself.' : 'Değiştirmek istediğine bas.<br>Kendiliğinden kaydedilir.'}</p>` : ''}
+        ${editing ? `<p class="ui-body po-how">${en ? 'Press what you want to change.<br>Press Save when you are done.' : 'Değiştirmek istediğine bas.<br>Bitince Kaydet\'e bas.'}</p>` : ''}
+        ${editing ? avatarRowHTML(state) : ''}
         ${editing && extras ? profileTagsEditorHTML(state) + piecesEditorHTML(state) : ''}
         ${onAccount && show.line ? profileTagsHTML(profile) : ''}
 
@@ -7315,8 +7395,7 @@
     if (state.face !== 'account' && state.face !== 'settings') askBadgeFacts(state);
     if (state.face === 'badges') wireBadges(state);
     wireAvatarFace(state);
-    const av = document.getElementById('po-avatar-edit');
-    if (av) av.addEventListener('click', () => goFace(state, 'avatar'));
+    document.querySelectorAll('#po-avatar-edit, #po-avatar-row').forEach(b => b.addEventListener('click', () => goFace(state, 'avatar')));
     // On Kişiselleştir a place under the name opens the face it is filled on.
     if (state.face === 'customize') document.querySelectorAll('#po-badges [data-badge-slot]').forEach(b => b.addEventListener('click', () => {
       state.badgeSlot = Number(b.dataset.badgeSlot);
@@ -7438,8 +7517,8 @@
       const v = want[key];
       const { data, error } = await sb.from('profiles').update({ [AVATAR_COLS[key]]: v }).eq('id', user.id).select('id');
       if (want[key] !== v) { if (!error && data && data.length) state[key] = v; continue; }
-      if (error) { delete want[key]; paintAvatarFace(state); showOverlayAvatarMsg('Avatar kaydedilemedi: ' + error.message); return; }
-      if (!data || data.length === 0) { delete want[key]; paintAvatarFace(state); showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return; }
+      if (error) { delete want[key]; paintAvatarFace(state); showOverlayAvatarMsg('Avatar kaydedilemedi: ' + error.message); return false; }
+      if (!data || data.length === 0) { delete want[key]; paintAvatarFace(state); showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return false; }
       state[key] = v;
     }
     delete want[key];
