@@ -133,6 +133,8 @@
   const ikRow = () => { db.game_results = db.game_results.filter(r => !(r.user_id === user.id && r.game === 'ikilem')); db.game_results.push({ id: 'ikme', user_id: user.id, neighborhood: 'kadikoy', game: 'ikilem', date: seedOf(istDay()), won: false, attempts: ik.order.length * 10 + ik.hit.filter(Boolean).length, guesses: null, created_at: nowISO() }); };
   const RPC = {
     hive_map: () => { const me = user && cellOf(user.id); return !me ? [] : near(99).map(c => { const p = person(c.uid); return { member_id: c.uid, q: c.q - me.q, r: c.r - me.r, first_name: p.first_name, last_name: p.last_name, neighborhood: p.neighborhood, avatar_hair: p.avatar_hair, avatar_shirt: p.avatar_shirt, avatar_accessory: p.avatar_accessory, avatar_hat: null, avatar_url: null, cover_badges: [], bonded: dist(c, me) === 1, locked: false, joined_at: p.joined_at }; }); },
+    // Last month's colony: a bigger one than the scenes' petek, lopsided as real ones are.
+    hive_last_month: () => [[0, -1], [1, -1], [1, 0], [-1, 1], [-1, 0], [1, -2], [2, -1], [-1, -1], [2, -2], [-2, 1], [3, -2], [3, -3], [0, 1], [2, 0], [3, -1], [4, -2], [4, -3], [-3, 1], [5, -3], [1, 1], [0, -2], [5, -4]].map(([q, r], i) => { const p = person(uid(i + 1)); return { member_id: p.id, q, r, avatar_url: null, avatar_hair: p.avatar_hair, avatar_hat: null, avatar_accessory: null, avatar_shirt: p.avatar_shirt }; }),
     hive_hidden_cells: () => [],
     ikilem_board: () => ikBoard(),
     ikilem_petek: () => ikPetek(),

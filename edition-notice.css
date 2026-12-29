@@ -75,8 +75,7 @@ body.ist-edn-locked { overflow: hidden !important; }
   box-sizing: border-box;
   width: 100%;
   max-width: 460px;
-  max-height: 100%;
-  margin: auto 0;
+  height: 100%;
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -89,6 +88,10 @@ body.ist-edn-locked { overflow: hidden !important; }
    is cut off on the way up, and nothing on it scrolls. */
 .climbing .ist-wk { overflow: visible; }
 #ist-edn-root.climbing { overflow: hidden; }
+/* The scene stands in the middle of the screen; Kapat on its foot. */
+.ist-wk > * { flex: none; }
+.ist-wk-k { margin-top: auto; }
+.ist-wk > .ist-wk-go { margin-bottom: auto; }
 .ist-wk-h {
   /* Two lines kept whether or not it needs them: the headline changes when
      the winner lands, and the ladder under it must not move. */
@@ -170,38 +173,43 @@ body.ist-edn-locked { overflow: hidden !important; }
 .ist-wk-you-t { margin: 0; font-size: 0.95rem; line-height: 1.4; font-weight: 600; }
 
 .ist-wk-go { flex: none; margin-top: 20px; position: relative; }
-/* The way out of all of it, on every scene but the last. Its room is kept
-   there so the button over it does not move. */
-.ist-wk-quit { flex: none; align-self: center; margin-top: 6px; padding: 10px 16px; }
+/* The way out of all of it, on every scene but the last: at the foot of the
+   screen, away from the button that goes on. */
+.ist-wk-quit { flex: none; align-self: center; margin-top: 14px; padding: 12px 20px; }
 .ist-wk-quit.off { visibility: hidden; }
 
-/* ── The new month's opening ── */
-.ist-wk-petek {
-  display: block;
-  width: min(62vw, 34vh, 260px);
-  margin: 4px auto 18px;
-  overflow: visible;
+/* ── The new month's opening: the colony letting go ── */
+.ist-wk-whose { text-align: center; transition: opacity 300ms ease; }
+.ist-wk-col { position: relative; width: min(66vw, 36vh, 280px); aspect-ratio: 1 / 0.94; margin: 10px auto 16px; }
+.ist-wk-plane { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transition: transform 420ms cubic-bezier(.3, .1, .2, 1); }
+.ist-wk-hx {
+  position: absolute;
+  width: var(--cw); height: calc(var(--cw) * 1.155);
+  left: calc(var(--cw) * (var(--x) * 1.064 - 0.5));
+  top: calc(var(--cw) * (var(--y) * 0.9215 - 0.5775));
+  transition: transform 300ms cubic-bezier(.5, 0, .8, .4), opacity 300ms ease;
 }
-.ist-wk-petek .me { fill: var(--ink); }
-.ist-wk-petek .hole { fill: none; stroke: color-mix(in srgb, var(--ink) 45%, transparent); stroke-width: 34; stroke-dasharray: 110 80; }
-.ist-wk-petek .plus { fill: none; stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 60; }
-.ist-wk-petek .gone {
-  fill: color-mix(in srgb, var(--ink) 38%, var(--paper));
-  transform-box: fill-box;
-  transform-origin: 50% 50%;
-  animation: ist-wk-letgo 620ms cubic-bezier(.5, 0, .9, .6) calc(700ms + var(--i) * 130ms) both;
+.ist-wk-hx i {
+  display: block; width: 100%; height: 100%; overflow: hidden;
+  background: color-mix(in srgb, var(--ink) 30%, var(--paper));
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
 }
-@keyframes ist-wk-letgo {
-  0%   { transform: none; opacity: 1; }
-  25%  { transform: translateY(-6%) rotate(-3deg); opacity: 1; }
-  100% { transform: translateY(75%) rotate(14deg); opacity: 0; }
-}
-.ist-wk-open-t { margin: 0 0 6px; }
-.ist-wk-open-b { margin: 0; }
-
+.ist-wk-hx.me i { background: var(--ink); }
+.ist-wk-hx i > * { display: block; width: 100%; height: 100%; object-fit: cover; }
+.ist-wk-hx.gone { transform: scale(0); opacity: 0; }
+.ist-wk-hx.open { transform: scale(0.6); opacity: 0; transition: transform 260ms ease-out calc(var(--i) * 60ms), opacity 260ms ease calc(var(--i) * 60ms); }
+.emptied .ist-wk-hx.open { transform: none; opacity: 1; }
+.ist-wk-hx svg { overflow: visible; }
+.ist-wk-hx .hole { fill: none; stroke: color-mix(in srgb, var(--ink) 45%, transparent); stroke-width: 34; stroke-dasharray: 110 80; }
+.ist-wk-hx .plus { fill: none; stroke: color-mix(in srgb, var(--ink) 55%, transparent); stroke-width: 60; }
+/* What it means is said once it has emptied. Its room is kept. */
+.ist-wk-open { opacity: 0; transition: opacity 300ms ease; }
+.emptied .ist-wk-open { opacity: 1; }
+.emptied .ist-wk-whose { opacity: 0; }
+.ist-wk-open p { margin: 0 0 6px; }
 @media (prefers-reduced-motion: reduce) {
   .ist-wk-bar i, .ist-wk-you { transition: none; }
-  .ist-wk-petek .gone { animation: none; opacity: 0; }
+  .ist-wk-plane, .ist-wk-hx, .ist-wk-hx.open, .ist-wk-open, .ist-wk-whose { transition: none; }
 }
 /* A short screen's row holds one line: the second goes beside the first. */
 @media (max-height: 620px) {

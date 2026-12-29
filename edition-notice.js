@@ -266,8 +266,10 @@
     title:  { tr: 'Petekler sıfırlandı.', en: 'The peteks have been reset.' },
     yearKicker: { tr: 'Yeni yıl', en: 'New year' },
     yearTitle:  { tr: (y) => `Mutlu yıllar! ${y} başladı.`, en: (y) => `Happy new year! ${y} is here.` },
-    body: { tr: 'Birinin yanına geçince bir sonraki sıfırlanmaya kadar ayrılamazsın. Bu ay kimlerin yanında olmak istiyorsan ona göre seç.',
-            en: 'Once you stand beside somebody, you stay there until the next reset. Choose who you want beside you this month.' },
+    // A sentence a line, as everywhere in the app.
+    body: { tr: ['Yeni bağlantılar için yeni bir şans.', 'Yan yana gelen, ay sonuna kadar ayrılamaz.', 'Kimlerin yanında olacağını ona göre seç.'],
+            en: ['A new chance for new connections.', 'Side by side means until the month ends.', 'Choose who you want beside you.'] },
+    colony: { tr: (m, n) => `${m} kolonin · ${n} kişi`, en: (m, n) => `Your ${m} colony · ${n} people` },
     results: { tr: (m) => `${m} sonuçlarına bak`, en: (m) => `See ${m}’s results` },
     goYear:  { tr: 'Yeni yıla başla', en: 'Start the new year' },
     close:   { tr: 'Kapat', en: 'Close' },
@@ -450,27 +452,71 @@
       (i && r.out ? '<li class="ist-wk-gap" aria-hidden="true">…</li>' : '') + slotHTML(r)).join('')}</ol>`;
   }
 
-  // The small petek on the opening scene: the six round the reader let go
-  // one after another and their places stand empty.
-  const HEX = 'M 500 0 L 1000 288.7 L 1000 866.3 L 500 1155 L 0 866.3 L 0 288.7 Z';
-  function emptyPetekHTML() {
-    const six = [[-532, -921.5], [532, -921.5], [1064, 0], [532, 921.5], [-532, 921.5], [-1064, 0]];
-    return `<svg class="ist-wk-petek" viewBox="-1120 -980 3240 3115" aria-hidden="true">
-      ${six.map(([x, y]) => `<g transform="translate(${x} ${y})"><path class="hole" d="${HEX}"/><path class="plus" d="M 500 437.5 V 717.5 M 360 577.5 H 640"/></g>`).join('')}
-      <path class="me" d="${HEX}"/>
-      ${six.map(([x, y], i) => `<g transform="translate(${x} ${y})"><path class="gone" style="--i:${i}" d="${HEX}"/></g>`).join('')}
-    </svg>`;
+  // ── The colony letting go ──
+  // The petek the reader stood on as the month ended, everybody in their own
+  // place. It empties from the outside in, ring by ring, the drawing coming
+  // closer as it goes, until only the reader is left; then the six places
+  // round them open. `cells` are { q, r, ...avatar } with the reader at
+  // (0, 0); with nobody but the reader it opens on the empty places.
+  const ringOf = (c) => (Math.abs(c.q) + Math.abs(c.r) + Math.abs(c.q + c.r)) / 2;
+  const SIX = [[0, -1], [1, -1], [1, 0], [0, 1], [-1, 1], [-1, 0]];
+  const HOLE = '<svg viewBox="-30 -30 1060 1215"><path class="hole" d="M 500 0 L 1000 288.7 L 1000 866.3 L 500 1155 L 0 866.3 L 0 288.7 Z"/><path class="plus" d="M 500 437.5 V 717.5 M 360 577.5 H 640"/></svg>';
+  function colonyHTML(cells) {
+    const at = (c) => `style="--x:${c.q + c.r / 2};--y:${c.r}"`;
+    const face = (c) => (global.IstAvatar && ringOf(c) <= 6 && 'avatar_shirt' in c
+      ? IstAvatar.html(c.avatar_url, c.avatar_hair, c.avatar_hat, c.avatar_accessory, c.avatar_shirt) : '');
+    return `<div class="ist-wk-col" aria-hidden="true"><div class="ist-wk-plane">
+      ${SIX.map(([q, r], i) => `<span class="ist-wk-hx open" ${at({ q, r }).replace('"', `"--i:${i};`)}>${HOLE}</span>`).join('')}
+      ${cells.map(c => `<span class="ist-wk-hx who${ringOf(c) ? '' : ' me'}" data-ring="${ringOf(c)}" ${at(c)}><i>${face(c)}</i></span>`).join('')}
+    </div></div>`;
   }
+  // Runs it on the scene's own drawing; `later` is the scenes' timer, so
+  // leaving stops it.
+  function runColony(stage, cells, later, then) {
+    const box = stage.querySelector('.ist-wk-col'), plane = box.firstElementChild;
+    const rings = Math.max(0, ...cells.map(ringOf));
+    const cw = box.clientWidth / 3.3, sx = cw * 1.064, sy = cw * 0.9215, ch = cw * 1.155;
+    plane.style.setProperty('--cw', cw + 'px');
+    // The whole of what still stands, centred, never larger than the last
+    // pose, where the reader and the six places fill the box.
+    const pose = (upTo) => {
+      const xs = [0], ys = [0];
+      if (upTo > 0) cells.forEach(c => { if (ringOf(c) <= upTo) { xs.push((c.q + c.r / 2) * sx); ys.push(c.r * sy); } });
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const s = upTo > 0 ? Math.min(1, box.clientWidth / (x1 - x0 + cw), box.clientHeight / (y1 - y0 + ch)) : 1;
+      plane.style.transform = `scale(${s}) translate(${-(x0 + x1) / 2}px, ${-(y0 + y1) / 2}px)`;
+    };
+    const end = () => { pose(0); stage.classList.add('emptied'); then(); };
+    if (!rings || reducedMotion()) { end(); return; }
+    pose(rings);
+    const step = Math.max(170, Math.min(420, 2000 / rings));
+    let t = 1100;                                   // long enough to see who was there
+    for (let k = rings; k >= 1; k--) {
+      const n = k;
+      later(() => {
+        stage.querySelectorAll(`.ist-wk-hx[data-ring="${n}"]`).forEach(h => h.classList.add('gone'));
+        Sfx.play('tick', n);
+        if (n > 1) pose(n - 1);
+      }, t);
+      t += step;
+    }
+    later(end, t + 160);
+  }
+
   // `start` is the first day of the month that has begun.
-  function openingOf(start, last, l) {
+  function openingOf(start, last, colony, l) {
     const O = OPEN_COPY, y = start.getFullYear(), jan = start.getMonth() === 0;
     return {
       open: true, year: jan,
       kicker: jan ? O.yearKicker[l] : O.kicker[l](MONTHS[l][start.getMonth()], y),
       title: jan ? O.yearTitle[l](y) : O.title[l],
-      html: `${emptyPetekHTML()}
-        ${jan ? `<p class="ui-title ist-wk-open-t">${esc(O.title[l])}</p>` : ''}
-        <p class="ui-body ist-wk-open-b">${esc(O.body[l])}</p>`,
+      cells: colony,
+      html: `<p class="ui-label ui-quiet ist-wk-whose">${colony.length > 1 ? esc(O.colony[l](last, colony.length)) : '&nbsp;'}</p>
+        ${colonyHTML(colony)}
+        <div class="ist-wk-open">
+          ${jan ? `<p class="ui-title">${esc(O.title[l])}</p>` : ''}
+          ${O.body[l].map(s => `<p class="ui-body">${esc(s)}</p>`).join('')}
+        </div>`,
       go: O.results[l](last),
     };
   }
@@ -545,7 +591,7 @@
   // when the reader has left the last one.
   function playScenes(w, kind, l, done) {
     const scenes = w.districts.length ? scenesOf(w, kind, l) : [];
-    if (w.opening) scenes.unshift(openingOf(w.start, MONTHS[l][w.from.getMonth()], l));
+    if (w.opening) scenes.unshift(openingOf(w.start, MONTHS[l][w.from.getMonth()], w.colony, l));
     const lastGo = w.opening && w.start.getMonth() === 0 ? OPEN_COPY.goYear[l] : PERIOD_COPY[kind].go[l];
     let root = document.getElementById(ROOT_ID);
     if (!root) root = buildRoot();
@@ -589,6 +635,8 @@
     }
     function scene(i) {
       at = i;
+      timers.forEach(clearTimeout); timers = [];
+      stage.classList.remove('emptied');
       pending = scenes[i];
       born = Date.now();
       moves = [];
@@ -607,7 +655,7 @@
       if (stage.querySelector('.ist-wk-ladder')) cards.reverse();
       if (reducedMotion() || !cards.length || !cards[0].animate) {
         settle();
-        if (scenes[i].year) Fx.confetti();
+        if (scenes[i].open) runColony(stage, scenes[i].cells, later, () => { if (scenes[i].year) Fx.confetti(); });
         return;
       }
       root.classList.add('climbing');
@@ -661,15 +709,27 @@
     scene(0);
   }
 
-  // Did the reader join after this month had begun? Nothing of theirs was
-  // cleared and last month was not theirs. null when it cannot be read.
-  async function joinedSince(sb, start) {
+  // The reader's own row: when they joined, and what they look like.
+  // null when it cannot be read.
+  async function ownRow(sb) {
     const { data } = await sb.auth.getSession();
     const me = data?.session?.user?.id;
     if (!me) return null;
-    const { data: row, error } = await sb.from('profiles').select('joined_at').eq('id', me).maybeSingle();
-    if (error || !row) return null;
-    return !!row.joined_at && global.IstDate.now(new Date(row.joined_at)) >= start;
+    const { data: row, error } = await sb.from('profiles')
+      .select('joined_at, avatar_url, avatar_hair, avatar_hat, avatar_accessory, avatar_shirt').eq('id', me).maybeSingle();
+    return error ? null : row;
+  }
+  // Who stood round the reader as the month ended (hive_last_month,
+  // db/hive_month_reset.sql). A preview has no such month yet and takes the
+  // petek as it stands. Anything that fails is a colony of one: the scene
+  // still says what it has to.
+  async function lastColony(sb, self, preview) {
+    let cells = [];
+    try {
+      const { data, error } = await sb.rpc(preview ? 'hive_map' : 'hive_last_month');
+      if (!error && Array.isArray(data)) cells = data.filter(c => c.q || c.r);
+    } catch (e) { /* ignore */ }
+    return [{ ...(self || {}), q: 0, r: 0 }, ...cells];
   }
 
   // Shows the week (or month) that ended, if this browser has not been
@@ -701,12 +761,15 @@
     // Before there was a reset to tell, a month well under way is old news
     // to a browser that has never been told about one.
     if (kind === 'month' && !opening && !seen && now.getDate() > 7) { mark(); return false; }
-    let w;
+    let w, colony = [];
     try {
-      if (kind === 'month' && !force) {
-        const late = await joinedSince(sb, start);
-        if (late === null) return false;
-        if (late) { mark(); return false; }
+      if (kind === 'month') {
+        const self = await ownRow(sb);
+        if (!self && !force) return false;
+        // Joined after this month had begun: nothing of theirs was cleared
+        // and last month was not theirs.
+        if (!force && self.joined_at && global.IstDate.now(new Date(self.joined_at)) >= start) { mark(); return false; }
+        if (opening) colony = await lastColony(sb, self, force);
       }
       w = await results(sb, from, to);
     } catch (err) { console.warn('results: could not read the last ' + kind, err); return false; }
@@ -717,7 +780,7 @@
     if (!force && opts.still && !opts.still()) return false;
     // Something else took the screen while we were fetching.
     if (document.getElementById(ROOT_ID)?.classList.contains('show')) return false;
-    playScenes({ ...w, from, to, start, opening }, kind, lang(), mark);
+    playScenes({ ...w, from, to, start, opening, colony }, kind, lang(), mark);
     return true;
   }
   const showWeek = (opts) => showPeriod('week', opts);

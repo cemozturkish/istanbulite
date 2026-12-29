@@ -79,10 +79,62 @@ end;
 $$;
 revoke all on function public.hive_month_reset(timestamptz) from public, anon, authenticated;
 
+-- ── The petek the caller stood on as last month ended ────────────────
+-- For the screen that opens a month (edition-notice.js), which shows it
+-- emptying. Read off the last copy taken before the clearing, so it
+-- answers the same all month. Only the caller's own petek, positions
+-- relative to them like hive_map(), and a member either side of a block is
+-- left out. No row for a caller who stood nowhere.
+create or replace function public.hive_last_month()
+returns table (
+  member_id uuid, q int, r int,
+  avatar_url text, avatar_hair text, avatar_hat text, avatar_accessory text, avatar_shirt text
+)
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  with m as (
+    select date_trunc('month', now() at time zone 'Europe/Istanbul') as b
+  ),
+  cut as (
+    select coalesce((select x.reset_at from public.hive_month_resets x where x.month = m.b::date and x.members is not null),
+                    (m.b + interval '1 hour') at time zone 'Europe/Istanbul') as upto,
+           coalesce((select x.reset_at from public.hive_month_resets x where x.month = (m.b - interval '1 month')::date and x.members is not null),
+                    (m.b - interval '1 month') at time zone 'Europe/Istanbul') as since
+    from m
+  ),
+  snap as (
+    select s.id from public.hive_snapshots s, cut
+    where s.taken_at <= cut.upto and s.taken_at > cut.since
+    order by s.id desc limit 1
+  ),
+  me as (
+    select c.* from public.hive_snapshot_cells c join snap on snap.id = c.snapshot_id
+    where c.user_id = auth.uid()
+  )
+  select c.user_id, c.q - me.q, c.r - me.r,
+         p.avatar_url, p.avatar_hair, p.avatar_hat, p.avatar_accessory, p.avatar_shirt
+  from me
+  join public.hive_snapshot_cells c
+    on c.snapshot_id = me.snapshot_id and c.map_id = me.map_id and c.user_id <> me.user_id
+  join public.profiles p on p.id = c.user_id
+  where not exists (
+    select 1 from public.member_blocks k
+    where (k.blocker = me.user_id and k.blocked = c.user_id)
+       or (k.blocker = c.user_id and k.blocked = me.user_id)
+  );
+$$;
+revoke all on function public.hive_last_month() from public, anon;
+grant execute on function public.hive_last_month() to authenticated;
+
 -- 21:00-21:59 UTC is 00:00-00:59 in İstanbul. The last day of a month is
 -- the 28th to the 31st; the function itself knows which of them it is.
 create extension if not exists pg_cron;
 select cron.schedule('hive-month-reset', '* 21 28-31 * *', $$select public.hive_month_reset()$$);
+
+notify pgrst, 'reload schema';
 
 -- What it knows so far, and the job.
 select month, reset_at, members, note from public.hive_month_resets order by month desc limit 5;

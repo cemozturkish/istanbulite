@@ -227,7 +227,7 @@
           <li class="ist-wn-it ist-wn-in" style="--i:${i + 1}">
             <p class="ui-label">${esc(it.k[l])}</p>
             <h2 class="ui-title">${esc(it.title[l])}</h2>
-            ${canWalk ? '' : `<p class="ui-body">${esc(it.body[l])}</p>`}
+            ${canWalk ? '' : `<p class="ui-body">${global.I18N && I18N.linesHTML ? I18N.linesHTML(esc(it.body[l])) : esc(it.body[l])}</p>`}
           </li>`).join('')}
         </ul>
         <div class="ist-wn-foot ist-wn-in" style="--i:${items.length + 1}">

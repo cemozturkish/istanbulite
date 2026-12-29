@@ -58,8 +58,9 @@ instagram.html adds them; ties share a rank). Kept per browser (`istanbulite_wee
 `istanbulite_month_seen`) and **owed for the whole of its week or month**: whichever day the member first
 comes in, launch or return from the background (`wireNoticeReturn` / `homeIdle` in project.html; only onto
 a home screen with nothing open). A failed fetch is not marked. Both due at once: the month now, the week
-the next time. **The month opens on the reset** (`openingOf`, `OPEN_COPY`): "Petekler sıfırlandı", that a
-place holds until the next reset, choose accordingly; in January "Mutlu yıllar! 2027 başladı." over it. One
+the next time. **The month opens on the reset** (`openingOf`, `OPEN_COPY`): the colony the member stood on
+as last month ended (`hive_last_month()`, off the reset's own copy) empties from the outside in until only
+they are left (`runColony`), then "Petekler sıfırlandı" and what it means; in January "Mutlu yıllar! 2027 başladı." over it. One
 scene, only its button moves on, and **Kapat** on every scene leaves all of it. It stands even when nobody
 played. From `FIRST_RESET` (1 January 2027); a member who joined after the month began is marked quietly
 (`joinedSince`). Never on an account's first launch, and never stacked with the
@@ -5951,6 +5952,11 @@ after the page it belongs to.
    **Type is a token too:** `font-family: var(--font-ui)` (or `--font-mono`), never a literal
    stack, and a size/weight from ui.css's scale — a new surface is built from the `.ui-*`
    components (see "One typeface and one set of components"), not from numbers of its own.
+6. **A sentence a line.** Two or more sentences on a member's screen each stand on their own line, never
+   run on as a paragraph. `I18N.t` already breaks them and `.ui-body` / `.ui-sub` / `.ui-note` / `.ui-empty`
+   show it (pre-line, so never put a line break of the markup's own inside one); for text of your own use
+   `I18N.lines(text)`, or `I18N.linesHTML(escaped)` where there is room for air between them. Write short
+   sentences, one line each on a phone.
 6. **Turkish language:** UI labels and content are primarily in Turkish. Match existing patterns.
 7. **Supabase SDK v2:** All database and auth calls go through `const sb = supabase.createClient(...)`.
 8. **Inline comments:** Add comments in English above significant code blocks.

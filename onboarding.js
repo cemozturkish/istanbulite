@@ -744,7 +744,7 @@
     }
     const body = el.querySelector('.ist-intro-body');
     body.innerHTML = fillVars(copyFor(key, l), l, about, key).split(/\n\s*\n/).filter(p => p.trim())
-      .map(p => `<p class="ui-body">${escapeHTML(p)}</p>`).join('');
+      .map(p => `<p class="ui-body">${byLine(escapeHTML(p))}</p>`).join('');
     const card = el.querySelector('.ist-intro-card');
     // The document is lang="tr"; an English card says so, or CSS
     // uppercases its line the Turkish way ("TAP ANYWHERE TO CONTİNUE").
@@ -830,7 +830,7 @@
     lead.textContent = step.lead;
     lead.hidden = false;
     root.querySelector('.ist-intro-body').innerHTML =
-      `<p class="ui-title">${escapeHTML(step.title)}</p><p class="ui-body">${escapeHTML(step.body)}</p>`;
+      `<p class="ui-title">${escapeHTML(step.title)}</p><p class="ui-body">${byLine(escapeHTML(step.body))}</p>`;
     root.querySelector('.ist-intro-card').setAttribute('lang', l);
     const tap = root.querySelector('.ist-intro-tap');
     tap.innerHTML = `<span class="ist-intro-n">${w.i + 1} / ${w.steps.length}</span>${escapeHTML(STEP_TAP[l])}`;
@@ -986,6 +986,9 @@
       : (l === 'en' ? 'two games' : 'iki oyun');
     return text.replace(/\{games\}/g, games);
   }
+
+  // Each sentence on its own line (i18n.js).
+  function byLine(html) { return global.I18N && I18N.linesHTML ? I18N.linesHTML(html) : html; }
 
   function pump() {
     if (!(active || gamesOpen) || showing) return;

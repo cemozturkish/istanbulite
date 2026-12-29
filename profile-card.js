@@ -1523,7 +1523,7 @@
       return `
       <button type="button" class="po-badge-opt${on ? ' on' : open ? '' : ' locked'}" data-badge="${b.id}"${open || on || (b.year && year) ? '' : ' disabled'}>
         ${badgeHexHTML(b)}
-        <span class="po-badge-w"><span class="ui-title" lang="${en && b.en ? 'en' : 'tr'}">${esc(badgeName(b, en))}</span><span class="ui-sub">${say}</span></span>
+        <span class="po-badge-w"><span class="ui-title" lang="${en && b.en ? 'en' : 'tr'}">${esc(badgeName(b, en))}</span><span class="ui-sub">${window.I18N && I18N.lines ? I18N.lines(say) : say}</span></span>
         ${on ? '<span class="po-badge-m" aria-hidden="true">✓</span>' : open ? '<span class="po-badge-m" aria-hidden="true">+</span>' : `<span class="po-badge-m" aria-hidden="true">${AVATAR_LOCK_SVG}</span>`}
       </button>`;
     };
@@ -1537,7 +1537,7 @@
             <button type="button" class="ui-chip" data-badge-tab="${key}" aria-pressed="${key === tab}">${label}</button>`).join('')}
           </div>
           ${tab === 'sign' && state.birthFor ? birthFormHTML(state, en) : tab === 'sign' ? `
-          <div class="ui-sub po-sign-say">${signSay(state, en)}</div>
+          <div class="ui-sub po-sign-say">${window.I18N && I18N.lines ? I18N.lines(signSay(state, en)) : signSay(state, en)}</div>
           <div class="ui-box po-sign-grid">${shown.map(signOption).join('')}</div>`
           : `
           <div class="ui-box po-badge-list">${shown
