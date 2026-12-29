@@ -319,7 +319,9 @@ under project.html).
 ├── whats-new.js/.css     # The page after an update: what changed. Every release adds an entry
 ├── app-update.js         # The required-update gate (app-version.json's ios.min_build, read live)
 ├── ikilem.html           # İkilem: four this-or-that polls, points for being in the majority when you answer
-├── game-feel.js          # Sound, touch and particles for the games (Güncel and İkilem)
+├── game-feel.js          # THE FEEL of the whole app: sound, touch, particles, the speaker button and the climb.
+│                         All five games and project.html (the week's results) load it
+├── game-rise.js          # The end of a game: the score climbs up, then the reader climbs the week's board (Tümcel)
 ├── game-locks.js         # Per-day game on/off enforcement (games are otherwise independent)
 ├── game-help.js          # NASIL OYNANIR: one help page for all five games, the open one first and in full
 ├── game-switch.js        # ÖBÜR OYUNA GEÇ: the tile beside each game's back arrow that swaps to tonight's
@@ -1696,6 +1698,13 @@ coordinates that say where each paper hangs.
   stored**: `admin_tumcel_bank()` reads it off `tumcel_puzzles`. A trigger there files every
   sentence a saved puzzle carries into the bank and stamps its `bank_id` on the quote, so
   hand-typed and member-offered ones are counted too.
+- **It moves and sounds like Güncel** ("THE MOVES" in tumcel.html): a tile picked rings a step higher, the
+  four chosen hop one by one before the answer, right ones fly together into the solved box, a wrong guess
+  shakes and breaks a heart. The guess is judged and SAVED before any of it plays (`checkGuess`, `busy`).
+- **When it ends the reader climbs the week's board** (`playRise` → `IstRise.play`, game-rise.js): the score comes
+  up from under the screen (`climbCard`, the week's results' own move), then they pass, one place at a time,
+  everybody this score took them over. The numbers are `IstScoreboard.totals`; "before" is the same board
+  without what this game brought today. Once, as the game ends; a finished board opened again is quiet.
 - `mistakes` in tumcel.html is the lives LEFT; a win stores exactly that in `attempts` (4 = clean)
 
 ### `bulmaca.html` — Crossword
@@ -2232,6 +2241,17 @@ re-types. Before writing layout or chrome for a new surface, check whether it is
 If it is, use it as it is — do not restate its geometry, its transition or its markup in a page's
 own stylesheet, and do not invent a second version "just for this page". If the default is wrong
 for everyone, change the default.
+
+### One feel — `game-feel.js`
+
+Sound, haptics, particles and the climb are one file, and **the same thing sounds the same everywhere**
+(the list is at its top: tap, pick, pass, flip, tick, hit, miss, win, lose). A game or a scene calls
+`Sfx.play` / `buzz` / `Fx` and never makes a sound or a vibration of its own. One speaker setting
+(`ist_game_sfx`) for all of them: `soundButton(el)` for a game with controls of its own, `mountSpeaker()`
+for one without. In Sözcel the speaker stands in the share arrow's place until there is a result to share.
+It decides nothing: the game is scored and saved the same without it, and nothing moves under
+`prefers-reduced-motion`. iPhone vibration needs `@capacitor/haptics` in the build (from build 18);
+before that an iPhone is silent to the touch.
 
 ### One typeface and one set of components — `--font-ui` + `ui.css`
 

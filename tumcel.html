@@ -28,6 +28,8 @@
   <link rel="stylesheet" href="palette.css?v=25">
   <link rel="stylesheet" href="ui.css?v=4">
   <script src="game-locks.js?v=5" defer></script>
+  <script src="game-feel.js?v=2"></script>
+  <script src="game-rise.js?v=1"></script>
   <script src="game-help.js?v=10" data-game="tumcel" defer></script>
   <script src="game-switch.js?v=1" data-game="tumcel" defer></script>
   <link rel="stylesheet" href="profile-card.css?v=137">
@@ -717,6 +719,23 @@
     }
     .word-card.shake { animation: shake-base 0.35s ease; }
 
+    /* ══ THE FEEL ══ The sound, the touch and the particles are
+       game-feel.js, the end is game-rise.js; what moves on the board is
+       here and in the script's "THE MOVES". Never decides anything, and
+       none of it runs under prefers-reduced-motion. */
+    @keyframes tm-pop { 0% { scale: 0.93; } 55% { scale: 1.05; } 100% { scale: 1; } }
+    .word-card.pop { animation: tm-pop 0.2s ease-out; }
+    @keyframes tm-ready { 0%, 100% { scale: 1; } 50% { scale: 1.05; } }
+    #submit-btn:not(:disabled) { animation: tm-ready 0.3s ease-out; }
+    @keyframes tm-heart { 0% { scale: 1; } 30% { scale: 1.7; color: var(--ink-red); } 100% { scale: 1; } }
+    .mistakes .heart.breaking { animation: tm-heart 0.45s ease-out; }
+    .mistakes .heart { display: inline-block; }
+    /* A tile on its way into the solved box: a copy, over everything. */
+    .tm-fly { position: fixed; z-index: 300; margin: 0; pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .word-card.pop, #submit-btn, .mistakes .heart.breaking, .word-card.shake { animation: none !important; }
+    }
+
     /* Slide in for solved groups */
     @keyframes slideIn {
       from { opacity: 0; transform: translateY(-8px); }
@@ -1028,7 +1047,7 @@
     }
     @media (max-width: 768px) and (max-height: 430px) {
       .instructions { display: none; }
-      body.embedded-game .mistakes { position: absolute; top: 19px; right: 46px; gap: 1px; z-index: 5; }
+      body.embedded-game .mistakes { position: absolute; top: 19px; right: 90px; gap: 1px; z-index: 5; }
       body.embedded-game .mistakes .heart { font-size: 0.8rem; }
     }
     /* A narrow one gives its edges to the tiles, and so to the words. */
@@ -1319,6 +1338,7 @@ function renderFragments() {
     card.className = 'word-card' + (isSelected ? ' selected' : '');
     card.textContent = frag.text;
     card.onclick = () => toggleFragment(frag);
+    frag.el = card;
     grid.appendChild(card);
   });
   fitFragments(grid);
@@ -1360,17 +1380,95 @@ const refitFragments = () => { const g = document.getElementById('words-grid'); 
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitFragments);
 window.addEventListener('resize', refitFragments);
 
+// True while a guess is being answered: the board takes no press.
+let busy = false;
+
 function toggleFragment(frag) {
-  if (gameOver) return;
+  if (gameOver || busy) return;
   const idx = selectedFragments.indexOf(frag);
   if (idx !== -1) {
     selectedFragments.splice(idx, 1);
+    Sfx.play('pass');
   } else if (selectedFragments.length < 4) {
     selectedFragments.push(frag);
+    Sfx.play('pick', selectedFragments.length - 1);
+  } else {
+    return;   // four are chosen already
   }
-  renderFragments();
+  buzz('pick');
+  frag.el.classList.toggle('selected', idx === -1);
+  frag.el.classList.remove('pop');
+  void frag.el.offsetWidth;
+  frag.el.classList.add('pop');
   document.getElementById('submit-btn').disabled = selectedFragments.length !== 4;
   markAsPlayed();
+}
+
+// ══ THE MOVES ══
+// The four chosen hop one after another before the answer comes, right or
+// wrong: the beat in which the reader finds out.
+async function hopChosen(frags) {
+  if (REDUCED) return;
+  frags.forEach((f, k) => {
+    f.el.animate([{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }],
+      { duration: 260, delay: k * 95, easing: 'ease-in-out' });
+    setTimeout(() => Sfx.play('tick', 2 * k), k * 95);
+  });
+  await wait(3 * 95 + 300);
+}
+
+// Redraws the tiles and slides every one that was already there from where
+// it stood to where it stands now.
+function moveTiles() {
+  const was = new Map(allFragments.filter(f => f.el && f.el.isConnected).map(f => [f, f.el.getBoundingClientRect()]));
+  renderFragments();
+  if (REDUCED) return;
+  was.forEach((p, f) => {
+    const q = f.el.getBoundingClientRect(), dx = p.left - q.left, dy = p.top - q.top;
+    if (dx || dy) f.el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+      { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.08)' });
+  });
+}
+
+// The four found tiles fly together, in the sentence's own order, and
+// become the solved box.
+async function gather(frags, group) {
+  if (REDUCED) return;
+  group.style.animation = 'none';
+  const copies = frags.map(f => {
+    const p = f.el.getBoundingClientRect(), c = f.el.cloneNode(true);
+    c.classList.remove('pop', 'shake');
+    c.classList.add('tm-fly');
+    Object.assign(c.style, { left: p.left + 'px', top: p.top + 'px', width: p.width + 'px', height: p.height + 'px' });
+    document.body.appendChild(c);
+    return { c, p };
+  });
+  moveTiles();
+  const box = group.getBoundingClientRect(), w = box.width / 4;
+  group.style.opacity = '0';
+  Sfx.play('flip');
+  copies.forEach(({ c, p }, k) => c.animate([
+    { transform: 'none' },
+    { transform: `translate(${box.left + w * k + (w - p.width) / 2 - p.left}px, ${box.top + (box.height - p.height) / 2 - p.top}px)` },
+  ], { duration: 340, delay: k * 45, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' }));
+  await wait(340 + 3 * 45 + 90);
+  copies.forEach(({ c }) => c.remove());
+  group.style.opacity = '';
+  group.animate([{ transform: 'scale(0.94)' }, { transform: 'scale(1.035)', offset: 0.5 }, { transform: 'none' }],
+    { duration: 300, easing: 'ease-out' });
+}
+
+// The game is over: the score climbs, then the reader climbs the week's
+// board (game-rise.js). Once, as the game ends; a finished board that is
+// opened again stands as it is.
+async function playRise(won) {
+  const { data: { session } } = await gameStorage.session();
+  if (!session || !window.IstRise) return;
+  const en = I18N.isEnglish();
+  const said = !won ? (en ? 'Not this time' : 'Bu sefer olmadı')
+    : [en ? 'By a hair!' : 'Kıl payı!', en ? 'Not bad!' : 'Fena değil!', en ? 'Great!' : 'Harika!', en ? 'Flawless!' : 'Kusursuz!'][mistakes - 1];
+  await IstRise.play({ sb, uid: session.user.id, game: 'tumcel', name: 'Tümcel', verdict: said,
+    points: IstScoreboard.pointsFor('tumcel', won ? mistakes : 4, won), districtNames: neighborhoodNames });
 }
 
 let markingPlayed = false;
@@ -1399,100 +1497,117 @@ async function markAsPlayed() {
 }
 
 // ── Check guess ──
-async function checkGuess() {
-  if (gameOver || selectedFragments.length !== 4) return;
-  const statusEl = document.getElementById('game-status');
+function say(text, color, keep) {
+  const el = document.getElementById('game-status');
+  el.textContent = text;
+  el.style.color = color;
+  if (!keep) setTimeout(() => { if (el.textContent === text) el.textContent = ''; }, 2000);
+}
 
-  const qIdx = selectedFragments[0].quoteIndex;
-  const allSame = selectedFragments.every(f => f.quoteIndex === qIdx);
+function solvedHTML(quote) {
+  const label = tumcelCategoryLabel(quote);
+  return `
+    <div class="solved-quote">${escapeHtml(quote.full_quote || (quote.fragments || []).join(' '))}</div>
+    <div class="solved-source">${label ? escapeHtml(label) + ' · ' : ''}${escapeHtml(quote.source)}</div>
+    ${tumculTagHtml(quote)}
+  `;
+}
+
+// The guess is judged and saved first; everything the reader sees of it
+// follows, so a board closed half way through a move has lost nothing.
+async function checkGuess() {
+  if (gameOver || busy || selectedFragments.length !== 4) return;
+  const submitBtn = document.getElementById('submit-btn');
+  const chosen = [...selectedFragments];
+
+  const qIdx = chosen[0].quoteIndex;
+  const allSame = chosen.every(f => f.quoteIndex === qIdx);
+
+  // Already tried this exact combination — don't re-penalize.
+  const key = comboKey(chosen);
+  if (!allSame && guessedCombos.includes(key)) {
+    say('Bunu zaten denedin!', 'var(--accent)');
+    Sfx.play('pass'); buzz('miss');
+    return;
+  }
+
+  busy = true;
+  submitBtn.disabled = true;
+  let saved;
 
   if (allSame) {
     solvedQuotes.push(qIdx);
     allFragments = allFragments.filter(f => f.quoteIndex !== qIdx);
+    selectedFragments = [];
+    const won = gameOver = solvedQuotes.length === 4;
+    // `mistakes` is the lives LEFT (4 on a clean board), which is what
+    // IstScoreboard.pointsFor and the petek read `attempts` as.
+    saved = won ? recordGameResult('tumcel', dailySeed, mistakes, true, userNeighborhood).then(saveState) : saveState();
 
+    await hopChosen(chosen);
     const quote = todaysPuzzle.quotes[qIdx];
-    const solvedDiv = document.getElementById('solved-groups');
     const groupDiv = document.createElement('div');
     groupDiv.className = `solved-group ${quote.color}`;
-    // Sort selected fragments by their correct order index before assembling
-    const ordered = [...selectedFragments].sort((a, b) => a.fragIndex - b.fragIndex);
-    const fullText = quote.full_quote || ordered.map(f => f.text).join(' ');
-    groupDiv.innerHTML = `
-      <div class="solved-quote">${escapeHtml(fullText)}</div>
-      <div class="solved-source">${tumcelCategoryLabel(quote) ? escapeHtml(tumcelCategoryLabel(quote)) + ' · ' : ''}${escapeHtml(quote.source)}</div>
-      ${tumculTagHtml(quote)}
-    `;
-    solvedDiv.appendChild(groupDiv);
+    groupDiv.innerHTML = solvedHTML(quote);
+    document.getElementById('solved-groups').appendChild(groupDiv);
     equalizeSolvedGroupHeights();
+    await gather([...chosen].sort((a, b) => a.fragIndex - b.fragIndex), groupDiv);
+    if (REDUCED) renderFragments();
+    Sfx.play('hit', solvedQuotes.length - 1); buzz('hit');
+    Fx.burst(centerOf(groupDiv));
 
-    selectedFragments = [];
-    renderFragments();
-
-    if (solvedQuotes.length === 4) {
-      statusEl.textContent = I18N.t('tumcel.congrats');
-      statusEl.style.color = 'var(--success)';
-      document.getElementById('submit-btn').disabled = true;
+    if (won) {
+      say(I18N.t('tumcel.congrats'), 'var(--success)', true);
       document.getElementById('reset-info').textContent = getTimeUntilNextNight();
-      gameOver = true;
-      // `mistakes` is the lives LEFT (4 on a clean board), which is what
-      // IstScoreboard.pointsFor and the petek read `attempts` as.
-      await recordGameResult('tumcel', dailySeed, mistakes, true, userNeighborhood);
-      await saveState();
+      await wait(REDUCED ? 0 : 420);
+      Sfx.play('win'); buzz('win'); Fx.confetti();
+      if (!REDUCED) document.querySelectorAll('.solved-group').forEach((g, k) => g.animate(
+        [{ transform: 'none' }, { transform: 'translateY(-8px)' }, { transform: 'none' }], { duration: 420, delay: k * 90, easing: 'ease-in-out' }));
+      await saved;
       renderStats();
-    } else {
-      saveState();
+      await wait(1700);
+      playRise(true).catch(() => {});
     }
+    busy = false;
     return;
   }
 
-  // Already tried this exact combination — don't re-penalize.
-  const key = comboKey(selectedFragments);
-  if (guessedCombos.includes(key)) {
-    statusEl.textContent = 'Bunu zaten denedin!';
-    statusEl.style.color = 'var(--accent)';
-    setTimeout(() => { statusEl.textContent = ''; }, 2000);
-    return;
-  }
   guessedCombos.push(key);
-
-  // Wrong guess — shake selected tiles
-  document.querySelectorAll('.word-card.selected').forEach(card => {
-    card.classList.remove('shake');
-    void card.offsetWidth; // force reflow to restart animation
-    card.classList.add('shake');
-    setTimeout(() => card.classList.remove('shake'), 400);
-  });
-
+  mistakes--;
   // "One away": 3 of the 4 picks share a group, only 1 is off.
   const groupCounts = {};
-  selectedFragments.forEach(f => { groupCounts[f.quoteIndex] = (groupCounts[f.quoteIndex] || 0) + 1; });
+  chosen.forEach(f => { groupCounts[f.quoteIndex] = (groupCounts[f.quoteIndex] || 0) + 1; });
   const oneAway = Object.values(groupCounts).some(c => c === 3);
+  const lost = gameOver = mistakes === 0;
+  saved = lost ? recordGameResult('tumcel', dailySeed, 4, false, userNeighborhood).then(saveState) : saveState();
 
-  mistakes--;
+  await hopChosen(chosen);
+  chosen.forEach(f => f.el.classList.add('shake'));
+  Sfx.play('miss'); buzz('miss');
   renderMistakesHearts();
+  const heart = document.querySelectorAll('#mistakes .heart')[mistakes];
+  if (heart) heart.classList.add('breaking');
+  if (lost) say('Oyun bitti!', 'var(--accent)', true);
+  else say(oneAway ? 'Bir tane uzaktasın!' : 'Yanlış tahmin!', 'var(--accent)');
+  await wait(REDUCED ? 0 : 420);
+  selectedFragments = [];
 
-  if (mistakes === 0) {
-    statusEl.textContent = 'Oyun bitti!';
-    statusEl.style.color = 'var(--accent)';
-    document.getElementById('submit-btn').disabled = true;
+  if (lost) {
+    Sfx.play('lose');
     document.getElementById('reset-info').textContent = getTimeUntilNextNight();
-    gameOver = true;
     revealUnsolvedQuotes();
-    await recordGameResult('tumcel', dailySeed, 4, false, userNeighborhood);
-    await saveState();
+    renderFragments();
+    await saved;
     renderStats();
+    // Long enough to read what they were.
+    await wait(260 * (5 - solvedQuotes.length) + 2600);
+    playRise(false).catch(() => {});
   } else {
-    statusEl.textContent = oneAway ? 'Bir tane uzaktasın!' : 'Yanlış tahmin!';
-    statusEl.style.color = 'var(--accent)';
-    setTimeout(() => { statusEl.textContent = ''; }, 2000);
-    saveState();
+    renderFragments();
     // Two hearts gone: suggest the other game (game-switch.js).
     if (mistakes <= 2) if (window.IstGameSwitch) IstGameSwitch.nudge();
   }
-
-  selectedFragments = [];
-  renderFragments();
-  document.getElementById('submit-btn').disabled = true;
+  busy = false;
 }
 
 function revealUnsolvedQuotes() {
@@ -1518,14 +1633,11 @@ function revealUnsolvedQuotes() {
     setTimeout(() => {
       const groupDiv = document.createElement('div');
       groupDiv.className = `solved-group ${quote.color} reveal-unsolved`;
-      const fullText = quote.full_quote || (quote.fragments || []).join(' ');
-      groupDiv.innerHTML = `
-        <div class="solved-quote">${escapeHtml(fullText)}</div>
-        <div class="solved-source">${tumcelCategoryLabel(quote) ? escapeHtml(tumcelCategoryLabel(quote)) + ' · ' : ''}${escapeHtml(quote.source)}</div>
-        ${tumculTagHtml(quote)}
-      `;
+      groupDiv.innerHTML = solvedHTML(quote);
       solvedDiv.appendChild(groupDiv);
       equalizeSolvedGroupHeights();
+      if (!busy) return;   // a finished board opened again is quiet
+      Sfx.play('flip');
     }, 260 + i * 260);
   });
 }
@@ -1534,15 +1646,20 @@ function revealUnsolvedQuotes() {
 document.getElementById('submit-btn').addEventListener('click', checkGuess);
 
 document.getElementById('shuffle-btn').addEventListener('click', () => {
+  if (busy || gameOver) return;
   allFragments = shuffleArray([...allFragments]);
-  renderFragments();
+  Sfx.play('flip'); buzz('pick');
+  moveTiles();
 });
 
 document.getElementById('deselect-btn').addEventListener('click', () => {
+  if (busy || !selectedFragments.length) return;
   selectedFragments = [];
+  Sfx.play('pass'); buzz('pick');
   renderFragments();
   document.getElementById('submit-btn').disabled = true;
 });
+mountSpeaker();   // game-feel.js
 
 // ── State persistence ──
 const SAVE_KEY = 'tumcel_state_' + dailySeed;
@@ -1617,12 +1734,7 @@ async function restoreState() {
       if (!quote) return;
       const groupDiv = document.createElement('div');
       groupDiv.className = `solved-group ${quote.color}`;
-      const fullText = quote.full_quote || (quote.fragments || []).join(' ');
-      groupDiv.innerHTML = `
-        <div class="solved-quote">${escapeHtml(fullText)}</div>
-        <div class="solved-source">${tumcelCategoryLabel(quote) ? escapeHtml(tumcelCategoryLabel(quote)) + ' · ' : ''}${escapeHtml(quote.source)}</div>
-        ${tumculTagHtml(quote)}
-      `;
+      groupDiv.innerHTML = solvedHTML(quote);
       solvedDiv.appendChild(groupDiv);
     });
     equalizeSolvedGroupHeights();
@@ -1804,6 +1916,10 @@ async function markPlayedGames() {
   // Finished on another device but its board never reached the server.
   if (!gameOver && await gameStorage.finishedElsewhere('tumcel', dailySeed)) gameOver = true;
   renderFragments();
+  // The tiles are dealt onto the board, one after another.
+  if (!gameOver && !REDUCED) allFragments.forEach((f, k) => f.el.animate(
+    [{ opacity: 0, transform: 'translateY(18px) scale(0.9)' }, { opacity: 1, transform: 'none' }],
+    { duration: 320, delay: k * 28, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)', fill: 'backwards' }));
   if (!restored) renderMistakesHearts();
   renderStats();
   loadScoreboard();

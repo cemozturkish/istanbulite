@@ -1,0 +1,209 @@
+// ══════════════════════════════════════════════════════════════
+// game-rise.js — the end of a game: the score climbs up from under the
+// screen the way the week's results do (climbCard, game-feel.js), and then
+// the reader climbs the week's board, one place at a time, past everybody
+// this score has just taken them over.
+//
+//   IstRise.play({ sb, uid, game, points, name, verdict, districtNames });
+//
+// Call it AFTER the game's row is written. The board is the week's own
+// (IstScoreboard.totals); where the reader stood before is the same board
+// without what this game brought them today, first-solver bonuses included.
+// Nothing here is stored and nothing is decided: a board that cannot be
+// read leaves the score alone on the page. A press seats everybody, the
+// next one closes; Escape closes. Needs scoreboard.js, ist-date.js,
+// game-feel.js and ui.css. Played once, when the game ends.
+// ══════════════════════════════════════════════════════════════
+(function (global) {
+  const ROWS = 5, STEP_MS = 340;
+  const en = () => !!(global.I18N && I18N.isEnglish && I18N.isEnglish());
+  const L = (tr, e) => (en() ? e : tr);
+  const esc = (s) => I18N.escapeHtml(s);
+
+  function styles() {
+    if (document.getElementById('ist-rise-css')) return;
+    const st = document.createElement('style');
+    st.id = 'ist-rise-css';
+    st.textContent = `
+      .gz { --paper: var(--lit-hi); --ink-red: var(--lit-red); --row: clamp(38px, 8.4vh, 54px); --gap: 7px;
+        position: fixed; inset: 0; z-index: 1500; overflow: hidden; display: flex; justify-content: center;
+        background: var(--paper); color: var(--ink); font-family: var(--font-ui); cursor: pointer;
+        opacity: 0; transition: opacity 0.25s ease; }
+      .gz.on { opacity: 1; }
+      .gz-in { box-sizing: border-box; width: 100%; max-width: 430px; margin: auto; padding: 14px 18px; display: flex; flex-direction: column; gap: 14px; }
+      .gz-card { visibility: hidden; position: relative; z-index: 2; box-sizing: border-box; padding: 14px 16px 12px;
+        display: flex; align-items: flex-end; justify-content: space-between; gap: 12px;
+        background: var(--ink); color: var(--paper); border: 2px solid var(--ink); border-bottom-width: 5px; }
+      .gz-card.up, .gz-card.in { visibility: visible; }
+      .gz-card.up { z-index: 6; will-change: transform; }
+      .gz-card small { display: block; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.14em; }
+      .gz-v { font-size: clamp(1.15rem, 6vw, 1.6rem); font-weight: 900; line-height: 1.1; margin-top: 4px; }
+      .gz-p { flex: none; font-size: clamp(2rem, 11vw, 2.8rem); font-weight: 900; line-height: 0.9; font-variant-numeric: tabular-nums; }
+      .gz-p::before { content: '+'; }
+      .gz-week { transition: opacity 0.3s ease; }
+      .gz-week.off { opacity: 0; }
+      .gz-say { min-height: 1.3em; margin: 3px 0 9px; font-size: 1.15rem; font-weight: 900; line-height: 1.25; }
+      .gz-lad { position: relative; height: calc(var(--n) * (var(--row) + var(--gap)) - var(--gap)); }
+      .gz-hole, .gz-row { position: absolute; left: 0; right: 0; top: 0; height: var(--row); box-sizing: border-box;
+        transform: translateY(calc(var(--at) * (var(--row) + var(--gap)))); }
+      .gz-hole { display: flex; align-items: center; padding-left: 12px; font-weight: 900; font-variant-numeric: tabular-nums;
+        border: 2px dashed color-mix(in srgb, var(--ink) 26%, transparent); }
+      .gz-row { left: 2.5em; display: flex; align-items: center; gap: 8px; padding: 0 12px;
+        background: var(--paper); border: 2px solid var(--ink); border-bottom-width: 4px;
+        transition: transform 0.3s cubic-bezier(0.3, 1.3, 0.5, 1), opacity 0.25s ease; }
+      .gz-row.away { opacity: 0; pointer-events: none; }
+      .gz-row b { flex: 1; min-width: 0; font-size: 0.95rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gz-row small { font-weight: 500; font-size: 0.72rem; color: var(--muted); }
+      .gz-row span { font-weight: 900; font-variant-numeric: tabular-nums; }
+      .gz-row.me { z-index: 3; border-color: var(--ink-red); background: var(--ink-red); color: var(--paper); }
+      .gz-row.me small { color: inherit; opacity: 0.85; }
+      .gz-row.me.lift { box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3); }
+      @media (prefers-reduced-motion: reduce) { .gz, .gz-week, .gz-row { transition: none; } }`;
+    document.head.appendChild(st);
+  }
+
+  // The days of this week so far, padded ISO, Monday first.
+  function weekDays() {
+    const d = IstScoreboard.weekCutoff(), out = [], today = IstDate.iso();
+    for (let k = 0; k < 7; k++) {
+      const x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + k);
+      const iso = x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+      if (iso > today) break;
+      out.push(iso);
+    }
+    return out;
+  }
+
+  // { others: the rows on the page, before / after: the reader's place
+  //   (0 first), from: the first place shown, n, gained, score }
+  async function standing(o) {
+    const days = weekDays();
+    const [week, now] = await Promise.all([
+      IstScoreboard.totals(o.sb, days),
+      IstScoreboard.totals(o.sb, [IstDate.gameNight()], { game: o.game }),
+    ]);
+    if (week.error || now.error || !week.scores.get(o.uid) || !now.scores.get(o.uid)) return null;
+    const score = week.scores.get(o.uid).score, gained = now.scores.get(o.uid).score;
+    const rest = [...week.scores].filter(([id]) => id !== o.uid).map(([id, v]) => ({ id, score: v.score, nb: v.neighborhood }))
+      .sort((a, b) => b.score - a.score || (a.id < b.id ? -1 : 1));
+    // A tie is a shared place: only a higher score stands above the reader.
+    const above = (s) => rest.filter(r => r.score > s).length;
+    const after = above(score), before = above(score - gained);
+    const n = Math.min(ROWS, rest.length + 1);
+    // One place above the reader where there is one, the rest below them.
+    const from = Math.max(0, Math.min(after - 1, rest.length + 1 - n));
+    const others = rest.slice(from, from + n).map((r, k) => ({ ...r, j: from + k }));
+    const { data } = await o.sb.from('profiles').select('id, first_name, neighborhood').in('id', others.map(r => r.id).concat(o.uid));
+    const who = new Map((data || []).map(p => [p.id, p]));
+    const label = (id, nb) => {
+      const p = who.get(id) || {};
+      return { name: p.first_name || L('Üye', 'Member'), nb: (o.districtNames || {})[p.neighborhood || nb] || '' };
+    };
+    others.forEach(r => Object.assign(r, label(r.id, r.nb)));
+    return { others, before, after, from, n, gained, score, me: label(o.uid) };
+  }
+
+  function sayAfter(s) {
+    const up = s.before - s.after;
+    if (s.after === 0) return up ? L('Haftanın birincisi oldun!', 'You are first this week!') : L('Haftanın birincisisin!', 'Still first this week!');
+    if (up) return L(up + ' kişiyi geçtin, ' + (s.after + 1) + '. sıradasın.', 'Past ' + up + (up === 1 ? ' player' : ' players') + ', up to ' + (s.after + 1) + '.');
+    return L('Bu hafta ' + (s.after + 1) + '. sıradasın.', 'You are number ' + (s.after + 1) + ' this week.');
+  }
+
+  async function play(o) {
+    styles();
+    // Not kept waiting for a slow line: the score alone, then.
+    const s = await Promise.race([standing(o).catch(() => null), wait(4000).then(() => null)]);
+    return new Promise(done => {
+      const root = document.createElement('div');
+      root.className = 'gz';
+      root.lang = en() ? 'en' : 'tr';
+      root.setAttribute('role', 'dialog');
+      root.setAttribute('aria-modal', 'true');
+      const row = (r, cls, at) => `<div class="gz-row ${cls}" style="--at:${at}"><b>${esc(r.name)}${r.nb ? ` <small lang="tr">${esc(r.nb)}</small>` : ''}</b><span>${r.score}</span></div>`;
+      root.innerHTML = `<div class="gz-in">
+          <div class="gz-card"><div><small>${esc(o.name.toLocaleUpperCase('tr-TR'))}</small><div class="gz-v">${esc(o.verdict)}</div></div>
+            <div class="gz-p" data-count="${s ? s.gained : o.points}">0</div></div>
+          ${s ? `<div class="gz-week off"><div class="ui-label">${L('HAFTANIN TABLOSU', 'THIS WEEK’S BOARD')}</div><p class="gz-say" aria-live="polite"></p>
+            <div class="gz-lad" style="--n:${s.n}">${Array.from({ length: s.n }, (_, k) => `<div class="gz-hole" style="--at:${k}">${s.from + k + 1}</div>`).join('')}
+            ${s.others.map(r => row(r, '', 0)).join('')}${row({ ...s.me, score: s.score - s.gained }, 'me', 0)}</div></div>` : ''}
+          <button type="button" class="ui-btn ui-block">${L('ATLA', 'SKIP')}</button></div>`;
+      document.body.appendChild(root);
+      const q = (x) => root.querySelector(x);
+      const card = q('.gz-card'), go = q('.ui-btn'), week = q('.gz-week'), me = q('.gz-row.me');
+      const rows = [...root.querySelectorAll('.gz-row:not(.me)')];
+      let settled = false, closed = false, climb = null;
+
+      // Everybody's place while the reader stands at `at`.
+      const seat = (at) => {
+        rows.forEach((el, k) => {
+          const j = s.others[k].j, p = (j < at ? j : j + 1) - s.from;
+          el.style.setProperty('--at', p);
+          el.classList.toggle('away', p < 0 || p >= s.n);
+        });
+        me.style.setProperty('--at', at - s.from);
+        me.classList.toggle('away', at - s.from >= s.n);
+      };
+      function settle() {
+        if (settled) return;
+        settled = true;
+        if (climb) climb.finish(); else { card.classList.add('in'); q('.gz-p').textContent = q('.gz-p').dataset.count; }
+        go.textContent = L('DEVAM', 'CONTINUE');
+        if (!s) return;
+        week.classList.remove('off');
+        seat(s.after);
+        me.classList.remove('lift');
+        me.querySelector('span').textContent = s.score;
+        q('.gz-say').textContent = sayAfter(s);
+      }
+      function close() {
+        if (closed) return;
+        closed = settled = true;
+        document.removeEventListener('keydown', key);
+        root.classList.remove('on');
+        setTimeout(() => { root.remove(); done(); }, 260);
+      }
+      const press = () => { if (settled) close(); else settle(); };
+      const key = (e) => { if (e.key === 'Escape') close(); else if ((e.key === 'Enter' || e.key === ' ') && e.target !== go) press(); };
+      root.addEventListener('click', () => { Sfx.play('tap'); press(); });
+      document.addEventListener('keydown', key);
+
+      if (s) seat(Math.min(s.before, s.from + s.n));
+      requestAnimationFrame(() => root.classList.add('on'));
+      if (REDUCED || !card.animate) { settle(); return; }
+
+      (async () => {
+        await wait(260);
+        if (settled) return;
+        await new Promise(r => { climb = climbCard(card, 1500, String, r); });
+        climb = null;
+        if (settled) return;
+        Sfx.play('hit', 2); buzz('hit'); Fx.burst(centerOf(q('.gz-p')), 'small');
+        if (!s) { settle(); return; }
+        week.classList.remove('off');
+        await wait(550);
+        // From wherever they stood (just under the page, if it was further
+        // down) up to their place, a note higher with each one passed.
+        const start = Math.min(s.before, s.from + s.n), hops = start - s.after;
+        const num = me.querySelector('span');
+        me.classList.add('lift');
+        for (let k = 1; k <= hops && !settled; k++) {
+          seat(start - k);
+          num.textContent = Math.round(s.score - s.gained + s.gained * k / hops);
+          Sfx.play('tick', 2 * k); buzz('pick');
+          await wait(STEP_MS);
+        }
+        if (settled) return;
+        if (!hops) {
+          me.animate([{ scale: 1 }, { scale: 1.05 }, { scale: 1 }], { duration: 320, easing: 'ease-out' });
+          Sfx.play('tick', 4);
+        }
+        settle();
+        if (s.after === 0) { Sfx.play('win'); buzz('win'); Fx.confetti(); }
+        else if (hops) { Sfx.play('star', 1); buzz('hit'); Fx.burst(centerOf(me)); }
+      })();
+    });
+  }
+
+  global.IstRise = { play };
+})(window);

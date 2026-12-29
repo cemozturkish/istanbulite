@@ -53,6 +53,7 @@
   <link rel="stylesheet" href="palette.css?v=25">
   <link rel="stylesheet" href="ui.css?v=4">
   <script src="game-locks.js?v=5" defer></script>
+  <script src="game-feel.js?v=2"></script>
   <script src="game-help.js?v=10" data-game="sozcel" defer></script>
   <script src="game-switch.js?v=1" data-game="sozcel" defer></script>
   <link rel="stylesheet" href="profile-card.css?v=137">
@@ -962,6 +963,12 @@
     }
     .game-ctrl-btn:hover { background: var(--paper-dark); }
     .game-ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    /* The speaker stands where the share arrow does until there is a
+       result to share: one place on a line that has no room for both. */
+    #share-btn:disabled { display: none; }
+    #sz-sound:has(+ #share-btn:not(:disabled)) { display: none; }
+    #sz-sound svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    #sz-sound svg .s { fill: currentColor; stroke: none; }
 
     /* Hand-drawn icon variant of .game-ctrl-btn. Same hit box, but the
        circle/border/fill come off so the drawing reads as ink on the
@@ -3061,6 +3068,7 @@
     </div>
     <div class="game-controls">
       <button class="game-ctrl-btn" id="sozcu-task-btn" type="button" aria-label="Sözcü Görevi" title="Sözcü Görevi" style="display:none;">✎</button>
+      <button class="game-ctrl-btn" id="sz-sound" type="button"></button>
       <button class="game-ctrl-btn" id="share-btn" type="button" aria-label="Paylaş" title="Paylaş" disabled>↗</button>
       <button class="game-ctrl-btn icon-btn" id="help-btn" type="button" aria-label="Nasıl oynanır" title="Nasıl oynanır"><img class="ctrl-icon" src="assets/question-mark.png" alt=""></button>
     </div>
@@ -5933,6 +5941,7 @@ function paintEnterReady() {
   btn.classList.toggle('kb-ready', ready);
 }
 
+soundButton(document.getElementById('sz-sound'));   // game-feel.js
 function initKeyboard() {
   const keyboard = document.getElementById('keyboard');
   KEYBOARD_LAYOUT.forEach((row, r) => {
@@ -6023,6 +6032,7 @@ function handleKey(key) {
   if (key === '←') {
     if (currentGuess.length > 0) {
       currentGuess = currentGuess.slice(0, -1);
+      Sfx.play('pass');
       updateDisplay();
     }
   } else if (key === 'GİR') {
@@ -6043,6 +6053,7 @@ function handleKey(key) {
     }
   } else if (currentGuess.length < unlockedCount) {
     currentGuess += key;
+    Sfx.play('tap'); buzz('pick');
     updateDisplay();
     markAsPlayed();
   }
@@ -6052,6 +6063,7 @@ function handleKey(key) {
 // under it, without consuming an attempt. The message clears itself only if
 // nothing else has written over it in the meantime.
 function rejectGuess(message) {
+  Sfx.play('miss'); buzz('miss');
   const board = document.getElementById('syl-board');
   if (board) {
     board.classList.add('shake');
@@ -6273,6 +6285,11 @@ function submitGuess(fullGuess) {
       const box = document.getElementById(`box-${i}`);
       const letter = guessSnap[i];
       if (box) box.className = `letter-box filled ${result[i]}`;
+      // A letter in its place rings, one higher each; the rest only tick.
+      if (result[i] === 'correct') {
+        Sfx.play('gem', revealIndices.slice(0, k).filter(j => result[j] === 'correct').length);
+        Fx.burst(centerOf(box), 'small'); buzz('hit');
+      } else Sfx.play('tick', result[i] === 'present' ? 5 : -5);
 
       const keyBtn = document.getElementById(`key-${letter}`);
       if (keyBtn) {
@@ -6306,6 +6323,7 @@ function submitGuess(fullGuess) {
       document.getElementById('game-message').className = 'game-message win';
       document.getElementById('reset-info').textContent = getTimeUntilNextNight();
       gameOver = true;
+      Sfx.play('win'); buzz('win'); Fx.confetti();
       // Check before inserting — count = 0 means no one has won today yet.
       const firstTier = await checkFirstWinner(dailySeed, userNeighborhood);
       await recordGameResult('sozcel', dailySeed, rowSnap + 1, true, userNeighborhood, guessResults);
@@ -6320,6 +6338,7 @@ function submitGuess(fullGuess) {
       document.getElementById('game-message').className = 'game-message lose';
       document.getElementById('reset-info').textContent = getTimeUntilNextNight();
       gameOver = true;
+      Sfx.play('lose'); buzz('miss');
       await recordGameResult('sozcel', dailySeed, 7, false, userNeighborhood, guessResults);
       await saveState();
       renderStats();

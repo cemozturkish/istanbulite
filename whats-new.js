@@ -75,9 +75,9 @@
         {
           at: 'games',
           k:     { tr: 'Oyunlar', en: 'Games' },
-          title: { tr: 'Oyunlar kendini öğretiyor', en: 'The games teach themselves' },
-          body:  { tr: 'Hiç oynamadığın bir oyunu açınca sana nasıl oynandığını anlatır. İkilem’de önce bir deneme sorusu var.',
-                   en: 'Open a game you have never played and it shows you how it goes. İkilem starts with a practice question.' },
+          title: { tr: 'Oyunların sesi ve hareketi var', en: 'The games sound and move' },
+          body:  { tr: 'Oyunlar ses çıkarır, titrer. Tümcel bitince haftanın tablosunda yükselişini izle. İlk açtığın oyun nasıl oynandığını anlatır.',
+                   en: 'Games sound and buzz. Finish Tümcel and watch yourself climb the week’s board. A game new to you explains itself.' },
         },
       ],
     },
