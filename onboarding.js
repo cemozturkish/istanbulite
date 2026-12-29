@@ -215,8 +215,8 @@
     logo:    () => [...hexes().filter(c => !c.dataset.dir), $('#fb-logo-btn')],
     whole:   () => [...hexes().filter(c => !c.dataset.dir), $('#fb-reset'), $('#fb-logo-btn')],
     member:  () => [{ words: $('#ist-pc-me') }, $('#fb-petek .ist-hive-picked')],
-    profile: () => $$('.po-actions [data-face]'),
-    customize: () => [$('#po-avatar-preview'), ...$$('#po-badges [data-badge-slot]')],
+    profile: () => $$('#po-bar [data-face]'),
+    customize: () => [$('#po-avatar-edit .ist-pc-cover-avatar'), ...$$('#po-badges [data-badge-slot]')],
     badges:  () => [...$$('.po-badge-tabs > *'), ...$$('.po-badge-opt').slice(0, 2)],
     settings: () => $$('#po-palette > *'),
     city:    () => [...marks(), ...adds()],
@@ -1033,7 +1033,7 @@
   // ── What is noticed here rather than in project.html ──
   // The bar's own name.
   const onFace = (face) => !!(global.IstSheet && IstSheet.isOpen && IstSheet.isOpen('profile-overlay') &&
-    $('.po-actions [data-face="' + face + '"][aria-pressed="true"]'));
+    $('#profile-overlay-sheet[data-face="' + face + '"]'));
   function wireNotices() {
     document.addEventListener('ist-whatsnew-closed', pump);
     document.addEventListener('click', (e) => {
@@ -1047,12 +1047,12 @@
           }
         }, 450);
       }
-      // Inside that sheet: its other two faces, and the list of badges a
-      // place under the name opens.
-      const face = e.target.closest('.po-actions [data-face]');
+      // Inside that sheet: the two faces its strip leads to, and the badges'
+      // own, which a place under the name opens.
+      const face = e.target.closest('#po-bar [data-face]');
       const slot = e.target.closest('#po-badges [data-badge-slot]');
-      if (face && face.dataset.face !== 'account') first(face.dataset.face, { still: () => onFace(face.dataset.face) });
-      if (slot) first('badges', { still: () => onFace('customize') && !!$('#po-badge-pick > *') });
+      if (face) first(face.dataset.face, { still: () => onFace(face.dataset.face) });
+      if (slot) first('badges', { still: () => onFace('badges') });
     }, true);
     // A member pressed on the petek and named on the bar.
     document.addEventListener('ist-hive-pick', (e) => {

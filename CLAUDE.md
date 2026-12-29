@@ -2686,7 +2686,7 @@ shirt or accessory is an entry in avatar.js, its option in profile-card.js, and 
 check constraint accepts (`db/avatar_wardrobe.sql` has the whole list; admin.html's `PP_AVATAR_*` lists
 are the politicians' copy). Every hair and piece of clothing is open to everybody. **Every accessory is
 locked behind a badge** (`badge` in `AVATAR_ACCESSORY_OPTIONS`: glasses Sözlük, sunglasses Hafta Birincisi,
-headphones Oyuncu, earrings 1000 Puan): the arrows show it under a lock and a line says which badge opens it
+headphones Oyuncu, earrings 1000 Puan): it is drawn faded under a lock, and pressed it is tried on and a line says which badge opens it
 and how it is earned. Look at a new one at 40px and with every hair before keeping it. The avatar steps down only a little at night: dimmed
 with the page, nobody could read it.
 
@@ -5390,7 +5390,7 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
   header to the bottom bar; the sheet's own top strip is the same ink,
   `.po-sheet`), the hexagon with a red ring, the name (set smaller for a long
   word, `--w`, never broken), the **district under the name**, then how long they have been a member,
-  and the tags turned over onto the ink.
+  and the badges. The tags stand on the paper under the band.
 - **The words never talk about metro lines or stops** (the owner's call): no "KADIKÖY HATTI", no
   "durak". The rail is a drawing only.
 - **The band**: total points, weeks won, times Sözcü. A zero is not printed; with none of the three, or
@@ -5431,44 +5431,33 @@ top bar is where a member's avatar, colours, kefil code and account live. The pa
 their own subsets (cover only on Anahane and Mahalle, the line on Kahvehane, the account
 behind a Kişiselleştir button on Kütüphane).
 
-**It has three faces** (`state.face`, re-rendered by `renderOverlayBody`), behind three buttons in one
-line (`.po-actions`, `data-face`): **Profil · Kişiselleştir · Ayarlar**. They stand directly under the head and band, over
-everything else on the sheet (the list of badges too), and stay up while it scrolls (sticky). One is always up, its button
-inked and pressed down.
+**One page, and everything past it is one step in** (`state.face`, `goFace`, `FACE_UP`). There used to be three
+buttons in the middle of the sheet that jumped as the head over them changed height, and forms that
+unfolded in place. The rules that replaced them:
 
-- **Profil** (`'account'`, where it opens): the reader's page **as everybody else sees it**, and
-  nothing on it can be changed. It prints `publicBodyHTML`, the same function another member's sheet
-  prints, so the two cannot drift. With nothing put on it there is one dashed line that leads to
-  Kişiselleştir.
-- **Kişiselleştir** (`'customize'`): what others see and you choose — the badges (in the head),
-  Avatar, Etiketler, **Sayfan** (the six places of the rail). **Everything on it is minimal until it is
-  pressed** (see "Tags and the pieces").
-- **Ayarlar** (`'settings'`): yours alone — **Renk**, the kefil code and the people vouched for
-  (`kefaletHTML`), **Hesap**, Çıkış Yap and Hesabımı Sil.
+- **The strip never moves** (`renderBar`, `#po-bar`, the row the cross stands on). On Profil it carries
+  **Kişiselleştir** and **Ayarlar**; on every other face **‹ Geri** and the face's name. Back returns to where
+  the reader was standing (`state.scrolls`); a step in slides from the right, a step back from the left.
+- **A border says "press".** On a page that is only read nothing is boxed: tags stand on a tint, the answers and
+  events are type beside the rail. On Kişiselleştir the same things wear borders.
+- **A press opens one screen for that one thing.** Nothing unfolds in place, and everything saves by itself
+  except an answer being written.
 
-It is one column (`.po`, `settingsPageHTML`), every block the house's own — a red label over a box
-(see "One typeface and one set of components"):
+The faces:
 
-1. **The head** (`headHTML`, see "The line"): the hexagon — the petek's own regular hexagon now, not frame.png's
-   tall one ("THE AVATAR FRAME IS THE PETEK'S HEXAGON" at the end of frames.css: an SVG mask and a
-   flat outline ring, the drawn figure filling the box) —
-   beside the district's line and the name. Another member's sheet opens on the same block. The tags
-   are in it on the Profil face only. The band, the three buttons and the line follow it.
-2. **Avatar** (`avatarStepsHTML`, `AVATAR_STEPS`): one labelled row per part that has something
-   to choose between — the part's name, then the choice between two arrows (`.ui-step`), saved
-   the moment it is pressed. A part with a single option (the hat, while its only value is
-   "none") gets **no row**; a locked option shows a lock beside its name. They used to be two
-   columns of unlabelled arrows hanging either side of the frame. The ids (`#po-hair-prev` …)
-   are the ones the four `wire*Carousel` functions and the onboarding tour look for.
-3. **Renk** (on the Ayarlar face): two chips, and the one pressed IS the app's colours from that instant
-   (`wirePaletteChips` → `Palette.setPalette`, the same repaint a sunset makes), written to the
-   profile behind it and put back if the write fails. It was a two-stop slider, a Kaydet button
-   and a page reload.
-4. **Kefalet** (on the Ayarlar face): the code in a box of its own with Kopyala, one line saying what it
-   is for, and the people vouched for.
-5. **Hesap** (on the Ayarlar face): the facts as rows (e-posta, telefon, doğum yeri, kefil, etkinlik kefili; the
-   Sözcü count is on the band), then **Çıkış Yap** as a button and **Hesabımı Sil** as the quiet
-   red line under it: there, findable, and not what a thumb lands on.
+- **Profil** (`'account'`, where it opens): the reader's page **as everybody else sees it**: the head, the band,
+  the tags, then `publicBodyHTML`, the function another member's sheet prints. Bare, one dashed line leads on.
+- **Kişiselleştir** (`'customize'`): the same head with a pen on the hexagon and + in the empty badge places,
+  the tags and the rail as rows.
+- **`'avatar'`** (`avatarFaceHTML`, `AVATAR_PARTS`): the reader large and held at the top (`.po-stage`), under it a
+  tab per part and **every option drawn on their own figure**; a press wears it and saves. A locked accessory is
+  tried on under a lock and the line says which badge opens it (`state.avatarTry`, never saved). A part with one
+  option has no tab.
+- **`'badges'`**: the four places on the stage, the list under them; one put on moves to the next empty place.
+- **`'tags'`** and **`'piece'`** (see "Tags and the pieces").
+- **Ayarlar** (`'settings'`): yours alone, without the head: **Renk** (two chips; the one pressed IS the app's colours
+  from that instant, `wirePaletteChips`), the kefil code and the people vouched for (`kefaletHTML`), **Hesap**,
+  Çıkış Yap, and Hesabımı Sil as the quiet red line under it.
 
 **It scrolls inside itself, like every other sheet.** It used to be forbidden to: every line was
 stated against one unit (`--po-u`) that was stepped down until the whole page fitted
@@ -5836,7 +5825,7 @@ A member wears up to four badges (`BADGE_PLACES`), in a row of hexagons under th
 stickers any more: nothing is dragged onto the avatar.
 
 - **On your own Kişiselleştir face** an empty place is a dashed hexagon with a
-  **+**, and every place is a button. Pressing one opens the list of badges under the three buttons
+  **+**, and every place is a button. Pressing one opens the badges’ own face, the list under the four places
   (`#po-badge-pick`): every badge there is, the ones this member may wear first, a locked one dimmed
   with a lock and a line saying who it is for. Pressing an open badge puts it in the pressed place
   (replacing what stood there); pressing one already worn takes it off. Saved at once.
@@ -5881,18 +5870,18 @@ question points outward — a place, an evening, something to teach or argue abo
   `profile_prompts_ok`. Written through the ordinary own-row policy; `protect_profile_columns`
   does not touch them.
 - The tags are shown on both sheets (`profileTagsHTML`), your own Profil face included.
-- Edited on the Kişiselleştir face, which **at rest is not a form**. The tags stand as the row they
-  are, with a dashed "+ Etiket ekle"; pressing it or any tag opens the editor (`state.tagsOpen`: a ×
-  on each tag, the field, the suggestions, Bitti); tags commit as they are pressed.
-- **The pieces are edited as the rail itself** (`piecesEditorHTML` / `wirePieces`, `#po-pieces`): a line per
-  piece beside its hexagon and dashed "+ Bir şey koy" places (three to begin with, then always one more, up
-  to `PIECE_MAX`). Pressing an empty place asks what goes there (Soru · Etkinlik · Başarı · Oyunlar) and lists
-  only what this member really has; a press puts it up and saves. Pressing one that is up opens it alone:
-  ↑ ↓, Kaldır, and for a question its form. An answer typed and not saved is kept while the sheet is open and
-  its line says "Kaydedilmedi" (`pieceDrafts`).
+- On Kişiselleştir the tags stand as the row they are, with a dashed "+ Etiket ekle"; any of them opens the tags'
+  own face (a × on each, the field, the suggestions). They commit as they are pressed.
+- **The pieces are the rail itself** (`piecesListHTML`, `#po-pieces`): a row per piece beside its hexagon and one
+  dashed "Bir şey koy", up to `PIECE_MAX`. A press opens the `'piece'` face, **one question a screen**
+  (`pieceStep`): what (Soru · Etkinlik · Başarı · Oyunlar), then which one, listing only what this member
+  really has; a press puts it up and saves. A question goes on to its answer. One that is up opens on
+  its answer, or on what it is, with "Sayfandan kaldır". Geri walks back one question (`pieceStepBack`). An
+  answer typed and not saved is kept while the sheet is open and its row says "Kaydedilmedi" (`pieceDrafts`).
 - **A piece is moved by holding it** (`wirePieceDrag`): after 260ms it lifts off the rail, is carried up or
   down while the others make room and the sheet scrolls along at its ends, and saves where it is dropped.
-  A finger that moves sooner is scrolling; a mouse just drags. ↑ ↓ stay for whoever cannot drag. Nothing
+  A finger that moves sooner is scrolling; by the grip at its end (`.po-grip`), or with a mouse, it just drags.
+  The arrow keys move the row they are on. Nothing
   may repaint the editor while `state.pieceDrag` is on.
 - Gated on the database: a row without `profile_prompts` draws nothing and offers no editor; the
   member sheet asks for the two columns in a separate query so it still opens without them.
