@@ -20,32 +20,30 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="game-storage.js?v=3"></script>
-  <script src="i18n.js?v=56"></script>
+  <script src="i18n.js?v=57"></script>
   <script src="scoreboard.js?v=13"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=7"></script>
   <script src="avatar.js?v=8"></script>
-  <link rel="stylesheet" href="palette.css?v=25">
-  <link rel="stylesheet" href="ui.css?v=4">
+  <link rel="stylesheet" href="palette.css?v=26">
+  <link rel="stylesheet" href="ui.css?v=5">
   <script src="game-locks.js?v=5" defer></script>
-  <script src="game-help.js?v=10" data-game="tumcel" defer></script>
-  <script src="game-switch.js?v=1" data-game="tumcel" defer></script>
-  <link rel="stylesheet" href="profile-card.css?v=137">
+  <script src="stops.js?v=1"></script>
+  <script src="petek-rings.js?v=4"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=4">
+  <script src="game-feel.js?v=3"></script>
+  <script src="game-rise.js?v=1"></script>
+  <script src="game-help.js?v=11" data-game="tumcel" defer></script>
+  <script src="game-switch.js?v=2" data-game="tumcel" defer></script>
+  <link rel="stylesheet" href="profile-card.css?v=139">
   <link rel="stylesheet" href="profile-bar.css?v=10" media="(max-width: 768px)">
-  <script src="profile-card.js?v=154" defer></script>
+  <script src="profile-card.js?v=157" defer></script>
   <script src="sheet.js?v=8"></script>
   <link rel="stylesheet" href="sheet.css?v=11">
   <style>
     :root {
       --paper-card: #ddc4b5;
       --success: var(--accent-2);
-      /* Quote source-type fills: cat1 Sözlü/red, cat2 Ezgi/purple,
-         cat3 Yazılı/black, cat4 Halk Ağzı/gray — matches the color names
-         already used in admin.html's Tümcel category dropdown. */
-      --cat1: #B93631;
-      --cat2: #695F79;
-      --cat3: #171616;
-      --cat4: #8F8A92;
       /* cat4's fill is light, so dark ink text reads fine — but palette.css's
          mono override turns --cat4 into a near-black gray, at which point
          default --ink-deep text (also black in mono) becomes invisible.
@@ -260,13 +258,6 @@
       min-height: 0;
     }
 
-    .instructions {
-      text-align: center;
-      font-size: 0.85rem;
-      line-height: 1.4;
-      color: var(--muted);
-    }
-
     .mistakes {
       text-align: center;
       display: flex;
@@ -284,28 +275,44 @@
       transform: scale(0.85);
     }
 
-    .solved-groups {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
+    /* THE BOARD NEVER MOVES. It is four rows of one height from the first
+       tile to the last answer: a solved quote takes exactly one row, and
+       every line of text around the board has its room kept whether or not
+       it is saying anything. The two lists inside have no box of their
+       own, so a solved box and a tile stand in the same grid. --tm-row is
+       what the sheet has left over, between a pressable tile and a box
+       that holds a whole quote. */
+    .tm-board {
+      --tm-rest: 266px;
+      --tm-row: clamp(48px, calc((100dvh - var(--tm-rest)) / 4), 84px);
+      display: grid;
+      /* minmax(0, …), not a bare 1fr: a bare 1fr is minmax(auto, 1fr), so
+         one long fragment widened its whole column and pushed the fourth
+         one (and the Gönder button under it) off the edge of the board. */
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-rows: repeat(4, var(--tm-row));
+      gap: 6px;
+      flex-shrink: 0;
     }
+    .tm-board[hidden] { display: none; }
+    .solved-groups, .words-grid { display: contents; }
 
     /* A solved quote is the house's box in its own colour: square, in
        the 2px ink border every card on the site stands in. */
     .solved-group {
-      padding: 12px 14px;
+      padding: 6px 12px 4px;
       border: 2px solid var(--ink);
       border-radius: 0;
       color: var(--ink-deep);
       font-family: var(--font-ui);
       animation: slideIn 0.3s ease;
-      /* All four solved boxes are equalized to a shared height by JS
-         (equalizeSolvedGroupHeights()), floored to the word-card tuş's own
-         min-height — this just centers each box's content within that
-         shared height instead of letting it sit top-aligned. */
+      /* One row of the board, right across it; the words are made to fit
+         the row (fitSolved), never the row to the words. */
+      box-sizing: border-box;
+      grid-column: 1 / -1;
+      min-height: 0;
       display: flex;
       flex-direction: column;
-      justify-content: center;
       overflow: hidden;
     }
 
@@ -316,37 +323,42 @@
     .solved-group.cat3 { background: var(--cat3); color: var(--paper); }
     .solved-group.cat4 { background: var(--cat4); color: var(--cat4-ink); }
 
-    .solved-quote {
-      font-family: var(--font-ui);
-      font-size: 0.95rem;
-      font-weight: 700;
-      line-height: 1.4;
-      margin-bottom: 6px;
-    }
-
-    .solved-source {
-      font-family: var(--font-ui);
-      font-size: 0.66rem;
+    .solved-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: calc(0.62rem * var(--fit, 1));
       font-weight: 800;
+      line-height: 1.2;
       letter-spacing: 0.14em;
       text-transform: uppercase;
     }
-
+    .solved-quote {
+      margin: auto 0 2px;
+      font-size: calc(0.95rem * var(--fit, 1));
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .solved-source {
+      margin-bottom: auto;
+      font-size: calc(0.66rem * var(--fit, 1));
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      line-height: 1.25;
+    }
     .solved-tumcul {
-      font-family: var(--font-ui);
-      font-size: 0.75rem;
-      margin-top: 4px;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
     }
+    /* The same boxes on the end screen (game-rise.js). */
+    .ge-pane .solved-group { flex: 0 1 84px; animation: none; }
+    .ge-pane .solved-group.missed { opacity: 0.6; }
     .solved-tumcul .name { font-weight: 700; }
-
-    .words-grid {
-      display: grid;
-      /* minmax(0, …), not a bare 1fr: a bare 1fr is minmax(auto, 1fr), so
-         one long fragment widened its whole column and pushed the fourth
-         one (and the Gönder button under it) off the edge of the board. */
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-    }
 
     /* A fragment is a thing that is pressed, so it is the house's box
        with its foot (ui.css): square, 2px ink, a 5px base it sinks into.
@@ -369,8 +381,9 @@
       -webkit-tap-highlight-color: transparent;
       font-family: var(--font-ui);
       line-height: 1.25;
-      min-height: 60px;
+      min-height: 0;
       min-width: 0;
+      overflow: hidden;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -389,6 +402,7 @@
       display: flex;
       gap: 8px;
       justify-content: center;
+      margin-top: var(--tm-foot, 20px);
     }
     .controls .ui-btn { flex: 1 1 0; min-width: 0; max-width: 11rem; padding-left: 6px; padding-right: 6px; }
     /* Three buttons share a 320px sheet: the type and its tracking step
@@ -400,8 +414,11 @@
 
     .game-status {
       text-align: center;
+      box-sizing: border-box;
+      height: 30px;
       font-size: 0.66rem;
-      min-height: 24px;
+      line-height: 1.2;
+      white-space: nowrap;
       font-weight: 800;
       font-family: var(--font-ui);
       letter-spacing: 0.14em;
@@ -420,6 +437,7 @@
       font-size: 0.72rem;
       color: var(--muted);
       flex-shrink: 0;
+      min-height: 1.4em;
     }
 
     .dist-bar-wrap {
@@ -708,14 +726,25 @@
       60% { transform: translateX(-5px) translateY(-2px); }
       80% { transform: translateX(5px) translateY(-2px); }
     }
-    @keyframes shake-base {
-      0%, 100% { transform: translateX(0); }
-      20% { transform: translateX(-5px); }
-      40% { transform: translateX(5px); }
-      60% { transform: translateX(-5px); }
-      80% { transform: translateX(5px); }
+    .word-card.shake { animation: tm-no 0.5s ease; border-color: var(--ink-red); background: var(--ink-red); }
+    @keyframes tm-no { 0%, 100% { translate: 0; } 12%, 60% { translate: -7px; } 24%, 72% { translate: 7px; } 36%, 84% { translate: -5px; } 48%, 92% { translate: 4px; } }
+
+    /* ══ THE FEEL ══ The sound, the touch and the particles are
+       game-feel.js, the end is game-rise.js; what moves on the board is
+       here and in the script's "THE MOVES". Never decides anything, and
+       none of it runs under prefers-reduced-motion. */
+    @keyframes tm-pop { 0% { scale: 0.93; } 55% { scale: 1.05; } 100% { scale: 1; } }
+    .word-card.pop { animation: tm-pop 0.2s ease-out; }
+    @keyframes tm-ready { 0%, 100% { scale: 1; } 50% { scale: 1.05; } }
+    #submit-btn:not(:disabled) { animation: tm-ready 0.3s ease-out; }
+    @keyframes tm-heart { 0% { scale: 1; } 30% { scale: 1.7; color: var(--ink-red); } 100% { scale: 1; } }
+    .mistakes .heart.breaking { animation: tm-heart 0.45s ease-out; }
+    .mistakes .heart { display: inline-block; }
+    /* A tile on its way into the solved box: a copy, over everything. */
+    .tm-fly { position: fixed; z-index: 300; margin: 0; pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .word-card.pop, #submit-btn, .mistakes .heart.breaking, .word-card.shake { animation: none !important; }
     }
-    .word-card.shake { animation: shake-base 0.35s ease; }
 
     /* Slide in for solved groups */
     @keyframes slideIn {
@@ -726,10 +755,9 @@
     /* Game-over reveal: the tile grid + controls fade out first, then the
        remaining unsolved quotes slide in one at a time (see
        revealUnsolvedQuotes()), instead of everything popping in at once. */
-    .words-grid, .controls {
+    .controls {
       transition: opacity 0.35s ease, transform 0.35s ease;
     }
-    .words-grid.fade-out,
     .controls.fade-out {
       opacity: 0;
       transform: translateY(6px) scale(0.98);
@@ -988,13 +1016,10 @@
         overflow: hidden;
         gap: 6px;
       }
-      .instructions { font-size: 0.85rem; }
       .mistakes .heart { font-size: 1.1rem; }
-      .words-grid { gap: 6px; }
       .word-card {
         padding: 6px 3px;
-        font-size: 13px;
-        min-height: 52px;
+        font-size: 12.5px;
       }
       /* A board taller than the sheet SCROLLS. On a short screen (a small
          iPhone, Display Zoom, Safari's page zoom) the fourth row of tiles
@@ -1006,13 +1031,29 @@
       body.embedded-game main { overflow-x: hidden; overflow-y: auto; }
       .game-panel { flex: 1 0 auto; overflow: visible; }
       .game-container { overflow: visible; max-height: none; }
-      .solved-groups { gap: 5px; }
-      .solved-group { padding: 8px 10px; }
-      .solved-quote { font-size: 0.92rem; margin-bottom: 3px; }
-      .solved-source { font-size: 0.65rem; }
-      .solved-tumcul { font-size: 0.62rem; }
+      .solved-group { padding: 6px 10px 4px; }
       .controls { gap: 6px; }
-      .game-status { min-height: 14px; }
+    }
+    /* A short sheet: the four rows AND the three buttons under them are on
+       the screen. The hearts go up to the controls' own line and
+       the board's gaps step down. */
+    @media (max-width: 768px) and (max-height: 520px) {
+      .game-panel { padding-top: 50px; padding-bottom: 10px; }
+      .tm-board { --tm-rest: 224px; gap: 5px; }
+      .controls { --tm-foot: 12px; }
+      .game-status { height: 24px; }
+      .game-status:not(:empty) { padding: 3px 10px 2px; }
+      .word-card { padding: 4px 2px; border-bottom-width: 4px; line-height: 1.15; }
+      .controls .ui-btn { padding-top: 10px; padding-bottom: 8px; }
+    }
+    @media (max-width: 768px) and (max-height: 430px) {
+      .tm-board { --tm-rest: 202px; }
+      body.embedded-game .mistakes { position: absolute; top: 19px; right: 90px; gap: 1px; z-index: 5; }
+      body.embedded-game .mistakes .heart { font-size: 0.8rem; }
+    }
+    /* A narrow one gives its edges to the tiles, and so to the words. */
+    @media (max-width: 345px) {
+      .game-panel { padding-left: 8px; padding-right: 8px; }
     }
   </style>
   <link rel="stylesheet" href="frames.css?v=38">
@@ -1074,17 +1115,14 @@
     </script>
     <section class="game-panel">
       <div class="game-container">
-        <div class="instructions">
-          4 parça seç — aynı alıntıya ait olduklarını düşündüklerini bul. 4 alıntı var!
-        </div>
-
         <div class="mistakes" id="mistakes"></div>
 
         <div class="game-status" id="game-status"></div>
 
-        <div class="solved-groups" id="solved-groups"></div>
-
-        <div class="words-grid" id="words-grid"></div>
+        <div class="tm-board" id="tm-board">
+          <div class="solved-groups" id="solved-groups"></div>
+          <div class="words-grid" id="words-grid"></div>
+        </div>
 
         <div class="controls">
           <button class="ui-btn ui-ghost" id="shuffle-btn">Karıştır</button>
@@ -1174,13 +1212,14 @@ const neighborhoodNames = {
 })();
 
 async function recordGameResult(game, date, attempts, won, neighborhood) {
+  // Every guess as four colours (triedRow), as Sözcel and Güncel keep theirs.
   try {
     const { data: { session } } = await gameStorage.session();
     if (!session) return;
-    await sb.from('game_results').insert([{
-      user_id: session.user.id,
-      game, date, attempts, won, neighborhood
-    }]);
+    const row = { user_id: session.user.id, game, date, attempts, won, neighborhood };
+    const { error } = await sb.from('game_results').insert([{ ...row, guesses: tried }]);
+    // A database without the `guesses` column still gets the result.
+    if (error) await sb.from('game_results').insert([row]);
     // Refresh nav locks: a win can unlock the next gated game.
     if (won && typeof applyGameLocks === 'function') applyGameLocks(sb);
   } catch (e) {}
@@ -1225,6 +1264,15 @@ let solvedQuotes = [];   // quoteIndex values
 let mistakes = 4;
 let gameOver = false;
 let guessedCombos = []; // wrong guesses already tried, as comboKey() strings
+let tried = [];          // every guess in order, as triedRow() gives it
+
+// A guess as four colours, never its words: each part in the colour of the
+// saying it belongs to ('cat1'..'cat4', --cat1..4). Two sayings of one kind
+// on a night would share a colour, so then each takes its own by its place.
+function triedRow(quoteIdx) {
+  const own = todaysPuzzle.quotes.map(q => q.color);
+  return quoteIdx.map(q => (new Set(own).size === 4 ? own[q] : 'cat' + (q + 1)));
+}
 
 function comboKey(fragments) {
   return fragments.map(f => `${f.quoteIndex}-${f.fragIndex}`).sort().join(',');
@@ -1274,18 +1322,16 @@ function shuffleArray(arr) {
 // four copies rendered the literal text "null" for a null argument.
 function escapeHtml(s) { return I18N.escapeHtml(s); }
 
-// All four solved-group boxes should read as the same-size rectangle,
-// floored to the word-card tuş's own min-height (60px desktop / 52px
-// mobile — kept in sync with the .word-card rule in the <style> above).
-// Re-measured on every reveal since quote length varies per box.
-function equalizeSolvedGroupHeights() {
-  const groups = document.querySelectorAll('.solved-group');
-  if (!groups.length) return;
-  groups.forEach(g => { g.style.height = ''; });
-  const tileMinHeight = window.innerWidth <= 768 ? 52 : 60;
-  let max = tileMinHeight;
-  groups.forEach(g => { max = Math.max(max, g.offsetHeight); });
-  groups.forEach(g => { g.style.height = max + 'px'; });
+// A solved quote stands in one row of the board, whatever its length: the
+// type steps down until the words fit the row.
+function fitSolved() {
+  document.querySelectorAll('.solved-group').forEach(g => {
+    if (!g.clientHeight) return;   // on the tab that is not open
+    for (let k = 1; k >= 0.55; k -= 0.05) {
+      g.style.setProperty('--fit', k);
+      if ([...g.children].reduce((h, c) => h + c.offsetHeight, 12) <= g.clientHeight) break;
+    }
+  });
 }
 
 // ── Render ──
@@ -1296,8 +1342,9 @@ function renderFragments() {
     const card = document.createElement('div');
     const isSelected = selectedFragments.includes(frag);
     card.className = 'word-card' + (isSelected ? ' selected' : '');
-    card.textContent = frag.text;
+    card.textContent = frag.text.toLocaleUpperCase('tr-TR');
     card.onclick = () => toggleFragment(frag);
+    frag.el = card;
     grid.appendChild(card);
   });
   fitFragments(grid);
@@ -1312,6 +1359,7 @@ let _fitCtx = null;
 function fitFragments(grid) {
   const cards = Array.from(grid.children);
   if (!cards.length) return;
+  cards.forEach(c => { c.style.fontSize = ''; c.style.overflowWrap = ''; });
   const cs = getComputedStyle(cards[0]);
   const base = parseFloat(cs.fontSize);
   const room = cards[0].clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
@@ -1331,19 +1379,156 @@ function fitFragments(grid) {
     // printed across two tiles is not.
     if (want < 8.5) c.style.overflowWrap = 'anywhere';
   });
+  // A row has one height, so three lines on a short screen are set smaller.
+  const tall = cards[0].clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+  const words = document.createRange();
+  cards.forEach(c => {
+    words.selectNodeContents(c);
+    for (let f = parseFloat(c.style.fontSize) || base; f > 8.5 && words.getBoundingClientRect().height > tall + 1; f -= 0.5) c.style.fontSize = f - 0.5 + 'px';
+  });
 }
+// Measured again once the typeface is in (a narrower stand-in measured
+// first let a word through that Inter then broke) and when the room changes.
+const refitFragments = () => { const g = document.getElementById('words-grid'); if (g) fitFragments(g); fitSolved(); };
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(refitFragments);
+window.addEventListener('resize', refitFragments);
+
+// True while a guess is being answered: the board takes no press.
+let busy = false;
 
 function toggleFragment(frag) {
-  if (gameOver) return;
+  if (gameOver || busy) return;
   const idx = selectedFragments.indexOf(frag);
   if (idx !== -1) {
     selectedFragments.splice(idx, 1);
+    Sfx.play('pass');
   } else if (selectedFragments.length < 4) {
     selectedFragments.push(frag);
+    Sfx.play('pick', selectedFragments.length - 1);
+  } else {
+    return;   // four are chosen already
   }
-  renderFragments();
+  buzz('pick');
+  frag.el.classList.toggle('selected', idx === -1);
+  frag.el.classList.remove('pop');
+  void frag.el.offsetWidth;
+  frag.el.classList.add('pop');
   document.getElementById('submit-btn').disabled = selectedFragments.length !== 4;
   markAsPlayed();
+}
+
+// ══ THE MOVES ══
+// The four chosen hop one after another before the answer comes, right or
+// wrong: the beat in which the reader finds out.
+async function hopChosen(frags) {
+  if (REDUCED) return;
+  frags.forEach((f, k) => {
+    f.el.animate([{ transform: 'none' }, { transform: 'translateY(-10px)' }, { transform: 'none' }],
+      { duration: 260, delay: k * 95, easing: 'ease-in-out' });
+    setTimeout(() => Sfx.play('tick', 2 * k), k * 95);
+  });
+  await wait(3 * 95 + 300);
+}
+
+// The answer takes the board's first free row. Whatever stood there and is
+// not part of it changes places with the found tiles; nobody else moves.
+function clearTopRow(found) {
+  const holes = allFragments.map((f, k) => k).filter(k => k > 3 && found.includes(allFragments[k]));
+  allFragments.slice(0, 4).filter(f => !found.includes(f)).forEach(f => { allFragments[holes.shift()] = f; });
+  allFragments = allFragments.slice(4);
+}
+
+// Redraws the tiles and slides every one that was already there from where
+// it stood to where it stands now.
+function moveTiles() {
+  const was = new Map(allFragments.filter(f => f.el && f.el.isConnected).map(f => [f, f.el.getBoundingClientRect()]));
+  renderFragments();
+  if (REDUCED) return;
+  was.forEach((p, f) => {
+    const q = f.el.getBoundingClientRect(), dx = p.left - q.left, dy = p.top - q.top;
+    if (dx || dy) f.el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+      { duration: 380, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.08)' });
+  });
+}
+
+// The four found tiles fly together, in the sentence's own order, and
+// become the solved box.
+async function gather(frags, group) {
+  if (REDUCED) return;
+  group.style.animation = 'none';
+  const copies = frags.map(f => {
+    const p = f.el.getBoundingClientRect(), c = f.el.cloneNode(true);
+    c.classList.remove('pop', 'shake');
+    c.classList.add('tm-fly');
+    Object.assign(c.style, { left: p.left + 'px', top: p.top + 'px', width: p.width + 'px', height: p.height + 'px' });
+    document.body.appendChild(c);
+    return { c, p };
+  });
+  moveTiles();
+  const box = group.getBoundingClientRect(), w = box.width / 4;
+  group.style.opacity = '0';
+  Sfx.play('flip');
+  copies.forEach(({ c, p }, k) => c.animate([
+    { transform: 'none' },
+    { transform: `translate(${box.left + w * k + (w - p.width) / 2 - p.left}px, ${box.top + (box.height - p.height) / 2 - p.top}px)` },
+  ], { duration: 340, delay: k * 45, easing: 'cubic-bezier(0.5, 0, 0.2, 1)', fill: 'forwards' }));
+  await wait(340 + 3 * 45 + 90);
+  copies.forEach(({ c }) => c.remove());
+  group.style.opacity = '';
+  group.animate([{ transform: 'scale(0.94)' }, { transform: 'scale(1.035)', offset: 0.5 }, { transform: 'none' }],
+    { duration: 300, easing: 'ease-out' });
+}
+
+// The game is over: the score climbs, the reader climbs the week's board,
+// and then the end screen (game-rise.js). A finished board that is opened
+// again is the end screen at once.
+function outcome(won, lives) {
+  const en = I18N.isEnglish();
+  return {
+    sb, game: 'tumcel', name: 'Tümcel',
+    points: IstScoreboard.pointsFor('tumcel', won ? lives : 4, won),
+    verdict: !won ? (en ? 'Not this time' : 'Bu sefer olmadı')
+      : [en ? 'By a hair!' : 'Kıl payı!', en ? 'Not bad!' : 'Fena değil!', en ? 'Great!' : 'Harika!', en ? 'Flawless!' : 'Kusursuz!'][lives - 1],
+    tab: en ? 'QUOTES' : 'SÖZLER',
+    // The ones the reader found first, the ones they did not, paler.
+    answers(el) {
+      const all = todaysPuzzle.quotes.map((q, k) => k), found = won ? all : solvedQuotes;
+      const order = solvedQuotes.concat(all.filter(k => !solvedQuotes.includes(k)));
+      el.innerHTML = order.map(k => `<div class="solved-group ${todaysPuzzle.quotes[k].color}${found.includes(k) ? '' : ' missed'}">${solvedHTML(todaysPuzzle.quotes[k])}</div>`).join('');
+    },
+    shown: fitSolved,
+    // How many of the four they found, and their guesses, a row for each.
+    cell: (r) => ({
+      state: r.won ? 'full' : 'part',
+      text: r.won ? '4/4' : Array.isArray(r.guesses) ? foundIn(r.guesses) + '/4' : '',
+      rows: r.guesses,
+    }),
+    // A row per guess, longer the more it took: red, purple, black and gray.
+    share: tried.length ? 'Tümcel ' + foundIn(tried) + '/4\n\n' +
+      tried.map(row => row.map(x => SHARE_CATS[x]).join('')).join('\n') + '\n\nistanbulite.net' : '',
+  };
+}
+// There is no gray square to send, so Halk Ağzı's is the white one.
+const SHARE_CATS = { cat1: '\u{1F7E5}', cat2: '\u{1F7EA}', cat3: '\u2B1B\uFE0F', cat4: '\u2B1C\uFE0F' };
+const foundIn = (rows) => rows.filter(row => row.every(x => x === row[0])).length;
+async function playRise(won) {
+  const o = outcome(won, mistakes);
+  const gained = await IstRise.play(o);
+  IstRise.end({ ...o, points: gained ?? o.points });
+}
+async function reopenEnd() {
+  let won = solvedQuotes.length === 4, lives = mistakes;
+  if (!won && mistakes > 0) {
+    // Finished on another device: how it went is in the reader's own row.
+    const { data: { session } } = await gameStorage.session();
+    const { data } = await sb.from('game_results').select('attempts, won, guesses')
+      .eq('user_id', session.user.id).eq('game', 'tumcel').eq('date', dailySeed).gte('attempts', 1).limit(1);
+    if (!data || !data[0]) return;
+    ({ won, attempts: lives } = data[0]);
+    tried = Array.isArray(data[0].guesses) ? data[0].guesses : [];
+  }
+  const o = outcome(won, lives);
+  IstRise.end({ ...o, points: (await IstRise.gained(o)) ?? o.points });
 }
 
 let markingPlayed = false;
@@ -1372,100 +1557,123 @@ async function markAsPlayed() {
 }
 
 // ── Check guess ──
-async function checkGuess() {
-  if (gameOver || selectedFragments.length !== 4) return;
-  const statusEl = document.getElementById('game-status');
+function say(text, color, keep) {
+  const el = document.getElementById('game-status');
+  el.textContent = text;
+  el.style.color = color;
+  if (!keep) setTimeout(() => { if (el.textContent === text) el.textContent = ''; }, 2000);
+}
 
-  const qIdx = selectedFragments[0].quoteIndex;
-  const allSame = selectedFragments.every(f => f.quoteIndex === qIdx);
+// What kind of saying it is in the top left corner, the words under it, and
+// who said them behind a dash. A saying of the people is nobody's quote, so
+// it carries no quotation marks.
+function solvedHTML(quote) {
+  const said = (quote.full_quote || (quote.fragments || []).join(' ')).trim().replace(/^["“”]+|["“”]+$/g, '');
+  const source = (quote.source || '').trim().replace(/^[-–—]\s*/, '').replace(/\s+[-–—]\s+/g, ', ');
+  return `
+    <div class="solved-head"><span>${escapeHtml(tumcelCategoryLabel(quote))}</span>${tumculTagHtml(quote)}</div>
+    <div class="solved-quote">${escapeHtml(quote.color === 'cat4' ? said : '“' + said + '”')}</div>
+    ${source ? `<div class="solved-source">— ${escapeHtml(source.toLocaleUpperCase('tr-TR'))}</div>` : ''}
+  `;
+}
+
+// The guess is judged and saved first; everything the reader sees of it
+// follows, so a board closed half way through a move has lost nothing.
+async function checkGuess() {
+  if (gameOver || busy || selectedFragments.length !== 4) return;
+  const submitBtn = document.getElementById('submit-btn');
+  const chosen = [...selectedFragments];
+
+  const qIdx = chosen[0].quoteIndex;
+  const allSame = chosen.every(f => f.quoteIndex === qIdx);
+
+  // Already tried this exact combination — don't re-penalize.
+  const key = comboKey(chosen);
+  if (!allSame && guessedCombos.includes(key)) {
+    say('Bunu zaten denedin!', 'var(--accent)');
+    Sfx.play('pass'); buzz('miss');
+    return;
+  }
+
+  busy = true;
+  submitBtn.disabled = true;
+  tried.push(triedRow(chosen.map(f => f.quoteIndex)));
+  let saved;
 
   if (allSame) {
     solvedQuotes.push(qIdx);
-    allFragments = allFragments.filter(f => f.quoteIndex !== qIdx);
+    clearTopRow(chosen);
+    selectedFragments = [];
+    const won = gameOver = solvedQuotes.length === 4;
+    // `mistakes` is the lives LEFT (4 on a clean board), which is what
+    // IstScoreboard.pointsFor and the petek read `attempts` as.
+    saved = won ? recordGameResult('tumcel', dailySeed, mistakes, true, userNeighborhood).then(saveState) : saveState();
 
+    await hopChosen(chosen);
     const quote = todaysPuzzle.quotes[qIdx];
-    const solvedDiv = document.getElementById('solved-groups');
     const groupDiv = document.createElement('div');
     groupDiv.className = `solved-group ${quote.color}`;
-    // Sort selected fragments by their correct order index before assembling
-    const ordered = [...selectedFragments].sort((a, b) => a.fragIndex - b.fragIndex);
-    const fullText = quote.full_quote || ordered.map(f => f.text).join(' ');
-    groupDiv.innerHTML = `
-      <div class="solved-quote">${escapeHtml(fullText)}</div>
-      <div class="solved-source">${tumcelCategoryLabel(quote) ? escapeHtml(tumcelCategoryLabel(quote)) + ' · ' : ''}${escapeHtml(quote.source)}</div>
-      ${tumculTagHtml(quote)}
-    `;
-    solvedDiv.appendChild(groupDiv);
-    equalizeSolvedGroupHeights();
+    groupDiv.innerHTML = solvedHTML(quote);
+    document.getElementById('solved-groups').appendChild(groupDiv);
+    fitSolved();
+    await gather([...chosen].sort((a, b) => a.fragIndex - b.fragIndex), groupDiv);
+    if (REDUCED) renderFragments();
+    Sfx.play('hit', solvedQuotes.length - 1); buzz('hit');
+    Fx.burst(centerOf(groupDiv));
 
-    selectedFragments = [];
-    renderFragments();
-
-    if (solvedQuotes.length === 4) {
-      statusEl.textContent = I18N.t('tumcel.congrats');
-      statusEl.style.color = 'var(--success)';
-      document.getElementById('submit-btn').disabled = true;
+    if (won) {
+      say(I18N.t('tumcel.congrats'), 'var(--success)', true);
       document.getElementById('reset-info').textContent = getTimeUntilNextNight();
-      gameOver = true;
-      // `mistakes` is the lives LEFT (4 on a clean board), which is what
-      // IstScoreboard.pointsFor and the petek read `attempts` as.
-      await recordGameResult('tumcel', dailySeed, mistakes, true, userNeighborhood);
-      await saveState();
+      await wait(REDUCED ? 0 : 420);
+      Sfx.play('win'); buzz('win'); Fx.confetti();
+      if (!REDUCED) document.querySelectorAll('.solved-group').forEach((g, k) => g.animate(
+        [{ transform: 'none' }, { transform: 'translateY(-8px)' }, { transform: 'none' }], { duration: 420, delay: k * 90, easing: 'ease-in-out' }));
+      await saved;
       renderStats();
-    } else {
-      saveState();
+      await wait(1700);
+      playRise(true).catch(() => {});
     }
+    busy = false;
     return;
   }
 
-  // Already tried this exact combination — don't re-penalize.
-  const key = comboKey(selectedFragments);
-  if (guessedCombos.includes(key)) {
-    statusEl.textContent = 'Bunu zaten denedin!';
-    statusEl.style.color = 'var(--accent)';
-    setTimeout(() => { statusEl.textContent = ''; }, 2000);
-    return;
-  }
   guessedCombos.push(key);
-
-  // Wrong guess — shake selected tiles
-  document.querySelectorAll('.word-card.selected').forEach(card => {
-    card.classList.remove('shake');
-    void card.offsetWidth; // force reflow to restart animation
-    card.classList.add('shake');
-    setTimeout(() => card.classList.remove('shake'), 400);
-  });
-
+  mistakes--;
   // "One away": 3 of the 4 picks share a group, only 1 is off.
   const groupCounts = {};
-  selectedFragments.forEach(f => { groupCounts[f.quoteIndex] = (groupCounts[f.quoteIndex] || 0) + 1; });
+  chosen.forEach(f => { groupCounts[f.quoteIndex] = (groupCounts[f.quoteIndex] || 0) + 1; });
   const oneAway = Object.values(groupCounts).some(c => c === 3);
+  const lost = gameOver = mistakes === 0;
+  saved = lost ? recordGameResult('tumcel', dailySeed, 4, false, userNeighborhood).then(saveState) : saveState();
 
-  mistakes--;
+  await hopChosen(chosen);
+  // The pop of the press that chose it would hold the shake back.
+  chosen.forEach(f => { f.el.classList.remove('pop'); f.el.classList.add('shake'); });
+  Sfx.play('miss'); buzz('miss');
   renderMistakesHearts();
+  const heart = document.querySelectorAll('#mistakes .heart')[mistakes];
+  if (heart) heart.classList.add('breaking');
+  if (lost) say('Oyun bitti!', 'var(--accent)', true);
+  else say(oneAway ? 'Bir tane uzaktasın!' : 'Yanlış tahmin!', 'var(--accent)');
+  await wait(REDUCED ? 0 : 560);
+  selectedFragments = [];
 
-  if (mistakes === 0) {
-    statusEl.textContent = 'Oyun bitti!';
-    statusEl.style.color = 'var(--accent)';
-    document.getElementById('submit-btn').disabled = true;
+  if (lost) {
+    Sfx.play('lose');
     document.getElementById('reset-info').textContent = getTimeUntilNextNight();
-    gameOver = true;
     revealUnsolvedQuotes();
-    await recordGameResult('tumcel', dailySeed, 4, false, userNeighborhood);
-    await saveState();
+    renderFragments();
+    await saved;
     renderStats();
+    // Long enough to read what they were.
+    await wait(260 * (5 - solvedQuotes.length) + 2600);
+    playRise(false).catch(() => {});
   } else {
-    statusEl.textContent = oneAway ? 'Bir tane uzaktasın!' : 'Yanlış tahmin!';
-    statusEl.style.color = 'var(--accent)';
-    setTimeout(() => { statusEl.textContent = ''; }, 2000);
-    saveState();
+    renderFragments();
     // Two hearts gone: suggest the other game (game-switch.js).
     if (mistakes <= 2) if (window.IstGameSwitch) IstGameSwitch.nudge();
   }
-
-  selectedFragments = [];
-  renderFragments();
-  document.getElementById('submit-btn').disabled = true;
+  busy = false;
 }
 
 function revealUnsolvedQuotes() {
@@ -1473,11 +1681,9 @@ function revealUnsolvedQuotes() {
   // them (renderFragments() is always called again right after this by
   // both call sites — checkGuess() and restoreState() — so clearing here
   // is enough to keep them from reappearing under the reveal) and fade
-  // the now-empty grid + controls out instead of yanking them away.
+  // the controls out instead of yanking them away.
   allFragments = [];
-  const grid = document.getElementById('words-grid');
   const controls = document.querySelector('.controls');
-  if (grid) grid.classList.add('fade-out');
   if (controls) controls.classList.add('fade-out');
 
   const solvedDiv = document.getElementById('solved-groups');
@@ -1491,14 +1697,11 @@ function revealUnsolvedQuotes() {
     setTimeout(() => {
       const groupDiv = document.createElement('div');
       groupDiv.className = `solved-group ${quote.color} reveal-unsolved`;
-      const fullText = quote.full_quote || (quote.fragments || []).join(' ');
-      groupDiv.innerHTML = `
-        <div class="solved-quote">${escapeHtml(fullText)}</div>
-        <div class="solved-source">${tumcelCategoryLabel(quote) ? escapeHtml(tumcelCategoryLabel(quote)) + ' · ' : ''}${escapeHtml(quote.source)}</div>
-        ${tumculTagHtml(quote)}
-      `;
+      groupDiv.innerHTML = solvedHTML(quote);
       solvedDiv.appendChild(groupDiv);
-      equalizeSolvedGroupHeights();
+      fitSolved();
+      if (!busy) return;   // a finished board opened again is quiet
+      Sfx.play('flip');
     }, 260 + i * 260);
   });
 }
@@ -1507,15 +1710,20 @@ function revealUnsolvedQuotes() {
 document.getElementById('submit-btn').addEventListener('click', checkGuess);
 
 document.getElementById('shuffle-btn').addEventListener('click', () => {
+  if (busy || gameOver) return;
   allFragments = shuffleArray([...allFragments]);
-  renderFragments();
+  Sfx.play('flip'); buzz('pick');
+  moveTiles();
 });
 
 document.getElementById('deselect-btn').addEventListener('click', () => {
+  if (busy || !selectedFragments.length) return;
   selectedFragments = [];
+  Sfx.play('pass'); buzz('pick');
   renderFragments();
   document.getElementById('submit-btn').disabled = true;
 });
+mountSpeaker();   // game-feel.js
 
 // ── State persistence ──
 const SAVE_KEY = 'tumcel_state_' + dailySeed;
@@ -1526,6 +1734,7 @@ async function saveState() {
     mistakes,
     gameOver,
     guessedCombos,
+    tried,
     fragmentOrder: allFragments.map(f => ({ quoteIndex: f.quoteIndex, fragIndex: f.fragIndex }))
   };
   await gameStorage.set(SAVE_KEY, JSON.stringify(state));
@@ -1572,6 +1781,9 @@ async function restoreState() {
     mistakes = typeof state.mistakes === 'number' ? state.mistakes : 4;
     gameOver = state.gameOver || false;
     guessedCombos = state.guessedCombos || [];
+    // A board saved before the guesses were kept in order: the wrong ones, then the found.
+    tried = state.tried || guessedCombos.map(k => triedRow(k.split(',').map(x => +x.split('-')[0])))
+      .concat(solvedQuotes.map(q => triedRow([q, q, q, q])));
 
     if (state.fragmentOrder) {
       allFragments = state.fragmentOrder
@@ -1590,15 +1802,10 @@ async function restoreState() {
       if (!quote) return;
       const groupDiv = document.createElement('div');
       groupDiv.className = `solved-group ${quote.color}`;
-      const fullText = quote.full_quote || (quote.fragments || []).join(' ');
-      groupDiv.innerHTML = `
-        <div class="solved-quote">${escapeHtml(fullText)}</div>
-        <div class="solved-source">${tumcelCategoryLabel(quote) ? escapeHtml(tumcelCategoryLabel(quote)) + ' · ' : ''}${escapeHtml(quote.source)}</div>
-        ${tumculTagHtml(quote)}
-      `;
+      groupDiv.innerHTML = solvedHTML(quote);
       solvedDiv.appendChild(groupDiv);
     });
-    equalizeSolvedGroupHeights();
+    fitSolved();
 
     renderMistakesHearts();
 
@@ -1758,7 +1965,7 @@ async function markPlayedGames() {
 
   const puzzle = await loadTodaysPuzzle();
   if (!puzzle) {
-    document.getElementById('words-grid').innerHTML = '';
+    document.getElementById('tm-board').hidden = true;
     document.getElementById('mistakes').textContent = '';
     const statusEl = document.getElementById('game-status');
     statusEl.textContent = 'Bugünkü bulmaca henüz hazır değil.';
@@ -1776,7 +1983,12 @@ async function markPlayedGames() {
   const restored = await restoreState();
   // Finished on another device but its board never reached the server.
   if (!gameOver && await gameStorage.finishedElsewhere('tumcel', dailySeed)) gameOver = true;
+  if (gameOver) reopenEnd().catch(() => {});
   renderFragments();
+  // The tiles are dealt onto the board, one after another.
+  if (!gameOver && !REDUCED) allFragments.forEach((f, k) => f.el.animate(
+    [{ opacity: 0, transform: 'translateY(18px) scale(0.9)' }, { opacity: 1, transform: 'none' }],
+    { duration: 320, delay: k * 28, easing: 'cubic-bezier(0.2, 0.9, 0.3, 1.15)', fill: 'backwards' }));
   if (!restored) renderMistakesHearts();
   renderStats();
   loadScoreboard();

@@ -5,7 +5,7 @@
 -- is the board as the share draws it: rows (3 for a 3×3, 4 for a 4×4) of
 -- 'correct' (a find), 'present' (a wrong press), 'absent' (never
 -- pressed), in the board's own order. The petek's board (profile-card.js,
--- hiveGuncelGridHTML) draws that. Rows written before it hold a flat list
+-- once, now only the count is read off it) drew that. Rows written before it hold a flat list
 -- in PRESS order ('correct'/'absent' per press), which says nothing about
 -- where each card stood, so the petek fell back to "✓ 3✗".
 --

@@ -59,25 +59,25 @@
                    en: 'Press the logo: its letters fill with water and the bars turn red. Push up for today’s game results of the whole petek.' },
         },
         {
-          at: 'city',
-          k:     { tr: 'Ajandam', en: 'My agenda' },
-          title: { tr: 'Her gün kendi çerçevesinde', en: 'Every day in its own frame' },
-          body:  { tr: 'Ajandanı yukarı çek, günler çerçeve çerçeve. Sağ üstteki tarihe bas: geçen günler çarpılı, peteğin sıfırlanma sayacı altında.',
-                   en: 'Pull your agenda up: a frame a day. Press the date, top right: past days are crossed out, the petek’s reset countdown below.' },
+          at: 'reset',
+          k:     { tr: 'Her ayın biri', en: 'Every first of the month' },
+          title: { tr: 'Yeni ay, boş petek', en: 'A new month, an empty petek' },
+          body:  { tr: 'Petek ay başında sıfırlanır. O ay ilk girişinde hem bunu söyleriz hem geçen ayın sonuçlarını gösteririz. Kalan süre burada.',
+                   en: 'The petek resets as a month begins. Your first visit that month says so and shows last month’s results. The time left is here.' },
         },
         {
           at: 'me',
-          k:     { tr: 'Avatar', en: 'Avatar' },
-          title: { tr: 'Avatarına yeni saçlar, kıyafetler', en: 'New hair and clothes for your avatar' },
-          body:  { tr: 'Adına bas, Kişiselleştir’i aç: 8 yeni saç, 3 kıyafet. Gözlük, kulaklık, küpe rozetle açılır. 10 kez birinciye rozet var.',
-                   en: 'Press your name and open Customize: 8 new hairstyles, 3 new tops. Badges open accessories. Coming first 10 times has a badge.' },
+          k:     { tr: 'Profilin', en: 'Your profile' },
+          title: { tr: 'Sayfanda ne duracağını sen seç', en: 'You choose what stands on your page' },
+          body:  { tr: 'Adına bas, Kişiselleştir’i aç: soru, etkinlik, başarı, istediğini koy. Avatarın için 8 yeni saç, 3 kıyafet de orada.',
+                   en: 'Press your name and open Customize: put up a question, an event, an achievement. 8 new hairstyles and 3 new tops are there too.' },
         },
         {
           at: 'games',
           k:     { tr: 'Oyunlar', en: 'Games' },
-          title: { tr: 'Oyunlar kendini öğretiyor', en: 'The games teach themselves' },
-          body:  { tr: 'Hiç oynamadığın bir oyunu açınca sana nasıl oynandığını anlatır. İkilem’de önce bir deneme sorusu var.',
-                   en: 'Open a game you have never played and it shows you how it goes. İkilem starts with a practice question.' },
+          title: { tr: 'Oyunların sesi ve hareketi var', en: 'The games sound and move' },
+          body:  { tr: 'Oyunlar ses çıkarır, titrer. Oyun bitince haftanın tablosunda yükselişini izle. İlk açtığın oyun nasıl oynandığını anlatır.',
+                   en: 'Games sound and buzz. Finish one and watch yourself climb the week’s board. A game new to you explains itself.' },
         },
       ],
     },
@@ -227,7 +227,7 @@
           <li class="ist-wn-it ist-wn-in" style="--i:${i + 1}">
             <p class="ui-label">${esc(it.k[l])}</p>
             <h2 class="ui-title">${esc(it.title[l])}</h2>
-            ${canWalk ? '' : `<p class="ui-body">${esc(it.body[l])}</p>`}
+            ${canWalk ? '' : `<p class="ui-body">${global.I18N && I18N.linesHTML ? I18N.linesHTML(esc(it.body[l])) : esc(it.body[l])}</p>`}
           </li>`).join('')}
         </ul>
         <div class="ist-wn-foot ist-wn-in" style="--i:${items.length + 1}">

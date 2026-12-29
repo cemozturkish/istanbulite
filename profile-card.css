@@ -537,7 +537,6 @@
   width: 6px;
   background: var(--ink-red, #B93631);
 }
-.po-stop-note::before { top: 0; }
 .po-stop:last-child { padding-bottom: 4px; }
 .po-stop:last-child::before { content: none; }
 .po-node {
@@ -567,12 +566,10 @@
 /* A milestone's hexagon is a filled one: the one stop on the line that
    was won rather than passed. */
 .po-stop-won .po-node-hex { fill: var(--lit-red, var(--ink-red, #B93631)); }
-/* An evening they put on (eventStopsHTML). One still ahead is pressable
+/* An evening they put on (eventStopHTML). One still ahead is pressable
    and says so with the red arrow after its name. */
-.po-stop[hidden] { display: none; }
 .po-ev { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .po-ev-go { color: var(--ink-red, #B93631); }
-.po-stop-more .po-ev-all { margin-top: -4px; }
 
 /* The day's games, side by side. */
 .po-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
@@ -593,47 +590,9 @@
 .po-gg i.c { background: var(--ink); }
 .po-gg i.p { background: var(--lit-red, var(--ink-red, #B93631)); }
 
-/* Their answers, a stack of cards (wireLinePrompts): the top one whole,
-   the feet of those behind it showing under it. Every card lies in the
-   same cell, so all are as tall as the longest and turning them moves
-   nothing. A thrown card runs past the sheet's edge, so the page clips. */
-.po-page { overflow-x: clip; }
-.po-asks { --peek: 9px; }
-.po-asks-in { display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: calc(var(--peek) * 2); }
-.po-asks[data-n="1"] .po-asks-in { padding-bottom: 0; }
-.po-asks[data-n="2"] .po-asks-in { padding-bottom: var(--peek); }
-.po-ask {
-  grid-area: 1 / 1;
-  position: relative;
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  padding: 12px 14px;
-  z-index: 3;
-  transform-origin: 50% 100%;
-  transition: transform 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.12);
-}
-.po-asks:not([data-n="1"]) .po-ask { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
-.po-ask[data-at="1"] { z-index: 2; transform: translateY(var(--peek)) scale(0.95); }
-.po-ask[data-at="2"] { z-index: 1; transform: translateY(calc(var(--peek) * 2)) scale(0.9); }
-.po-asks .po-ask.dragging { transition: none; cursor: grabbing; }
-@media (prefers-reduced-motion: reduce) { .po-ask { transition: none; } }
-.po-asks-nav { display: flex; align-items: center; justify-content: flex-end; margin: 0 0 -12px; font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.po-asks-nav b { font-weight: inherit; }
-.po-asks-nav button {
-  width: 44px;
-  height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
+/* An answer, a card of its own beside its hexagon. */
+.po-ask { display: grid; gap: 4px; align-content: start; padding: 12px 14px; }
+.po-stop-ask > .po-node { top: 5px; }
 /* The question small and quiet, the answer large -- the answer is what
    somebody walks up to you about. */
 .po-prompt-q {
@@ -656,7 +615,8 @@
   .po-prompt-a { font-size: 1.15rem; }
 }
 /* The editors, on the Kişiselleştir face. At rest they are the tags
-   themselves and three lines; a press unfolds the one pressed. */
+   themselves and the page's pieces, a line each on the same rail; a press
+   unfolds the one pressed. */
 .po-ed-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .po-ed-head .ui-link { padding: 0; }
 .po-tags-ed { justify-content: flex-start; }
@@ -682,7 +642,19 @@ button.po-tag { margin: 0; border-radius: 0; font-family: inherit; text-align: l
 }
 .po-tag-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
 .po-tag-sugg .ui-chip { min-width: 0; letter-spacing: 0.02em; font-size: 0.75rem; }
-/* One prompt at rest: the question small, the answer cut to one line. */
+/* THE PIECES (piecesEditorHTML): an empty place is a dashed hexagon. */
+.po-line-ed { margin-top: 8px; }
+.po-line-ed .po-stop { padding-bottom: 14px; }
+.po-line-ed .po-stop:last-child { padding-bottom: 0; }
+.po-line-ed .po-node { top: 2px; }
+.po-stop-off .po-node-hex { stroke: var(--muted); stroke-width: 70; stroke-dasharray: 150 95; }
+.po-stop-off .po-node-i { stroke: var(--muted); }
+.po-pl-full { display: grid; gap: 3px; }
+.po-pl-full .po-pl-a { display: block; }
+.po-piece-tools { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.po-piece-tools .ui-btn { min-width: 44px; }
+.po-piece-tools .po-delete { margin-left: auto; }
+/* One piece at rest: what it is small, what it says cut to two lines. */
 .po-pl {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -700,7 +672,7 @@ button.po-tag { margin: 0; border-radius: 0; font-family: inherit; text-align: l
   -webkit-tap-highlight-color: transparent;
 }
 .po-pl-q { font-size: 0.75rem; font-weight: 700; line-height: 1.25; color: var(--muted); }
-.po-pl-a { font-size: 0.92rem; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po-pl-a { font-size: 0.92rem; font-weight: 800; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .po-pl-empty {
   display: block;
   border: 2px dashed var(--muted);
@@ -1896,8 +1868,15 @@ html.ist-hive-calling #po-hive-view { visibility: hidden; }
 .ist-hive-gg-row i + i { margin-left: 1px; }
 .ist-hive-gg-row i.c { background: var(--tile-correct, var(--ink)); }
 .ist-hive-gg-row i.p { background: var(--tile-present, var(--ink-red, #B93631)); }
-/* Güncel's board is squares, as its share is (hiveGuncelGridHTML). */
+/* Güncel's four and Tümcel's guesses are squares, as their shares are. */
 .ist-hive-gg-sq .ist-hive-gg-row i { height: var(--gg-w); clip-path: none; }
+/* Tümcel's four kinds (palette.css), on a plate of paper: one of them is
+   black and would be lost on a dark hexagon. */
+.ist-hive-gg-cat { display: inline-block; padding: 2px; background: var(--lit-hi, #fff); }
+:is(.ist-hive-page .ist-hive-gg-row, .po-gg) i.cat1 { background: var(--cat1); }
+:is(.ist-hive-page .ist-hive-gg-row, .po-gg) i.cat2 { background: var(--cat2); }
+:is(.ist-hive-page .ist-hive-gg-row, .po-gg) i.cat3 { background: var(--cat3); }
+:is(.ist-hive-page .ist-hive-gg-row, .po-gg) i.cat4 { background: var(--cat4); }
 .ist-hive-cell[data-ev] .ist-hive-frame,
 .ist-hive-cell[data-ev] .ist-hive-glow { transition: opacity 0.25s ease; }
 

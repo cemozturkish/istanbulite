@@ -47,6 +47,7 @@
   const WEEK = { at: '2026-12-28T09:30:00+03:00', night: '2026-12-28T21:00:00+03:00', from: '2026-12-21', to: '2026-12-27' };
   const MONTH = { at: '2027-01-01T11:00:00+03:00', night: '2027-01-01T21:00:00+03:00', from: '2026-12-01', to: '2026-12-31' };
   const BOTH = { at: '2027-02-01T09:30:00+03:00', night: '2027-02-01T21:00:00+03:00', from: '2027-01-01', to: '2027-01-31' };
+  const LATE = { at: '2027-02-09T11:00:00+03:00', night: '2027-02-09T21:00:00+03:00', from: '2027-01-01', to: '2027-01-31' };
   const tieP = (x) => x.ps[1] && x.ps[0].s === x.ps[1].s, tieD = (x) => x.ds[1] && x.ds[0][1] === x.ds[1][1];
   // The colour page's screens (renk.html): the app as a member who has seen
   // every card finds it.
@@ -62,10 +63,10 @@
     { id: 'h-yok', t: 'Geçen hafta hiç oynamadın', s: 'Listede yoksun.', when: WEEK, me: null, want: x => !tieP(x) && !tieD(x) },
     { id: 'h-berabere', t: 'İki oyuncu berabere', s: 'Birincilik paylaşılıyor.', when: WEEK, me: [0.6, 0.7], want: x => tieP(x) && x.me > 2 },
     { id: 'h-az', t: 'Çok az kişi oynadı', s: 'Üç oyuncu, iki ilçe. İlk haftalarda böyle görünebilir.', when: WEEK, me: [0.6, 0.6], few: true, want: x => x.me === 2 },
-    { id: 'a-ay', t: 'Ay başı', s: '1 Ocak: Aralık ayının sonuçları.', when: MONTH, me: [0.7, 0.8], want: x => x.me >= 2 && x.me <= 8 },
+    { id: 'a-yil', t: 'Yılbaşı', s: '1 Ocak: yeni yıl, sıfırlanan petek, sonra Aralık sonuçları.', when: MONTH, petek: 'empty', me: [0.7, 0.8], want: x => x.me >= 2 && x.me <= 8 },
+    { id: 'a-ay', t: 'Ay başı', s: 'Şubat ayını 9’unda ilk kez açıyor: petek sıfırlandı, sonra Ocak sonuçları.', when: LATE, petek: 'empty', me: [0.7, 0.8], want: x => x.me >= 2 && x.me <= 8 },
     { id: 'a-ikisi', t: 'Ay başı pazartesiye denk geldi', s: '1 Şubat: önce ay çıkıyor, uygulamayı bir daha açınca hafta.', when: BOTH, me: [0.7, 0.8], both: true },
-  ].map(x => Object.assign(x, { tab: 'hafta', petek: 'friends' }));
-  LOOKS.forEach(x => { if (x.when) Object.assign(x, RESULTS[0], { id: x.id, look: true, t: x.t }); });
+  ].map(x => Object.assign({ petek: 'friends' }, x, { tab: 'hafta' }));
   const ALL = [...STARTS, ...CARDS, ...RESULTS];
   const byId = (id) => ALL.find(x => x.id === id) || LOOKS.find(x => x.id === id);
   // Standing inside renk.html this page is only a phone: no panel, nothing
@@ -103,7 +104,7 @@
       // Only the results a scene is about are owed.
       local: Object.assign({ istanbulite_palette: st.palette, istanbulite_lang_pref: st.lang === 'en' ? 'more_english' : 'default' },
         !x.when ? { istanbulite_week_seen: '2027-01-04', istanbulite_month_seen: '2027-01-01' }
-          : x.when === WEEK ? { istanbulite_month_seen: '2026-12-01' } : x.both ? {} : { istanbulite_week_seen: '2026-12-28' }),
+          : x.when === WEEK ? { istanbulite_month_seen: '2026-12-01' } : x.both ? {} : { istanbulite_week_seen: x.when === LATE ? '2027-02-08' : '2026-12-28' }),
     });
     if (mine !== run) return;
     const old = $('app'), f = old.cloneNode(false);
@@ -113,80 +114,7 @@
   }
 
   // ── Taking the app to a card, by the presses a member would make ──
-  async function until(fn, ms) {
-    const end = Date.now() + (ms || 6000), mine = run;
-    while (Date.now() < end && mine === run) { let v = null; try { v = fn(); } catch (e) { /* not yet */ } if (v) return v; await wait(60); }
-    return null;
-  }
-  const q = (sel) => win.document.querySelector(sel);
-  function tap(el) {
-    const r = el.getBoundingClientRect(), o = { bubbles: true, cancelable: true, composed: true, pointerId: 1, isPrimary: true, pointerType: 'touch', button: 0, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 };
-    el.dispatchEvent(new win.PointerEvent('pointerdown', o)); el.dispatchEvent(new win.PointerEvent('pointerup', o));
-    el.dispatchEvent(new win.MouseEvent('click', o));
-  }
-  const settled = () => wait(650);
-  // On a slow device a press can land while the screen is still walking to
-  // its stop and only finish the walk: pressed again until it has opened.
-  async function press(sel, opened) {
-    for (let i = 0; i < 8; i++) {
-      tap(await until(() => q(sel)));
-      const end = Date.now() + 1800;
-      while (Date.now() < end) { if (q(opened)) return; await wait(60); }
-    }
-  }
-  const DRIVE = {
-    week: async () => { await DRIVE.going(); await wait(700); win.__fb.simAgenda(); },
-    city: async () => win.__fb.homeStop(-1),
-    games: async () => win.__fb.homeStop(1),
-    whole: async () => win.__fb.openPetek(),
-    profile: async () => tap(await until(() => q('#ist-pc-me'))),
-    customize: async () => { await DRIVE.profile(); (await until(() => q('.po-actions [data-face="customize"]'))).click(); },
-    settings: async () => { await DRIVE.profile(); (await until(() => q('.po-actions [data-face="settings"]'))).click(); },
-    badges: async () => { await DRIVE.customize(); await wait(700); (await until(() => q('#po-badges [data-badge-slot]'))).click(); },
-    member: async () => tap(await until(() => q('#fb-petek .ist-hive-cell[data-member-id]'))),
-    event: async () => { win.__fb.homeStop(-1); await settled(); await until(() => win.__fb.homeHasEvents); win.__fb.openFirstHomeEvent(); },
-    going: async () => { await DRIVE.event(); tap(await until(() => q('#fb-evcard [data-rsvp="yes"]'))); await wait(1500); tap(await until(() => q('#fb-evcard .fb-evcard-x'))); },
-    note: async () => { win.__fb.homeStop(-1); await settled(); await press('#fb-home-adds [data-add="note"]', '#fb-fmfile:not([hidden])'); },
-    month: async () => tap(await until(() => q('#ist-pc-date'))),
-    agenda: async () => { win.__fb.homeStop(-1); await settled(); await until(() => q('#fb-evdrawer .fbl-head')); win.__fb.simAgenda(); },
-    // Into a game, past its front page, and on to a later moment of it.
-    game: async (game, moment) => {
-      await press('#fb-home-games [data-game="' + game + '"]', '.fb.fb-ingame, #fb-game-overlay.open');
-      const front = { sozcel: ['#sz-intro.szi-in', '#szi-go', '.sz-intro-on'], guncel: ['#gn-intro-ov.gi-in', '#gi-go', '.gn-intro-on'] }[game];
-      if (!front) return;
-      const g = (sel) => q('#fb-inline-frame').contentDocument.querySelector(sel);
-      await until(() => g(front[0])); await wait(900);
-      g(front[1]).click();
-      await until(() => !g(front[2])); await wait(1300);
-      if (moment === 'throw') g('#gn-yes').click();
-      if (moment === 'rest') for (let i = 0; i < 5; i++) { g('#gn-no').click(); await wait(700); if (q('#ist-intro.show')) { q('#ist-intro').click(); await wait(900); } }
-      if (moment === 'early' || (moment === 'end' && game === 'guncel')) for (let i = 0; i < 4; i++) { g('#gn-yes').click(); await wait(700); }
-      if (moment === 'end' && game === 'guncel') return;
-      // A letter already in its place is on the board and is not typed again.
-      const word = async (w) => {
-        const boxes = q('#fb-inline-frame').contentDocument.querySelectorAll('#syl-board .letter-box');
-        for (const k of [...[...w].filter((_, i) => !boxes[i].classList.contains('correct')), 'GİR']) { Array.from(q('#fb-inline-frame').contentDocument.querySelectorAll('#keyboard .key')).find(b => b.textContent.trim() === k).click(); await wait(120); } };
-      if (moment === 'end') { await word('KALEM'); await wait(2200); await word('DENİZ'); await wait(3500); }
-      if (moment === 'red') await word('KALEM');
-      if (moment === 'black') { await word('KALEM'); await wait(2200); await word('METRO'); }
-      if (moment === 'none') await word('KUTUP');
-      // A first game: the board is told so the way the word's own card tells
-      // it, and the cards on the way to the third guess are put away.
-      if (moment === 'next' || moment === 'hint') {
-        const tell = win.Function('f', 'k', 'f.contentWindow.postMessage({ type: "ist-game-card", key: k }, "*")');
-        tell(q('#fb-inline-frame'), 'game.sozcel'); tell(q('#fb-inline-frame'), ''); await wait(100);
-        if (moment === 'hint') { await word('KUTUP'); await wait(1900); await word('ROMAN'); return; }
-        for (const w of ['PETEK', 'VEZİR']) {
-          await word(w); await wait(2300);
-          for (let i = 0; i < 4 && q('#ist-intro.show'); i++) { q('#ist-intro').click(); await wait(900); }
-        }
-        await word('ZEHİR');
-      }
-    },
-    // Sözcel is finished already: look at it, and come back out by the logo.
-    alone: async () => { win.__fb.homeStop(1); await settled(); tap(await until(() => q('#fb-home-games [data-game="sozcel"]'))); await wait(1600); tap(q('#fb-logo-btn')); },
-    plan: async () => { win.__fb.homeStop(-1); await settled(); await press('#fb-home-adds [data-add="plan"]', '#fb-fmfile:not([hidden])'); },
-  };
+  const { DRIVE, until, q, settled } = SimDrive(() => win, () => run);
   S.events.addEventListener('app', async (e) => {
     win = e.detail;
     const x = cur(), mine = run;

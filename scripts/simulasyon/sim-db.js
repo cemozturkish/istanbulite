@@ -26,6 +26,10 @@
   let db = {}, cells = [], offers = [], pokes = [], user = null, listeners = [], serial = 0;
   const tell = (type, detail) => S.events.dispatchEvent(new CustomEvent(type, { detail }));
 
+  // An answer takes a moment, as a network's does: answered at once, a page
+  // goes on before its own later scripts have run.
+  const net = () => new Promise(r => setTimeout(r, 15));
+
   // ── the query builder ──
   const DAYS = new Set(['puzzle_date', 'used_on', 'game_date', 'edition_date']);
   function norm(col, v) {
@@ -57,7 +61,7 @@
       upsert(v, o) { q.op = 'upsert'; q.v = [].concat(v); q.keys = o && o.onConflict ? o.onConflict.split(',').map(s => s.trim()) : KEYS[table] || ['id']; return api; },
       update(v) { q.op = 'update'; q.v = v; return api; },
       delete() { q.op = 'delete'; return api; },
-      then(a, b) { return Promise.resolve().then(run).then(a, b); },
+      then(a, b) { return net().then(run).then(a, b); },
       catch(b) { return api.then(undefined, b); }, finally(f) { return api.then(x => { f(); return x; }); },
     };
     Object.keys(TEST).forEach(op => { api[op] = (c, v) => add(r => TEST[op](c, r[c], v)); });
@@ -129,6 +133,8 @@
   const ikRow = () => { db.game_results = db.game_results.filter(r => !(r.user_id === user.id && r.game === 'ikilem')); db.game_results.push({ id: 'ikme', user_id: user.id, neighborhood: 'kadikoy', game: 'ikilem', date: seedOf(istDay()), won: false, attempts: ik.order.length * 10 + ik.hit.filter(Boolean).length, guesses: null, created_at: nowISO() }); };
   const RPC = {
     hive_map: () => { const me = user && cellOf(user.id); return !me ? [] : near(99).map(c => { const p = person(c.uid); return { member_id: c.uid, q: c.q - me.q, r: c.r - me.r, first_name: p.first_name, last_name: p.last_name, neighborhood: p.neighborhood, avatar_hair: p.avatar_hair, avatar_shirt: p.avatar_shirt, avatar_accessory: p.avatar_accessory, avatar_hat: null, avatar_url: null, cover_badges: [], bonded: dist(c, me) === 1, locked: false, joined_at: p.joined_at }; }); },
+    // Last month's colony: a bigger one than the scenes' petek, lopsided as real ones are.
+    hive_last_month: () => [[0, -1], [1, -1], [1, 0], [-1, 1], [-1, 0], [1, -2], [2, -1], [-1, -1], [2, -2], [-2, 1], [3, -2], [3, -3], [0, 1], [2, 0], [3, -1], [4, -2], [4, -3], [-3, 1], [5, -3], [1, 1], [0, -2], [5, -4]].map(([q, r], i) => { const p = person(uid(i + 1)); return { member_id: p.id, q, r, avatar_url: null, avatar_hair: p.avatar_hair, avatar_hat: null, avatar_accessory: null, avatar_shirt: p.avatar_shirt }; }),
     hive_hidden_cells: () => [],
     ikilem_board: () => ikBoard(),
     ikilem_petek: () => ikPetek(),
@@ -162,7 +168,7 @@
   const signal = (e) => listeners.slice().forEach(fn => { try { fn(e, session()); } catch (err) { /* a page that is gone */ } });
   S.client = {
     from,
-    rpc: (name, args) => Promise.resolve().then(() => (RPC[name] ? { data: JSON.parse(JSON.stringify(RPC[name](args || {}))), error: null } : { data: null, error: { code: 'PGRST202', message: name } })),
+    rpc: (name, args) => net().then(() => (RPC[name] ? { data: JSON.parse(JSON.stringify(RPC[name](args || {}))), error: null } : { data: null, error: { code: 'PGRST202', message: name } })),
     auth: {
       getSession: async () => ({ data: { session: session() }, error: null }),
       getUser: async () => ({ data: { user }, error: null }),
@@ -207,6 +213,7 @@
   // Shapes for tonight's boards on the friends' hexagons.
   function guesses(game, n, R) {
     if (game === 'guncel') return [0, 1, 2].map(i => [0, 1, 2].map(j => ((i * 3 + j) % 9 < 4 ? (R() < 0.8 ? 'correct' : 'absent') : R() < 0.15 ? 'present' : 'absent')));
+    if (game === 'tumcel') return [...Array(4 - n)].map(() => ['cat1', 'cat1', 'cat3', 'cat1']).concat(['cat2', 'cat1', 'cat4', 'cat3'].map(c => Array(4).fill(c)));
     return Array.from({ length: n }, (_, i) => Array.from({ length: 5 }, () => (i === n - 1 ? 'correct' : ['absent', 'present', 'correct'][Math.floor(R() * 3)])));
   }
 
@@ -219,24 +226,28 @@
     const hair = o.hair || [], shirt = o.shirt || [];
     const pick = (a) => (a.length ? a[Math.floor(R() * a.length)] : null);
     const mk = (id, first, nb, extra) => Object.assign({ id, first_name: first, last_name: '', neighborhood: nb, birth_place: nb, referral_code: 'SIM' + id.slice(-5), referred_by: null, joined_at: '2026-09-' + String(1 + Math.floor(R() * 28)).padStart(2, '0') + 'T09:00:00Z',
-      email: null, phone: null, avatar_hair: pick(hair), avatar_shirt: pick(shirt), avatar_accessory: null, avatar_hat: null, cover_badges: [], profile_tags: [], profile_prompts: [], show_birthplace: false, language_pref: 'default', palette_pref: 'mono', intro_seen: null, onboarded_at: '2026-09-30T00:00:00Z' }, extra);
+      email: null, phone: null, avatar_hair: pick(hair), avatar_shirt: pick(shirt), avatar_accessory: null, avatar_hat: null, cover_badges: [], profile_tags: [], profile_prompts: [], profile_items: null, show_birthplace: false, language_pref: 'default', palette_pref: 'mono', intro_seen: null, onboarded_at: '2026-09-30T00:00:00Z' }, extra);
     const people = PEOPLE.map(([n, d], i) => mk(uid(i + 1), n, d));
     const admin = mk(uid(900), 'Cem', 'bakirkoy', { _admin: true });
     const me = mk(ME, 'Deniz', 'kadikoy', { referred_by: admin.id, last_name: 'Yılmaz', joined_at: o.fresh ? new Date(+now() - 60e3).toISOString() : '2026-11-02T10:00:00Z',
       language_pref: o.lang === 'en' ? 'more_english' : 'default', palette_pref: o.palette, onboarded_at: o.fresh ? null : '2026-11-02T10:01:00Z', intro_seen: o.seen || [], avatar_hair: hair[1] || null });
+    // A filled-in page, for looking at how a profile stands on a phone.
+    if (o.filled) [me, people[0]].forEach(p => Object.assign(p, o.filled));
     const today = istDay();
     const at = (k, h) => istDay(k) + 'T' + h + ':00+03:00';
     const ev = (id, k, h, nb, title, title_en, description, description_en, kefil, more) => Object.assign({ id, event_date: at(k, h), neighborhood: nb, title, title_en, description, description_en, location: null, audience: 'city', created_by: admin.id, kefil_id: kefil, edition_date: today, edition_order: 0, created_at: nowISO() }, more);
     const lineup = o.games || ['sozcel', 'guncel'];
     db = {
       profiles: [me, ...people, admin], neighborhoods: Object.entries(NBS).map(([id, name_tr]) => ({ id, name_tr })),
-      app_settings: [], onboarding_copy: o.copy || [], event_rsvps: [], event_interest: [], map_note_replies: [], game_state: [], game_day_toggles: [],
+      app_settings: o.noCards ? [{ key: 'onboarding_enabled', value: false }] : [], onboarding_copy: o.copy || [], event_rsvps: [], event_interest: [], map_note_replies: [], game_state: [], game_day_toggles: [],
       events: [
         ev('e1', 0, '19:30', 'besiktas', 'Sahilde akşam yürüyüşü', 'An evening walk by the water', 'İskeleden başlayıp Ortaköy’e yürüyoruz.', 'From the pier to Ortaköy, on foot.', uid(1)),
         ev('e2', 1, '20:00', 'kadikoy', 'Plak dinleme gecesi', 'A night of records', 'Herkes bir plak getiriyor, sırayla dinliyoruz.', 'Bring one record; we take turns.', uid(2)),
         ev('e3', 2, '18:00', 'uskudar', 'Gün batımında çay', 'Tea at sunset', 'Salacak’ta termosla buluşuyoruz.', 'We meet at Salacak with a thermos.', uid(3)),
         ev('e4', 4, '21:00', 'beyoglu', 'Kısa film akşamı', 'Short film night', 'Üç kısa film, sonra sohbet.', 'Three short films, then talk.', uid(6)),
         ev('e5', 5, '13:00', 'fatih', 'Açık sofra', 'An open table', 'Bir tabak yemek getir, sofraya otur.', 'Bring a dish and sit down.', uid(5)),
+        // Over, and put on by the reader (o.filled puts it on their page).
+        ev('e0', -24, '19:00', 'kadikoy', 'Moda’da plak takası', 'A record swap in Moda', null, null, ME),
       ],
       map_notes: [], game_night_slots: [0, 1, 2].map(slot => ({ game_date: today, slot, game: lineup[slot] || null })),
       sozcel_used_answers: [{ used_on: today, word: 'DENİZ', syllables: ['DE', 'NİZ'], definition: JSON.stringify({ note: null, root: 'Eski Türkçe teŋiz', rootLang: 'Türkçe', own: 'Vapurla karşıya geçerken üstünde olduğun şey.', defs: [{ cls: 'isim', text: 'Yeryüzünün çoğunu örten tuzlu su.' }] }), sozcul_id: uid(9) }],

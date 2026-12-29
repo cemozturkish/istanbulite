@@ -248,9 +248,12 @@
       '<div class="ist-gsw-k">' + (E ? 'STUCK?' : 'TIKANDIN MI?') + '</div>' +
       '<div class="ist-gsw-t"></div>' +
       '<span class="ist-gsw-go">' + up(E ? 'Play ' + g.title : dative(g.title) + ' geç') + ' ›</span>';
-    card.querySelector('.ist-gsw-t').textContent = E
+    const say = E
       ? 'Play a little ' + g.title + ' and come back fresh. Your board will be right here.'
       : 'Biraz ' + g.title + ' oyna, sonra taze bir kafayla dön. Tahtan burada seni bekliyor.';
+    const text = card.querySelector('.ist-gsw-t');
+    text.style.whiteSpace = 'pre-line';
+    text.textContent = window.I18N && I18N.lines ? I18N.lines(say) : say;
     card.querySelector('.ist-gsw-x').addEventListener('click', (e) => { e.stopPropagation(); hideCard(); });
     card.addEventListener('click', (e) => { e.stopPropagation(); go(); });
     document.body.appendChild(card);

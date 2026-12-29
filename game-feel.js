@@ -1,6 +1,15 @@
 // ══════════════════════════════════════════════════════════════
-// game-feel.js — sound, touch and particles, shared by Güncel and İkilem.
-// Declares REDUCED, wait, Sfx, buzz, Fx and centerOf for the page.
+// game-feel.js — sound, touch, particles and the climb: ONE feel for the
+// whole app. All five games load it, and project.html does for the week's
+// and month's results (edition-notice.js).
+// Declares REDUCED, wait, Sfx, buzz, Fx, centerOf, soundButton,
+// mountSpeaker and climbCard for the page.
+//
+// The same thing sounds the same everywhere:
+//   tap   a key or a button        pick  a card chosen, a step higher each time
+//   pass  a card put back          flip  cards turned over or shuffled
+//   tick  a count, a place passed  hit   something found
+//   miss  something wrong          win / lose   the game is over
 // ──────────────────────────────────────────────────────────────
 // Everything here is decoration on top of the game and never decides
 // anything: a press is answered, scored and saved exactly as before.
@@ -85,7 +94,9 @@ const Sfx = (() => {
     lose: () => [0, -3, -7].forEach((n, k) => tone(semi(392, n), k * 0.17, 0.36, { type: 'triangle', vol: 0.1 })),
   };
   return {
-    play(name, k) { if (!on) return; try { if (SOUNDS[name]) SOUNDS[name](k); } catch (e) {} },
+    // Before the page has been touched the browser holds every sound back
+    // and lets them all go at the first press: such a sound is not made.
+    play(name, k) { if (!on || (navigator.userActivation && !navigator.userActivation.hasBeenActive)) return; try { if (SOUNDS[name]) SOUNDS[name](k); } catch (e) {} },
     unlock() { ac(); },
     get on() { return on; },
     set(v) {
@@ -104,12 +115,13 @@ function buzz(kind) {
     const cap = window.Capacitor || (window.parent && window.parent !== window && window.parent.Capacitor);
     const H = cap && cap.Plugins && cap.Plugins.Haptics;
     if (H) {
-      if (kind === 'miss') H.notification({ type: 'ERROR' });
+      // Wrong is the one that must be felt: the phone's own error, then a thud.
+      if (kind === 'miss') { H.notification({ type: 'ERROR' }); setTimeout(() => H.impact({ style: 'HEAVY' }), 260); }
       else if (kind === 'win') H.notification({ type: 'SUCCESS' });
       else H.impact({ style: kind === 'hit' ? 'MEDIUM' : 'LIGHT' });
       return;
     }
-    if (navigator.vibrate) navigator.vibrate(kind === 'miss' ? [35, 45, 35] : kind === 'win' ? [20, 40, 20, 40, 60] : 14);
+    if (navigator.vibrate) navigator.vibrate(kind === 'miss' ? [60, 45, 60, 45, 110] : kind === 'win' ? [20, 40, 20, 40, 60] : 14);
   } catch (e) {}
 }
 
@@ -127,7 +139,7 @@ const Fx = (() => {
   function ensure() {
     if (cv) return !!ctx;
     cv = document.createElement('canvas');
-    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:1600;pointer-events:none';
+    cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;z-index:100000;pointer-events:none';
     cv.setAttribute('aria-hidden', 'true');
     document.body.appendChild(cv);
     ctx = cv.getContext('2d');
@@ -234,4 +246,86 @@ function centerOf(el) {
   if (!el || !el.getBoundingClientRect) return null;
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+}
+
+// ── The speaker: one button, one setting, on every game ──
+function soundButton(b) {
+  if (!b) return;
+  const en = () => !!(window.I18N && I18N.isEnglish && I18N.isEnglish());
+  const paint = () => {
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="s" d="M3.5 9.2h3.8L12 5v14l-4.7-4.2H3.5z"/><path d="' +
+      (Sfx.on ? 'M15.5 8.8a4.6 4.6 0 0 1 0 6.4M18.2 6.2a8.4 8.4 0 0 1 0 11.6' : 'M16 9.5l5 5M21 9.5l-5 5') + '"/></svg>';
+    b.setAttribute('aria-pressed', String(Sfx.on));
+    b.title = Sfx.on ? (en() ? 'Sound on' : 'Ses açık') : (en() ? 'Sound off' : 'Ses kapalı');
+    b.setAttribute('aria-label', b.title);
+  };
+  b.addEventListener('click', () => {
+    Sfx.set(!Sfx.on);
+    if (Sfx.on) { Sfx.unlock(); Sfx.play('tap'); }
+    paint();
+  });
+  paint();
+  if (window.I18N && I18N.onChange) I18N.onChange(paint);
+}
+// For a game with no controls of its own up there (Tümcel, Çengel): drawn
+// bare like the help button game-help.js makes, just inside it.
+function mountSpeaker() {
+  const st = document.createElement('style');
+  st.textContent = `.gf-sound { position: fixed; top: 10px; right: 50px; z-index: 200; width: 38px; height: 38px; padding: 0;
+      border: 0; background: none; color: var(--ink); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+    .gf-sound svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .gf-sound svg .s { fill: currentColor; stroke: none; }`;
+  document.head.appendChild(st);
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'gf-sound';
+  document.body.appendChild(b);
+  soundButton(b);
+}
+
+// ── The climb: a card comes up from under the screen, is held large while
+// its number ([data-count]) counts up, then drops into its own place. The
+// week's results and the end of a game are the same move. `fmt` prints the
+// number, `onLand` runs once it is down. Keeps no time for the caller.
+function climbCard(card, ms, fmt, onLand) {
+  fmt = fmt || String;
+  const q = card.getBoundingClientRect();
+  const from = innerHeight - q.top + 24;
+  const peak = innerHeight * 0.44 - (q.top + q.height / 2);
+  // Never wider than the screen while it is held.
+  const big = Math.min(1.14, (innerWidth - 12) / q.width);
+  card.classList.add('up');
+  Sfx.play('flip');
+  const anim = card.animate([
+    { transform: `translateY(${from}px) scale(${big})`, easing: 'cubic-bezier(.12,.85,.25,1)' },
+    { transform: `translateY(${peak}px) scale(${big})`, offset: 0.42 },
+    { transform: `translateY(${peak - 5}px) scale(${big})`, offset: 0.7, easing: 'cubic-bezier(.6,0,.8,.5)' },
+    { transform: 'translateY(0) scale(1)', offset: 0.88, easing: 'ease-out' },
+    { transform: 'translateY(4px) scale(1.012, .94)', offset: 0.93, easing: 'ease-in-out' },
+    { transform: 'none' },
+  ], { duration: ms, fill: 'none' });
+  const num = card.querySelector('[data-count]');
+  const to = Number(num && num.dataset.count) || 0;
+  let raf = 0;
+  const count = () => {
+    const k = Math.min(1, (anim.currentTime || 0) / (ms * 0.62));
+    num.textContent = fmt(Math.round(to * (1 - Math.pow(1 - k, 2))));
+    if (k < 1) raf = requestAnimationFrame(count);
+  };
+  if (num) count();
+  const land = () => {
+    cancelAnimationFrame(raf);
+    if (num) num.textContent = fmt(to);
+    card.classList.remove('up');
+    card.classList.add('in');
+  };
+  anim.onfinish = () => { land(); if (onLand) onLand(); };
+  return {
+    finish() { anim.onfinish = null; anim.cancel(); land(); },
+    // The rest of the way in at most `left` ms, still seen.
+    rush(left) {
+      const rest = ms - (anim.currentTime || 0);
+      if (anim.playState === 'running' && rest > left) anim.updatePlaybackRate(rest / left);
+    },
+  };
 }
