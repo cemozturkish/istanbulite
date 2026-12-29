@@ -1708,7 +1708,8 @@ coordinates that say where each paper hangs.
 - **The board never moves** (`.tm-board`, the owner's call): four rows of one height (`--tm-row`) from the first
   tile to the last answer. A solved quote takes exactly one row and its words are fitted to it (`fitSolved`);
   only the tiles standing in that row change places with the found ones (`clearTopRow`). The status line
-  and the countdown keep their room when empty. No line of instructions over it; the ? says how to play.
+  and the countdown keep their room when empty. Tiles are printed in capitals (`tr-TR`). A solved row: the kind in the top left
+  corner, the words in quotation marks (none on Halk Ağzı), "— who, where" under them (`solvedHTML`). No line of instructions over it; the ? says how to play.
 - `mistakes` in tumcel.html is the lives LEFT; a win stores exactly that in `attempts` (4 = clean)
 
 ### `bulmaca.html` — Crossword

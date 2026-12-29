@@ -304,7 +304,7 @@
     /* A solved quote is the house's box in its own colour: square, in
        the 2px ink border every card on the site stands in. */
     .solved-group {
-      padding: 4px 12px;
+      padding: 6px 12px 4px;
       border: 2px solid var(--ink);
       border-radius: 0;
       color: var(--ink-deep);
@@ -317,7 +317,6 @@
       min-height: 0;
       display: flex;
       flex-direction: column;
-      justify-content: center;
       overflow: hidden;
     }
 
@@ -328,26 +327,36 @@
     .solved-group.cat3 { background: var(--cat3); color: var(--paper); }
     .solved-group.cat4 { background: var(--cat4); color: var(--cat4-ink); }
 
-    .solved-quote {
-      font-family: var(--font-ui);
-      font-size: calc(0.95rem * var(--fit, 1));
-      font-weight: 700;
-      line-height: 1.25;
-      margin-bottom: 4px;
-    }
-
-    .solved-source {
-      font-family: var(--font-ui);
-      font-size: calc(0.66rem * var(--fit, 1));
+    .solved-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: calc(0.62rem * var(--fit, 1));
       font-weight: 800;
+      line-height: 1.2;
       letter-spacing: 0.14em;
       text-transform: uppercase;
     }
-
-    .solved-tumcul {
-      font-family: var(--font-ui);
+    .solved-quote {
+      margin: auto 0 2px;
+      font-size: calc(0.95rem * var(--fit, 1));
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .solved-source {
+      margin-bottom: auto;
       font-size: calc(0.75rem * var(--fit, 1));
-      margin-top: 4px;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+    .solved-tumcul {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
     }
     .solved-tumcul .name { font-weight: 700; }
 
@@ -1010,7 +1019,7 @@
       .mistakes .heart { font-size: 1.1rem; }
       .word-card {
         padding: 6px 3px;
-        font-size: 13px;
+        font-size: 12.5px;
       }
       /* A board taller than the sheet SCROLLS. On a short screen (a small
          iPhone, Display Zoom, Safari's page zoom) the fourth row of tiles
@@ -1022,10 +1031,7 @@
       body.embedded-game main { overflow-x: hidden; overflow-y: auto; }
       .game-panel { flex: 1 0 auto; overflow: visible; }
       .game-container { overflow: visible; max-height: none; }
-      .solved-group { padding: 4px 10px; }
-      .solved-quote { font-size: calc(0.92rem * var(--fit, 1)); margin-bottom: 3px; }
-      .solved-source { font-size: calc(0.65rem * var(--fit, 1)); }
-      .solved-tumcul { font-size: calc(0.62rem * var(--fit, 1)); }
+      .solved-group { padding: 6px 10px 4px; }
       .controls { gap: 6px; }
     }
     /* A short sheet: the four rows AND the three buttons under them are on
@@ -1312,7 +1318,7 @@ function fitSolved() {
   document.querySelectorAll('.solved-group').forEach(g => {
     for (let k = 1; k >= 0.55; k -= 0.05) {
       g.style.setProperty('--fit', k);
-      if ([...g.children].reduce((h, c) => h + c.offsetHeight, 8) <= g.clientHeight) break;
+      if ([...g.children].reduce((h, c) => h + c.offsetHeight, 12) <= g.clientHeight) break;
     }
   });
 }
@@ -1325,7 +1331,7 @@ function renderFragments() {
     const card = document.createElement('div');
     const isSelected = selectedFragments.includes(frag);
     card.className = 'word-card' + (isSelected ? ' selected' : '');
-    card.textContent = frag.text;
+    card.textContent = frag.text.toLocaleUpperCase('tr-TR');
     card.onclick = () => toggleFragment(frag);
     frag.el = card;
     grid.appendChild(card);
@@ -1508,12 +1514,16 @@ function say(text, color, keep) {
   if (!keep) setTimeout(() => { if (el.textContent === text) el.textContent = ''; }, 2000);
 }
 
+// What kind of saying it is in the top left corner, the words under it, and
+// who said them behind a dash. A saying of the people is nobody's quote, so
+// it carries no quotation marks.
 function solvedHTML(quote) {
-  const label = tumcelCategoryLabel(quote);
+  const said = (quote.full_quote || (quote.fragments || []).join(' ')).trim().replace(/^["“”]+|["“”]+$/g, '');
+  const source = (quote.source || '').trim().replace(/^[-–—]\s*/, '').replace(/\s+[-–—]\s+/g, ', ');
   return `
-    <div class="solved-quote">${escapeHtml(quote.full_quote || (quote.fragments || []).join(' '))}</div>
-    <div class="solved-source">${label ? escapeHtml(label) + ' · ' : ''}${escapeHtml(quote.source)}</div>
-    ${tumculTagHtml(quote)}
+    <div class="solved-head"><span>${escapeHtml(tumcelCategoryLabel(quote))}</span>${tumculTagHtml(quote)}</div>
+    <div class="solved-quote">${escapeHtml(quote.color === 'cat4' ? said : '“' + said + '”')}</div>
+    ${source ? `<div class="solved-source">— ${escapeHtml(source)}</div>` : ''}
   `;
 }
 
