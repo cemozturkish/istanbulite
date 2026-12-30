@@ -51,6 +51,10 @@
   .buyuk h1 { top: 174px; font-size: 184px; line-height: 184px; left: 91px; } .buyuk .orta h1 { left: 60px; right: 60px; } .buyuk .sag h1 { right: 104px; }
   .buyuk h3 { top: 92px; } .buyuk h2 { top: 344px; font-size: 62px; } .buyuk .sag h2 { right: 100px; } .buyuk .sag h3 { right: 218px; }
   .buyuk .win { top: 428px; } .buyuk.renkli :is(.sol, .sag) { background: linear-gradient(var(--top) 0 428px, #f3f2ee 428px); }
+  /* ?siyah: one black band across all three. */
+  .siyah :is(.sol, .orta, .sag) { background: linear-gradient(#161616 0 404px, #f3f2ee 404px); }
+  .siyah.buyuk :is(.sol, .orta, .sag) { background: linear-gradient(#161616 0 428px, #f3f2ee 428px); }
+  .siyah h1 { color: #ffffff; } .siyah h2 { color: #f3f2ee; } .siyah h3 { color: #e2574f; }
   .win { position: absolute; left: 0; right: 0; top: 404px; bottom: 0; border-top: 8px solid var(--ink); overflow: hidden; }
   /* The scene's own y runs from the rule down: 0 to 1028. */
   .scene { position: absolute; top: 0; width: 3240px; height: 1028px; text-align: left; }
@@ -136,7 +140,7 @@ fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then
   document.body.innerHTML = POSTS.map((p, i) => `<section class="p ${p.cls}" data-slug="${p.slug}"><h1>${p.head}</h1><h2>${p.sub}</h2><h3>${p.n}</h3>
     <div class="win"><div class="scene" style="left:${-1080 * i}px">${SCENE}</div></div></section>`).join('');
   if (location.search === '?video') document.body.classList.add('video');
-  ['renkli', 'kalin', 'kontur', 'buyuk'].forEach(c => { if (location.search.includes(c)) document.body.classList.add(c); });
+  ['renkli', 'siyah', 'kalin', 'kontur', 'buyuk'].forEach(c => { if (location.search.includes(c)) document.body.classList.add(c); });
   document.body.dataset.ready = 1;
 });
 </script>
