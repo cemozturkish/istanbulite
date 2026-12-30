@@ -48,12 +48,13 @@
      edge), ?buyuk (as wide as the post, under the pin's strip). */
   .kalin h1 { -webkit-text-stroke: 7px currentColor; paint-order: stroke; letter-spacing: -.005em; font-size: 128px; }
   .kontur h1 { -webkit-text-stroke: 16px #161616; paint-order: stroke; letter-spacing: 0; font-size: 126px; color: #ffffff !important; stroke-linejoin: miter; }
-  .buyuk h1 { top: 174px; font-size: 184px; line-height: 184px; left: 91px; } .buyuk .orta h1 { left: 60px; right: 60px; } .buyuk .sag h1 { right: 104px; }
-  .buyuk h3 { top: 92px; } .buyuk h2 { top: 344px; font-size: 62px; } .buyuk .sag h2 { right: 100px; } .buyuk .sag h3 { right: 218px; }
-  .buyuk .win { top: 428px; } .buyuk.renkli :is(.sol, .sag) { background: linear-gradient(var(--top) 0 428px, #f3f2ee 428px); }
+  .buyuk h1 { top: 168px; font-size: 184px; line-height: 184px; left: 91px; } .buyuk .orta h1 { left: 60px; right: 60px; } .buyuk .sag h1 { right: 104px; }
+  .buyuk h3 { top: 92px; } .buyuk h2 { top: 343px; font-size: 78px; } .buyuk .sag h2 { right: 100px; } .buyuk .sag h3 { right: 218px; }
+  .buyuk :is(.card, .card) { margin-top: -30px; }
+  .buyuk .win { top: 436px; } .buyuk.renkli :is(.sol, .sag) { background: linear-gradient(var(--top) 0 436px, #f3f2ee 436px); }
   /* ?siyah: one black band across all three. */
   .siyah :is(.sol, .orta, .sag) { background: linear-gradient(#161616 0 404px, #f3f2ee 404px); }
-  .siyah.buyuk :is(.sol, .orta, .sag) { background: linear-gradient(#161616 0 428px, #f3f2ee 428px); }
+  .siyah.buyuk :is(.sol, .orta, .sag) { background: linear-gradient(#161616 0 436px, #f3f2ee 436px); }
   .siyah h1 { color: #ffffff; } .siyah h2 { color: #f3f2ee; } .siyah h3 { color: #e2574f; }
   .win { position: absolute; left: 0; right: 0; top: 404px; bottom: 0; border-top: 8px solid var(--ink); overflow: hidden; }
   /* The scene's own y runs from the rule down: 0 to 1028. */
@@ -85,9 +86,9 @@
 <body>
 <script>
 const POSTS = [
-  { cls: 'sol',  slug: '1-gunluk',   head: 'GÜNLÜK',   sub: 'OYUNLAR',   n: '2027’de 365 defa' },
-  { cls: 'orta', slug: '2-haftalik', head: 'HAFTALIK', sub: 'PLANLAR', n: '2027’de 52 defa' },
-  { cls: 'sag',  slug: '3-aylik',    head: 'AYLIK',    sub: 'PETEKLER',   n: '2027’de 12 defa' }
+  { cls: 'sol',  slug: '1-gunluk',   head: 'GÜNLÜK',   sub: 'OYUNLAR',   n: '2027’DE 365 DEFA' },
+  { cls: 'orta', slug: '2-haftalik', head: 'HAFTALIK', sub: 'PLANLAR', n: '2027’DE 52 DEFA' },
+  { cls: 'sag',  slug: '3-aylik',    head: 'AYLIK',    sub: 'PETEKLER',   n: '2027’DE 12 DEFA' }
 ];
 const pts = (cx, cy, w) => [0,1,2,3,4,5].map(i => { const a = Math.PI / 180 * (60 * i - 90), r = w / Math.sqrt(3); return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
 const card = (id, x, y, w, k, t, more = '') => `<div class="card c-${id}" style="left:${x}px;top:${y}px;width:${w}px"><div class="k">${k}</div>${t ? `<div class="t">${t}</div>` : ''}${more}</div>`;
