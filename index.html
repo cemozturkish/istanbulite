@@ -39,9 +39,17 @@
     html, body { height: 100%; overflow: hidden; }
     body {
       font-family: var(--font-ui);
-      background: var(--paper);
+      /* The curtain's own ground, not the paper: everything here stands on
+         it, and a pale root showed in a strip under the curtain while
+         Safari was still settling the window's height. */
+      background: var(--page-bg);
       color: var(--ink);
     }
+    /* Said through the token because frames.css paints the body with it and
+       palette.js gives it to Safari's own bars. Tripled to outrank the
+       palette and theme blocks that set it for the pages of the app. */
+    :root:root:root { --page-bg: #000; }
+    :root:root:root.ist-map-ink { --page-bg: var(--load-ground); }
 
     /* ── THE FRONT DOOR ──
        Hidden until the async session check confirms no session, so
@@ -176,7 +184,7 @@
     .login-panel .kefil-confirmed { text-align: center; margin-bottom: 4px; color: var(--ink); }
   </style>
   <link rel="stylesheet" href="frames.css?v=38">
-  <link rel="stylesheet" href="loading-screen.css?v=3">
+  <link rel="stylesheet" href="loading-screen.css?v=4">
 </head>
 <body>
 
