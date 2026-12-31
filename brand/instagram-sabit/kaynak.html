@@ -160,7 +160,7 @@ const ek = ({ land, lines, shore }) => {
 };
 // Where each shore stands: scale, left, top, and Anadolu's few degrees of turn,
 // which level its north coast.
-const YER = ALCAK ? { bati: [.88, 317, 348, 0], dogu: [.88, 889, 300, 4.5] } : { bati: [1.3, 0, 34, 0], dogu: [1.3, 3240 - 2119 * 1.3, 34, 0] };
+const YER = ALCAK ? { bati: [.88, 272, 378, 0], dogu: [1.12, 706, 412, 3] } : { bati: [1.3, 0, 34, 0], dogu: [1.3, 3240 - 2119 * 1.3, 34, 0] };
 const map = (d) => {
   const cut = d.divide.map(p => p.join(' ')).join('L');
   const shore = (id, far) => { const [k, dx, top, rot] = YER[id]; return `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${top - d.bounds[1] * k}) scale(${k}) rotate(${-rot} 2119 ${d.bounds[1]})"><g clip-path="url(#${id})">
