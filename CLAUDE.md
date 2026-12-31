@@ -306,17 +306,17 @@ under project.html).
 ├── bulmaca.html          # Turkish daily mini crossword
 ├── guncel.html           # Güncel: "which of these happened yesterday?" — 16 events, 4 lives
 ├── admin.html            # Admin dashboard (admin-only)
-├── instagram.html        # The daily Instagram row: three 1080×1440 (3:4) posts (word · scoreboard ·
-│                         second game) that fill themselves from the game day's rows under the
-│                         admin's session, editable before saving as PNGs; three colours and a
-│                         row/column/rotation scheme; the word post reads TDK (sozluk.gov.tr/gts)
-│                         (or through supabase/functions/tdk, its relay) for kind, origin and
-│                         meaning. Wordmark masks in assets/social/. Not in the app
-│                         The third post can be the PETEK (the whole hive as it stands,
-│                         admin_hive_cells; this week's joiners in the accent), the
-│                         fallback on a Sunday with no second game. Under the three,
-│                         KOLONİLER: a swiped post (cover + a slide per colony) for a week's
-│                         or a month's end, off now or a dated copy (`?koloni=`)
+├── instagram.html        # The day's SIX Instagram posts (1080×1440), two grid rows: Sözcel · the two
+│                         shores on the map · Güncel, over Tümcel · players or districts · the
+│                         day's subject (TOPICS, by the weekday it is posted). They fill
+│                         themselves from the game day's rows under the admin's session and can be
+│                         edited before saving. In the profile a post is zoomed by hand, so what
+│                         the grid needs stands inside WIN and the top line, wordmark and address
+│                         outside it ("THE FRONT PAGE"). Columns red · light · dark, the shade by
+│                         the day. Files are numbered in upload order (the last post first). The
+│                         word post reads TDK (sozluk.gov.tr/gts, or supabase/functions/tdk).
+│                         Under them KOLONİLER: a swiped post for a week's or a month's end
+│                         (`?koloni=`). The three pinned posts are brand/instagram-sabit/
 ├── router.js             # Shared shell: single Supabase client, the two tabs + the zoom stack, virtual navigation, clock
 ├── ui.css                # THE HOUSE COMPONENTS: the type scale and the controls every member
 │                         surface is built from — see "Site-wide defaults"
@@ -1938,7 +1938,7 @@ coordinates that say where each paper hangs.
 - admin.html → Oyunlar → **İkilem**: the day, the subject, four polls with the admin's own answers, the
   question bank (last asked, how it split, "başa baş" within 5 of 50). Once a member has answered, the
   day's questions stand. The seven-day calendar says "anket yok" / "ilk oyun eksik" on a day that needs
-  it. instagram.html's **İkilem** preset draws the four splits (`drawIkilem`, `fillIkilem`).
+  it. instagram.html's **İkilem** preset draws the four splits (`drawIkilemM`, `fillIkilem`).
 
 ### `sozcel.html` — Word Game
 - Turkish Wordle variant

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<!--
+  The three posts pinned to the top of the Instagram account for 2027:
+  Günlük, Haftalık, Aylık. They always stand side by side, so they are one
+  picture cut in three: the house paper (#f3f2ee, never pure white), a heading ranged left, centred and right, and
+  under it ONE scene 3240px wide (SCENE), drawn whole in every post and
+  shifted by its place. What crosses x = 1080 or x = 2160 runs from one post
+  into the next. Keep words off those two lines unless they repeat.
+  Change it here and run:  node brand/instagram-sabit/ciz.cjs
+
+  kaynak.html?video is the same three at 1080x1920 for Reels: the 1440 in the
+  middle is the post exactly, white above it and the scene running on below.
+  hareket.js moves them, and every film starts and ends on the still.
+-->
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="only light">
+<title>Sabit üçlü</title>
+<script src="../../avatar.js"></script>
+<script src="hareket.js"></script>
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url("../../assets/fonts/inter-latin-ext.woff2") format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+20A0-20AB; }
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url("../../assets/fonts/inter-latin.woff2") format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212; }
+  :root { --ink: #161616; --red: #B93631; --av-paper: #f3f2ee; --av-ink: #161616; }
+  * { box-sizing: border-box; margin: 0; }
+  body { display: flex; width: 3240px; font-family: 'Inter', sans-serif; color: var(--ink); }
+  .p { position: relative; width: 1080px; height: 1440px; flex: none; overflow: hidden; background: #f3f2ee; }
+  .orta { text-align: center; } .sag { text-align: right; }
+  /* Instagram lays its pin over x 890-1032, y 48-190 of a pinned post's cover
+     (measured off the profile), so no heading may pass x = 866 up there: the
+     size is what lets HAFTALIK stay centred, and the third block is ranged on
+     862. Everything else keeps 100px clear of the edges (SAFE), except what is
+     meant to run off them: the week, the petek and the map. */
+  h1 { position: absolute; left: 94px; right: 100px; top: 74px; font-size: 134px; line-height: 134px; font-weight: 900; letter-spacing: -.03em; color: #000; white-space: nowrap; }
+  .orta h1 { left: 100px; } .sag h1 { right: 222px; }
+  h2 { position: absolute; left: 100px; right: 100px; top: 218px; font-size: 68px; line-height: 72px; font-weight: 800; letter-spacing: -.02em; }
+  h3 { position: absolute; left: 100px; right: 100px; top: 304px; font-size: 40px; line-height: 48px; font-weight: 800; letter-spacing: -.01em; color: var(--red); }
+  .sag h2, .sag h3 { right: 218px; }
+  /* ?renkli: each heading on its own feed column's colour (instagram.html's
+     COLUMNS: red, light, dark). */
+  .renkli .sol, .renkli .sag { --top: #B93631; background: linear-gradient(var(--top) 0 404px, #f3f2ee 404px); } .renkli .sag { --top: #2e2e2e; }
+  .renkli :is(.sol, .sag) h1 { color: #ffffff; } .renkli :is(.sol, .sag) h2 { color: #f3f2ee; }
+  .renkli .sol h3 { color: rgba(243,242,238,.82); } .renkli .sag h3 { color: #e2574f; }
+  /* Trials for a louder heading: ?kalin (heavier), ?kontur (the logo's own
+     edge), ?buyuk (as wide as the post, under the pin's strip). */
+  .kalin h1 { -webkit-text-stroke: 7px currentColor; paint-order: stroke; letter-spacing: -.005em; font-size: 128px; }
+  .kontur h1 { -webkit-text-stroke: 16px #161616; paint-order: stroke; letter-spacing: 0; font-size: 126px; color: #ffffff !important; stroke-linejoin: miter; }
+  .buyuk h1 { top: 168px; font-size: 184px; line-height: 184px; left: 91px; } .buyuk .orta h1 { left: 60px; right: 60px; } .buyuk .sag h1 { right: 104px; }
+  .buyuk h3 { top: 92px; } .buyuk h2 { top: 343px; font-size: 78px; } .buyuk .sag h2 { right: 100px; } .buyuk .sag h3 { right: 218px; }
+  .buyuk :is(.card, .card) { margin-top: -30px; }
+  /* The count (2027'DE 365 DEFA) is the film's alone; the covers do not carry it. */
+  body:not(.video) h3 { display: none; }
+  .buyuk .win { top: 436px; } .buyuk.renkli :is(.sol, .sag) { background: linear-gradient(var(--top) 0 436px, #f3f2ee 436px); }
+  /* ?ust: the headings up beside the pin, so the band is shorter and the scene
+     taller. All three one size, HAFTALIK centred in the room left of the pin.
+     ?ustfarkli: GÜNLÜK and AYLIK large, HAFTALIK alone smaller, dead centre. */
+  .ust h1 { top: 74px; font-size: 158px; line-height: 158px; } .ust h2 { top: 230px; font-size: 78px; }
+  .ust .sol h1 { left: 92px; } .ust .orta :is(h1, h2) { left: 90px; right: 214px; } .ust .sag h1 { right: 216px; } .ust .sag h2 { right: 218px; }
+  .ust .win { top: 340px; } .ust .card { margin-top: 14px; }
+  .ustfarkli :is(.sol, .sag) h1 { top: 66px; font-size: 176px; line-height: 176px; } .ustfarkli .sol h1 { left: 91px; }
+  .ustfarkli .orta h1 { left: 100px; right: 100px; top: 91px; font-size: 134px; line-height: 134px; } .ustfarkli .orta h2 { left: 100px; right: 100px; }
+  /* ?siyah: one black band across all three. */
+  .siyah :is(.sol, .orta, .sag) { background: linear-gradient(#161616 0 404px, #f3f2ee 404px); }
+  .siyah.buyuk :is(.sol, .orta, .sag) { background: linear-gradient(#161616 0 436px, #f3f2ee 436px); }
+  .siyah.ust :is(.sol, .orta, .sag) { background: linear-gradient(#161616 0 340px, #f3f2ee 340px); }
+  /* ?koyu: the deeper of the feed's two row tones (instagram.html's ROWS). */
+  .renkli.koyu .sol { --top: #a3302c; } .renkli.koyu .sag { --top: #1e1e1e; } .renkli.koyu .orta { background: linear-gradient(#ebe9e3 0 340px, #f3f2ee 340px); }
+  .renkli.ust :is(.sol, .sag) { background: linear-gradient(var(--top) 0 340px, #f3f2ee 340px); }
+  .siyah h1 { color: #ffffff; } .siyah h2 { color: #f3f2ee; } .siyah h3 { color: #e2574f; }
+  .win { position: absolute; left: 0; right: 0; top: 404px; bottom: 0; border-top: 8px solid var(--ink); overflow: hidden; }
+  /* The scene's own y runs from the rule down: 0 to 1028. */
+  .scene { position: absolute; top: 0; width: 3240px; height: 1028px; text-align: left; }
+  .scene > * { position: absolute; } .cell svg, .cell > * { display: block; }
+  .card { background: #f3f2ee; border: 3px solid var(--ink); border-bottom-width: 9px; padding: 24px 28px; }
+  .k { font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: 4.2px; color: var(--red); white-space: nowrap; }
+  .t { font-size: 40px; line-height: 47px; font-weight: 700; letter-spacing: -.02em; margin-top: 10px; }
+  .leaf { width: 216px; height: 262px; padding: 0; text-align: center; }
+  .leaf b { display: block; background: var(--ink); color: #f3f2ee; font-size: 30px; line-height: 62px; font-weight: 800; letter-spacing: 4px; }
+  .leaf i { display: block; font-style: normal; font-size: 116px; line-height: 180px; font-weight: 900; letter-spacing: -.05em; }
+  .leaf.on b { background: var(--red); } .leaf.on i { color: var(--red); }
+  .rank { position: relative; height: 128px; margin-top: 20px; }
+  .rank div { position: absolute; left: 0; right: 0; height: 34px; display: grid; grid-template-columns: 34px 190px 1fr; align-items: center; font-size: 28px; font-weight: 800; }
+  .rank u { text-decoration: none; color: var(--red); } .rank s { height: 16px; background: var(--ink); }
+  .video .p { height: 1920px; } .video h1 { top: 314px; } .video h2 { top: 458px; } .video h3 { top: 544px; } .video .win { top: 644px; }
+  .leaves, .petek { left: 0; top: 0; width: 100%; height: 0; } .leaves > *, .petek > * { position: absolute; }
+  .seat { display: flex; align-items: center; justify-content: center; font-size: 84px; font-weight: 500; color: #8b877e; }
+  .hex { position: absolute; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
+  .hex svg { display: block; width: 100%; height: 100%; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; border: 3px solid var(--ink); border-bottom-width: 8px; font-size: 24px; font-weight: 800; letter-spacing: 3px; white-space: nowrap; }
+  .big { overflow: hidden; } .big > * { position: absolute; }
+  .stamp { padding: 10px 20px; border: 6px solid var(--red); color: var(--red); background: #f3f2ee; font-size: 44px; font-weight: 900; letter-spacing: 2px; white-space: nowrap; }
+  svg.av { position: absolute; }
+  .av-on { fill: #f3f2ee; } .av-shade { fill: #b8b4ab; } .av-skin { fill: #e0ddd5; } .av-ink { fill: var(--ink); }
+  .av-on.av-line { stroke: #f3f2ee; } .av-ink.av-line { stroke: var(--ink); } .av-line { stroke-linejoin: miter; }
+</style>
+</head>
+<body>
+<script>
+const POSTS = [
+  { cls: 'sol',  slug: '1-gunluk',   head: 'GÜNLÜK',   sub: 'OYUNLAR',   n: '2027’DE 365 DEFA' },
+  { cls: 'orta', slug: '2-haftalik', head: 'HAFTALIK', sub: 'PLANLAR', n: '2027’DE 52 DEFA' },
+  { cls: 'sag',  slug: '3-aylik',    head: 'AYLIK',    sub: 'PETEKLER',   n: '2027’DE 12 DEFA' }
+];
+const pts = (cx, cy, w) => [0,1,2,3,4,5].map(i => { const a = Math.PI / 180 * (60 * i - 90), r = w / Math.sqrt(3); return (cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1); }).join(' ');
+const card = (id, x, y, w, k, t, more = '') => `<div class="card c-${id}" style="left:${x}px;top:${y}px;width:${w}px"><div class="k">${k}</div>${t ? `<div class="t">${t}</div>` : ''}${more}</div>`;
+
+// Sözcel's rows as colours only: ink in its place, red in the word.
+function guesses() {
+  const rows = ['.r...', 'k..r.', 'k.kr.', 'kkkkk'], w = 62;
+  return `<svg width="380" height="236" style="display:block;margin-top:18px">` + rows.map((r, j) => [...r].map((c, i) =>
+    `<polygon points="${pts(32 + i * w + (j % 2) * w / 2, 36 + j * w * .866, w - 5)}" fill="${{ k: '#161616', r: '#B93631', '.': '#d5d1c8' }[c]}"/>`).join('')).join('') + '</svg>';
+}
+// The week, laid over both seams: Tuesday and Saturday are crossed 40px in,
+// clear of their words and numbers.
+function week() {
+  return '<div class="leaves">' + ['PZT','SAL','ÇAR','PER','CUM','CMT','PAZ'].map((d, i) =>
+    `<div class="card leaf${i === 4 ? ' on' : ''}" style="left:${804 + i * 236}px;top:64px"><b>${d}</b><i>${11 + i}</i></div>`).join('') + '</div>';
+}
+// The petek: people on hexagons, coming in from the week and running off the right and the foot.
+function petek() {
+  const W = 206, X = 2703, Y = 680, R = W * .866;
+  const hair = [null, 'buzz', 'short', 'long', 'curly-long'];
+  const cells = [[-3,1],[-2,1],[-1,1],[0,1],[1,1],[2,1], [-2,0],[-1,0],[0,0],[1,0],[2,0], [0,-1],[1,-1],[2,-1],[-3,2],[-2,2],[-1,2],[0,2],[1,2],[2,2], [-4,3],[-3,3],[-2,3],[-1,3],[0,3],[1,3],[2,3]];
+  return '<div class="petek">' + cells.map(([c, r], n) => {
+    const cx = X + (c + (Math.abs(r) % 2) / 2) * W, cy = Y + r * R, me = !c && !r, h = W * 2 / Math.sqrt(3);
+    const at = `left:${cx - W / 2 + 4}px;top:${cy - h / 2 + 4}px;width:${W - 8}px;height:${h - 8}px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);`;
+    const fig = IstAvatar.html(null, me ? 'short' : hair[(n * 3 + 1) % 5], null, n % 4 === 1 ? 'glasses' : null, n % 3 ? null : 'black').match(/<svg[\s\S]*<\/svg>/)[0];
+    return `<div class="seat" data-c="${c},${r}" style="${at}background:#e3e0d8"></div><div class="cell" data-c="${c},${r}" data-x="${cx}" data-y="${cy}" data-me="${+me}" style="${at}background:${me ? '#B93631' : '#cdc9c0'}">${fig}</div>`;
+  }).join('') + '</div>';
+}
+// The desktop's long drawing (Silivri to Şile), its two shores cut down the
+// Boğaz and drawn apart the way the app's own home screen opens them. Sized
+// so the whole Karadeniz coast stands under the rule (TOP), and opened until
+// each shore's far end is on the outer edge of the picture.
+// ?alcak: the owner's own sketch -- the two shores under the week, whole down
+// to their south coasts, with open sea between them behind the weekly post.
+// The drawing ends at Silivri and at Şile, so past those ends the land is drawn
+// on here (EK), in the same three layers and line weights: invented, not traced.
+const ALCAK = location.search.includes('alcak');
+const EK = {
+  bati: {
+    land: 'M3 159L-90 150L-170 153L-260 142L-330 146L-430 133L-700 120V900L-560 884L-500 896L-430 872L-372 880L-330 905L-262 898L-214 868L-150 860L-96 884L-40 892L3 890Z',
+    lines: ['M3 159L-90 150L-170 153L-260 142L-330 146L-430 133L-700 120',
+      'M4 243Q-22 232 -44 246T-92 262Q-128 270 -134 306T-120 368Q-104 398 -66 396T4 414',
+      'M4 515Q-14 538 -34 537T4 562', 'M-34 537L-96 530L-140 498L-206 506L-250 462L-240 400L-292 352L-280 268L-322 218L-318 148',
+      'M4 698L-52 716L-104 700L-150 726L-162 790L-206 812L-212 866', 'M-250 462L-330 486L-392 470L-450 510L-520 500L-700 520', 'M-150 726L-236 700L-300 640L-392 470'],
+    shore: [[4,890],[-40,892],[-96,884],[-150,860],[-214,868],[-262,898],[-330,905],[-372,880],[-430,872],[-500,896],[-560,884],[-700,900]]
+  },
+  dogu: {
+    land: 'M2116 215L2230 224L2330 222L2360 236L2480 243L2900 276V1400H2200L2116 1092L1960 1040L1822 963H2116Z',
+    lines: ['M2115 215L2230 224L2330 222L2360 236L2480 243L2900 276', 'M2115 442L2200 432L2262 446L2330 420L2420 428L2900 400', 'M2262 446L2284 540L2250 640L2300 740L2280 1100', 'M2330 420L2318 330L2360 236'],
+    shore: [[1822,963],[1960,1040],[2116,1092],[2200,1400]]
+  }
+};
+const ek = ({ land, lines, shore }) => {
+  const top = shore.map(p => p.join(' ')).join('L'), foot = [...shore].reverse().map(([x, y]) => `${x} ${y + 31}`).join('L');
+  const all = [...lines, 'M' + top].map(l => `<path d="${l}"/>`).join('');
+  return `<path d="${land}" fill="#ebe8e1"/><path d="M${top}L${foot}Z" fill="#c9c5bb"/>
+    <g fill="none" stroke-linejoin="round"><g stroke="#c9c5bb" stroke-width="10.5">${all}</g><g stroke="#dedbd3" stroke-width="3.6">${all}</g></g>`;
+};
+// Where each shore stands: scale, left, top, and Anadolu's few degrees of turn,
+// which level its north coast.
+const YER = ALCAK ? { bati: [.88, 272, 378, 0], dogu: [1.05, 728, 322, 3] } : { bati: [1.3, 0, 34, 0], dogu: [1.3, 3240 - 2119 * 1.3, 34, 0] };
+const map = (d) => {
+  const cut = d.divide.map(p => p.join(' ')).join('L');
+  const shore = (id, far) => { const [k, dx, top, rot] = YER[id]; return `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${top - d.bounds[1] * k}) scale(${k}) rotate(${-rot} 2119 ${d.bounds[1]})"><g clip-path="url(#${id})">
+    <path d="${d.land}" fill="#ebe8e1" fill-rule="evenodd"/><path d="${d.edge}" fill="#dedbd3" fill-rule="evenodd"/><path d="${d.ink}" fill="#c9c5bb" fill-rule="evenodd"/>${ALCAK ? ek(EK[id]) : ''}</g></g>`; };
+  return `<svg width="3240" height="1276" viewBox="0 0 3240 1276" style="left:0;top:0">${shore('bati', -1200)}${shore('dogu', 3600)}</svg>`;
+};
+
+fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then(d => {
+  const SCENE = (location.search.includes('haritasiz') ? '' : map(d)) + petek() + week()
+    + card('sozcel', 100, 64, 440, 'SÖZCEL', 'Günün sözcüğünü bul.', guesses())
+    + card('guncel', 420, 532, 560, 'GÜNCEL', 'Bu haberlerden hangileri dün oldu?')
+    + card('not', 100, 742, 560, 'NOT · 24 SAAT', '“Moda sahili bu akşam çok güzel.”')
+    + card('etkinlik', 1298, 366, 540, 'CUMA 20:00 · KADIKÖY', 'Masa oyunu gecesi')
+    + card('ay', 2520, 64, 620, 'OCAK PETEĞİ', 'Ayın birinde sıfırdan kurulur.')
+    + card('ilce', 1180, 600, 596, 'HAFTANIN İLÇESİ', '', `<div class="rank">${[['KADIKÖY', 100], ['BEŞİKTAŞ', 84], ['ÜSKÜDAR', 66]].map(([n, w], i) =>
+      `<div style="top:${i * 48}px"><u>${i + 1}</u>${n}<s style="width:${w}%;background:${i ? '#161616' : '#B93631'}"></s></div>`).join('')}</div>`);
+  document.body.innerHTML = POSTS.map((p, i) => `<section class="p ${p.cls}" data-slug="${p.slug}"><h1>${p.head}</h1><h2>${p.sub}</h2><h3>${p.n}</h3>
+    <div class="win"><div class="scene" style="left:${-1080 * i}px">${SCENE}</div></div></section>`).join('');
+  if (location.search === '?video') document.body.classList.add('video');
+  ['renkli', 'siyah', 'koyu', 'kalin', 'kontur', 'buyuk', 'ust', 'ustfarkli'].forEach(c => { if (location.search.includes(c)) document.body.classList.add(c); });
+  document.body.dataset.ready = 1;
+});
+</script>
+</body>
+</html>

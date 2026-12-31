@@ -14,24 +14,23 @@
 <!--
   THE DAILY INSTAGRAM ROW — three templates that fill themselves.
 
-  One row of the grid a day: (1) yesterday's Sözcel word with its meaning,
-  (2) the week's scoreboard by district, (3) the second game revealed —
-  Güncel's events, Tümcel's sentences or Çengel's answers. Signed in (the
-  same session admin.html uses — one origin, one Supabase storage key), the
-  page reads the game day's real rows and fills every field; anything can
-  then be changed by hand before the post is saved as a 1080×1440 PNG.
+  Two rows of the grid a day: (1) yesterday's Sözcel word, (2) the two shores
+  of the city pulling at the week's points, (3) Güncel's four events, and
+  under them (4) Tümcel's four sentences, (5) the first five players or
+  districts, (6) the day's own subject (events, guesses or the petek, by the
+  weekday it is posted: TOPICS). Signed in (the same session admin.html uses:
+  one origin, one Supabase storage key), the page reads the game day's real
+  rows and fills every field; anything can then be changed by hand before the
+  post is saved as a 1080×1440 PNG.
 
-  Each post can wear any of three colours (kırmızı / koyu / açık). Which one
-  is decided by a SCHEME — one colour per day (each grid row one colour),
-  one per post (each column one colour) or a rotation (diagonals) — and a
-  post can be pinned to a colour of its own. The grid preview draws the
-  coming rows under the chosen scheme.
+  The columns are red, light and dark, and the shade changes by the day. A
+  post can be pinned to a colour of its own.
 
-  The posts are 3:4 (1080×1440), the shape Instagram's profile grid shows,
-  so the grid shows the whole post and crops nothing. Every vertical
-  position below the headline is measured from the foot (H).
+  In the profile each post is zoomed by hand (ZOOM), so the grid shows only
+  the window in its middle; the top line, the wordmark and the address stand
+  outside it and are read once the post is opened. See THE FRONT PAGE.
 
-  Under the three stands a fourth thing that is not daily: KOLONİLER, a
+  Under the six stands a thing that is not daily: KOLONİLER, a
   swiped post (a cover with every colony of the city on it, then one slide
   each) for a week's end and for a month's, off the petek as it stands or
   off one of its dated copies. `?koloni=simdi` or `?koloni=<copy id>` (what
@@ -95,6 +94,9 @@
   }
   .chips button.on, .btn.primary { background: var(--ink); color: #fff; }
   .preview canvas { width: 100%; height: auto; display: block; box-shadow: 0 1px 0 var(--ink), 0 10px 30px rgba(0,0,0,0.12); background: #ddd; }
+  /* What the profile shows once the post is zoomed there. */
+  .zoomed { position: relative; }
+  .zoomed::after { content: ''; position: absolute; inset: 10%; border: 1px dashed rgba(127,127,127,0.55); pointer-events: none; }
   .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
   .strip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 14px; }
   .strip figure { flex: 0 0 min(300px, 78vw); margin: 0; scroll-snap-align: start; }
@@ -109,10 +111,10 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 39</small></h1>
+  <h1>İstanbulite · Günün altılısı <small style="font-weight:600;opacity:.55">· sürüm 41</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
-  <button class="btn" id="save-all">Üçünü indir</button>
+  <button class="btn" id="save-all">Altısını indir</button>
   <a class="btn" href="#koloniler" style="text-decoration:none">Koloniler ↓</a>
   <div class="status" id="status">Yükleniyor…</div>
   <form class="login" id="login">
@@ -127,12 +129,12 @@
   <section class="gridsec">
     <div class="k">Profilde böyle görünecek</div>
     <h2>Renk düzeni</h2>
-    <p class="sub">Her satır bir gün. Üstteki satır bu günün üçlüsü, altındakiler önceki üç günün kendi verileriyle (giriş yapılmamışsa renkleri görmek için aynı içerikle). Gönderiler 3:4 (1080×1440), Instagram ızgarasının kendi biçimi: ızgarada hiçbir yeri kırpılmaz. Paylaşırken <b>3 → 2 → 1</b> sırasıyla yükle.</p>
+    <p class="sub">En üstte sabitlenen üç post, altında günler. Her gün iki satır, bir günün altısı aynı tonda. Burada görünen, profilde yakınlaştırdıktan sonraki halidir: Instagram'da önizlemeyi ayarla ekranında gönderiyi ortadan <b>1,25 kat</b> büyüt. Yükleme sırası <b>6 → 5 → 4 → 3 → 2 → 1</b>; indirilen dosyalar bu sırayla numaralı.</p>
     <div class="chips" id="schemes">
       <button type="button" data-scheme="gun">Gün başına tek renk</button>
-      <button type="button" data-scheme="sutun">Her post kendi rengi</button>
+      <button type="button" data-scheme="sutun">Her kolon kendi rengi · tek ton</button>
       <button type="button" data-scheme="rotasyon">Rotasyon</button>
-      <button type="button" data-scheme="nobet">Her post kendi rengi · satırlar nöbetleşe</button>
+      <button type="button" data-scheme="nobet">Her kolon kendi rengi · ton gün gün</button>
     </div>
     <div class="igrid" id="igrid"></div>
   </section>
@@ -149,11 +151,10 @@
       </div>
       <label class="f"><span>Kökeni <em>(hangi dilden geldiği: “Fransızca vapeur”, “Türkçe”)</em></span><input data-k="p1.root" placeholder="Fransızca vapeur"></label>
       <label class="f"><span>Sözcü <em>(kelimeyi seçen üye; boşsa satır çizilmez)</em></span><input data-k="p1.sozcu" placeholder="Beşiktaş'tan Cem"></label>
-      <label class="f"><span>Anlamı <em>(her satır bir anlam, numaralanır)</em></span><textarea data-k="p1.def" rows="3" placeholder="Buharla ya da motorla işleyen, yolcu ve yük taşıyan gemi."></textarea></label>
-      <label class="f"><span>Sözlük <em>(anlamın geldiği sözlük; iki anlam birlikte basılınca imza olarak yazılır)</em></span><input data-k="p1.src" placeholder="Güncel Türkçe Sözlük"></label>
-      <label class="f"><span>Sözcü'nün bildiği anlam <em>(Sözcü'nün kendi girdiği; doluysa sözlük anlamının altına basılır)</em></span><textarea data-k="p1.own" rows="2" placeholder="Çocukken her sabah Kadıköy'e bindiğim, martıların peşinden geldiği şey."></textarea></label>
+      <label class="f"><span>Anlamı <em>(ilk satır basılır)</em></span><textarea data-k="p1.def" rows="3" placeholder="Buharla ya da motorla işleyen, yolcu ve yük taşıyan gemi."></textarea></label>
+      <label class="f"><span>Sözcü'nün bildiği anlam <em>(doluysa sözlüğün yerine bu basılır)</em></span><textarea data-k="p1.own" rows="2" placeholder="Çocukken her sabah Kadıköy'e bindiğim, martıların peşinden geldiği şey."></textarea></label>
       <label class="f"><span>Görünüm</span><select data-k="p1.style">
-        <option value="">Sözlük + Sözcü'nün anlamı (yazdıysa)</option>
+        <option value="">Sözcü'nün anlamı, yazmadıysa sözlük</option>
         <option value="sozluk">Yalnız sözlük anlamı</option>
       </select></label>
       <label class="f"><span>Alt satır <em>(isteğe bağlı)</em></span><input data-k="p1.stat" placeholder="412 kişi oynadı · 305 kişi buldu"></label>
@@ -166,27 +167,19 @@
         <label class="f"><span>Logo</span><select data-k="p1.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><canvas width="1080" height="1440"></canvas><div class="actions"></div></div>
+    <div class="preview"><div class="zoomed"><canvas width="1080" height="1440"></canvas></div><div class="actions"></div></div>
   </section>
 
   <!-- 2 · SKOR TAHTASI -->
   <section class="post" data-post="2">
     <div>
       <div class="k">2</div>
-      <h2>Skor tahtası</h2>
-      <p class="sub">Haftanın puanları, bütün oyunlar toplanmış (uygulamadaki Skor Tahtası'nın hesabı), pazartesiden oyun gününe kadar, ilçelere göre toplanmış; sağ üstte haftanın tamamı (pazartesi–pazar) yazar. Her satır <i>Kadıköy 412</i>; listede en fazla 8 ilçe (harita biçimleri hepsini kullanır). Altında haftanın ilk 5 oyuncusu, <i>Sarıyer'den Deniz 86</i> diye. İsimler gönderide büyük harfle yazılır. Oyuncular kutusu boşsa o bölüm çizilmez.</p>
+      <h2>Harita</h2>
+      <p class="sub">Haftanın puanları, iki yaka karşı karşıya. Haritada her yakanın en iyi oyuncusu durur, altta iki yakanın toplamı. Başlığı puanlara bakıp kendisi yazar. Her satır <i>Kadıköy 412</i>. Aynı puanlar 5. postta da kullanılır.</p>
       <label class="f"><span>Başlık</span><input data-k="p2.head" placeholder="Bu hafta Kadıköy önde."></label>
       <label class="f"><span>İlçeler</span><textarea data-k="p2.districts" rows="6" placeholder="Kadıköy 412&#10;Beşiktaş 388&#10;Üsküdar 301&#10;Şişli 266&#10;Beyoğlu 240"></textarea></label>
       <label class="f"><span>Oyuncular <em>(isteğe bağlı, en fazla 5)</em></span><textarea data-k="p2.players" rows="4" placeholder="Sarıyer'den Deniz 86&#10;Beşiktaş'tan Bihter 80"></textarea></label>
       <label class="check"><input type="checkbox" id="auto-players"> Oyuncuları otomatik doldur</label>
-      <label class="f"><span>Görünüm <em>(oyun günü pazarsa kendiliğinden hafta sonu olur)</em></span><select data-k="p2.mode">
-        <option value="">Haftanın gidişi</option>
-        <option value="final">Hafta sonu: kazananlar</option>
-      </select></label>
-      <label class="f"><span>Biçim</span><select data-k="p2.style">
-        <option value="">Liste</option>
-        <option value="yaka">Harita · Avrupa – Anadolu</option>
-      </select></label>
       <div class="row2">
         <label class="f"><span>Sol üst</span><input data-k="p2.kicker"></label>
         <label class="f"><span>Sağ üst <em>(haftadan gelir)</em></span><input data-k="p2.date" data-auto="week"></label>
@@ -196,16 +189,16 @@
         <label class="f"><span>Logo</span><select data-k="p2.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><canvas width="1080" height="1440"></canvas><div class="actions"></div></div>
+    <div class="preview"><div class="zoomed"><canvas width="1080" height="1440"></canvas></div><div class="actions"></div></div>
   </section>
 
   <!-- 3 · İKİNCİ OYUN -->
   <section class="post" data-post="3">
     <div>
       <div class="k">3</div>
-      <h2>İkinci oyun</h2>
-      <p class="sub">O günkü dizilişin Sözcel dışındaki oyunu. Her satır bir kart; kaynak varsa <i>metin | kaynak</i>. Bir karta kendi etiketi <i>metin | 15 KASIM 2026</i> (etkinlikte <i>metin | yer | 23 KASIM PAZARTESİ · 18:30 | BEYOĞLU</i>: gün ve saat sol üste, tarih sağ üste, ilçe ve yer sol alta), seçilme oranı <i>metin | %62</i> diye eklenir; <i>metin | 12 EKİM 2026 | GEÇMİŞ | %40</i> en çok seçilen yanlış kartı en alta gri çizer (Güncel'de verilerden kendiliğinden gelir): oranı olan kartların tepesine kırmızı çubuk çizilir ve kartlar en çok seçilenden aşağı sıralanır. En fazla 6 kart. O gün Sözcel dışında oyun yoksa kendiliğinden <b>Etkinlikler</b> (haftanın akşamları), etkinlik de yoksa <b>Tahminler</b> (Sözcel'in kaç tahminde bulunduğu; her satır <i>3 | 4</i>, bulamayanlar <i>X | 2</i>) olur. <b>Petek</b> peteğin şu anki son halini çizer (bu hafta katılanlar kırmızı); oyun günü pazarsa ve Sözcel dışında oyun yoksa kendiliğinden o olur. Kartlar kutusu petekte kullanılmaz. <b>İkilem</b>'de her satır bir anket: <i>soru | sol cevap | sağ cevap | %60 | EKİM %71</i>; yüzde soldakinin, sondaki eski sonuç (isteğe bağlı, sonunda <i>&gt;</i> varsa sağdakinin).</p>
-      <div class="chips" id="p3-presets">
+      <h2>Güncel</h2>
+      <p class="sub">Dört doğru haber, seçilme oranıyla: <i>metin | %62</i>. Yanlış kart (<i>GEÇMİŞ</i> yazılı) basılmaz. <b>İkilem</b> satırı <i>soru | sol cevap | sağ cevap | %60</i>, <b>Etkinlik</b> satırı <i>ad | yer | 23 KASIM PAZARTESİ · 18:30 · BEYOĞLU</i>.</p>
+      <div class="chips presets">
         <button type="button" data-preset="guncel">Güncel</button>
         <button type="button" data-preset="ikilem">İkilem</button>
         <button type="button" data-preset="tumcel">Tümcel</button>
@@ -213,16 +206,11 @@
         <button type="button" data-preset="etkinlik">Etkinlikler</button>
         <button type="button" data-preset="dagilim">Tahminler</button>
         <button type="button" data-preset="petek">Petek</button>
-        <button type="button" data-preset="hafta">Yeni hafta</button>
         <button type="button" data-preset="serbest">Serbest</button>
       </div>
       <label class="f"><span>Başlık</span><input data-k="p3.head"></label>
-      <label class="f"><span>Alt başlık <em>(yalnız Yeni hafta'da: "Geçen haftayı Beşiktaş kazandı.")</em></span><input data-k="p3.sub"></label>
-      <label class="f"><span>Kartlar</span><textarea data-k="p3.items" rows="6"></textarea></label>
-      <div class="row2">
-        <label class="f"><span>Kart etiketi <em>(boş = 01, 02…)</em></span><input data-k="p3.label"></label>
-        <label class="f"><span>Alt satır <em>(isteğe bağlı)</em></span><input data-k="p3.stat"></label>
-      </div>
+      <label class="f"><span>Satırlar</span><textarea data-k="p3.items" rows="6"></textarea></label>
+      <label class="f"><span>Alt satır <em>(isteğe bağlı)</em></span><input data-k="p3.stat"></label>
       <label class="f"><span>Petekte altıgenlerin üstü <em>(yalnız Petek'te; herkese açık bir hesapta kimin kime bağlı olduğu görünür)</em></span><select data-k="p3.names">
         <option value="">Boş, yalnız şekil</option>
         <option value="nb">İlçe</option>
@@ -237,8 +225,31 @@
         <label class="f"><span>Logo</span><select data-k="p3.logo" class="logo-pick"></select></label>
       </div>
     </div>
-    <div class="preview"><canvas width="1080" height="1440"></canvas><div class="actions"></div></div>
+    <div class="preview"><div class="zoomed"><canvas width="1080" height="1440"></canvas></div><div class="actions"></div></div>
   </section>
+
+  <div id="post4"></div>
+
+  <!-- 5 · OYUNCULAR / İLÇELER -->
+  <section class="post" data-post="5">
+    <div>
+      <div class="k">5</div>
+      <h2>Oyuncular ya da ilçeler</h2>
+      <p class="sub">İlk beş, 2. posttaki puanlardan. Pazartesi, salı, perşembe ve cumartesi oyuncular, öbür günler ilçeler.</p>
+      <label class="f"><span>Kimler</span><select data-k="p5.style">
+        <option value="oyuncu">Oyuncular</option>
+        <option value="">İlçeler</option>
+      </select></label>
+      <label class="f"><span>Başlık</span><input data-k="p5.head"></label>
+      <div class="row2">
+        <label class="f"><span>Renk</span><select data-k="p5.color" class="color-pick"></select></label>
+        <label class="f"><span>Logo</span><select data-k="p5.logo" class="logo-pick"></select></label>
+      </div>
+    </div>
+    <div class="preview"><div class="zoomed"><canvas width="1080" height="1440"></canvas></div><div class="actions"></div></div>
+  </section>
+
+  <div id="post6"></div>
 
   <!-- KOLONİLER · the swiped post -->
   <section class="gridsec" id="koloniler" style="border-top:2px solid var(--ink);padding-top:18px;scroll-margin-top:120px">
@@ -326,9 +337,9 @@
   // account's red column), the scoreboard light (the white phone column), the
   // second game dark (its white cards stand out most on it).
   const COLUMNS = ['red', 'light', 'dark'];
-  // The row scheme: the columns stay red · light · dark, and every other
-  // grid row wears all three a step off, so a row stands apart from the
-  // rows above and below it. A step, not a jump, and the same way for all
+  // The row scheme: the columns stay red · light · dark, and every other DAY
+  // wears all three a step off: a day's two rows read as one block, apart
+  // from the days above and below it. A step, not a jump, and the same way for all
   // three: the red, the paper and the dark each a shade deeper. A row is { red, light, dark }, each a ground (and
   // optionally the red its accents are drawn in); rows are taken in turn,
   // day by day. Variants are keyed "light:nobet1".
@@ -349,7 +360,7 @@
   })));
   function rowTheme(scheme, d, n) {
     const rows = ROWS[scheme], i = ((d % rows.length) + rows.length) % rows.length;
-    const fam = COLUMNS[n - 1];
+    const fam = COLUMNS[(n - 1) % 3];
     return rows[i][fam] ? `${fam}:${scheme}${i}` : fam;
   }
 
@@ -357,47 +368,32 @@
   //   gun       one colour a day, all three posts — each grid row one colour
   //   sutun     post 1 red, 2 light, 3 dark (COLUMNS), every day — each column one colour
   //   rotasyon  the column colours shift one place a day — diagonals
-  //   nobet     the columns, every other row a step off (ROWS)
+  //   nobet     the columns, every other day a step off (ROWS)
   const dayNo = (iso) => Math.round(fromIso(iso).getTime() / 86400000);
   function themeFor(scheme, iso, n) {
     const d = dayNo(iso);
     if (scheme === 'gun') return ORDER[((d % 3) + 3) % 3];
     if (scheme === 'rotasyon') return ORDER[(((n - 1 + d) % 3) + 3) % 3];
     if (ROWS[scheme]) return rowTheme(scheme, d, n);
-    return COLUMNS[n - 1];
+    return COLUMNS[(n - 1) % 3];
   }
 
   // ── Defaults: what an empty form starts from ──
   const PRESETS = {
-    guncel:  { 'p3.kicker': 'GÜNCEL', 'p3.head': 'Dün bunlar oldu.', 'p3.label': 'DÜN', 'p3.items': '', 'p3.stat': '' },
+    guncel:  { 'p3.kicker': 'GÜNCEL', 'p3.head': 'Dün ne oldu?', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
     // Four this-or-that polls and how the city split on each (db/ikilem.sql).
     ikilem:  { 'p3.kicker': 'İKİLEM', 'p3.head': 'İstanbul kararını verdi.', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
     tumcel:  { 'p3.kicker': 'TÜMCEL', 'p3.head': 'Dünün tümceleri.', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
     cengel:  { 'p3.kicker': 'ÇENGEL', 'p3.head': 'Dünün çengeli.', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
     // For a night with no game but Sözcel: the week's evenings, or failing
     // those, how many guesses the day's word took.
-    etkinlik: { 'p3.kicker': 'ETKİNLİKLER', 'p3.head': 'Bu hafta nereye gidiyoruz?', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
+    etkinlik: { 'p3.kicker': 'ETKİNLİKLER', 'p3.head': 'Bu hafta nereye?', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
     dagilim: { 'p3.kicker': 'SÖZCEL', 'p3.head': 'Kaç tahminde bulundu?', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
     // The petek as it stands now: every map, drawn as one honeycomb each.
     petek: { 'p3.kicker': 'PETEK', 'p3.head': 'Peteğin son hali.', 'p3.label': '', 'p3.items': '', 'p3.stat': '' },
-    // The Monday post: the week that has just begun, with the week before's
-    // winner under the headline and the new week's evenings as its cards.
-    hafta: { 'p3.kicker': 'YENİ HAFTA', 'p3.head': 'Yeni hafta başladı.', 'p3.sub': '', 'p3.label': 'BU HAFTA', 'p3.items': '', 'p3.stat': '' },
     serbest: { 'p3.kicker': 'İSTANBULITE', 'p3.head': '', 'p3.label': '', 'p3.items': '', 'p3.stat': '' }
   };
-  // Güncel's headline and card label name the day the events happened —
-  // the day before the board's own day: "16 Kasım'da bunlar oldu.", "16 KASIM".
-  function presetFor(key, iso) {
-    const P = { ...PRESETS[key] };
-    // The new week is the one that starts the day after the game day.
-    if (key === 'hafta' && iso) P['p3.date'] = weekLabel(fromIso(addDays(iso, 1)));
-    if (key === 'guncel' && iso) {
-      const ev = fromIso(addDays(iso, -1));
-      P['p3.head'] = eventHead(ev);
-      P['p3.label'] = dayLabel(ev);
-    }
-    return P;
-  }
+  const presetFor = (key) => ({ ...PRESETS[key] });
   // A week ends on Sunday: that night's scoreboard is the week's result.
   const isSunday = (iso) => fromIso(iso).getUTCDay() === 0;
   const boardMode = (iso) => isSunday(iso)
@@ -407,16 +403,21 @@
     scheme: 'nobet', autoPlayers: true,
     'p1.kicker': 'DÜNÜN SÖZCÜĞÜ', 'p1.date': 'SÖZCEL', 'p2.kicker': 'HAFTALIK SKOR TAHTASI',
     'p1.color': 'auto', 'p2.color': 'auto', 'p3.color': 'auto',
-    'p3.preset': 'guncel', ...PRESETS.guncel
+    'p2.style': 'yaka', 'p3.preset': 'guncel', ...PRESETS.guncel,
+    ...inPost(4, { 'p3.preset': 'tumcel', ...PRESETS.tumcel }), 'p5.style': 'oyuncu', 'p5.color': 'auto', 'p4.color': 'auto', 'p6.color': 'auto',
+    ...inPost(6, { 'p3.preset': 'etkinlik', ...PRESETS.etkinlik })
   };
+  // Fields written for post 3, handed to post n.
+  function inPost(n, T) {
+    const o = {}; Object.keys(T).forEach(k => { o[k.replace(/^p3\./, `p${n}.`)] = T[k]; }); return o;
+  }
   // Shown while a box is empty, so a blank form still draws a believable post.
   const SAMPLE = {
     guncel: 'Galata Köprüsü bakım için iki saat trafiğe kapandı.\nMeclis yeni yargı paketini kabul etti.\nKadıköy\'de ilk kar yağdı.\nFenerbahçe deplasmanda 2-1 kazandı.',
     ikilem: 'Karşıya neyle geçilir? | Vapur | Marmaray | %60 | EKİM %71\nNerede buluşulur? | Kadıköy | Beşiktaş | %48\nGece ne yenir? | Midye | Kokoreç | %63 | KASIM %58\nEve nasıl dönülür? | Taksi | Dolmuş | %47',
-    tumcel: 'Hiçbir şey eskisi gibi değil. | Orhan Veli\nYaşamak bir ağaç gibi tek ve hür. | Nâzım Hikmet\nİstanbul\'u dinliyorum, gözlerim kapalı. | Orhan Veli\nHer şey birden oldu. | Ahmet Hamdi Tanpınar',
+    tumcel: 'Geldikleri gibi giderler. | Mustafa Kemal Atatürk | Söz | %80\nÜsküdar\'a gider iken aldı da bir yağmur. | Kâtibim | Ezgi | %60\nİstanbul\'u dinliyorum, gözlerim kapalı. | Orhan Veli | Yazı | %60\nDamlaya damlaya göl olur. | Atasözü | Ağız | %100',
     cengel: 'Soldan 1 · Boğaz\'da yolcu taşır | VAPUR\nYukarıdan 2 · Akşam yemeği öncesi | MEZE',
     etkinlik: 'Galata\'da plak gecesi | Kadıköy Rıhtım | 27 KASIM CUMA · 20:00 · BEYOĞLU\nBoğaz\'da sabah yürüyüşü | 28 KASIM CUMARTESİ · 09:00 · SARIYER\nMahalle kahvesinde satranç | 30 KASIM PAZARTESİ · 19:30 · KADIKÖY',
-    hafta: 'Galata\'da plak gecesi | Kadıköy Rıhtım | 9 ARALIK ÇARŞAMBA · 20:00 · BEYOĞLU\nBoğaz\'da sabah yürüyüşü | 12 ARALIK CUMARTESİ · 09:00 · SARIYER',
     dagilim: '1 | 0\n2 | 2\n3 | 5\n4 | 7\n5 | 3\n6 | 1\nX | 2',
     serbest: 'Birinci kart\nİkinci kart'
   };
@@ -436,13 +437,6 @@
   const shortLabel = (d) => `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`;
   // "17 KASIM'IN SÖZCÜĞÜ" — the word post's top line, from the game day.
   const wordKicker = (d) => `${shortLabel(d)}'${MONTH_GEN[d.getUTCMonth()].toLocaleUpperCase('tr-TR')} SÖZCÜĞÜ`;
-  // "16 Kasım'da bunlar oldu."
-  const eventHead = (d) => `${d.getUTCDate()} ${MONTHS_LC[d.getUTCMonth()]}'${MONTH_LOC[d.getUTCMonth()]} bunlar oldu.`;
-  // "21–22 Kasım'da bunlar oldu." / "30 Kasım – 1 Aralık'ta bunlar oldu."
-  const spanHead = (a, b) => (a.getUTCMonth() === b.getUTCMonth()
-    ? `${a.getUTCDate()}–${b.getUTCDate()} ${MONTHS_LC[b.getUTCMonth()]}`
-    : `${a.getUTCDate()} ${MONTHS_LC[a.getUTCMonth()]} – ${b.getUTCDate()} ${MONTHS_LC[b.getUTCMonth()]}`)
-    + `'${MONTH_LOC[b.getUTCMonth()]} bunlar oldu.`;
   function mondayOf(iso) { const d = fromIso(iso); return addDays(iso, -((d.getUTCDay() + 6) % 7)); }
   // The scoreboard's week, Monday to Sunday: "16–22 KASIM" (the board
   // itself counts Monday to the game day).
@@ -453,7 +447,8 @@
       : `${shortLabel(mon)} – ${shortLabel(sun)}`;
   }
   // The fields a day writes into its own top lines: data-auto on the form.
-  const AUTO = { day: dayLabel, week: weekLabel, sozcuk: wordKicker };
+  const tumcelKicker = (d) => wordKicker(d).replace('SÖZCÜĞÜ', 'TÜMCELERİ');
+  const AUTO = { day: dayLabel, week: weekLabel, sozcuk: wordKicker, tumce: tumcelKicker };
 
 
   // ── The Turkish ablative with its apostrophe: Sarıyer'den, Beşiktaş'tan,
@@ -505,20 +500,21 @@
   // The alternating rows replaced the plain columns as the default; a page
   // still on the old default is moved across once.
   if (!state.rowsV) { if (state.scheme === 'sutun') state.scheme = 'nobet'; state.rowsV = 1; }
-  const TEMPLATE_V = 5;
+  // v6: six posts a day, the front-page look, the shade by the day.
+  const TEMPLATE_V = 6;
   if (state.v < TEMPLATE_V) {
     Object.assign(state, {
       'p1.date': 'SÖZCEL', 'p2.kicker': 'HAFTALIK SKOR TAHTASI',
-      'p1.logo': '', 'p2.logo': '', 'p3.logo': '', v: TEMPLATE_V
+      'p1.logo': '', 'p2.logo': '', 'p3.logo': '', v: TEMPLATE_V,
+      scheme: 'nobet', 'p2.style': 'yaka', 'p3.preset': 'guncel', ...PRESETS.guncel
     });
-    if (state['p3.preset'] === 'guncel') state['p3.kicker'] = 'GÜNCEL';
+    delete state.look;
     state.filledFor = null;
     if (state.gameDate) {
       const d = fromIso(state.gameDate);
       state['p1.kicker'] = wordKicker(d);
       state['p2.date'] = weekLabel(d);
       state['p3.date'] = dayLabel(d);
-      if (state['p3.preset'] === 'guncel') Object.assign(state, presetFor('guncel', state.gameDate), { 'p3.items': state['p3.items'], 'p3.stat': state['p3.stat'] });
     }
   }
   // What the drawings read: the live state, or the state with a few fields
@@ -659,178 +655,6 @@
     ctx.closePath();
   }
 
-  // ── POST 1 · DÜNÜN SÖZCÜĞÜ ──
-  function drawWord(ctx, t) {
-    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    kicker(ctx, t, valOr('p1.kicker', 'DÜNÜN SÖZCÜĞÜ'), valOr('p1.date', 'SÖZCEL'));
-
-    const syl = syllables(valOr('p1.word', sampleOf('p1.word')));
-    const word = syl.join('');
-    const stat = val('p1.stat');
-    const top = 196, bottom = stat ? H - 260 : H - 190, maxW = W - 2 * M;
-
-    // Measure the dictionary entry first — the word, its syllables and kind,
-    // where it comes from and its meaning — so the board and the entry
-    // are centred as one block.
-    // The kind (isim, sıfat…) stands beside the headword, the way a
-    // dictionary prints it — in lowercase — so the word is fitted to what
-    // it leaves.
-    const kind = val('p1.kind').toLocaleLowerCase('tr-TR');
-    font(ctx, 600, 36);
-    const kindW = kind ? ctx.measureText(kind).width + 30 : 0;
-    const big = fit(ctx, word, 900, 132, 70, maxW - kindW, 1, -0.03);
-    noTracking(ctx);
-    // "Kökeni: Fransızca vapeur" → a spaced label and its value.
-    const rootRaw = val('p1.root');
-    const rootCut = rootRaw.indexOf(':');
-    const root = rootRaw ? {
-      label: up(rootCut > 0 ? rootRaw.slice(0, rootCut).trim() : 'Kökeni'),
-      text: (rootCut > 0 ? rootRaw.slice(rootCut + 1) : rootRaw).trim()
-    } : null;
-    // Each line of the meaning box is one sense; more than one are numbered.
-    const senses = valOr('p1.def', sampleOf('p1.def')).split('\n').map(x => x.trim()).filter(Boolean);
-    let paras = senses.length > 1 ? senses.map((x, i) => `${i + 1}. ${x}`) : senses;
-    const LH = 1.24, PARA = 0.4;
-    // Under the meaning, two facts in the label's own spaced capitals:
-    // where the word comes from, then who chose it (the day's Sözcü).
-    const sozcu = val('p1.sozcu').replace(/['’]/g, '');
-    // The "Sözlük + Sözcü" look: under the dictionary's meaning, the one the
-    // day's Sözcü wrote themselves (the game's "Sözcünün Bildiği Anlam"),
-    // signed with their name — so the SÖZCÜ fact line is not repeated. Where
-    // TDK was not reached the meaning above may already BE theirs; then it
-    // is not printed twice.
-    // Printed whenever it is filled, unless "Yalnız sözlük anlamı" is picked.
-    const ownText = val('p1.style') !== 'sozluk' ? valOr('p1.own', sampleOf('p1.own')).replace(/\s+/g, ' ') : '';
-    // TDK not reached: the meaning above fell back to the Sözcü's own; keep
-    // it once, under its label, rather than twice.
-    if (ownText && senses.join(' ').replace(/\s+/g, ' ') === ownText) paras = [];
-    // With both meanings, each is its own block: a spaced label over it and
-    // a signature after it — the dictionary's name, the Sözcü's name.
-    const src = val('p1.src') || sampleOf('p1.src');
-    const facts = [];
-    // TDK marks stress on foreign words (píperi); the accent is dropped, the
-    // Turkish letters (ç ğ ı ö ş ü) are kept.
-    if (root) facts.push([root.label, up(root.text.normalize('NFD').replace(/[\u0300\u0301]/g, '').normalize('NFC'))]);
-    if (sozcu && !ownText) facts.push(['SÖZCÜ', up(sozcu)]);
-    // They stand at the foot of the post, just over the stats line, and
-    // the board and the entry are centred in what is left above them.
-    const FACT_STEP = 44, factsLast = stat ? H - 280 : H - 200;
-    const factsFirst = factsLast - (facts.length - 1) * FACT_STEP;
-    const entryBottom = facts.length ? factsFirst - 22 - 60 : bottom;
-    let defSize = 44, blocks = [];
-    const BLOCK_GAP = (ds) => ds * 1.1, LAB = 22, ATTR = 22, ATTR_SP = ATTR * 0.2;
-    // A block's lines, and whether its signature fits on the last line
-    // ("…şey.” — KADIKÖYDEN FATMA") or needs one of its own.
-    function makeBlock(label, paraList, attr, ds) {
-      font(ctx, 600, ds); tracking(ctx, -0.01, ds);
-      const lines = [];
-      paraList.forEach(pa => wrap(ctx, pa, maxW).forEach((l, j) => lines.push({ t: l, para: j === 0 })));
-      const lastW = lines.length ? ctx.measureText(lines[lines.length - 1].t).width : 0;
-      noTracking(ctx);
-      font(ctx, 800, ATTR);
-      const inline = !!attr && lines.length > 0 && lastW + 18 + spacedWidth(ctx, attr, ATTR_SP) <= maxW;
-      return { label, lines, attr, inline, lastW };
-    }
-    const blockH = (bl, ds) => (bl.label ? LAB + 20 : 0)
-      + bl.lines.reduce((h, l, i) => h + (i ? ds * LH : ds) + (l.para && i ? ds * PARA : 0), 0)
-      + (bl.attr && !bl.inline ? 24 + ATTR : 0);
-    const defH = (ds) => blocks.reduce((h, bl, i) => h + (i ? BLOCK_GAP(ds) : 0) + blockH(bl, ds), 0);
-    const entryH = (ds) => big.size * 0.74 + 58 + 40 + defH(ds);
-    const room = ownText ? 760 : 600, maxLines = ownText ? 10 : 7;
-    for (; defSize >= 24; defSize -= 2) {
-      blocks = [];
-      if (ownText) {
-        if (paras.length) blocks.push(makeBlock('SÖZLÜK ANLAMI', paras, src ? '— ' + up(src) : '', defSize));
-        blocks.push(makeBlock('SÖZCÜNÜN ANLAMI', [`“${ownText}”`], sozcu ? '— ' + up(sozcu) : '', defSize));
-      } else if (paras.length) blocks.push(makeBlock('', paras, '', defSize));
-      const n = blocks.reduce((k, bl) => k + bl.lines.length, 0);
-      if (n <= maxLines && entryH(defSize) <= Math.min(room, entryBottom - top - 240)) break;
-    }
-    noTracking(ctx);
-    const eH = entryH(defSize);
-
-    // The board as Sözcel draws it: a syllable per level, each one stepped
-    // right by (2·len − 3) half-columns, so the rows nest like a honeycomb.
-    const GAP = 76;
-    const starts = []; let s = 0;
-    syl.forEach(x => { starts.push(s); s += 2 * x.length - 3; });
-    const minHc = syl.length ? Math.min(...starts) : 0;
-    const maxHc = syl.length ? Math.max(...syl.map((x, i) => starts[i] + 2 * (x.length - 1))) : 0;
-    const spanHc = maxHc - minHc;
-    const hexH = (w) => w * 2 / Math.sqrt(3);
-    const boardH = (w) => syl.length ? hexH(w) + (syl.length - 1) * hexH(w) * 0.75 : 0;
-    let w = Math.min(150, maxW / (spanHc / 2 + 1));
-    while (w > 50 && (boardH(w) > 420 || boardH(w) + GAP + eH > entryBottom - top)) w -= 2;
-    const y0 = top + Math.max(0, (entryBottom - top - (boardH(w) + GAP + eH)) / 2);
-
-    if (syl.length) {
-      const gridW = (spanHc / 2) * w + w;
-      const x0 = (W - gridW) / 2 + w / 2 - minHc * w / 2;
-      syl.forEach((x, row) => {
-        [...x].forEach((ch, i) => {
-          const cx = x0 + (starts[row] + 2 * i) * w / 2;
-          const cy = y0 + hexH(w) / 2 + row * hexH(w) * 0.75;
-          hexPath(ctx, cx, cy, w - 9);
-          ctx.fillStyle = t.hex; ctx.fill();
-          font(ctx, 900, Math.round(w * 0.46)); noTracking(ctx);
-          ctx.fillStyle = t.hexText; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(up(ch), cx, cy + w * 0.02);
-          ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
-        });
-      });
-    }
-
-    let y = y0 + boardH(w) + GAP + big.size * 0.74;
-    font(ctx, 900, big.size); tracking(ctx, -0.03, big.size);
-    ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'left';
-    ctx.fillText(big.lines[0] || '', M, y);
-    const wordW = ctx.measureText(big.lines[0] || '').width;
-    noTracking(ctx);
-    if (kind) {
-      font(ctx, 600, 36); ctx.fillStyle = t.sub; ctx.textAlign = 'left';
-      ctx.fillText(kind, M + wordW + 30, y);
-    }
-    y += 58;
-    const sub = syl.map(up).join(' · ');
-    font(ctx, 800, 26); ctx.fillStyle = t.sub;
-    drawSpaced(ctx, sub, M, y, 4.4);
-    y += 40;
-    blocks.forEach((bl, bi) => {
-      if (bi) y += BLOCK_GAP(defSize);
-      if (bl.label) {
-        y += LAB;
-        font(ctx, 800, LAB); ctx.fillStyle = t.kick;
-        drawSpaced(ctx, bl.label, M, y, LAB * 0.2);
-        y += 20;
-      }
-      font(ctx, 600, defSize); tracking(ctx, -0.01, defSize);
-      ctx.fillStyle = t.fg;
-      bl.lines.forEach((l, i) => {
-        y += (i ? defSize * LH : defSize) + (l.para && i ? defSize * PARA : 0);
-        ctx.fillText(l.t, M, y);
-      });
-      noTracking(ctx);
-      if (bl.attr) {
-        font(ctx, 800, ATTR); ctx.fillStyle = t.sub;
-        if (bl.inline) drawSpaced(ctx, bl.attr, M + bl.lastW + 18, y, ATTR_SP);
-        else { y += 24 + ATTR; drawSpaced(ctx, bl.attr, M, y, ATTR_SP); }
-      }
-    });
-    // The facts share one size: the largest at which the longest still fits.
-    let fs = 22;
-    const factW = (f, z) => { font(ctx, 800, z); return spacedWidth(ctx, f[0], z * 0.2) + 20 + spacedWidth(ctx, f[1], z * 0.2); };
-    while (fs > 15 && facts.some(f => factW(f, fs) > maxW)) fs--;
-    facts.forEach((f, i) => {
-      y = factsFirst + i * FACT_STEP;
-      font(ctx, 800, fs); ctx.fillStyle = t.sub;
-      const lw = drawSpaced(ctx, f[0], M, y, fs * 0.2);
-      ctx.fillStyle = t.fg;
-      drawSpaced(ctx, f[1], M + lw + 20, y, fs * 0.2);
-    });
-
-    if (stat) statLine(ctx, t, stat);
-    footer(ctx, t);
-  }
 
   // "Kadıköy 412" → { name: 'Kadıköy', n: 412 }
   function parseRows(text) {
@@ -840,141 +664,8 @@
     });
   }
 
-  // ── POST 2 · SKOR TAHTASI ──
-  function drawBoard(ctx, t) {
-    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    kicker(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'));
-    let y = headline(ctx, t, valOr('p2.head', sampleOf('p2.head')), 196) + 66;
 
-    // Every district is kept (the two shores' totals count them all); the
-    // list and the map looks print the first few.
-    const ds = parseRows(val('p2.districts'));
-    const districts = ds.length ? ds : parseRows(sampleOf('p2.districts'));
-    // A player is "Bakırköy'den Cem"; a line kept from the old "Cem · Bakırköy"
-    // shape is turned round the same way. Printed in capitals without the
-    // apostrophe: BAKIRKÖYDEN CEM.
-    const players = parseRows(val('p2.players')).slice(0, 5).map(p => {
-      const m = p.name.match(/^(.+?)\s*·\s*(.+)$/);
-      const name = m ? `${trFrom(m[2])} ${m[1]}` : p.name;
-      return { ...p, name: name.replace(/['’]/g, '') };
-    });
-    const style = val('p2.style');
-    if (style === 'yaka' && MAP) { drawMapShores(ctx, t, y, districts, players); footer(ctx, t); return; }
-    if (val('p2.mode') === 'final') { drawFinal(ctx, t, y, districts, players); footer(ctx, t); return; }
-    const units = Math.min(8, districts.length) + (players.length ? players.length * 0.72 + 1.3 : 0);
-    const rowH = Math.min(104, (H - 200 - y) / units);
-    const max = Math.max(1, ...districts.map(d => d.n || 0));
 
-    // The districts: rank, name and points over a bar measured off the leader.
-    districts.slice(0, 8).forEach((d, i) => {
-      const base = y + rowH * 0.62;
-      const fs = Math.round(Math.min(40, rowH * 0.5));
-      font(ctx, 900, fs); noTracking(ctx);
-      ctx.fillStyle = t.accent; ctx.textAlign = 'left';
-      ctx.fillText(String(i + 1), M, base);
-      const nameX = M + fs * 1.5;
-      font(ctx, i === 0 ? 900 : 700, fs); tracking(ctx, -0.01, fs);
-      ctx.fillStyle = t.fg;
-      ctx.fillText(up(d.name), nameX, base);
-      noTracking(ctx);
-      if (d.raw) {
-        font(ctx, 800, fs); ctx.textAlign = 'right';
-        ctx.fillStyle = i === 0 ? t.fg : t.sub;
-        ctx.fillText(d.raw, W - M, base);
-        ctx.textAlign = 'left';
-      }
-      const barY = base + Math.max(10, rowH * 0.16), barW = W - M - nameX;
-      ctx.fillStyle = t.track; ctx.fillRect(nameX, barY, barW, 6);
-      if (d.n != null) {
-        ctx.fillStyle = i === 0 ? t.barLead : t.bar;
-        ctx.fillRect(nameX, barY, barW * (d.n / max), 6);
-      }
-      y += rowH;
-    });
-
-    // The players: a smaller list under its own label.
-    if (players.length) {
-      y += rowH * 0.45;
-      font(ctx, 800, 22); ctx.fillStyle = t.faint;
-      const lw = drawSpaced(ctx, 'OYUNCULAR', M, y + 20, 4.6);
-      ctx.fillStyle = t.hair; ctx.fillRect(M + lw + 20, y + 11, W - 2 * M - lw - 20, 2);
-      y += rowH * 0.85;
-      const ph = rowH * 0.72, fs = Math.round(Math.min(30, ph * 0.56));
-      players.forEach((p, i) => {
-        const base = y + ph * 0.6;
-        font(ctx, 800, fs); ctx.fillStyle = t.faint;
-        ctx.fillText(`${i + 1}.`, M, base);
-        font(ctx, 700, fs); ctx.fillStyle = t.fg;
-        ctx.fillText(up(p.name), M + fs * 1.6, base);
-        if (p.raw) { font(ctx, 800, fs); ctx.textAlign = 'right'; ctx.fillText(p.raw, W - M, base); ctx.textAlign = 'left'; }
-        y += ph;
-      });
-    }
-    footer(ctx, t);
-  }
-
-  // A spaced label with a hairline running from it to the right margin.
-  function sectionLabel(ctx, t, text, y) {
-    font(ctx, 800, 22); ctx.fillStyle = t.faint;
-    const lw = drawSpaced(ctx, text, M, y, 4.6);
-    ctx.fillStyle = t.hair; ctx.fillRect(M + lw + 20, y - 9, W - 2 * M - lw - 20, 2);
-  }
-  // One line of a ranking: rank, name, points on the right.
-  function rankLine(ctx, t, rank, name, raw, base, fs, lead) {
-    font(ctx, 900, fs); noTracking(ctx);
-    ctx.fillStyle = t.accent; ctx.textAlign = 'left';
-    if (rank) ctx.fillText(String(rank), M, base);
-    const nameX = rank ? M + fs * 1.5 : M;
-    const nf = fit(ctx, up(name), lead ? 900 : 700, fs, Math.round(fs * 0.6), W - M - nameX - fs * 2.4, 1, -0.01);
-    ctx.fillStyle = t.head && lead ? t.head : t.fg;
-    ctx.fillText(nf.lines[0] || '', nameX, base);
-    noTracking(ctx);
-    if (raw) {
-      font(ctx, 800, fs); ctx.textAlign = 'right';
-      ctx.fillStyle = lead ? (t.head || t.fg) : t.sub;
-      ctx.fillText(raw, W - M, base);
-      ctx.textAlign = 'left';
-    }
-    return nameX;
-  }
-
-  // ── POST 2, THE WEEK'S RESULT (Sunday): the winning district large, the
-  // week's best player under it, the rest of each ranking small. ──
-  function drawFinal(ctx, t, y, districts, players) {
-    const restD = districts.slice(1, 5), restP = players.slice(1, 5);
-    // Natural heights, then one factor so the whole thing fits above the footer.
-    const hD = 56 + 124 + restD.length * 58;
-    const hP = players.length ? 40 + 56 + 92 + restP.length * 48 : 0;
-    const k = Math.min(1, (H - 200 - y) / (hD + hP));
-    const max = Math.max(1, ...districts.map(d => d.n || 0));
-
-    y += 10 * k;
-    sectionLabel(ctx, t, 'HAFTANIN İLÇESİ', y + 22 * k); y += 56 * k;
-    const w = districts[0];
-    if (w) {
-      const fs = Math.round(78 * k), base = y + fs * 0.92;
-      rankLine(ctx, t, 0, w.name, w.raw, base, fs, true);
-      ctx.fillStyle = t.barLead; ctx.fillRect(M, base + 24 * k, W - 2 * M, Math.max(6, 12 * k));
-      y += 124 * k;
-    }
-    restD.forEach((d, i) => {
-      const fs = Math.round(32 * k), base = y + 58 * k * 0.6;
-      const nameX = rankLine(ctx, t, i + 2, d.name, d.raw, base, fs, false);
-      ctx.fillStyle = t.track; ctx.fillRect(nameX, base + 12 * k, W - M - nameX, 5);
-      if (d.n != null) { ctx.fillStyle = t.bar; ctx.fillRect(nameX, base + 12 * k, (W - M - nameX) * d.n / max, 5); }
-      y += 58 * k;
-    });
-    if (!players.length) return;
-    y += 40 * k;
-    sectionLabel(ctx, t, 'HAFTANIN OYUNCUSU', y + 22 * k); y += 56 * k;
-    const p0 = players[0];
-    rankLine(ctx, t, 0, p0.name, p0.raw, y + 92 * k * 0.62, Math.round(54 * k), true);
-    y += 92 * k;
-    restP.forEach((p, i) => {
-      rankLine(ctx, t, i + 2, p.name, p.raw, y + 48 * k * 0.62, Math.round(28 * k), false);
-      y += 48 * k;
-    });
-  }
 
   // ── POST 2 ON THE MAP: AVRUPA AGAINST ANADOLU (p2.style = 'yaka') ──
   // The week's board drawn over İstanbul. The map is the app's own wide
@@ -1032,16 +723,14 @@
   const RED_HSL = [2.6, 0.58, 0.459];   // #B93631
   const LAND_HSL = [43, 0.13, 0.85];    // #dedbd3, the unplayed land
   const MAP_LAND = '#dedbd3', MAP_EDGE = '#bdb9af';
-  function heatColors(districts) {
-    const max = Math.max(1, ...districts.map(d => d.n || 0));
-    const out = {};
-    districts.forEach(d => {
+  // The front-page map: red is the first district's alone, the others only
+  // step darker on the land's own warm grey as they score.
+  function inkColors(districts) {
+    const max = Math.max(1, ...districts.map(d => d.n || 0)), out = {};
+    districts.forEach((d, i) => {
       const m = districtOf(d.name); if (!m || !d.n) return;
-      const k = d.n / max;
-      const l = LAND_HSL[2] + (RED_HSL[2] - LAND_HSL[2]) * Math.pow(k, 1.4);
-      const sat = LAND_HSL[1] * (1 - k) + RED_HSL[1] * Math.pow(k, 3);
-      const hue = k > 0.15 ? RED_HSL[0] : LAND_HSL[0];
-      out[m.id] = { fill: hslHex(hue, sat, l), edge: hslHex(hue, sat, l * 0.8) };
+      const k = d.n / max, l = 0.76 - 0.26 * k;
+      out[m.id] = i ? { fill: hslHex(43, 0.09, l), edge: hslHex(43, 0.09, l * 0.8) } : { fill: '#B93631', edge: '#8c2824' };
     });
     return out;
   }
@@ -1054,9 +743,10 @@
   // land: the coast's lowest point is 901 at x 300 and 921 at x 1600, and
   // no lower anywhere between them on either shore.)
   const SHORE = { y0: 165, y1: 945, xl: 300, xr: 1600 };
-  function drawShores(ctx, box, colors) {
-    const s = box.h / (SHORE.y1 - SHORE.y0);
-    const off = { w: [-SHORE.xl * s, box.y - SHORE.y0 * s], e: [W - SHORE.xr * s, box.y - SHORE.y0 * s] };
+  function drawShores(ctx, box, colors, S) {
+    S = S || SHORE;
+    const s = box.h / (S.y1 - S.y0);
+    const off = { w: [-S.xl * s, box.y - S.y0 * s], e: [W - S.xr * s, box.y - S.y0 * s] };
     [['w', MAP.west], ['e', MAP.east]].forEach(([k, clip]) => {
       ctx.save();
       ctx.beginPath(); ctx.rect(0, box.y, W, box.h); ctx.clip();
@@ -1109,151 +799,8 @@
     ctx.fillText(p.raw || '', x + w - 16, y + h / 2 + 11); ctx.textAlign = 'left';
   }
 
-  function drawMapShores(ctx, t, y, districts, players) {
-    const side = { w: { sum: 0, ds: [] }, e: { sum: 0, ds: [] } };
-    districts.forEach(d => { const k = isEastName(d.name) ? 'e' : 'w'; side[k].sum += d.n || 0; side[k].ds.push(d); });
-    const lead = side.e.sum > side.w.sum ? 'e' : side.w.sum > side.e.sum ? 'w' : null;
-
-    // The map, its two shores apart.
-    const mapY = y - 30, mapH = 540;
-    const proj = drawShores(ctx, { x: 0, y: mapY, w: W, h: mapH }, heatColors(districts));
-
-    // The city's top five, each a numbered hexagon on their own district,
-    // pushed clear of each other (and away from the Boğaz, so a pin never
-    // crosses to the other shore).
-    const HW = 42;
-    const pins = [];
-    players.slice(0, 5).forEach((pl, i) => {
-      const parts = playerParts(pl.name);
-      const m = districtOf(parts.nb); if (!m) return;
-      let [x, yy] = proj(m.cx, m.cy, m.id);
-      const out = EAST.has(m.id) ? 1 : -1;
-      const D = [[0, 0], [1, 0], [0.5, 0.87], [0.5, -0.87], [1.5, 0.87], [1.5, -0.87], [2, 0], [-0.5, 0.87], [-0.5, -0.87]];
-      for (const [a, b] of D) {
-        const cx = x + out * a * (HW + 12), cy = yy + b * (HW + 12);
-        if (!pins.some(q => Math.hypot(q.x - cx, q.y - cy) < HW + 10)) { x = cx; yy = cy; break; }
-      }
-      pins.push({ x, y: yy, i, first: parts.first, nb: parts.nb, raw: pl.raw });
-    });
-    const boxes = pins.map(q => ({ x: q.x - HW / 2 - 6, y: q.y - HW * 0.58 - 6, w: HW + 12, h: HW * 1.16 + 12 }));
-    const hits = (r) => boxes.some(b => r.x < b.x + b.w + 6 && r.x + r.w + 6 > b.x && r.y < b.y + b.h + 6 && r.y + r.h + 6 > b.y);
-    // A card stands right beside its hexagon, its tail touching it: to the
-    // outside of the city first, then the other side, then over or under,
-    // each slid a little if that is what clears it.
-    const cards = [];
-    pins.forEach(q => {
-      const w = cardSize(ctx, q), h = CARD.h + 5, gapX = HW / 2 + 18, gapY = HW * 0.58 + 20;
-      const outer = q.x < W / 2 ? 'l' : 'r', inner = outer === 'l' ? 'r' : 'l';
-      const at = (sd, d) => sd === 'l' ? { x: q.x - gapX - w, y: q.y - h / 2 + d, side: sd }
-        : sd === 'r' ? { x: q.x + gapX, y: q.y - h / 2 + d, side: sd }
-        : sd === 't' ? { x: q.x - w / 2 + d, y: q.y - gapY - h, side: sd }
-        : { x: q.x - w / 2 + d, y: q.y + gapY, side: sd };
-      const opts = [];
-      [0, -40, 40].forEach(d => opts.push(at(outer, d)));
-      [0, -40, 40].forEach(d => opts.push(at(inner, d)));
-      [0, -80, 80].forEach(d => { opts.push(at('t', d)); opts.push(at('b', d)); });
-      const fits = (o) => o.x >= 14 && o.x + w <= W - 14 && o.y >= mapY + 4 && o.y + h <= mapY + mapH - 4;
-      let pick = opts.find(o => fits(o) && !hits({ ...o, w, h }));
-      if (!pick) pick = opts.find(fits) || opts[0];
-      const r = { ...pick, w, ax: q.x, p: q };
-      cards.push(r); boxes.push({ x: r.x, y: r.y, w, h });
-    });
-    pins.forEach(q => {
-      hexPath(ctx, q.x, q.y, HW + 8); ctx.fillStyle = '#ffffff'; ctx.fill();
-      hexPath(ctx, q.x, q.y, HW); ctx.fillStyle = q.i ? INK : RED; ctx.fill();
-      font(ctx, 900, 23); noTracking(ctx); ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-      ctx.fillText(String(q.i + 1), q.x, q.y + 8); ctx.textAlign = 'left';
-    });
-    cards.forEach(r => drawCard(ctx, t, r));
-
-    // Under the map: each shore's total, its name under it, then its own
-    // top five districts. Anadolu is Avrupa turned over: ranged right, the
-    // rank at the right edge and the points at the left.
-    const top = mapY + mapH + 16, colW = (W - 2 * M - 64) / 2;
-    const max = Math.max(1, ...districts.map(d => d.n || 0));
-    [['w', 'AVRUPA YAKASI', M], ['e', 'ANADOLU YAKASI', M + colW + 64]].forEach(([k, lab, x]) => {
-      const mirror = k === 'e', edge = mirror ? x + colW : x, align = mirror ? 'right' : 'left';
-      font(ctx, 900, 52); tracking(ctx, -0.03, 52);
-      ctx.fillStyle = lead === k ? (t.head || t.fg) : t.sub; ctx.textAlign = align;
-      ctx.fillText(groupNum(side[k].sum), edge, top + 44); noTracking(ctx); ctx.textAlign = 'left';
-      font(ctx, 800, 20); ctx.fillStyle = lead === k ? t.kick : t.faint;
-      drawSpaced(ctx, lab, edge, top + 74, 4.2, align);
-      ctx.fillStyle = lead === k ? RED : t.hair; ctx.fillRect(x, top + 88, colW, lead === k ? 5 : 2);
-      const ds = side[k].ds.slice(0, 5);
-      if (ds.length) miniRank(ctx, t, ds, x, top + 90, colW, 41, 22, mirror, max);
-      else { font(ctx, 700, 24); ctx.fillStyle = t.sub; ctx.textAlign = align; ctx.fillText('Bu hafta puan yok.', edge, top + 134); ctx.textAlign = 'left'; }
-    });
-  }
-  // A ranking in a column: rank, name, points, and under them a bar
-  // measured off the week's leading district (of both shores, so the two
-  // columns can be compared), the list look's own bar. Mirrored, the rank
-  // stands at the right edge, the name ranged right against it, the
-  // points at the left edge and the bar grows from the right.
-  function miniRank(ctx, t, rows, x, y, w, rowH, fs, mirror, max) {
-    const L = mirror ? 'right' : 'left', R = mirror ? 'left' : 'right';
-    const near = mirror ? x + w : x, far = mirror ? x : x + w, dir = mirror ? -1 : 1;
-    const top = max || Math.max(1, ...rows.map(r => r.n || 0));
-    rows.forEach((r, i) => {
-      const base = y + i * rowH + fs + 4;
-      font(ctx, 900, fs); noTracking(ctx); ctx.fillStyle = t.accent; ctx.textAlign = L;
-      ctx.fillText(String(i + 1), near, base);
-      const nx = near + dir * fs * 1.45;
-      font(ctx, 800, fs); const pw = r.raw ? ctx.measureText(r.raw).width : 0;
-      const nf = fit(ctx, up(r.name), i ? 700 : 900, fs, Math.round(fs * 0.6), w - fs * 1.45 - pw - 14, 1, -0.01);
-      ctx.fillStyle = i ? t.fg : (t.head || t.fg); ctx.textAlign = L;
-      ctx.fillText(nf.lines[0] || '', nx, base); noTracking(ctx);
-      if (r.raw) {
-        font(ctx, 800, fs); ctx.textAlign = R; ctx.fillStyle = i ? t.sub : (t.head || t.fg);
-        ctx.fillText(r.raw, far, base);
-      }
-      ctx.textAlign = 'left';
-      const barY = base + 8, barW = w - fs * 1.45, bx = mirror ? x : nx;
-      ctx.fillStyle = t.track; ctx.fillRect(bx, barY, barW, 5);
-      if (r.n != null) {
-        const len = barW * Math.min(1, r.n / top);
-        ctx.fillStyle = r.n >= top ? t.barLead : t.bar;
-        ctx.fillRect(mirror ? bx + barW - len : bx, barY, len, 5);
-      }
-    });
-  }
   const groupNum = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-  // ── POST 3, TAHMİNLER: how many guesses the day's word took, one bar per
-  // number of guesses and one for those who did not find it. ──
-  function drawDist(ctx, t) {
-    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    kicker(ctx, t, valOr('p3.kicker', 'SÖZCEL'), val('p3.date'));
-    let y = headline(ctx, t, valOr('p3.head', 'Kaç tahminde bulundu?'), 196) + 70;
-    const raw = val('p3.items') || (cur.filledFor ? '' : SAMPLE.dagilim);
-    const rows = raw.split('\n').map(l => l.trim()).filter(Boolean).map(l => {
-      const [k, n] = l.split('|').map(x => (x || '').trim());
-      return { k, n: parseInt(n, 10) || 0 };
-    });
-    const stat = val('p3.stat');
-    const bottom = stat ? H - 280 : H - 210;
-    const rowH = Math.min(118, (bottom - y) / Math.max(1, rows.length));
-    const max = Math.max(1, ...rows.map(r => r.n));
-    rows.forEach(r => {
-      const miss = /^x$/i.test(r.k);
-      const fs = Math.round(Math.min(36, rowH * 0.36));
-      const base = y + rowH * 0.5;
-      const lead = r.n === max && r.n > 0 && !miss;
-      font(ctx, 800, fs); noTracking(ctx);
-      ctx.fillStyle = miss ? t.sub : (lead ? (t.head || t.fg) : t.fg);
-      drawSpaced(ctx, miss ? 'BULAMADI' : `${r.k} TAHMİNDE`, M, base, fs * 0.16);
-      font(ctx, 900, Math.round(fs * 1.2)); ctx.textAlign = 'right';
-      ctx.fillStyle = lead ? (t.head || t.fg) : t.sub;
-      ctx.fillText(String(r.n), W - M, base + fs * 0.1);
-      ctx.textAlign = 'left';
-      const barY = base + Math.max(14, rowH * 0.18), barH = Math.max(6, Math.round(rowH * 0.1));
-      ctx.fillStyle = t.track; ctx.fillRect(M, barY, W - 2 * M, barH);
-      ctx.fillStyle = miss ? t.sub : (lead ? t.barLead : t.bar);
-      ctx.fillRect(M, barY, (W - 2 * M) * r.n / max, barH);
-      y += rowH;
-    });
-    if (stat) statLine(ctx, t, stat);
-    footer(ctx, t);
-  }
 
   // ── POST 3, PETEK: the petek as it stands, every map one honeycomb.
   // p3.hive holds { maps: [[[q, r, isNew, first, district], …], …], bonds }.
@@ -1279,10 +826,10 @@
       const x0 = Math.min(...xs) - SQ3 / 2, y0 = Math.min(...ys) - 1;
       return { cells, x0, y0, w: Math.max(...xs) + SQ3 / 2 - x0, h: Math.max(...ys) + 1 - y0 };
     }).sort((a, b) => b.cells.length - a.cells.length);
-    const areaW = W - 2 * M, areaH = Math.max(100, bottom - top);
+    const LEFT = opt.x || M, areaW = opt.w || W - 2 * M, areaH = Math.max(100, bottom - top);
     if (!maps.length) {
       font(ctx, 700, 34); ctx.fillStyle = t.sub; ctx.textAlign = 'left';
-      ctx.fillText('Petekte henüz kimse yok.', M, top + 40);
+      ctx.fillText('Petekte henüz kimse yok.', LEFT, top + 40);
       return maps;
     }
     // Shelf packing: try every row width a map's own width can start, keep
@@ -1304,7 +851,7 @@
       if (!best || R > best.R) best = { ...P, R };
     });
     const R = Math.min(best.R, 90);
-    const left = M + (areaW - best.w * R) / 2, oy = top + (areaH - best.h * R - best.rows * LABEL) / 2;
+    const left = LEFT + (areaW - best.w * R) / 2, oy = top + (areaH - best.h * R - best.rows * LABEL) / 2;
     maps.forEach((m, i) => {
       // On the cover each row is centred under the one before it.
       const p = best.pos[i], inRow = best.pos.reduce((e, q, k) => q.row === p.row ? Math.max(e, q.x + maps[k].w) : e, 0);
@@ -1338,210 +885,399 @@
     return maps;
   }
   // The legend: what the accent hexagon means.
-  function newLegend(ctx, t, y) {
-    hexPath(ctx, M + 16, y - 9, 30); ctx.fillStyle = t.accent; ctx.fill();
+  function newLegend(ctx, t, y, x = M) {
+    hexPath(ctx, x + 16, y - 9, 30); ctx.fillStyle = t.accent; ctx.fill();
     font(ctx, 800, 22); ctx.fillStyle = t.fg;
-    drawSpaced(ctx, 'BU HAFTA KATILANLAR', M + 44, y, 3.6);
-  }
-  function drawPetek(ctx, t) {
-    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    kicker(ctx, t, valOr('p3.kicker', 'PETEK'), val('p3.date'));
-    const top = headline(ctx, t, valOr('p3.head', 'Peteğin son hali.'), 196) + 64;
-    const stat = val('p3.stat');
-    const legendY = (stat ? H - 256 : H - 196);
-    const bottom = legendY - 54;
-    const maps = drawMaps(ctx, t, hiveData().maps, top, bottom, { names: val('p3.names') });
-    if (maps.some(m => m.cells.some(c => c[2]))) newLegend(ctx, t, legendY);
-    if (stat) statLine(ctx, t, stat);
-    footer(ctx, t);
+    drawSpaced(ctx, 'BU HAFTA KATILANLAR', x + 44, y, 3.6);
   }
 
-  // ── POST 3 · İKİLEM ── four polls, each a house card: the question, both
-  // answers with their share, the line where the city split, and what the
-  // same question got the last time. "soru | sol | sağ | %sol | EKİM %71".
-  function drawIkilem(ctx, t) {
-    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    kicker(ctx, t, valOr('p3.kicker', 'İKİLEM'), val('p3.date'));
-    const top = headline(ctx, t, val('p3.head'), 196) + 48, stat = val('p3.stat');
-    const polls = (val('p3.items') || (cur.filledFor ? '' : SAMPLE.ikilem)).split('\n').map(l => l.split('|').map(x => x.trim())).filter(p => p.length >= 3).slice(0, 4);
-    const gap = 16, h = Math.min(220, ((stat ? H - 256 : H - 190) - top - gap * 3) / 4 - 4), x = M, w = W - 2 * M, l = M + 40, r = W - M - 28;
-    polls.forEach((p, i) => {
-      const y = top + i * (h + 4 + gap), pc = /\d+/.exec(p[3] || ''), a = pc ? Math.min(100, +pc[0]) : null, s = [a, 100 - a], win = a == null ? -1 : a === 50 ? 2 : a > 50 ? 0 : 1;
-      ctx.fillStyle = t.cardEdge; ctx.fillRect(x, y, w, h + 4);
-      ctx.fillStyle = t.card; ctx.fillRect(x + 3, y + 3, w - 6, h - 5);
-      ctx.fillStyle = t.flag; ctx.fillRect(x + 3, y + 3, 10, h - 5);
-      let room = r - l;
-      if (p[4]) {
-        const m = p[4].match(/^(.*?)%\s*(\d+)\s*(>?)$/), d = m && a != null ? s[m[3] ? 1 : 0] - m[2] : 0;
-        font(ctx, 800, 21); ctx.fillStyle = t.cardText;
-        room -= drawSpaced(ctx, up(p[4].replace(/\s*>$/, '')) + (m && a != null ? (d > 0 ? ' ↑' : d < 0 ? ' ↓' : ' =') : ''), r, y + h * 0.25, 4.2, 'right') + 24;
-      }
-      ctx.fillStyle = t.cardLabel;
-      let q = 21; font(ctx, 800, q);
-      while (q > 14 && spacedWidth(ctx, up(p[0]), q * 0.2) > room) font(ctx, 800, --q);
-      drawSpaced(ctx, up(p[0]), l, y + h * 0.25, q * 0.2);
-      const words = [a == null ? p[1] : `${p[1]} %${s[0]}`, a == null ? p[2] : `%${s[1]} ${p[2]}`];
-      let z = 50; const wide = () => [0, 1].reduce((n, k) => { font(ctx, win === k || win === 2 ? 900 : 600, z); tracking(ctx, -0.02, z); return n + ctx.measureText(words[k]).width; }, 40);
-      while (z > 26 && wide() > r - l) z--;
-      [0, 1].forEach(k => {
-        const on = win === k || win === 2;
-        font(ctx, on ? 900 : 600, z); tracking(ctx, -0.02, z); ctx.fillStyle = on || win < 0 ? t.cardText : t.cardMuted;
-        ctx.textAlign = k ? 'right' : 'left'; ctx.fillText(words[k], k ? r : l, y + h * 0.58);
-      });
-      noTracking(ctx); ctx.textAlign = 'left';
-      const cut = Math.round((r - l) * (a == null ? 50 : a) / 100), by = y + h * 0.72, bh = 28;
-      ctx.fillStyle = win === 0 || win === 2 ? RED : '#c9c6bf'; ctx.fillRect(l, by, Math.max(0, cut - 3), bh);
-      ctx.fillStyle = win === 1 || win === 2 ? RED : '#c9c6bf'; ctx.fillRect(l + cut + 3, by, Math.max(0, r - l - cut - 3), bh);
+
+
+  // ── THE FRONT PAGE ──
+  // One post, read twice. In the profile grid it is shown zoomed in (Instagram's
+  // own "adjust preview"), so only the window WIN is on the page: a big headline
+  // and one picture, like a paper's front page. Opened, the post is seen whole,
+  // and the frame round the window carries what a post needs and a grid does
+  // not: the kicker and date above, the wordmark and the address below, with
+  // room round them. ZOOM is what the admin zooms to; the window is centred, and
+  // everything meant for the grid keeps PAD clear of its edge, so a zoom made
+  // by hand need not be exact.
+  const ZOOM = 1.25;
+  const WIN = { x: W * (1 - 1 / ZOOM) / 2, y: H * (1 - 1 / ZOOM) / 2, w: W / ZOOM, h: H / ZOOM };
+  const PAD = 84, IN = { x: WIN.x + PAD, w: WIN.w - 2 * PAD, y: WIN.y + PAD, b: WIN.y + WIN.h - PAD };
+  const FR = M;                        // the frame's own side margin: the wordmark's
+  function frame(ctx, t, label, right) {
+    font(ctx, 800, 23); ctx.fillStyle = t.kick;
+    const lw = drawSpaced(ctx, up(label), FR, 98, 4.6);
+    let end = W - FR;
+    if (right) end -= drawSpaced(ctx, up(right), W - FR, 98, 4.6, 'right') + 22;
+    if (end > FR + lw + 40) { ctx.fillStyle = t.rule; ctx.fillRect(FR + lw + 22, 89, end - FR - lw - 22, 3); }
+    footer(ctx, t);
+  }
+  // How many played and how many found it, on the window's last line:
+  // "OYNAYAN 6   BULAN 5". A text that is not the filled one prints as it is.
+  function statPairs(text) {
+    const m = String(text || '').match(/^(\d+) kişi oynadı(?: · (\d+) kişi (.*)buldu)?/i);
+    if (!m) return text ? [['', up(text)]] : [];
+    return [['OYNAYAN', m[1]], m[2] != null && [(/dör[dt]|heps/i.test(m[3]) ? 'HEPSİNİ BULAN' : 'BULAN'), m[2]]].filter(Boolean);
+  }
+  function statFoot(ctx, t, text, y, size) {
+    const pairs = statPairs(text); let z = size, x;
+    const sp = () => z * 0.16, wide = () => { font(ctx, 800, z); return pairs.reduce((a, p) => a + spacedWidth(ctx, p[0] + p[1], sp()) + z * 1.7, -z); };
+    while (z > 14 && wide() > IN.w) z--;
+    font(ctx, 800, z); x = IN.x;
+    pairs.forEach(([k, v]) => {
+      if (k) { ctx.fillStyle = t.sub; x += drawSpaced(ctx, k, x, y, sp()) + z * 0.55; }
+      ctx.fillStyle = t.fg; x += drawSpaced(ctx, v, x, y, sp()) + z * 1.1;
     });
-    if (stat) statLine(ctx, t, stat);
-    footer(ctx, t);
+  }
+  // The headline: as large as three lines of the window allow.
+  function manset(ctx, t, text, y, max, lines) {
+    const head = fit(ctx, String(text || ' ').replace(/([^.])\.$/, '$1'), 900, max || 104, 56, IN.w, lines || 3, -0.04);
+    ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'left';
+    head.lines.forEach((l, i) => ctx.fillText(l, IN.x - head.size * 0.04, y + head.size * 0.76 + i * head.size));
+    noTracking(ctx);
+    return y + head.size * 0.76 + (head.lines.length - 1) * head.size;
   }
 
-  // ── POST 3 · İKİNCİ OYUN ──
-  function drawCards(ctx, t) {
-    const preset = val('p3.preset') || 'guncel';
-    if (preset === 'dagilim') return drawDist(ctx, t);
-    if (preset === 'petek') return drawPetek(ctx, t);
-    if (preset === 'ikilem') return drawIkilem(ctx, t);
+  // 1 · the word: its hexagons, the word as the headline, what it means, and
+  // under a clear gap where it comes from and who chose it.
+  function drawWordM(ctx, t) {
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    kicker(ctx, t, valOr('p3.kicker', 'GÜNCEL'), val('p3.date'));
-    let y = headline(ctx, t, val('p3.head'), 196) + 52;
-    // The new week's line under its headline: who took the week before.
-    const subLine = preset === 'hafta' ? valOr('p3.sub', cur.filledFor ? '' : 'Geçen haftayı Beşiktaş kazandı.') : '';
-    if (subLine) {
-      font(ctx, 600, 42); tracking(ctx, -0.01, 42); ctx.fillStyle = t.sub;
-      const sl = wrap(ctx, subLine, W - 2 * M).slice(0, 2);
-      sl.forEach((l, i) => ctx.fillText(l, M, y + 14 + i * 52));
-      noTracking(ctx);
-      y += (sl.length - 1) * 52 + 66;
+    const syl = syllables(valOr('p1.word', sampleOf('p1.word'))), word = syl.join('');
+    const starts = []; let q = 0;
+    syl.forEach(x => { starts.push(q); q += 2 * x.length - 3; });
+    const lo = Math.min(0, ...starts), hi = Math.max(0, ...syl.map((x, i) => starts[i] + 2 * (x.length - 1)));
+    const span = (hi - lo) / 2 + 1, rows = 1 + (syl.length - 1) * 0.75, HX = 2 / Math.sqrt(3);
+    // What part of speech it is hangs off the word's lower right, a step fainter.
+    const kind = val('p1.kind').split(/[,;·]/)[0].trim().toLocaleLowerCase('tr-TR'), KS = 38;
+    font(ctx, 700, KS); const kw = kind ? ctx.measureText(kind).width + 20 : 0;
+    const big = fit(ctx, word, 900, 148, 80, IN.w - kw, 1, -0.045); noTracking(ctx);
+    const own = val('p1.style') !== 'sozluk' ? val('p1.own').replace(/\s+/g, ' ') : '';
+    const senses = valOr('p1.def', sampleOf('p1.def')).split('\n').map(x => x.trim()).filter(Boolean);
+    // One meaning on the front page: the Sözcü's own when they wrote one.
+    const text = own ? `“${own}”` : senses[0] || '';
+    const def = fit(ctx, text, 600, 40, 30, IN.w, 3, -0.015); noTracking(ctx);
+    const root = val('p1.root').replace(/^[^:]*:\s*/, '').normalize('NFD').replace(/[\u0300\u0301]/g, '').normalize('NFC');
+    const sozcu = val('p1.sozcu').replace(/['’]/g, '');
+    const facts = [root && ['KÖKENİ', up(root)], sozcu && ['SÖZCÜ', up(sozcu)]].filter(Boolean);
+    const stat = val('p1.stat'), nf = facts.length + (stat ? 1 : 0);
+    const FS = 30, STEP = 52, factsTop = IN.b - (nf ? (nf - 1) * STEP : -20);
+    const textH = big.size * 0.72 + 44 + def.lines.length * def.size * 1.3;
+    const room = factsTop - (nf ? 80 : 0) - IN.y;
+    let w = Math.min(146, IN.w / span);
+    while (w > 60 && w * HX * rows + 78 + textH > room) w -= 2;
+    const boardH = w * HX * rows, y0 = IN.y + Math.max(0, (room - boardH - 78 - textH) / 2);
+    const x0 = IN.x + (IN.w - span * w) / 2 + w / 2 - lo * w / 2;
+    syl.forEach((x, r) => [...x].forEach((ch, i) => {
+      const cx = x0 + (starts[r] + 2 * i) * w / 2, cy = y0 + w * HX / 2 + r * w * HX * 0.75;
+      hexPath(ctx, cx, cy, w - w * 0.06); ctx.fillStyle = t.hex; ctx.fill();
+      font(ctx, 900, Math.round(w * 0.47)); noTracking(ctx);
+      ctx.fillStyle = t.hexText; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(up(ch), cx, cy + w * 0.025); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    }));
+    let y = y0 + boardH + 78 + big.size * 0.56;
+    font(ctx, 900, big.size); tracking(ctx, -0.045, big.size); ctx.fillStyle = t.head || t.fg;
+    ctx.fillText(big.lines[0] || '', IN.x - big.size * 0.04, y); const bw = ctx.measureText(big.lines[0] || '').width; noTracking(ctx);
+    if (kind) { font(ctx, 700, KS); ctx.fillStyle = t.sub; ctx.fillText(kind, IN.x - big.size * 0.04 + bw + 20, y); }
+    y += big.size * 0.16 + 44;
+    font(ctx, 600, def.size); tracking(ctx, -0.015, def.size); ctx.fillStyle = t.fg;
+    def.lines.forEach((l, i) => ctx.fillText(l, IN.x, y + def.size * 0.8 + i * def.size * 1.3)); noTracking(ctx);
+    let fs = FS; const fw = (f, z) => { font(ctx, 800, z); return spacedWidth(ctx, f[0] + f[1], z * 0.16) + 20; };
+    while (fs > 14 && facts.some(f => fw(f, fs) > IN.w)) fs--;
+    facts.forEach((f, i) => {
+      font(ctx, 800, fs); ctx.fillStyle = t.sub;
+      const lw = drawSpaced(ctx, f[0], IN.x, factsTop + i * STEP, fs * 0.16);
+      ctx.fillStyle = t.fg; drawSpaced(ctx, f[1], IN.x + lw + 18, factsTop + i * STEP, fs * 0.16);
+    });
+    if (stat) statFoot(ctx, t, stat, IN.b, fs);
+    frame(ctx, t, valOr('p1.kicker', 'DÜNÜN SÖZCÜĞÜ'), valOr('p1.date', 'SÖZCEL'));
+  }
+
+  // 2 · the board: a headline, then either the two shores with each one's best
+  // player and one line pulled between their totals, or the first five districts.
+  function drawBoardM(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const ds = parseRows(val('p2.districts')), districts = ds.length ? ds : parseRows(sampleOf('p2.districts'));
+    const players = parseRows(val('p2.players')).map(p => ({ ...p, name: p.name.replace(/['’]/g, '') }));
+    const tops = (rows, n) => rows.slice(0, n).map((d, i) => `${i + 1} ${d.name} ${d.raw}`);
+    // Over the map the headline keeps to two lines, so the two are clear of each other.
+    let y = manset(ctx, t, valOr('p2.head', sampleOf('p2.head')), IN.y, 0, val('p2.style') === 'yaka' ? 2 : 3);
+    // The week's players on a post of their own: five names, five numbers.
+    const people = val('p2.style') === 'oyuncu';
+    const map = val('p2.style') === 'yaka' && MAP;
+    if (map) {
+      const totalsH = 218, my = y + 104, mh = IN.b - totalsH - my;
+      const proj = drawShores(ctx, { x: 0, y: my, w: W, h: mh }, inkColors(districts),
+        { y0: 165, y1: 965, xl: 60, xr: 1790 });   // the shores closer than the full-width look has them
+      const K = 1.25, HW = 54, boxes = [], cards = [];
+      const seen = {}, sum = { w: 0, e: 0 };
+      districts.forEach(d => { sum[isEastName(d.name) ? 'e' : 'w'] += d.n || 0; });
+      // Each shore's best wears its shore's colour: red for the one ahead.
+      const ahead = sum.w === sum.e ? '' : sum.w > sum.e ? 'w' : 'e';
+      players.forEach((pl, i) => {
+        const a = playerParts(pl.name), m = districtOf(a.nb); if (!m) return;
+        const sh = EAST.has(m.id) ? 'e' : 'w'; if (seen[sh]) return; seen[sh] = 1;
+        const [x, yy] = proj(m.cx, m.cy, m.id);
+        const q = { x: Math.max(WIN.x + 48, Math.min(WIN.x + WIN.w - 48, x)), y: yy, sh, first: a.first, nb: a.nb, raw: pl.raw };
+        cards.push(q); boxes.push({ x: q.x - HW / 2, y: q.y - HW / 2, w: HW, h: HW });
+      });
+      cards.forEach(q => {
+        const w = cardSize(ctx, q) * K, h = (CARD.h + 5) * K, g = HW / 2 + 20 * K;
+        // Over its own shore first, leaning away from the Boğaz, so the water
+        // between the two stays clear.
+        const opts = [70, 40, 100, 10].map(d => ({ x: q.x - w / 2 + (q.sh === 'e' ? d : -d), y: q.y - g - h, side: 't' }));
+        [0, -50, 50, -90, 90].forEach(d => { opts.push({ x: q.x + g, y: q.y - h / 2 + d, side: 'r' }, { x: q.x - g - w, y: q.y - h / 2 + d, side: 'l' }); });
+        if (q.x < W / 2) for (let i = 4; i < opts.length; i += 2) [opts[i], opts[i + 1]] = [opts[i + 1], opts[i]];
+        [0, -60, 60, -120, 120].forEach(d => { opts.push({ x: q.x - w / 2 + d, y: q.y - g - h, side: 't' }, { x: q.x - w / 2 + d, y: q.y + g, side: 'b' }); });
+        const inside = o => o.x >= IN.x - 16 && o.x + w <= IN.x + IN.w + 16 && o.y >= my - 6 && o.y + h <= my + mh + 10;
+        const free = o => !boxes.some(b => o.x < b.x + b.w + 8 && o.x + w + 8 > b.x && o.y < b.y + b.h + 8 && o.y + h + 8 > b.y);
+        const o = opts.find(o => inside(o) && free(o)) || opts.find(inside) || opts[0];
+        boxes.push({ x: o.x, y: o.y, w, h });
+        ctx.save(); ctx.translate(o.x, o.y); ctx.scale(K, K);
+        drawCard(ctx, t, { p: q, x: 0, y: 0, w: w / K, side: o.side, ax: (q.x - o.x) / K }); ctx.restore();
+      });
+      cards.forEach(q => {
+        hexPath(ctx, q.x, q.y, HW + 10); ctx.fillStyle = '#ffffff'; ctx.fill();
+        hexPath(ctx, q.x, q.y, HW); ctx.fillStyle = q.sh === ahead ? RED : INK; ctx.fill();
+        font(ctx, 900, 29); noTracking(ctx); ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.fillText('1', q.x, q.y + 10); ctx.textAlign = 'left';
+      });
+      // Like an election night's bar: the winner's share in red, the other's
+      // in ink, meeting where the week stands.
+      const tot = sum.w + sum.e || 1, ly = IN.b - 16;
+      [['w', 'AVRUPA', IN.x, 'left'], ['e', 'ANADOLU', IN.x + IN.w, 'right']].forEach(([k, lab, x, al]) => {
+        const lead = k === ahead, col = lead ? RED : t.fg;
+        font(ctx, 800, 23); ctx.fillStyle = col; drawSpaced(ctx, lab, x, ly - 124, 4.6, al);
+        font(ctx, 900, 92); tracking(ctx, -0.045, 92); ctx.textAlign = al; ctx.fillStyle = col;
+        ctx.fillText(groupNum(sum[k]), x + (al === 'left' ? -3 : 3), ly - 28); noTracking(ctx); ctx.textAlign = 'left';
+        const cut = Math.max(0.06, Math.min(0.94, sum.w / tot)) * IN.w;
+        ctx.fillStyle = col;
+        if (k === 'w') ctx.fillRect(IN.x, ly, cut - 4, 16); else ctx.fillRect(IN.x + cut + 4, ly, IN.w - cut - 4, 16);
+      });
+      frame(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'));
+      return;
     }
-
-    const raw = val('p3.items') || (cur.filledFor ? '' : SAMPLE[preset] || '');
-    // "metin | kaynak | 15 KASIM | %62": after the text, a segment that is a
-    // percentage is how many players picked the card, one in capitals with a
-    // number in it (a date: 15 KASIM 2026, 27 KASIM CUMA · 20:00 · KADIKÖY)
-    // is the card's own label, anything else is its source.
-    const items = raw.split('\n').map(l => l.trim()).filter(Boolean).map((l, k) => {
-      const [txt, ...rest] = l.split('|').map(x => (x || '').trim());
-      const it = { t: txt, src: '', label: '', pct: null, k, right: '', district: '', wrong: false };
-      // Sources are kept with their position, so a segment that turns out not
-      // to be a district can go back among them in the order it was written.
-      const srcs = [];
-      let labelAt = -1;
-      rest.filter(Boolean).forEach((x, i) => {
-        const pm = x.match(/^%\s*(\d{1,3})$|^(\d{1,3})\s*%$/);
-        if (pm) it.pct = Math.min(100, +(pm[1] || pm[2]));
-        else if (/^(yanl[ıi]ş|ge[çc]m[iİı]ş)$/i.test(x)) it.wrong = true;
-        // "!UYDURMA": the wrong card, under a word of its own (a themed Güncel).
-        else if (/^!\S/.test(x)) { it.wrong = true; it.wrongWord = x.slice(1).trim(); }
-        else if (/\d/.test(x) && !/[a-zçğıöşüâîû]/.test(x)) { it.label = x; labelAt = i; }
-        else srcs.push({ i, x });
-      });
-      // An evening's label "23 KASIM PAZARTESİ · 18:30 · BEYOĞLU" is split
-      // across the card: the weekday and the time on the top left, the date
-      // on the top right, the district on the bottom left. A district can also
-      // be written as a segment of its own in capitals AFTER the label
-      // ("… | 23 KASIM PAZARTESİ · 18:30 | BEYOĞLU") — but only when the label
-      // names none, and never a segment before it: a place in capitals
-      // ("Konser | AKM | …") is a place, not a district.
-      if (preset === 'etkinlik' || preset === 'hafta') {
-        const m = it.label.match(/^(\d{1,2}\s+\S+)\s+(\S+)\s*·\s*(\d{1,2}:\d{2})(?:\s*·\s*(.+))?$/);
-        if (m) { it.label = `${m[2]} · ${m[3]}`; it.right = m[1]; if (m[4]) it.district = m[4].trim(); }
-        if (!it.district && labelAt >= 0) {
-          const caps = srcs.filter(s => s.i > labelAt && !/[a-zçğıöşüâîû]/.test(s.x));
-          const last = caps[caps.length - 1];
-          if (last) { it.district = last.x; srcs.splice(srcs.indexOf(last), 1); }
-        }
-      }
-      it.src = srcs.map(s => s.x).join(' · ');
-      return it;
+    y += 100;
+    const rows = (people ? players.map(p => { const a = playerParts(p.name); return { ...p, name: a.first || p.name, nb: a.nb }; }) : districts).slice(0, 5), rh = Math.min(128, (IN.b - y) / rows.length), max = Math.max(1, ...rows.map(d => d.n || 0));
+    rows.forEach((d, i) => {
+      const fs = Math.min(46, rh * 0.42), base = y + i * rh + fs * 0.8;
+      font(ctx, 900, fs); noTracking(ctx); ctx.textAlign = 'right'; ctx.fillStyle = i ? t.sub : (t.head || t.fg);
+      ctx.fillText(d.raw, IN.x + IN.w, base); const pw = ctx.measureText(d.raw).width; ctx.textAlign = 'left';
+      const NX = 58, nm = fit(ctx, up(d.name), 900, fs, 24, IN.w - NX - pw - 30, 1, -0.03);
+      ctx.fillStyle = t.kick; ctx.fillText(String(i + 1), IN.x, base);
+      ctx.fillStyle = i ? t.fg : (t.head || t.fg); ctx.fillText(nm.lines[0] || '', IN.x + NX, base); const nw = ctx.measureText(nm.lines[0] || '').width; noTracking(ctx);
+      if (d.nb) { font(ctx, 800, 20); ctx.fillStyle = t.kick; drawSpaced(ctx, up(d.nb), IN.x + NX + nw + 18, base - 2, 3.4); }
+      const by = base + fs * 0.42, bh = 7;
+      ctx.fillStyle = t.track; ctx.fillRect(IN.x, by, IN.w, bh);
+      ctx.fillStyle = i ? t.bar : t.barLead; ctx.fillRect(IN.x, by, IN.w * (d.n || 0) / max, bh);
     });
-    // With pick rates, the most picked card stands on top.
-    // A card marked GEÇMİŞ (the wrong one most players picked) always stands last.
-    if (items.some(it => it.pct != null)) items.sort((a, b) => (a.wrong - b.wrong) || ((b.pct ?? -1) - (a.pct ?? -1)) || a.k - b.k);
-    else items.sort((a, b) => (a.wrong - b.wrong) || a.k - b.k);
-    items.splice(6);
-    // With pick rates the card's top edge is drawn as thick as the
-    // scoreboard's bars (6px), so it can be painted like one.
-    const BAR = items.some(it => it.pct != null) ? 3 : 0;
-    const label = val('p3.label');
-    const stat = val('p3.stat');
-    const bottom = stat ? H - 256 : H - 190;
-    // One text size for every card: the largest at which all of them fit
-    // between where the cards start (y — under the headline, and under the
-    // new week's subtitle when it has one) and the stats line. If even the
-    // smallest size cannot hold them all, the last cards are left out
-    // rather than drawn over the stats and the footer.
-    let gap, pad, innerW, size, layout;
-    const fits = () => y + layout.reduce((a, b) => a + b.h, 0) + gap * (items.length - 1) <= bottom;
-    for (;;) {
-      gap = items.length > 4 ? 16 : 22; pad = items.length > 4 ? 24 : 30;
-      innerW = W - 2 * M - 2 * pad - 14;
-      for (size = 40; size >= 22; size -= 2) {
-        font(ctx, 700, size); tracking(ctx, -0.01, size);
-        layout = items.map(it => {
-          const lines = wrap(ctx, it.t, innerW);
-          return { lines, h: BAR + pad + 42 + lines.length * size * 1.22 + (it.src || it.district ? size * 0.9 + 6 : 0) + pad - 6 };
-        });
-        if (fits()) break;
-      }
-      if (size >= 22 || items.length <= 1) { size = Math.max(size, 22); break; }
-      items.pop();
+    frame(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'));
+  }
+
+  const lineItems = (k) => (val('p3.items') || (cur.filledFor ? '' : SAMPLE[k])).split('\n').map(l => l.split('|').map(x => x.trim())).filter(l => l[0]);
+  // Tümcel: the night's four sentences. Over each, at its top left, what kind
+  // of saying it is (and how many players found it, at the other end); under
+  // it, after a dash, whose it is.
+  const KINDS = { 'ezgi': 'Ezgi', 'yazılı': 'Yazı', 'sözlü': 'Söz', 'halk ağzı': 'Ağız' };
+  function drawQuoteM(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    // A day saved with the longer names still prints the short ones.
+    const all = lineItems('tumcel').slice(0, 4).map(([x, who, kind, pct]) => [x, who, KINDS[(kind || '').toLocaleLowerCase('tr-TR')] || kind, pct]);
+    const WHO = 21, TAG = 36, UNDER = 24, FOOT = 42, stat = val('p3.stat'), B = IN.b - (stat ? 84 : 0); let size, L, need;
+    for (size = 60; size > 28; size--) {
+      font(ctx, 800, size); tracking(ctx, -0.03, size);
+      L = all.map(([x]) => wrap(ctx, `“${x.replace(/\.$/, '')}”`, IN.w));
+      need = L.reduce((h, l, i) => h + l.length * size * 1.12 + (all[i][2] || all[i][3] ? TAG + UNDER : 0) + (all[i][1] ? FOOT : 0), 0);
+      if (need + (all.length - 1) * 64 <= B - IN.y && L.every(l => l.length <= 3)) break;
     }
     noTracking(ctx);
-
-    items.forEach((it, i) => {
-      const L = layout[i], x = M, w = W - 2 * M;
-      // The house card: ink on three sides, a heavier foot it stands on,
-      // and a flag down its leading edge.
-      ctx.fillStyle = t.cardEdge; ctx.fillRect(x, y, w, L.h + 4);
-      ctx.fillStyle = t.card; ctx.fillRect(x + 3, y + 3 + BAR, w - 6, L.h - 5 - BAR);
-      // The wrong card is set apart: a gray flag and a gray bar, not red.
-      ctx.fillStyle = it.wrong ? t.cardMuted : t.flag; ctx.fillRect(x + 3, y + 3 + BAR, 10, L.h - 5 - BAR);
-      // The pick rate: the card's own top edge painted red from the left,
-      // as far as the share of players who picked it — the scoreboard's
-      // bars, drawn on the card's edge.
-      if (it.pct != null) { ctx.fillStyle = it.wrong ? t.cardMuted : RED; ctx.fillRect(x, y, w * it.pct / 100, 3 + BAR); }
-      const tx = x + 3 + 10 + pad;
-      let ty = y + BAR + pad + 18;
-      font(ctx, 800, 20); ctx.fillStyle = t.cardLabel;
-      const lab = up(it.label || label || String(i + 1).padStart(2, '0'));
-      const ww = up(it.wrongWord || 'GEÇMİŞ');
-      drawSpaced(ctx, it.wrong ? (it.label ? `${ww} · ${lab}` : ww) : lab, tx, ty, 4.4);
-      if (it.pct != null || it.right) {
-        font(ctx, 800, 20); ctx.fillStyle = t.cardLabel;
-        drawSpaced(ctx, it.pct != null ? `%${it.pct} ${it.wrong ? 'SEÇTİ' : 'BİLİNDİ'}` : up(it.right), x + w - 3 - pad, ty, 4.4, 'right');
+    const gap = all.length > 1 ? Math.min(120, (B - IN.y - need) / (all.length - 1)) : 0;
+    let y = IN.y + (B - IN.y - need - gap * (all.length - 1)) / 2;
+    all.forEach(([, who, kind, pct], i) => {
+      if (i) { ctx.fillStyle = t.hair; ctx.fillRect(IN.x, y - gap / 2, IN.w, 2); }
+      if (kind) {
+        font(ctx, 800, WHO); const tw = spacedWidth(ctx, up(kind), 3) + 26;
+        ctx.fillStyle = t.hex || INK; ctx.fillRect(IN.x, y, tw, TAG);
+        ctx.fillStyle = '#ffffff'; drawSpaced(ctx, up(kind), IN.x + 13, y + TAG / 2 + WHO * 0.36, 3);
       }
-      ty += 18;
-      font(ctx, 700, size); tracking(ctx, -0.01, size); ctx.fillStyle = t.cardText;
-      L.lines.forEach((l, j) => ctx.fillText(l, tx, ty + size + j * size * 1.22));
-      noTracking(ctx);
-      const footY = ty + size + (L.lines.length - 1) * size * 1.22 + size * 0.9 + 6;
-      if (preset === 'etkinlik' || preset === 'hafta') {
-        // An evening's foot: the district, then the place beside it, both in
-        // the label's spaced capitals and the card's ink (the red is kept for
-        // the day, time and date on top) — the district bold, the place light.
-        let fx = tx;
-        if (it.district) {
-          font(ctx, 800, 20); ctx.fillStyle = t.cardText;
-          fx += drawSpaced(ctx, up(it.district), fx, footY, 4.4) + 18;
-        }
-        if (it.src) {
-          font(ctx, 500, 20); ctx.fillStyle = t.cardText;
-          drawSpaced(ctx, up(it.src), fx, footY, 4.4);
-        }
-      } else if (it.src) {
-        font(ctx, 600, Math.round(size * 0.72)); ctx.fillStyle = t.cardMuted;
-        ctx.fillText('— ' + it.src, tx, footY);
+      if (pct) { font(ctx, 900, 40); tracking(ctx, -0.03, 40); ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'right'; ctx.fillText(pct, IN.x + IN.w, y + TAG / 2 + 14); ctx.textAlign = 'left'; noTracking(ctx); }
+      if (kind || pct) y += TAG + UNDER;
+      font(ctx, 800, size); tracking(ctx, -0.03, size); ctx.fillStyle = t.head || t.fg;
+      L[i].forEach((l, j) => ctx.fillText(l, IN.x, y + size * 0.78 + j * size * 1.12)); noTracking(ctx);
+      y += L[i].length * size * 1.12;
+      if (who) {
+        const line = `— ${up(who)}`; let z = WHO; do { font(ctx, 800, z); } while (z > 12 && spacedWidth(ctx, line, z * 0.16) > IN.w && z--);
+        ctx.fillStyle = t.fg; drawSpaced(ctx, line, IN.x, y + 30, z * 0.16); y += FOOT;
       }
-      y += L.h + gap;
+      y += gap;
     });
-
-    if (stat) statLine(ctx, t, stat);
-    footer(ctx, t);
+    if (stat) statFoot(ctx, t, stat, IN.b, 24);
+    frame(ctx, t, valOr('p3.kicker', 'TÜMCEL'), val('p3.date'));
+  }
+  // The evenings ahead, each on the app's own card: the torn-off calendar
+  // leaf (month, day, weekday, hour), then the district, the name, the place.
+  function drawEventsM(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const all = lineItems('etkinlik'), top = all.slice(0, 3), GAP = 30, LW = 150, FOOT = 6;
+    const y0 = manset(ctx, t, val('p3.head'), IN.y, 0, 1) + 66;
+    const h = Math.min(262, (IN.b - y0 - GAP * (top.length - 1)) / top.length);
+    top.forEach(([name, ...rest], i) => {
+      const y = y0 + i * (h + GAP), when = rest.find(x => /\d{1,2}:\d{2}/.test(x)) || '', place = rest.find(x => x && x !== when) || '';
+      const m = when.split('·').map(x => x.trim()), dm = (m[0] || '').match(/^(\d+)\s+(\S+)\s*(.*)$/) || [];
+      ctx.fillStyle = INK; ctx.fillRect(IN.x, y, IN.w, h);
+      ctx.fillStyle = PAPER; ctx.fillRect(IN.x + 3, y + 3, IN.w - 6, h - 6 - FOOT);
+      const lx = IN.x + 3, ly = y + 3, lh = h - 6 - FOOT, cx = lx + LW / 2, TOP = 42, HR = 48;
+      if (dm[1]) {
+        ctx.fillStyle = RED; ctx.fillRect(lx, ly, LW, TOP);
+        font(ctx, 800, 21); ctx.fillStyle = '#ffffff'; drawSpaced(ctx, up(dm[2]), cx, ly + TOP / 2 + 8, 3, 'center');
+        const mid = ly + TOP + (lh - TOP - HR) / 2;
+        font(ctx, 900, 78); tracking(ctx, -0.04, 78); ctx.fillStyle = INK; ctx.textAlign = 'center';
+        ctx.fillText(dm[1], cx - 1, mid + 17); noTracking(ctx); ctx.textAlign = 'left';
+        font(ctx, 800, 17); drawSpaced(ctx, up(dm[3]), cx, mid + 48, 1.4, 'center');
+        ctx.fillRect(lx, ly + lh - HR, LW, 3); ctx.fillRect(lx + LW, ly, 3, lh);
+        font(ctx, 900, 27); noTracking(ctx); ctx.textAlign = 'center'; ctx.fillText(m[1] || '', cx, ly + lh - HR / 2 + 11); ctx.textAlign = 'left';
+      }
+      const tx = lx + (dm[1] ? LW + 32 : 30), tw = IN.x + IN.w - 28 - tx;
+      const f = fit(ctx, name, 800, 42, 26, tw, 2, -0.025), nb = m[2] || '', fh = f.lines.length * f.size * 1.14;
+      let ty = ly + (lh - (nb ? 38 : 0) - fh - (place ? 38 : 0)) / 2;
+      if (nb) { font(ctx, 800, 21); noTracking(ctx); ctx.fillStyle = RED; drawSpaced(ctx, up(nb), tx, ty + 16, 3.6); ty += 38; }
+      font(ctx, 800, f.size); tracking(ctx, -0.025, f.size); ctx.fillStyle = INK;
+      f.lines.forEach((l, j) => ctx.fillText(l, tx, ty + f.size * 0.82 + j * f.size * 1.14)); noTracking(ctx); ty += fh;
+      if (place) { const pf = fit(ctx, place, 600, 25, 18, tw, 1, 0); ctx.fillStyle = '#5c5a55'; ctx.fillText(pf.lines[0] || '', tx, ty + 30); noTracking(ctx); }
+    });
+    frame(ctx, t, valOr('p3.kicker', 'ETKİNLİKLER'), val('p3.date'));
   }
 
-  const DRAW = { 1: drawWord, 2: drawBoard, 3: drawCards };
+  // How many guesses the day's word took: a bar per number of guesses, X for
+  // those who did not find it.
+  function drawDistM(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const rows = lineItems('dagilim').map(([k, n]) => ({ k: up(k), n: parseInt(n, 10) || 0 })), stat = val('p3.stat');
+    const y = manset(ctx, t, valOr('p3.head', 'Kaç tahminde bulundu?'), IN.y, 0, 2) + 92;
+    const step = Math.min(104, (IN.b - (stat ? 74 : 0) - y) / Math.max(1, rows.length)), bh = Math.min(48, step * 0.56);
+    const max = Math.max(1, ...rows.map(q => q.n)), x = IN.x + 66, room = IN.w - 66 - 70;
+    rows.forEach((q, i) => {
+      const cy = y + step * i + bh / 2, lead = q.n === max && q.n > 0 && q.k !== 'X';
+      font(ctx, 900, 44); noTracking(ctx); ctx.fillStyle = q.k === 'X' ? t.sub : t.fg; ctx.fillText(q.k, IN.x, cy + 16);
+      const w = Math.max(8, room * q.n / max);
+      ctx.fillStyle = q.n ? (lead ? t.barLead : t.bar) : t.track; ctx.fillRect(x, cy - bh / 2, w, bh);
+      font(ctx, 900, 34); ctx.fillStyle = lead ? (t.head || t.fg) : t.sub; ctx.fillText(String(q.n), x + w + 16, cy + 12);
+    });
+    if (stat) statFoot(ctx, t, stat, IN.b, 24);
+    frame(ctx, t, valOr('p3.kicker', 'SÖZCEL'), val('p3.date'));
+  }
+  // The petek as it stands, every colony one honeycomb.
+  function drawPetekM(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const top = manset(ctx, t, valOr('p3.head', PRESETS.petek['p3.head']), IN.y, 0, 2) + 70, stat = val('p3.stat');
+    const maps = hiveData().maps, fresh = maps.some(m => m.some(c => c[2]));
+    const legend = IN.b - (stat ? 56 : 0);
+    drawMaps(ctx, t, maps, top, fresh ? legend - 60 : legend - 20, { names: val('p3.names'), x: IN.x, w: IN.w });
+    if (fresh) newLegend(ctx, t, legend, IN.x);
+    if (stat) statFoot(ctx, t, stat, IN.b, 24);
+    frame(ctx, t, valOr('p3.kicker', 'PETEK'), val('p3.date'));
+  }
+  // İkilem: four polls, each a line pulled between its two answers.
+  function drawIkilemM(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const polls = lineItems('ikilem').filter(q => q.length >= 3).slice(0, 4), stat = val('p3.stat');
+    const y0 = manset(ctx, t, val('p3.head'), IN.y, 0, 2) + 80, step = (IN.b - (stat ? 60 : 0) - y0) / Math.max(1, polls.length);
+    polls.forEach((q, i) => {
+      const y = y0 + i * step, pc = /\d+/.exec(q[3] || ''), a = pc ? Math.min(100, +pc[0]) : null;
+      const win = a == null || a === 50 ? -1 : a > 50 ? 0 : 1;
+      const f = fit(ctx, q[0], 700, 27, 18, IN.w, 1, 0); ctx.fillStyle = t.sub; ctx.fillText(f.lines[0] || '', IN.x, y + 22);
+      const words = a == null ? [q[1], q[2]] : [`${q[1]} %${a}`, `%${100 - a} ${q[2]}`];
+      let z = 46; const wide = () => { font(ctx, 900, z); tracking(ctx, -0.03, z); return ctx.measureText(words[0]).width + ctx.measureText(words[1]).width + 36; };
+      while (z > 22 && wide() > IN.w) z--;
+      font(ctx, 900, z); tracking(ctx, -0.03, z);
+      [0, 1].forEach(k => { ctx.textAlign = k ? 'right' : 'left'; ctx.fillStyle = win === k || win < 0 ? (t.head || t.fg) : t.sub; ctx.fillText(words[k], k ? IN.x + IN.w : IN.x, y + 74); });
+      ctx.textAlign = 'left'; noTracking(ctx);
+      const c = IN.w * (a == null ? 50 : a) / 100;
+      ctx.fillStyle = win === 0 ? t.barLead : t.sub; ctx.fillRect(IN.x, y + 94, Math.max(0, c - 4), 12);
+      ctx.fillStyle = win === 1 ? t.barLead : t.sub; ctx.fillRect(IN.x + c + 4, y + 94, Math.max(0, IN.w - c - 4), 12);
+    });
+    if (stat) statFoot(ctx, t, stat, IN.b, 24);
+    frame(ctx, t, valOr('p3.kicker', 'İKİLEM'), val('p3.date'));
+  }
+  // Çengel's clues with their answers, or a free list: up to four lines, what
+  // follows the bar set under each.
+  function drawPairsM(ctx, t, preset) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const top = lineItems(preset).slice(0, 4), stat = val('p3.stat'), B = IN.b - (stat ? 72 : 20);
+    const y0 = manset(ctx, t, val('p3.head'), IN.y, 0, 2) + 88; let size, L, h;
+    for (size = 42; size > 22; size--) {
+      font(ctx, 700, size); tracking(ctx, -0.015, size); L = top.map(q => wrap(ctx, q[0], IN.w));
+      h = L.reduce((a, l, i) => a + l.length * size * 1.22 + (top[i][1] ? 46 : 0), 0) + (top.length - 1) * 76;
+      if (y0 + h <= B) break;
+    }
+    noTracking(ctx); let y = y0;
+    top.forEach((q, i) => {
+      if (i) { ctx.fillStyle = t.hair; ctx.fillRect(IN.x, y + 38, IN.w, 2); y += 76; }
+      font(ctx, 700, size); tracking(ctx, -0.015, size); ctx.fillStyle = t.fg;
+      L[i].forEach((l, j) => ctx.fillText(l, IN.x, y + size * 0.8 + j * size * 1.22)); noTracking(ctx); y += L[i].length * size * 1.22;
+      if (q[1]) { font(ctx, 800, 26); ctx.fillStyle = t.kick; drawSpaced(ctx, up(q[1]), IN.x, y + 32, 4.6); y += 46; }
+    });
+    if (stat) statFoot(ctx, t, stat, IN.b, 24);
+    frame(ctx, t, valOr('p3.kicker', 'İSTANBULITE'), val('p3.date'));
+  }
+
+  // 3 · Güncel: the headline and the events as headlines of their own. The
+  // share who knew each one stands beside it.
+  function drawCardsM(ctx, t) {
+    const preset = val('p3.preset') || 'guncel';
+    if (preset === 'tumcel') return drawQuoteM(ctx, t);
+    if (preset === 'etkinlik') return drawEventsM(ctx, t);
+    if (preset === 'dagilim') return drawDistM(ctx, t);
+    if (preset === 'petek') return drawPetekM(ctx, t);
+    if (preset === 'ikilem') return drawIkilemM(ctx, t);
+    if (preset !== 'guncel') return drawPairsM(ctx, t, preset);
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const items = (val('p3.items') || (cur.filledFor ? '' : SAMPLE.guncel)).split('\n').map(l => l.trim()).filter(Boolean).map((l, k) => {
+      const [x, ...rest] = l.split('|').map(q => q.trim()), pm = rest.join(' ').match(/%\s*(\d{1,3})/);
+      const bad = rest.find(q => /^(yanl[ıi]ş|ge[çc]m[iİı]ş)$/i.test(q) || /^!\S/.test(q));
+      return { t: x, k, pct: pm ? +pm[1] : null, bad: bad ? up(bad.replace(/^!/, '')) : '' };
+    }).sort((a, b) => (!!a.bad - !!b.bad) || ((b.pct ?? -1) - (a.pct ?? -1)) || a.k - b.k);
+    // Four on the front page, set as lines and not as cards; the wrong one is
+    // told in the frame.
+    const good = items.filter(i => !i.bad), wrong = items.find(i => i.bad), top = good.slice(0, 4);
+    let y = manset(ctx, t, val('p3.head'), IN.y, 0, 2) + 88;
+    const pc = top.some(i => i.pct != null) ? 130 : 0, stat = val('p3.stat'); let GAP = 42, size, L;
+    for (size = 40; size > 24; size -= 1) {
+      GAP = size > 34 ? 42 : 34;
+      font(ctx, 700, size); tracking(ctx, -0.015, size);
+      L = top.map(i => wrap(ctx, i.t.replace(/\.$/, ''), IN.w - pc));
+      if (y + L.reduce((a, l) => a + l.length * size * 1.24, 0) + 2 * GAP * (top.length - 1) + (stat ? 72 : 30) <= IN.b) break;
+    }
+    noTracking(ctx);
+    top.forEach((it, i) => {
+      if (i) { ctx.fillStyle = t.hair; ctx.fillRect(IN.x, y, IN.w, 2); y += GAP; }
+      font(ctx, 700, size); tracking(ctx, -0.015, size); ctx.fillStyle = t.fg;
+      L[i].forEach((l, j) => ctx.fillText(l, IN.x, y + size * 0.8 + j * size * 1.24)); noTracking(ctx);
+      if (it.pct != null) {
+        font(ctx, 900, 44); tracking(ctx, -0.03, 44); ctx.fillStyle = t.accent; ctx.textAlign = 'right';
+        ctx.fillText(`%${it.pct}`, IN.x + IN.w, y + size * 0.86); ctx.textAlign = 'left'; noTracking(ctx);
+      }
+      y += L[i].length * size * 1.24 + GAP - size * 0.2;
+    });
+    if (stat) statFoot(ctx, t, stat, IN.b, 24);
+    frame(ctx, t, valOr('p3.kicker', 'GÜNCEL'), val('p3.date'));
+  }
+
+  // Six posts a day, two rows: 1 word · 2 map · 3 Güncel over 4 Tümcel ·
+  // 5 players or districts · 6 the day's subject. Three drawings make all six.
+  const DRAW = { 1: drawWordM, 2: drawBoardM, 3: drawCardsM, 4: drawCardsM, 5: drawBoardM, 6: drawCardsM };
+  // Posts 4 and 6 are written like post 3 and post 5 like post 2, so each is
+  // drawn by handing its own fields over under the names the drawing reads.
+  // Post 5 keeps post 2's numbers: one scoreboard, seen twice.
+  function asDrawn(n, S) {
+    const to = n === 5 ? 'p2.' : n === 4 || n === 6 ? 'p3.' : '';
+    if (!to) return S;
+    const o = { ...S }, from = `p${n}.`;
+    if (to === 'p3.') Object.keys(o).forEach(k => { if (k.startsWith('p3.')) delete o[k]; });
+    Object.keys(S).forEach(k => { if (k.startsWith(from)) o[to + k.slice(3)] = S[k]; });
+    return o;
+  }
   // The colour post n wears today: its own pin, or the scheme's.
   function themeOf(n, S) {
     const pin = (S || state)[`p${n}.color`];
@@ -1549,7 +1285,23 @@
   }
 
   // ── Wiring ──
-  const POSTS = [{ n: 1, slug: 'sozcuk' }, { n: 2, slug: 'skor' }, { n: 3, slug: 'oyun' }];
+  // Posts 4 and 6 are post 3's own form, once more each.
+  [[4, 'Tümcel', 'Gecenin dört tümcesi. Her satır: <i>tümce | kimin | türü | %60</i>. Oran, o tümceyi bulanların payı.'],
+    [6, 'Günün konusu', 'Paylaşım gününe göre kendisi seçer. <b>Pazartesi</b> haftanın etkinlikleri, <b>salı ve cumartesi</b> Sözcel kaç tahminde bulundu, <b>çarşamba</b> sıradaki etkinlikler, <b>perşembe ve pazar</b> petek, <b>cuma</b> hafta sonu etkinlikleri. O gün için veri yoksa sıradaki dolu olana geçer.']
+  ].forEach(([n, title, sub]) => {
+    const c = document.querySelector('[data-post="3"]').cloneNode(true);
+    c.dataset.post = n;
+    c.querySelectorAll('[data-k]').forEach(f => { f.dataset.k = f.dataset.k.replace('p3.', `p${n}.`); });
+    if (n === 4) { c.querySelector('[data-k="p4.kicker"]').dataset.auto = 'tumce'; delete c.querySelector('[data-k="p4.date"]').dataset.auto; }
+    if (n === 6) delete c.querySelector('[data-k="p6.date"]').dataset.auto;
+    c.querySelector('h2').textContent = title; c.querySelector('.sub').innerHTML = sub;
+    document.getElementById(n === 4 ? 'post4' : 'post6').replaceWith(c);
+  });
+  const POSTS = [{ n: 1, slug: 'sozcel' }, { n: 2, slug: 'harita' }, { n: 3, slug: 'guncel' },
+    { n: 4, slug: 'tumcel' }, { n: 5, slug: 'skor' }, { n: 6, slug: 'konu' }];
+  // Instagram puts the newest first, so the last post is uploaded first.
+  const turn = (p) => POSTS.length + 1 - p.n;
+  const badge = (p) => `${p.n} · ${themeOf(p.n).name} · Yükleme sırası ${turn(p)}`;
   POSTS.forEach(p => {
     p.section = document.querySelector(`[data-post="${p.n}"]`);
     p.canvas = p.section.querySelector('canvas');
@@ -1574,12 +1326,15 @@
   const fields = [...document.querySelectorAll('[data-k]')];
   function fillForm() {
     fields.forEach(f => { f.value = state[f.dataset.k] ?? ''; });
-    document.querySelectorAll('#p3-presets button').forEach(b => b.classList.toggle('on', b.dataset.preset === state['p3.preset']));
+    [3, 4, 6].forEach(n => {
+      const sec = document.querySelector(`[data-post="${n}"]`), key = state[`p${n}.preset`];
+      sec.querySelectorAll('[data-preset]').forEach(b => b.classList.toggle('on', b.dataset.preset === key));
+      sec.querySelector(`[data-k="p${n}.items"]`).placeholder = SAMPLE[key || 'guncel'] || '';
+    });
     document.querySelectorAll('#schemes button').forEach(b => b.classList.toggle('on', b.dataset.scheme === state.scheme));
-    document.querySelector('[data-k="p3.items"]').placeholder = SAMPLE[state['p3.preset'] || 'guncel'] || '';
     document.getElementById('auto-players').checked = !!state.autoPlayers;
     POSTS.forEach(p => {
-      p.section.querySelector('.k').textContent = `${p.n} · ${themeOf(p.n).name}`;
+      p.section.querySelector('.k').textContent = badge(p);
     });
   }
 
@@ -1590,9 +1345,9 @@
     if (queued) return; queued = true;
     requestAnimationFrame(() => {
       queued = false;
+      POSTS.forEach(p => { cur = asDrawn(p.n, state); curPost = p.n; p.ctx.save(); DRAW[p.n](p.ctx, themeOf(p.n)); p.ctx.restore(); });
       cur = state;
-      POSTS.forEach(p => { curPost = p.n; p.ctx.save(); DRAW[p.n](p.ctx, themeOf(p.n)); p.ctx.restore(); });
-      POSTS.forEach(p => { p.section.querySelector('.k').textContent = `${p.n} · ${themeOf(p.n).name}`; });
+      POSTS.forEach(p => { p.section.querySelector('.k').textContent = badge(p); });
       paintGrid();
     });
   }
@@ -1602,17 +1357,20 @@
   const spare = document.createElement('canvas'); spare.width = W; spare.height = H;
   function drawTo(n, themeKey, over) {
     const ctx = spare.getContext('2d');
-    cur = Object.assign({}, state, over || {});
+    cur = asDrawn(n, Object.assign({}, state, over || {}));
     curPost = n; ctx.save(); DRAW[n](ctx, THEMES[themeKey]); ctx.restore();
     cur = state;
     return spare;
   }
 
-  // The grid: this day's row on top (the form as it stands), and the three
+  // The grid: this day's two rows on top (the form as it stands), and the two
   // days before it under it, each drawn from THAT day's own data, fetched
   // once and kept for the session. Signed out there is no data to read, so
   // those rows repeat this day's posts and say they are only a colour sample.
-  const GRID_DAYS = 4;
+  const GRID_DAYS = 3;
+  // The profile shows the window, as the post is zoomed there by hand.
+  const small = document.createElement('canvas'); small.width = 324; small.height = 432;
+  const cropped = (c) => { small.getContext('2d').drawImage(c, WIN.x, WIN.y, WIN.w, WIN.h, 0, 0, small.width, small.height); return small.toDataURL('image/jpeg', 0.8); };
   const dayCache = new Map();   // iso → { promise, data }
   function pastDay(iso) {
     if (!dayCache.has(iso)) {
@@ -1629,17 +1387,17 @@
     gridTimer = setTimeout(() => {
       const box = document.getElementById('igrid');
       const base = state.gameDate || isoOf(istToday());
-      const parts = [];
+      const parts = ['1-gunluk', '2-haftalik', '3-aylik'].map(f => `<img alt="" src="brand/instagram-sabit/${f}.png?v=2">`);
       for (let k = 0; k < GRID_DAYS; k++) {
         const iso = addDays(base, -k), d = fromIso(iso);
         const real = k === 0 || !!session;
         const over = k === 0 ? null : (session ? pastDay(iso) : null);
         parts.push(`<div class="day">${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}` +
-          (k ? (real ? (over ? '' : ' · yükleniyor…') : ' · renk örneği, aynı içerik') : ' · BU ÜÇLÜ') + '</div>');
-        for (let n = 1; n <= 3; n++) {
+          (k ? (real ? (over ? '' : ' · yükleniyor…') : ' · renk örneği, aynı içerik') : ' · BU ALTI') + '</div>');
+        for (let n = 1; n <= POSTS.length; n++) {
           const pin = state[`p${n}.color`];
           const key = k === 0 && pin && pin !== 'auto' ? pin : themeFor(state.scheme, iso, n);
-          const src = k && session && !over ? BLANK_IMG : drawTo(n, key, over).toDataURL('image/jpeg', 0.6);
+          const src = k && session && !over ? BLANK_IMG : cropped(drawTo(n, key, over));
           parts.push(`<img alt="" src="${src}">`);
         }
       }
@@ -1657,30 +1415,25 @@
   // Bumped by every preset press, day change and full fill: a pending
   // Etkinlikler/Tahminler fill applies its answer only if nothing has moved.
   let p3Seq = 0;
-  document.getElementById('p3-presets').addEventListener('click', (e) => {
+  [3, 4, 6].forEach(n => document.querySelector(`[data-post="${n}"] .presets`).addEventListener('click', (e) => {
     const b = e.target.closest('[data-preset]'); if (!b) return;
-    const key = b.dataset.preset;
-    if (key !== state['p3.preset'] && val('p3.items') && !confirm('Kartlar silinsin ve şablon değişsin mi?')) return;
-    Object.assign(state, presetFor(key, state.gameDate), { 'p3.preset': key });
+    const key = b.dataset.preset, own = `p${n}.preset`;
+    if (key !== state[own] && String(state[`p${n}.items`] || '').trim() && !confirm('İçerik silinsin ve şablon değişsin mi?')) return;
+    Object.assign(state, inPost(n, { ...presetFor(key), 'p3.preset': key }));
     save(); fillForm(); render();
-    // The two that are made of data fill themselves for the game day. They
-    // fill a scratch object and apply it only if this is still the request
-    // that counts — same day, same preset, and no newer press or day change
-    // since (p3Seq) — so a slow answer can never overwrite a newer choice.
-    const seq = ++p3Seq;
-    const fill = { etkinlik: fillEvents, dagilim: fillDist, petek: fillPetek, hafta: fillWeek, ikilem: fillIkilem }[key];
-    if (fill && session && state.gameDate) {
-      const day = state.gameDate, T = {};
-      const current = () => seq === p3Seq && state.gameDate === day && state['p3.preset'] === key;
-      fill(day, T, []).then(n => {
-        if (!current()) return;
-        if (key === 'etkinlik' && n === 0) { say('<span class="warn">Bu hafta etkinlik yok.</span>'); return; }
-        if (key === 'ikilem' && n === 0) { say('<span class="warn">İkilem: bu günün anketleri okunamadı.</span>'); return; }
-        if (key === 'petek' && n === 0) { say('<span class="warn">Petekte henüz kimse yok.</span>'); return; }
-        Object.assign(state, T); save(); fillForm(); render();
-      }).catch(e => { if (current()) say(`<span class="warn">Okunamadı: ${(e && e.message) || e}</span>`); });
-    }
-  });
+    // A template made of data fills itself for the game day, into a scratch
+    // object applied only if this is still the request that counts (p3Seq),
+    // so a slow answer can never overwrite a newer choice.
+    const seq = ++p3Seq, fill = SUBJECTS[key];
+    if (!fill || !session || !state.gameDate) return;
+    const day = state.gameDate, T = {}, N = [];
+    const current = () => seq === p3Seq && state.gameDate === day && state[own] === key;
+    fill(day, T, N).then(ok => {
+      if (!current()) return;
+      if (!ok) { say(N.join('<br>') || '<span class="warn">Bu gün için veri yok.</span>'); return; }
+      Object.assign(state, inPost(n, T)); save(); fillForm(); render();
+    }).catch(err => { if (current()) say(`<span class="warn">Okunamadı: ${(err && err.message) || err}</span>`); });
+  }));
   document.getElementById('schemes').addEventListener('click', (e) => {
     const b = e.target.closest('[data-scheme]'); if (!b) return;
     state.scheme = b.dataset.scheme; save(); fillForm(); render();
@@ -1853,6 +1606,26 @@
   // each game scored by its own ladder, the first solvers' bonuses and the
   // Sözcü's credit included — the same sum the app's own board makes —
   // then summed by district.
+  const NUM = ['', 'bir', 'iki', 'üç', 'dört', 'beş'];
+  function shoreHead([w, e], before, over, first) {
+    if (w === e) return 'İki yaka başa baş';
+    const k = w > e ? 0 : 1, lead = ['Avrupa', 'Anadolu'][k], other = ['Avrupa', 'Anadolu'][1 - k];
+    if (over) return `Haftayı ${lead} kazandı`;
+    if (first) return `Haftaya ${lead} önde başladı`;
+    const now = [w, e][k] / (w + e);
+    if (before && before[0] !== before[1] && before[k] < before[1 - k]) return `${lead} öne geçti`;
+    if (now < 0.55) return `${lead} kıl payı önde`;
+    const was = before && before[0] + before[1] ? before[k] / (before[0] + before[1]) : now;
+    if (now - was >= 0.04) return `${lead} farkı açıyor`;
+    if (was - now >= 0.04) return `${other} farkı kapatıyor`;
+    return `${lead} haftayı önde götürüyor`;
+  }
+  function playerHead(list, over) {
+    const [a, b] = list, gap = b ? a.pts - b.pts : 0;
+    if (b && !gap) return `${a.nm} ile ${b.nm} başa baş`;
+    if (over) return `Haftanın oyuncusu ${a.nm}`;
+    return b && gap <= 5 ? `${a.nm} ${NUM[gap] || gap} puanla önde` : `${a.nm} zirvede`;
+  }
   async function fillBoard(D, S, N) {
     const SB = window.IstScoreboard;
     const mon = mondayOf(D);
@@ -1882,11 +1655,24 @@
       S['p2.districts'] = ''; return;
     }
     S['p2.districts'] = dist.map(([id, p]) => `${names[id] || id} ${p}`).join('\n');
-    const leader = names[dist[0][0]] || dist[0][0];
-    const sunday = fromIso(D).getUTCDay() === 0;
-    S['p2.head'] = dist.length > 1 && dist[0][1] === dist[1][1]
-      ? `${leader} ile ${names[dist[1][0]] || dist[1][0]} başa baş.`
-      : (sunday ? `Haftayı ${leader} kazandı.` : `Bu hafta ${leader} önde.`);
+    const leader = names[dist[0][0]] || dist[0][0], sunday = isSunday(D);
+    // The map's headline says what its line shows: which shore is ahead, and
+    // whether that has changed since the day before.
+    const shores = (pairs) => pairs.reduce((a, [id, n]) => { a[EAST.has(id) ? 1 : 0] += n; return a; }, [0, 0]);
+    let before = null;
+    if (dates.length > 1) {
+      const y = await SB.totals(sb, dates.slice(0, -1)).catch(() => null);
+      if (y && !y.error) before = shores([...y.scores].map(([uid, v]) => [v.neighborhood || prof.get(uid)?.neighborhood, v.score]).filter(q => q[0]));
+    }
+    S['p2.style'] = 'yaka';
+    S['p2.head'] = shoreHead(shores(dist), before, sunday, dates.length === 1);
+    const distHead = dist.length > 1 && dist[0][1] === dist[1][1]
+      ? `${leader} ile ${names[dist[1][0]] || dist[1][0]} başa baş`
+      : (sunday ? `Haftayı ${leader} kazandı` : `Bu hafta ${leader} önde`);
+    // Post 5 takes turns: the districts on three days, the players on four.
+    const byDistrict = [3, 5, 0].includes(fromIso(addDays(D, 1)).getUTCDay());
+    S['p5.style'] = byDistrict ? '' : 'oyuncu'; S['p5.head'] = distHead;
+    const top5 = [];
     if (state.autoPlayers) {
       // The admin's points stay in their district above; they are only
       // left out of the list of players (IstScoreboard.offPlayers).
@@ -1900,12 +1686,15 @@
         const first = String(p.first_name || 'Anonim').trim().split(/\s+/)[0];
         const nm = first.charAt(0).toLocaleUpperCase('tr-TR') + first.slice(1).toLocaleLowerCase('tr-TR');
         const nb = names[s.nb || p.neighborhood] || '';
+        top5.push({ nm, pts: s.pts });
         const line = `${nb ? trFrom(nb) + ' ' : ''}${nm}`;
         return `${line} ${s.pts}`;
       }).join('\n');
     } else {
       S['p2.players'] = '';
     }
+    if (!top5.length) S['p5.style'] = '';
+    else if (!byDistrict) S['p5.head'] = playerHead(top5, sunday);
   }
 
   // İkilem's four polls and their splits (db/ikilem.sql).
@@ -1927,35 +1716,60 @@
     return data.polls.length;
   }
 
-  // The second game of the night: the lineup's game that is not Sözcel.
-  async function fillSecond(D, S, N) {
+  // The day's other games. Güncel stands in post 3 and Tümcel in post 4
+  // whenever they are in the lineup; another game takes the place left empty,
+  // and with none left the place takes a subject of the day's own.
+  const into = async (n, S, fn) => { const T = {}; const ok = await fn(T); if (ok) Object.assign(S, inPost(n, T)); return ok; };
+  async function fillGames(D, S, N) {
     const { data: slots } = await sb.from('game_night_slots').select('slot, game').eq('game_date', D).order('slot');
-    const lineup = slots && slots.length ? slots.map(s => s.game).filter(Boolean) : ['sozcel', 'tumcel'];
-    const game = lineup.find(g => g !== 'sozcel');
-    // No second game that night: the week's evenings, or failing those, how
-    // many guesses the day's word took — the dark post is never left empty.
-    if (!game) {
-      // The week's last night: the row is posted on Monday, and its dark
-      // post opens the new week (the petek is still a button away).
-      if (isSunday(D)) {
-        await fillWeek(D, S, N);
-        N.push('O gün Sözcel dışında oyun yok ve hafta bitti: 3. post yeni hafta.');
-        return;
-      }
-      const n = await fillEvents(D, S, N);
-      if (!n) await fillDist(D, S, N);
-      N.push(`O gün Sözcel dışında oyun yok: 3. post ${n ? 'haftanın etkinlikleri' : 'Sözcel\'in tahminleri'}.`);
-      return;
+    const left = (slots && slots.length ? slots.map(q => q.game).filter(Boolean) : ['sozcel', 'tumcel']).filter(g => g !== 'sozcel');
+    const take = (g) => { const k = left.indexOf(g); return k < 0 ? null : left.splice(k, 1)[0]; };
+    const plan = [[3, take('guncel')], [4, take('tumcel')]];
+    for (const [n, own] of plan) {
+      const game = own || left.shift();
+      if (game && await into(n, S, T => fillGame(game, D, T, N))) continue;
+      const got = await firstOf(n, D, S, N, ['etkinlik', 'dagilim', 'petek']);
+      N.push(`O gün ${n === 3 ? 'Güncel' : 'Tümcel'} yok: ${n}. post ${SUBJECT_NAMES[got] || 'boş'}.`);
     }
+  }
+  // What post 6 is about, by the day it is posted (the day after the game's).
+  const TOPICS = {
+    1: ['etkinlik', 'petek', 'dagilim'], 2: ['dagilim', 'etkinlik', 'petek'], 3: ['sirada', 'petek', 'dagilim'],
+    4: ['petek', 'etkinlik', 'dagilim'], 5: ['haftasonu', 'etkinlik', 'petek', 'dagilim'],
+    6: ['dagilim', 'etkinlik', 'petek'], 0: ['petek', 'etkinlik', 'dagilim']
+  };
+  const SUBJECT_NAMES = { etkinlik: 'haftanın etkinlikleri', sirada: 'sıradaki etkinlikler', haftasonu: 'hafta sonu etkinlikleri', petek: 'petek', dagilim: 'Sözcel\'in tahminleri' };
+  async function fillTopic(D, S, N) {
+    const got = await firstOf(6, D, S, N, TOPICS[fromIso(addDays(D, 1)).getUTCDay()]);
+    N.push(`6. post: ${SUBJECT_NAMES[got] || 'boş, bugün için veri yok'}.`);
+  }
+  // The first of these that has something to say, never what another post says.
+  async function firstOf(n, D, S, N, list) {
+    const taken = [3, 4, 6].filter(m => m !== n && (S[`p${m}.items`] || S[`p${m}.hive`])).map(m => S[`p${m}.preset`]);
+    for (const key of list) {
+      if (taken.includes(key === 'sirada' || key === 'haftasonu' ? 'etkinlik' : key)) continue;
+      if (await into(n, S, T => SUBJECTS[key](D, T, N)).catch(() => false)) return key;
+    }
+    return '';
+  }
+  const SUBJECTS = {
+    guncel: (D, S, N) => fillGame('guncel', D, S, N), tumcel: (D, S, N) => fillGame('tumcel', D, S, N),
+    cengel: (D, S, N) => fillGame('bulmaca', D, S, N), ikilem: fillIkilem,
+    etkinlik: fillEvents, dagilim: fillDist, petek: fillPetek,
+    sirada: async (D, S, N) => { const n = await fillEvents(D, S, N); S['p3.head'] = 'Sırada ne var?'; return n; },
+    haftasonu: async (D, S, N) => { const n = await fillEvents(D, S, N, 3); S['p3.head'] = 'Hafta sonu nereye?'; S['p3.date'] = 'HAFTA SONU'; return n; }
+  };
+  // One game's own rows into a post. Answers whether there was anything.
+  async function fillGame(game, D, S, N) {
     const d = fromIso(D);
 
     if (game === 'ikilem') {
-      await fillIkilem(D, S, N);
+      return fillIkilem(D, S, N);
     } else if (game === 'guncel') {
       // `answer_from` is optional (db/guncel_puzzles_v3_question.sql): ask
       // for it, and fall back to the cards alone on a database without it.
       const { data } = await sb.from('guncel_puzzles').select('*').eq('puzzle_date', D).maybeSingle();
-      if (!data) { N.push('<span class="warn">Güncel: bu güne tahta yok.</span>'); return; }
+      if (!data) { N.push('<span class="warn">Güncel: bu güne tahta yok.</span>'); return false; }
       // A card is an answer exactly when the game calls it one (whenOf in
       // guncel.html): dated from the board's answer_from (the day before
       // when it has none) through the board's own day. Asking only for the
@@ -1979,7 +1793,7 @@
         const ansIdx = new Set(ans.map(c => c.i));
         const trap = hasRates ? cards.filter(c => c && c.text && !ansIdx.has(c.i) && (rates.get(c.i) || 0) > 0)
           .sort((a, b) => rates.get(b.i) - rates.get(a.i))[0] : null;
-        Object.assign(S, presetFor('guncel', D), {
+        Object.assign(S, presetFor('guncel'), {
           'p3.preset': 'guncel',
           'p3.date': dayLabel(d),
           'p3.head': IstGuncel.temaTopic(data, false) || IstGuncel.temaQuestion(data, false),
@@ -1989,7 +1803,7 @@
         });
         const { n, w: won } = tally(await results('guncel', [D]));
         S['p3.stat'] = n ? `${n} kişi oynadı · ${won} kişi hepsini buldu` : '';
-        return;
+        return true;
       }
       // The headline names the day the answers are actually dated, not an
       // assumed "day before": a board may be written with the board's own
@@ -1999,16 +1813,15 @@
       const byDate = new Map();
       ans.forEach(c => byDate.set(c.date, (byDate.get(c.date) || 0) + 1));
       const main = [...byDate.keys()].sort((a, b) => byDate.get(b) - byDate.get(a) || (a === yest ? -1 : 1))[0] || yest;
-      const first = [...byDate.keys()].sort()[0] || yest, last = [...byDate.keys()].sort().pop() || yest;
       const kind = IstGuncel.kindOf(data);
-      const head = (kind && IstGuncel.head(kind, D))
-        || (byDate.size > 1 ? spanHead(fromIso(first), fromIso(last)) : eventHead(fromIso(main)));
+      // Only a board about a longer span names it; the ordinary one just asks.
+      const head = (kind && kind !== 'dun' && IstGuncel.head(kind, D)) || PRESETS.guncel['p3.head'];
       // The wrong card most players fell for: the non-answer with the
       // highest pick rate, printed last with its real date and marked GEÇMİŞ.
       const ansIdx = new Set(ans.map(c => c.i));
       const trap = hasRates ? cards.filter(c => c && c.text && !ansIdx.has(c.i) && (rates.get(c.i) || 0) > 0)
         .sort((a, b) => rates.get(b.i) - rates.get(a.i))[0] : null;
-      Object.assign(S, presetFor('guncel', D), {
+      Object.assign(S, presetFor('guncel'), {
         'p3.preset': 'guncel',
         'p3.date': dayLabel(d),
         'p3.head': head,
@@ -2022,20 +1835,31 @@
       const { n, w } = tally(await results('guncel', [D]));
       S['p3.stat'] = n ? `${n} kişi oynadı · ${w} kişi hepsini buldu` : '';
     } else if (game === 'tumcel') {
+      // How many found each saying, off the guesses kept as colours: a row of
+      // one colour is that saying found. A win is all four.
+      const found = {}; let known = 0;
+      const { data: gr } = await sb.from('game_results').select('won, guesses').eq('game', 'tumcel').in('date', [D, seedOf(D)]).gte('attempts', 1);
+      (gr || []).forEach(x => {
+        const rows = Array.isArray(x.guesses) ? x.guesses : null; if (!x.won && !rows) return;
+        known++;
+        ['cat1', 'cat2', 'cat3', 'cat4'].forEach(c => { if (x.won || rows.some(g => Array.isArray(g) && g.length && g.every(v => v === c))) found[c] = (found[c] || 0) + 1; });
+      });
       const { data } = await sb.from('tumcel_puzzles').select('quotes').eq('puzzle_date', D).maybeSingle();
-      if (!data) { N.push('<span class="warn">Tümcel: bu güne bulmaca yok.</span>'); return; }
+      if (!data) { N.push('<span class="warn">Tümcel: bu güne bulmaca yok.</span>'); return false; }
       Object.assign(S, PRESETS.tumcel, {
-        'p3.preset': 'tumcel', 'p3.date': dayLabel(d),
+        'p3.preset': 'tumcel', 'p3.kicker': tumcelKicker(d), 'p3.date': 'TÜMCEL',
         'p3.items': (data.quotes || []).map(q => {
           const text = q.full_quote || (q.fragments || []).map(f => typeof f === 'string' ? f : f.text).join(' ');
-          return q.source ? `${text} | ${q.source}` : text;
+          const kind = { cat1: 'Söz', cat2: 'Ezgi', cat3: 'Yazı', cat4: 'Ağız' }[q.color] || '';
+          const pct = known ? ` | %${Math.round(100 * (found[q.color] || 0) / known)}` : '';
+          return kind ? `${text} | ${q.source || ''} | ${kind}${pct}` : q.source ? `${text} | ${q.source}` : text;
         }).join('\n')
       });
       const { n, w } = tally(await results('tumcel', [D]));
       S['p3.stat'] = n ? `${n} kişi oynadı · ${w} kişi dördünü de buldu` : '';
     } else if (game === 'bulmaca') {
       const { data } = await sb.from('bulmaca_puzzles').select('grid, clues').eq('puzzle_date', D).maybeSingle();
-      if (!data) { N.push('<span class="warn">Çengel: bu güne bulmaca yok.</span>'); return; }
+      if (!data) { N.push('<span class="warn">Çengel: bu güne bulmaca yok.</span>'); return false; }
       const g = data.grid || [], c = data.clues || {};
       const word = (e, dir) => Array.from({ length: e.len }, (_, i) =>
         dir === 'across' ? (g[e.row] || [])[e.col + i] : (g[e.row + i] || [])[e.col]).join('');
@@ -2046,7 +1870,8 @@
       Object.assign(S, PRESETS.cengel, { 'p3.preset': 'cengel', 'p3.date': dayLabel(d), 'p3.items': list.slice(0, 6).join('\n') });
       const { n, w } = tally(await results('bulmaca', [D]));
       S['p3.stat'] = n ? `${n} kişi oynadı · ${w} kişi bitirdi` : '';
-    }
+    } else return false;
+    return true;
   }
 
   // ── The week's evenings, from the day after the game day (the day the row
@@ -2077,8 +1902,8 @@
       hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date(ts)).forEach(x => { p[x.type] = x.value; });
     return p;
   }
-  async function fillEvents(D, S, N) {
-    const from = addDays(D, 1), to = addDays(D, 8);
+  async function fillEvents(D, S, N, days) {
+    const from = addDays(D, 1), to = addDays(D, 1 + (days || 7));
     const { date: edition, missing } = await eventsEdition(from);
     if (!missing && !edition) return 0;
     let q = sb.from('events').select('*');
@@ -2092,7 +1917,7 @@
     if (!list.length) return 0;
     const names = await nbNames();
     Object.assign(S, PRESETS.etkinlik, {
-      'p3.preset': 'etkinlik', 'p3.date': dayLabel(fromIso(D)),
+      'p3.preset': 'etkinlik', 'p3.date': 'BU HAFTA',
       'p3.items': list.map(e => {
         const p = istParts(e.event_date);
         const wd = WEEKDAYS[new Date(Date.UTC(+p.year, +p.month - 1, +p.day)).getUTCDay()];
@@ -2100,32 +1925,11 @@
         const label = `${+p.day} ${MONTHS[+p.month - 1]} ${wd} · ${p.hour}:${p.minute}${nb}`;
         return [String(e.title || '').replace(/\|/g, '/'), e.location ? String(e.location).replace(/\|/g, '/') : '', label]
           .filter(Boolean).join(' | ');
-      }).join('\n'),
-      'p3.stat': `Bu hafta ${list.length} etkinlik · hepsi uygulamada`
+      }).join('\n')
     });
     return list.length;
   }
 
-  // ── The new week: its evenings (fillEvents' own question, from the day
-  // after the game day) as cards, and the week before's winning district
-  // under the headline — read off the scoreboard this row has already
-  // filled, so the two posts can never name different winners. A week with
-  // no evening yet says so on one card rather than going blank. ──
-  async function fillWeek(D, S, N) {
-    const T = {};
-    const n = await fillEvents(D, T, N);
-    const rows = parseRows(S['p2.districts'] || state['p2.districts'] || '');
-    const top = rows[0], tie = rows[1] && top && rows[1].n === top.n;
-    Object.assign(S, presetFor('hafta', D), {
-      'p3.preset': 'hafta',
-      'p3.sub': top && isSunday(D)
-        ? (tie ? `Geçen hafta ${top.name} ile ${rows[1].name} berabere bitirdi.` : `Geçen haftayı ${top.name} kazandı.`)
-        : '',
-      'p3.items': n ? T['p3.items'] : 'Bu hafta henüz etkinlik yok.',
-      'p3.stat': n ? T['p3.stat'] : ''
-    });
-    return 1;
-  }
 
   // ── How many guesses the day's Sözcel word took: each member's best
   // finished result — the guesses it took if they found it, X if not.
@@ -2157,6 +1961,7 @@
         ? `${by.size} kişi oynadı` + (wins.length ? ` · ortalama ${(wins.reduce((a, b) => a + b, 0) / wins.length).toFixed(1).replace('.', ',')} tahmin` : '')
         : ''
     });
+    return by.size;
   }
 
   // ── The petek as it stands right now (admin_hive_cells, db/admin_hive.sql):
@@ -2164,7 +1969,7 @@
   // week's closing picture when it is filled on the Monday after. Whoever
   // joined the petek since the game week's Monday is marked new. ──
   async function fillPetek(D, S, N) {
-    const [c, b] = await Promise.all([sb.rpc('admin_hive_cells'), sb.rpc('admin_hive_bonds')]);
+    const c = await sb.rpc('admin_hive_cells');
     if (c.error) throw c.error;
     const names = await nbNames();
     const since = new Date(`${mondayOf(D)}T00:00:00+03:00`).getTime();
@@ -2177,12 +1982,12 @@
       if (!by.has(r.map_id)) by.set(r.map_id, []);
       by.get(r.map_id).push([r.q, r.r, isNew, first, names[r.neighborhood] || '']);
     });
-    const members = (c.data || []).length, bonds = (b.data || []).length;
+    const members = (c.data || []).length;
     Object.assign(S, PRESETS.petek, {
       'p3.preset': 'petek', 'p3.date': weekLabel(fromIso(D)),
       'p3.head': fresh ? `Petek bu hafta ${fresh} kişi büyüdü.` : PRESETS.petek['p3.head'],
-      'p3.hive': JSON.stringify({ maps: [...by.values()], bonds }),
-      'p3.stat': members ? `${members} üye · ${by.size} petek · ${bonds} bağ` : ''
+      'p3.hive': JSON.stringify({ maps: [...by.values()] }),
+      'p3.stat': members ? `${members} kişi · ${by.size} koloni` : ''
     });
     return members;
   }
@@ -2191,17 +1996,19 @@
   // filled starting from these empty, so a day with no row for something
   // shows nothing there rather than the previous day's content.
   const CONTENT_KEYS = ['p1.word', 'p1.kind', 'p1.root', 'p1.sozcu', 'p1.def', 'p1.own', 'p1.src', 'p1.stat',
-    'p2.head', 'p2.districts', 'p2.players', 'p3.sub', 'p3.items', 'p3.stat', 'p3.hive'];
+    'p2.head', 'p2.districts', 'p2.players', 'p5.head', ...[3, 4, 6].flatMap(n => ['items', 'stat', 'hive'].map(k => `p${n}.${k}`))];
   function blankDay(iso) {
     const d = fromIso(iso);
     const S = {
       'p1.kicker': wordKicker(d), 'p1.date': 'SÖZCEL', 'p2.date': weekLabel(d), 'p3.date': dayLabel(d),
-      ...boardMode(iso), 'p3.preset': 'guncel', ...presetFor('guncel', iso)
+      ...boardMode(iso), 'p3.preset': 'guncel', ...presetFor('guncel'),
+      ...inPost(4, { ...presetFor('tumcel'), 'p3.preset': 'tumcel', 'p3.kicker': tumcelKicker(d), 'p3.date': 'TÜMCEL' }),
+      ...inPost(6, { ...presetFor('etkinlik'), 'p3.preset': 'etkinlik', 'p3.date': 'BU HAFTA' })
     };
     CONTENT_KEYS.forEach(k => { S[k] = ''; });
     return S;
   }
-  const FILLS = [['Sözcük', fillWord], ['Skor', fillBoard], ['İkinci oyun', fillSecond]];
+  const FILLS = [['Sözcük', fillWord], ['Skor', fillBoard], ['Oyunlar', fillGames], ['Günün konusu', fillTopic]];
   // Each post gets 60s; one that has not finished by then is reported and
   // the next one is read, so a stalled request never leaves the page hanging.
   async function fillDay(D, S, N, onStep) {
@@ -2219,7 +2026,7 @@
   }
 
   // Fill every field from the database. Each post is tried on its own, so
-  // one missing row leaves the other two filled.
+  // one missing row leaves the others filled.
   async function autofill(D) {
     if (!sb || !session) return;
     notes.length = 0;
@@ -2241,11 +2048,6 @@
     document.querySelectorAll('[data-auto]').forEach(f => { state[f.dataset.k] = AUTO[f.dataset.auto](d); });
     // Sunday's scoreboard is the week's result.
     Object.assign(state, boardMode(iso));
-    // Güncel's headline and label name the day before the board's.
-    if (state['p3.preset'] === 'guncel') {
-      const P = presetFor('guncel', iso);
-      state['p3.head'] = P['p3.head']; state['p3.label'] = P['p3.label'];
-    }
     state.gameDate = iso; save(); fillForm(); render();
   }
   dateInput.addEventListener('change', () => {
@@ -2274,7 +2076,7 @@
   });
 
   // ── Saving: a file, or the share sheet (Fotoğraflar'a kaydet / Instagram) ──
-  function fileName(p) { return p.file || `istanbulite-${state.gameDate || 'gun'}-${p.n}-${p.slug}.png`; }
+  function fileName(p) { return p.file || `istanbulite-${state.gameDate || 'gun'}-${turn(p)}-${p.slug}.png`; }
   function blobOf(p) { return new Promise(res => p.canvas.toBlob(res, 'image/png')); }
   async function download(p) {
     const blob = await blobOf(p);
@@ -2301,8 +2103,9 @@
     }
   });
   document.getElementById('save-all').onclick = () => {
-    if (canShare) share(POSTS);
-    else POSTS.forEach((p, i) => setTimeout(() => download(p), i * 400));
+    const all = [...POSTS].reverse();
+    if (canShare) share(all);
+    else all.forEach((p, i) => setTimeout(() => download(p), i * 400));
   };
 
   // ══════════════════════════════════════════════════════════════
