@@ -1,4 +1,7 @@
-// The ilçe layer's simulation. One phone, four arrangements of its screens.
+// The ilçe layer's simulation. One phone, the two arrangements still in the running.
+// Settled already (CLAUDE.md, "Next idea: the ilçe"): opens on the petek, official
+// mahalles, a mahalle seen only by its own ilçe, no looking into another ilçe,
+// and no evening goes out to a whole ilçe.
 // A screen is a POSE, a handful of numbers (how far in the map is, how much
 // of the petek is there...), and every move is one pose walking to another,
 // under the finger or by itself. See render().
@@ -13,7 +16,6 @@
   const tail = (w) => { const l = w.toLocaleLowerCase('tr-TR'), v = (l.match(/[aeıioöuü]/g) || ['e']).pop(); return { back: 'aıou'.includes(v), v, hard: /[fstkçşhp]$/.test(l), poss: /(oğlu|düzü|hisarı|kuyu|köyü|kapı|çarşı|meydanı|paşa merkez)$/.test(l) && /(oğlu|düzü|hisarı|meydanı)$/.test(l), vow: /[aeıioöuü]$/.test(l) }; };
   const from = (w) => { const t = tail(w); return w + "'" + (t.poss ? 'n' : '') + (t.hard ? 't' : 'd') + (t.back ? 'an' : 'en'); };
   const at = (w) => { const t = tail(w); return w + "'" + (t.poss ? 'n' : '') + (t.hard ? 't' : 'd') + (t.back ? 'a' : 'e'); };
-  const to = (w) => { const t = tail(w); return w + "'" + (t.poss ? 'n' : t.vow ? 'y' : '') + (t.back ? 'a' : 'e'); };
   const of = (w) => { const t = tail(w); return w + "'" + (t.vow ? 'n' : '') + ({ a: 'ı', ı: 'ı', o: 'u', u: 'u', e: 'i', i: 'i', ö: 'ü', ü: 'ü' }[t.v]) + 'n'; };
 
   /* ── what can be chosen ── */
@@ -22,34 +24,15 @@
       why: 'Ekranı çektikçe şehirden mahallene, oradan insanlarına inersin. Logonun tek işi kalır: herkesi göstermek. Arkanda duran harita da artık bütün İstanbul değil, kendi ilçen.', eksi: 'Sekme sayısı üçten dörde çıkar.' },
     logo: { t: 'Logo uzaklaştırır', say: 'Logo her katta aynı işi yapar: yakından uzağa.',
       why: 'Yakında ilçen, peteğin ve oyunların var. Logoya basınca İstanbul, bütün koloni ve herkesin sonuçları gelir. Yeni sekme gerekmez.', eksi: 'Logoya basılabildiğini bilmeyen biri İstanbul haritasını hiç görmez.' },
-    iki: { t: 'Haritada iki düğme', say: 'Haritanın üstünde iki yazı durur: ilçen ve İstanbul.',
-      why: 'Anlatmak gerekmez, düğmenin üstünde yazıyor. Logo bugünkü gibi kalır.', eksi: 'Logonun iki hali duruyor, üstüne bir geçiş daha ekleniyor. En çok ekranı olan düzen bu.' },
-    bugun: { t: 'Bugünkü', say: 'Şu anki uygulama, ilçe ekranı yok.',
-      why: 'Karşılaştırmak için. Üç kat var, logo her katın ikinci halini açıyor.', eksi: 'Peteği boş olan birinin kendi semtinde bakacağı bir yer yok.' },
   };
-  const KARAR = [
-    { id: 'duzen', q: '1. İlçe nerede dursun?', p: 'Telefonun üstündeki düğmelerle aynı seçim.', rec: 'yol', o: Object.entries(DUZEN).filter(([k]) => k !== 'bugun').map(([k, d]) => [k, d.t, d.say]) },
-    { id: 'acilis', q: '2. Uygulama hangi ekranda açılsın?', p: 'Kimseyi tanımadan indiren birinin peteği boş. İlk gördüğü şey altı tane artı oluyor.', rec: 'duruma', o: [
-      ['duruma', 'Yanında biri olana kadar ilçende, sonra petekte', 'Boş petek kimsenin ilk ekranı olmaz.'], ['petek', 'Hep petekte', 'Bugünkü gibi.'], ['ilce', 'Hep ilçende', 'Petek bir adım ötede kalır.']] },
-    { id: 'ad', q: '3. Resmi mahalle mi, semt mi?', p: 'Beyoğlu’nun 45 resmi mahallesi var ve Taksim onlardan biri değil. Moda da değil, resmi adı Caferağa.', rec: 'semt', o: [
-      ['semt', 'İnsanların söylediği ad', 'Taksim, Cihangir, Moda. Listeyi bir kere elden geçirmek gerekir.'], ['resmi', 'Resmi mahalle', 'Liste hazır, ama kimse “Caferağa’danım” demez.']] },
-    { id: 'gorur', q: '4. Mahalleni kim görsün?', p: 'Artık tanımadığın insanlar var. Ad, yüz ve mahalle bir araya gelince bir insanı bulmak kolaylaşır.', rec: 'ilcem', o: [
-      ['ilcem', 'Yalnız kendi ilçemdekiler', 'Beyoğlu’ndakine “Cihangir’den Uğur”, başkasına “Beyoğlu’ndan Uğur”.'], ['herkes', 'Herkes', 'Her yerde mahalle yazar.'], ['sec', 'Üye kendisi seçer', 'Ayarlarda bir satır daha.']] },
-    { id: 'baska', q: '5. Başka bir ilçeye bakılabilsin mi?', p: 'Haritada komşu ilçeye basmayı dene.', rec: 'bak', o: [
-      ['bak', 'Bakılsın, ama misafir olarak', 'Etkinliğine gidersin, oraya bir şey yazamazsın.'], ['kapali', 'Hayır, herkes kendi ilçesinde', 'Daha mahrem, ama şehri dolaşmak için bir sebep eksilir.'], ['yaz', 'Bakılsın, yazılsın da', 'İlçenin sahibi kalmaz.']] },
-    { id: 'onay', q: '6. Bütün ilçeye açılan etkinlik nasıl çıksın?', p: 'Bugün bir üyenin planını en fazla kolonisi görüyor. İlçeye açılınca hiç tanımadığı insanlar da görecek.', rec: 'once', o: [
-      ['once', 'Önce sen bakarsın', 'İlk aylar için. Yazı “bekliyor” diye durur, sen onaylayınca çıkar.'], ['petekli', 'Peteğinde biri olan hemen, olmayan onayla', 'Tanınan insan beklemez.'], ['hemen', 'Hemen çıkar', 'Kötü bir şey yazılırsa sen görene kadar durur.']] },
-  ];
   const SEG = {
     duzen: Object.entries(DUZEN).map(([k, d]) => [k, d.t]),
     zaman: [['ilk', 'İlk günler'], ['ay', 'Bir ay sonra'], ['dolu', 'Kalabalık']],
-    yazi: [['yok', 'Yok'], ['tek', 'Gelince söyler'], ['hep', 'Hepsi']],
   };
   const KEY = 'ist-ilce-sim-1';
   let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* private window */ }
-  const S = Object.assign({ duzen: 'yol', zaman: 'ay', yazi: 'tek', acilis: '', ad: '', gorur: '', baska: '', onay: '', not: {}, genel: '', secti: {} }, kept);
-  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* the page works without it */ } };
-  const K = (id) => S[id] || KARAR.find(k => k.id === id).rec;
+  const S = { duzen: DUZEN[kept.duzen] ? kept.duzen : 'yol', zaman: kept.zaman || 'ay' };
+  const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...kept, ...S })); } catch (e) { /* the page works without it */ } };
 
   /* ── who and what is in the city: made up, the same every time ── */
   const rnd = (seed) => { let h = 1779033703; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 3432918353), h = h << 13 | h >>> 19; return () => { h |= 0; h = h + 0x6D2B79F5 | 0; let t = Math.imul(h ^ h >>> 15, 1 | h); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
@@ -60,13 +43,12 @@
   const person = (r) => ({ ad: NAMES[(turn += 1 + Math.floor(r() * 3)) % NAMES.length], look: [null, pick(r, HAIR), null, pick(r, ACC), pick(r, SHIRT)] });
   const ME = { ad: 'Uğur', look: [null, 'side', null, null, 'collar'], me: true };
   let home = { ilce: 'beyoglu', m: 'cihangir' };
-  const parts = (id) => H.areas(ILCE[id], K('ad') === 'semt');
+  const parts = (id) => ILCE[id].m;
   const area = (id, m) => parts(id).find(a => a.id === m);
-  // Where the reader lives, whatever the parts are called just now.
-  function homeArea() { const a = area(home.ilce, home.m); if (a) return a; const list = parts(home.ilce); return list.find(x => x.id === 'cihangir') || list.reduce((p, q) => (q.c[2] > p.c[2] ? q : p)); }
+  const homeArea = () => area(home.ilce, home.m);
   const folk = {}, added = [], going = new Set();
   function people(id) {
-    const n = { ilk: 2, ay: 23, dolu: 160 }[S.zaman], key = id + S.zaman + K('ad') + homeArea().id;
+    const n = { ilk: 2, ay: 23, dolu: 160 }[S.zaman], key = id + S.zaman + homeArea().id;
     if (folk[key]) return folk[key];
     const r = rnd(id + S.zaman), as = parts(id), out = []; turn = id.length * 7;
     const big = as.map(a => a.c[2] ** 0.7), sum = big.reduce((a, b) => a + b, 0);
@@ -79,7 +61,7 @@
   const DAYS = ['ÇAR', 'PER', 'CUM', 'CMT', 'PZR'], HOURS = ['11:00', '14:00', '19:00', '19:30', '20:30'];
   const evs = {};
   function events(id) {
-    const key = id + S.zaman + K('ad') + home.ilce; if (!evs[key]) {
+    const key = id + S.zaman + home.ilce; if (!evs[key]) {
       const r = rnd('e' + id + S.zaman), mine = id === home.ilce, as = parts(id).filter(a => a.c[2] > 34);
       const n = { ilk: mine ? 1 : r() < 0.22 ? 1 : 0, ay: mine ? 4 : r() < 0.5 ? 1 + Math.floor(r() * 2) : 0, dolu: mine ? 9 : 2 + Math.floor(r() * 5) }[S.zaman], used = new Set();
       evs[key] = Array.from({ length: n }, (_, i) => { let t; do t = pick(r, WHAT); while (used.has(t) && used.size < WHAT.length); used.add(t); const a = pick(r, as), d = Math.min(4, Math.floor(i * 5 / n)); return { id: key + i, t, m: a.id, mAd: a.ad, ilce: id, d, h: pick(r, HOURS), kim: pick(r, NAMES) }; }).sort((a, b) => a.d - b.d);
@@ -104,31 +86,25 @@
       return { ...c, p: { ...person(r), ilce: id, m: a.id, mAd: a.ad, note: r() < 0.3, score: r() < 0.6 ? 2 + Math.floor(r() * 5) + '/6' : '' } };
     });
   }
-  // The rule of decision 4, in one place: what is printed under a name.
-  const whence = (p) => { const m = K('gorur') === 'herkes' || p.ilce === home.ilce || p.me; return m ? from(p.mAd) : from(ILCE[p.ilce].ad); };
+  // Only the same ilçe reads a mahalle; everybody else reads the ilçe.
+  const whence = (p) => { return p.ilce === home.ilce ? from(p.mAd) : from(ILCE[p.ilce].ad); };
 
   /* ── the screens of each arrangement, floor by floor from the top ── */
   const P = (z, map, pet, all, res, gam, adds, drw) => ({ z, map, pet, all, res, gam, adds, drw });
   const POSE = {
     ist: P(0, 1, 0, 0, 0, 0, 1, 1), ilce: P(1, 1, 0, 0, 0, 0, 1, 1),
-    petek: P(1, 0.34, 1, 0, 0, 0.42, 0, 0), petekI: P(0, 0.34, 1, 0, 0, 0.42, 0, 0),
-    oyun: P(1, 0.1, 1, 0, 1, 1, 0, 0), oyunI: P(0, 0.1, 1, 0, 1, 1, 0, 0),
-    koloni: P(1, 0, 1, 1, 0, 0, 0, 0), notlar: P(0, 0, 1, 1, 0, 0, 0, 0), sonuc: P(1, 0, 1, 1, 1, 0, 0, 0),
+    petek: P(1, 0.34, 1, 0, 0, 0.42, 0, 0), 
+    oyun: P(1, 0.1, 1, 0, 1, 1, 0, 0), 
+    koloni: P(1, 0, 1, 1, 0, 0, 0, 0), sonuc: P(1, 0, 1, 1, 1, 0, 0, 0),
   };
   const LAY = {
-    bugun: [['ist', 'notlar'], ['petekI', 'koloni'], ['oyunI', 'sonuc']],
     logo: [['ilce', 'ist'], ['petek', 'koloni'], ['oyun', 'sonuc']],
-    iki: [['ilce', 'notlar'], ['petek', 'koloni'], ['oyun', 'sonuc']],
     yol: [['ist', null], ['ilce', null], ['petek', 'koloni'], ['oyun', 'sonuc']],
   };
-  const TITLE = { ist: () => 'İstanbul', ilce: () => ILCE[open].ad, petek: () => 'Peteğin', petekI: () => 'Peteğin', oyun: () => 'Oyunlar', oyunI: () => 'Oyunlar', koloni: () => 'Bütün koloni', notlar: () => 'Koloni ve notları', sonuc: () => 'Herkesin sonucu' };
-  let floor = 2, far = false, mapMode = 'ilce', open = home.ilce, sel = null, picked = null, form = null, first = 0, shown = {};
+  const TITLE = { ist: () => 'İstanbul', ilce: () => ILCE[open].ad, petek: () => 'Peteğin', oyun: () => 'Oyunlar', koloni: () => 'Bütün koloni', sonuc: () => 'Herkesin sonucu' };
+  let floor = 2, far = false, open = home.ilce, sel = null, look = null, picked = null, form = null, first = 0, shown = {};
   const floors = () => LAY[S.duzen];
-  function screenAt(f, fr) {
-    let s = fr ? floors()[f][1] || floors()[f][0] : floors()[f][0];
-    if (S.duzen === 'iki' && f === 0 && !fr && mapMode === 'ist') s = 'ist';
-    return s;
-  }
+  const screenAt = (f, fr) => (fr && floors()[f][1]) || floors()[f][0];
   const screen = () => screenAt(floor, far);
 
   /* ── the İstanbul drawing: each district's box on it ── */
@@ -157,11 +133,11 @@
   };
   const ph = $('#ph');
   ph.innerHTML = '<div class="world"><div id="ist"></div><div id="ilc"></div><div id="pet"></div></div><div class="gcap"></div><div class="games"></div>' +
-    '<div class="adds"></div><div class="rail" role="navigation" aria-label="Katlar"></div><div class="iki"></div><div class="drw"></div><div id="ek"></div>' +
+    '<div class="adds"></div><div class="rail" role="navigation" aria-label="Katlar"></div><div class="drw"></div><div id="ek"></div>' +
     '<div class="bar-t"><div id="who"></div><div>5 OCAK<small>SALI</small></div></div><div class="bar-b"></div><button type="button" class="logo" aria-label="İstanbulite"><i></i><i></i></button>';
-  const E = Object.fromEntries([['ist', '#ist'], ['ilc', '#ilc'], ['pet', '#pet'], ['gcap', '.gcap'], ['games', '.games'], ['adds', '.adds'], ['rail', '.rail'], ['iki', '.iki'], ['drw', '.drw'], ['ek', '#ek'], ['who', '#who']].map(([k, s]) => [k, $(s, ph)]));
+  const E = Object.fromEntries([['ist', '#ist'], ['ilc', '#ilc'], ['pet', '#pet'], ['gcap', '.gcap'], ['games', '.games'], ['adds', '.adds'], ['rail', '.rail'], ['drw', '.drw'], ['ek', '#ek'], ['who', '#who']].map(([k, s]) => [k, $(s, ph)]));
 
-  const mark = (x, y, n, wait) => '<span class="mark' + (wait ? ' wait' : '') + '" style="left:' + x + 'px;top:' + y + 'px"><i></i><i></i>' + (n > 1 ? '<b>' + n + '</b>' : '') + '</span>';
+  const mark = (x, y, n) => '<span class="mark" style="left:' + x + 'px;top:' + y + 'px"><i></i><i></i>' + (n > 1 ? '<b>' + n + '</b>' : '') + '</span>';
   function drawIst() {
     E.ist.innerHTML = '<svg width="' + 1080 * S0 + '" height="' + 1920 * S0 + '" viewBox="0 0 1080 1920"><path class="v-land" d="' + IST.land + '"/><path class="im-side" d="' + IST.ink + '" style="pointer-events:none"/>' +
       IST.districts.map(d => '<path class="v-face' + (d.id === home.ilce && first !== 1 ? ' own' : '') + '" data-i="' + d.id + '" d="' + d.d + '"/>').join('') +
@@ -169,7 +145,7 @@
       (first ? '' : Object.keys(DIST).filter(reachable).map(id => { const n = events(id).length, d = IST.districts.find(q => q.id === id), x = d.cx * S0, scr = X0 + x; return n ? mark(Math.max(18 - X0, Math.min(375 - X0, x)), d.cy * S0, n) : ''; }).join(''));
   }
   // An ilçe in the room between the bars and the drawer.
-  const ROOM = () => (first ? { x: 196, y: 400, w: 352, h: 470 } : S.duzen === 'iki' ? { x: 217, y: 304, w: 322, h: 304 } : { x: 217, y: 330, w: 322, h: 358 });
+  const ROOM = () => (first ? { x: 196, y: 400, w: 352, h: 470 } : { x: 217, y: 330, w: 322, h: 358 });
   let ki = 1;
   function drawIlce() {
     const il = ILCE[open], R = ROOM(), as = parts(open), mine = open === home.ilce && !first ? homeArea().id : null;
@@ -186,8 +162,8 @@
       const drop = evn[a.id] ? Math.min(16, r * 0.62) : 0, y0 = a.c[1] + (drop - (ls.length - 1) * f * 0.55 + f * 0.36) / ki;
       return ls.map((l, i) => '<text class="m-ad' + (hot ? ' lt' : '') + '" x="' + a.c[0] + '" y="' + (y0 + i * f * 1.08 / ki) + '" font-size="' + f / ki + '">' + esc(l) + '</text>').join('');
     };
-    E.ilc.innerHTML = '<svg width="' + il.w * ki + '" height="' + il.h * ki + '" viewBox="0 0 ' + il.w + ' ' + il.h + '">' + around + H.svg(il, K('ad') === 'semt') + as.map(label).join('') + '</svg>' +
-      Object.entries(evn).map(([m, es]) => { const a = as.find(q => q.id === m); return a ? mark(a.c[0] * ki, a.c[1] * ki - Math.min(8, a.c[2] * ki * 0.3), es.length, es.every(e => e.wait)) : ''; }).join('');
+    E.ilc.innerHTML = '<svg width="' + il.w * ki + '" height="' + il.h * ki + '" viewBox="0 0 ' + il.w + ' ' + il.h + '">' + around + H.svg(il) + as.map(label).join('') + '</svg>' +
+      Object.entries(evn).map(([m, es]) => { const a = as.find(q => q.id === m); return a ? mark(a.c[0] * ki, a.c[1] * ki - Math.min(8, a.c[2] * ki * 0.3), es.length) : ''; }).join('');
     $$('.im-face', E.ilc).forEach(f => { f.classList.toggle('own', f.dataset.m === mine); f.classList.toggle('sel', f.dataset.m === sel); });
   }
   let cells = [];
@@ -204,11 +180,16 @@
 
   /* ── the drawer ── */
   const evRow = (e, where) => '<div class="ev"><time><small>' + DAYS[e.d] + '</small>' + e.h + '</time><div><b>' + esc(e.t) + '</b><span>' + esc(where ? e.mAd + ', ' + ILCE[e.ilce].ad : e.mAd) + '</span></div>' +
-    (e.wait ? '<span>Bekliyor</span>' : e.mine ? '<span>Senin</span>' : '<button type="button" data-go="' + e.id + '" class="' + (going.has(e.id) ? 'on' : '') + '">' + (going.has(e.id) ? 'GELİYORUM' : 'GİDİYORUM') + '</button>') + '</div>';
-  const guest = () => open !== home.ilce;
+    (e.mine ? '<span>Senin</span>' : '<button type="button" data-go="' + e.id + '" class="' + (going.has(e.id) ? 'on' : '') + '">' + (going.has(e.id) ? 'GELİYORUM' : 'GİDİYORUM') + '</button>') + '</div>';
   function drawDrawer() {
     const s = screen(), D = E.drw; D.classList.toggle('form', !!form);
     if (form) return drawForm();
+    // Another ilçe is not walked into. What is on there this week is still
+    // read here, over İstanbul: an evening is a reason to cross town.
+    if (s === 'ist' && look) {
+      const ev = events(look);
+      D.innerHTML = '<div class="hd"><b>' + esc(up(ILCE[look].ad)) + '</b><button type="button" data-x aria-label="Kapat">×</button></div><div class="in">' + (ev.length ? ev.map(e => evRow(e)).join('') : '<p class="none">Bu hafta ' + esc(at(ILCE[look].ad)) + ' bir şey yok.</p>') + '</div>'; return;
+    }
     if (s === 'ist') {
       const mine = Object.keys(ILCE).flatMap(id => events(id)).filter(e => going.has(e.id) || e.mine);
       D.innerHTML = '<div class="hd"><b>AJANDAM</b></div><div class="in">' + (mine.length ? mine.map(e => evRow(e, true)).join('') : '<p class="none">Ajandanda henüz bir şey yok. Haritada bir ilçeye bas.</p>') + '</div>'; return;
@@ -216,19 +197,17 @@
     const il = ILCE[open], a = sel && area(open, sel), all = people(open), who = a ? all.filter(p => p.m === a.id) : all, ev = events(open).filter(e => !a || e.m === a.id);
     const others = who.filter(p => !p.me), meHere = who.length !== others.length;
     // An empty place never says "0": it says what to do about it.
-    const quiet = !others.length ? '<p class="none">' + (guest() ? esc(at(a ? a.ad : il.ad)) + ' henüz kimse yok.' : meHere ? esc(at(a ? a.ad : il.ad)) + ' ilk sensin.<button type="button" data-call>KOMŞUNU ÇAĞIR</button>' : esc(at(a.ad)) + ' henüz kimse yok.<button type="button" data-call>TANIDIĞIN VARSA ÇAĞIR</button>') + '</p>' : '';
-    const seen = K('gorur') === 'herkes' || !guest();
+    const quiet = others.length ? '' : '<p class="none">' + esc(at(a ? a.ad : il.ad)) + (meHere ? ' ilk sensin.<button type="button" data-call>KOMŞUNU ÇAĞIR</button>' : ' henüz kimse yok.<button type="button" data-call>TANIDIĞIN VARSA ÇAĞIR</button>') + '</p>';
     D.innerHTML = '<div class="hd"><b>' + esc(up(a ? a.ad : il.ad)) + '</b>' + (a ? '<button type="button" data-x aria-label="Kapat">×</button>' : '') + '</div>' +
       (others.length || ev.length ? '<div class="bnd"><span>' + (others.length ? others.length + ' KİŞİ' + (meHere ? ' VE SEN' : '') : '') + '</span><span>' + (ev.length ? ev.length + ' ETKİNLİK, BU HAFTA' : '') + '</span></div>' : '') + '<div class="in">' +
-      quiet + (others.length && (!a || seen) ? '<div class="ppl">' + others.slice(0, 24).map((p, i) => '<button type="button" data-p="' + all.indexOf(p) + '"><span class="hx">' + face(p) + '</span>' + esc(p.ad) + '</button>').join('') + '</div>' : '') +
+      quiet + (others.length ? '<div class="ppl">' + others.slice(0, 24).map((p, i) => '<button type="button" data-p="' + all.indexOf(p) + '"><span class="hx">' + face(p) + '</span>' + esc(p.ad) + '</button>').join('') + '</div>' : '') +
       (ev.length ? ev.map(e => evRow(e)).join('') : a ? '' : '<p class="none">Bu hafta ' + esc(at(il.ad)) + ' bir şey yok.</p>') +
-      (!a && S.zaman === 'ilk' && !guest() ? '<p class="lb">YAKININDA</p>' + (il.yakin.flatMap(([id]) => events(id)).slice(0, 3).map(e => evRow(e, true)).join('') || '<p class="none">Komşu ilçelerde de bu hafta bir şey yok.</p>') : '') + '</div>';
+      (!a && S.zaman === 'ilk' ? '<p class="lb">YAKININDA</p>' + (il.yakin.flatMap(([id]) => events(id)).slice(0, 3).map(e => evRow(e, true)).join('') || '<p class="none">Komşu ilçelerde de bu hafta bir şey yok.</p>') : '') + '</div>';
   }
-  const REACH = [['petek', 'PETEĞİM'], ['koloni', 'KOLONİM'], ['ilce', 'İLÇEM']];
+  const REACH = [['petek', 'PETEĞİM'], ['petek2', 'PETEĞİMİN PETEĞİ'], ['koloni', 'KOLONİ']];
   function drawForm() {
-    const as = parts(home.ilce), il = ILCE[home.ilce].ad, near = cells.filter(c => c.ring === 1 && c.p).length;
-    const waits = K('onay') === 'once' || (K('onay') === 'petekli' && !near);
-    const note = { petek: near ? 'Yanında duran ' + near + ' kişi görür.' : 'Peteğinde henüz kimse yok, kimse görmez.', koloni: 'Peteğinin bağlı olduğu herkes görür.', ilce: waits ? 'Önce biz bakarız, sonra bütün ' + il + ' görür.' : 'Bütün ' + il + ' hemen görür.' }[form.kim];
+    const as = parts(home.ilce), near = cells.filter(c => c.ring === 1 && c.p).length;
+    const note = near ? { petek: 'Yanında duran ' + near + ' kişi görür.', petek2: 'Yanındakiler ve onların yanındakiler görür.', koloni: 'Peteğinin bağlı olduğu herkes görür.' }[form.kim] : 'Peteğinde henüz kimse yok, şimdilik yalnız sen görürsün.';
     E.drw.innerHTML = '<div class="hd"><b>' + (form.not ? 'NE DİYORSUN?' : 'NEREYE GİDİYORSUN?') + '</b><button type="button" data-fx aria-label="Kapat">×</button></div><div class="in">' +
       '<p class="lb">' + (form.not ? 'NOTUN' : 'NE YAPACAKSIN') + '</p><input id="f-t" maxlength="60" aria-label="Ne" placeholder="' + (form.not ? 'Fırının yanında yeni kahveci' : 'Kahve içelim, tanışalım') + '" value="' + esc(form.t) + '">' +
       '<p class="lb">NEREDE</p><select id="f-m" aria-label="Nerede">' + as.map(a => '<option value="' + a.id + '"' + (a.id === form.m ? ' selected' : '') + '>' + esc(a.ad) + '</option>').join('') + '</select>' +
@@ -243,20 +222,19 @@
     ph.classList.toggle('far', far && !first);
     const w = picked || { ...ME, ilce: home.ilce, mAd: h.ad, me: true };
     E.who.innerHTML = first && first < 3 ? 'UĞUR<small>HOŞ GELDİN</small>' : picked ? '<span class="pick">' + esc(up(whence(w) + ' ' + w.ad)) + '</span><small>BAS, PROFİLİNİ GÖR</small>' : esc(up(w.ad)) + '<small>' + esc(up(w.mAd + ', ' + ILCE[w.ilce].ad)) + '</small>';
-    const tabs = k === 'yol' ? ['ist', 'ilce', 'petek', 'oyun'] : [k === 'bugun' ? 'ist' : k === 'logo' && !far ? 'ilce' : 'ist', 'petek', 'oyun'];
-    const word = (t) => ({ ist: k === 'iki' ? 'HARİTA' : 'İSTANBUL', ilce: up(ILCE[s === 'ilce' ? open : home.ilce].ad), petek: 'PETEK', oyun: 'OYUN' }[t]);
-    E.rail.innerHTML = tabs.map((t, i) => '<button type="button" data-f="' + i + '" class="' + (i === floor ? 'on' : '') + '" aria-label="' + esc(word(t)) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t] + '</svg>' + (S.yazi === 'hep' || (S.yazi === 'tek' && i === floor) ? '<span>' + esc(word(t)) + '</span>' : '') + '</button>').join('');
-    E.rail.classList.remove('quiet'); clearTimeout(hush); if (S.yazi === 'tek') hush = setTimeout(() => E.rail.classList.add('quiet'), 2200);
-    E.adds.innerHTML = s === 'ilce' && guest() && K('baska') !== 'yaz' ? '<button type="button" class="guest" data-home>MİSAFİRSİN. ' + esc(up(to(ILCE[home.ilce].ad))) + ' DÖN</button>'
-      : ['not', 'plan'].map(t => '<button type="button" data-add="' + t + '" class="' + (form && !!form.not === (t === 'not') ? 'on' : '') + '">' + (t === 'not' ? 'NOT EKLE +' : 'ETKİNLİK EKLE +') + '</button>').join('');
-    E.iki.innerHTML = k === 'iki' ? [['ilce', up(ILCE[open].ad)], ['ist', 'İSTANBUL']].map(([m, t]) => '<button type="button" data-mm="' + m + '" class="' + (mapMode === m ? 'on' : '') + '">' + esc(t) + '</button>').join('') : '';
+    const tabs = k === 'yol' ? ['ist', 'ilce', 'petek', 'oyun'] : [far && floor === 0 ? 'ist' : 'ilce', 'petek', 'oyun'];
+    const word = (t) => ({ ist: 'İSTANBUL', ilce: up(ILCE[home.ilce].ad), petek: 'PETEK', oyun: 'OYUN' }[t]);
+    E.rail.innerHTML = tabs.map((t, i) => '<button type="button" data-f="' + i + '" class="' + (i === floor ? 'on' : '') + '" aria-label="' + esc(word(t)) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t] + '</svg>' + (i === floor ? '<span>' + esc(word(t)) + '</span>' : '') + '</button>').join('');
+    E.rail.classList.remove('quiet'); clearTimeout(hush); hush = setTimeout(() => E.rail.classList.add('quiet'), 2200);
+    E.adds.innerHTML = ['not', 'plan'].map(t => '<button type="button" data-add="' + t + '" class="' + (form && !!form.not === (t === 'not') ? 'on' : '') + '">' + (t === 'not' ? 'NOT EKLE +' : 'ETKİNLİK EKLE +') + '</button>').join('');
     ph.classList.toggle('ilk', !!first);
+    $$('.v-face', E.ist).forEach(f => f.classList.toggle('sel', !!look && f.dataset.i === look));
     drawFirst(); drawPlan();
     $('#say').textContent = say(s);
   }
   function say(s) {
     if (first) return ['', 'İlk açılış: ilçesine haritadan basıyor.', 'Harita ilçesine indi, mahallesine basıyor.', 'Adı ve yeri belli oldu. Hepsi iki basış.'][first];
-    const L = { bugun: 'Logo: ' + (far ? 'geri döner.' : 'bu katın ikinci halini açar.'), logo: 'Logo: ' + (far ? 'yakına getirir.' : 'uzaklaştırır.'), iki: 'Logo: ' + (far ? 'geri döner.' : 'bütün koloniyi açar.'), yol: 'Logo: ' + (far ? 'geri döner.' : 'herkesi gösterir.') }[S.duzen];
+    const L = { logo: 'Logo: ' + (far ? 'yakına getirir.' : 'uzaklaştırır.'), yol: 'Logo: ' + (far ? 'geri döner.' : 'herkesi gösterir.') }[S.duzen];
     return 'Şu an: ' + TITLE[s]() + '. ' + L;
   }
 
@@ -265,19 +243,19 @@
   function drawFirst() {
     if (!first) { if (!$('.toast', E.ek)) E.ek.innerHTML = ''; return; }
     if (first === 1) E.ek.innerHTML = '<div class="first t"><b>Nerede oturuyorsun?</b><p>Haritada ilçene bas.</p></div><div class="out"><p>Haritaya sığmayanlar:</p><div>' + missing.map(id => '<button type="button" data-i="' + id + '">' + esc(up(ILCE[id].ad)) + '</button>').join('') + '</div></div>';
-    if (first === 2) E.ek.innerHTML = '<div class="first t"><b>' + esc(of(ILCE[open].ad)) + ' neresinde?</b><p>Mahallene bas. Yanlış yer mi? Komşu ilçeye de basabilirsin.</p></div>';
+    if (first === 2) E.ek.innerHTML = '<div class="first t"><b>' + esc(of(ILCE[open].ad)) + ' neresinde?</b><p>Haritada mahallene bas ya da listeden seç.</p><select id="f-ilk" aria-label="Mahallen"><option value="">Listeden seç</option>' + parts(open).map(a => '<option value="' + a.id + '">' + esc(a.ad) + '</option>').join('') + '</select></div>';
     if (first === 3) { const h = homeArea(); E.ek.innerHTML = '<div class="first b"><span class="hx">' + face(ME) + '</span><div><small>ARTIK SEN</small><b>' + esc(from(h.ad)) + ' Uğur</b></div><button type="button" class="go" data-basla>BAŞLA</button></div>'; }
   }
   function toast(t) { E.ek.innerHTML = '<div class="toast">' + esc(t) + '</div>'; const el = E.ek.firstChild; setTimeout(() => el.remove(), 2600); }
 
   /* ── the arrangement drawn beside the phone ── */
   function drawPlan() {
-    const d = DUZEN[S.duzen], fs = floors(), s = screen(), cellsOf = [], names = new Set();
+    const d = DUZEN[S.duzen], fs = floors(), s = screen(), cellsOf = [];
     fs.forEach(([a, b], i) => {
-      const list = S.duzen === 'iki' && i === 0 ? [['ilce', 0, 'ilce'], ['notlar', 1], ['ist', 0, 'ist'], null] : [[a, 0], b ? [b, 1] : null];
-      list.forEach(c => { if (c) names.add(c[0]); cellsOf.push(c ? '<button type="button" data-f="' + i + '" data-r="' + c[1] + '"' + (c[2] ? ' data-mm="' + c[2] + '"' : '') + ' class="' + (i === floor && c[0] === s ? 'on' : '') + '">' + esc(c[0] === 'ilce' ? 'İlçen' : TITLE[c[0]]()) + '</button>' : '<i></i>'); });
+      const list = [[a, 0], b ? [b, 1] : null];
+      list.forEach(c => { cellsOf.push(c ? '<button type="button" data-f="' + i + '" data-r="' + c[1] + '" class="' + (i === floor && c[0] === s ? 'on' : '') + '">' + esc(c[0] === 'ilce' ? 'İlçen' : TITLE[c[0]]()) + '</button>' : '<i></i>'); });
     });
-    $('#duzen').innerHTML = '<h3>' + d.t + '</h3><p class="why">' + d.why + ' <strong>Eksisi:</strong> ' + d.eksi + '</p><div class="plan"><b>Çekerek</b><b>' + (S.duzen === 'logo' ? 'Logo: uzak' : 'Logoya basınca') + '</b>' + cellsOf.join('') + '</div><p class="n">' + names.size + ' ekran</p>';
+    $('#duzen').innerHTML = '<h3>' + d.t + '</h3><p class="why">' + d.why + ' <strong>Eksisi:</strong> ' + d.eksi + '</p><div class="plan"><b>Çekerek</b><b>' + (S.duzen === 'logo' ? 'Logo: uzak' : 'Logoya basınca') + '</b>' + cellsOf.join('') + '</div>';
   }
 
   /* ── posing ── */
@@ -308,8 +286,7 @@
     show(E.gcap, p.res * (1 - p.all)); show(E.games, p.gam); E.games.style.transform = 'translateY(' + (1 - p.gam) * (p.all ? 90 : 26) + 'px)';
     show(E.adds, p.adds, true); E.adds.style.transform = 'translateY(' + (p.adds - 1) * 50 + 'px)';
     show(E.drw, p.drw > 0.02 ? 1 : 0, true); E.drw.style.transform = 'translateY(' + (1 - p.drw) * 105 + '%)';
-    show(E.iki, p.drw * (form ? 0 : 1), true); E.iki.style.bottom = 52 + E.drw.offsetHeight + 10 + 'px';
-    if (first) { show(E.adds, 0); show(E.drw, 0); show(E.iki, 0); show(E.games, 0); }
+    if (first) { show(E.adds, 0); show(E.drw, 0); show(E.games, 0); }
     show(E.rail, first ? 0 : form ? 0.15 : 1, true);
   }
   const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -324,23 +301,16 @@
   const target = () => (first ? { ...POSE[first === 1 ? 'ist' : 'ilce'], adds: 0, drw: 0 } : POSE[screen()]);
   function settle(ms) { drawDrawer(); drawFrame(); walk(target(), ms || 460); }
   function redraw() { run++; drawIst(); drawIlce(); drawPetek(); drawDrawer(); drawFrame(); render(target()); }
-  function goFloor(f, fr) { floor = Math.max(0, Math.min(floors().length - 1, f)); far = !!fr && !!floors()[floor][1]; form = null; picked = null; if (screen() !== 'ilce' && open !== home.ilce && screen() !== 'ist') { open = home.ilce; sel = null; drawIlce(); } settle(); }
+  function goFloor(f, fr) { floor = Math.max(0, Math.min(floors().length - 1, f)); far = !!fr && !!floors()[floor][1]; form = null; picked = null; look = null; settle(); }
   const floorOf = (scr) => { const i = floors().findIndex(r => r.includes(scr)); return [i, i >= 0 && floors()[i][1] === scr]; };
-  function goMap(scr) {   // İstanbul or an ilçe, wherever this arrangement keeps it
-    if (S.duzen === 'iki') { mapMode = scr; floor = 0; far = false; } else { const [f, fr] = floorOf(scr); if (f < 0) return toast('Bugünkü uygulamada ilçe ekranı yok.'); floor = f; far = fr; }
-    form = null; picked = null; settle(640);
-  }
+  const goMap = (scr) => { [floor, far] = floorOf(scr); form = null; picked = null; look = null; settle(640); };
   function goIlce(id) {
     if (first) { open = id; sel = null; first = 2; drawIlce(); settle(760); return; }
-    if (S.duzen === 'bugun') return toast('Bugünkü uygulamada ilçe ekranı yok.');
-    if (id !== home.ilce && K('baska') === 'kapali') return toast('Buraya yalnız ' + (tail(ILCE[id].ad).poss ? ILCE[id].ad + 'nda' : at(ILCE[id].ad)) + ' oturanlar girebilir.');
-    const hop = screen() === 'ilce'; open = id; sel = null; drawIlce();
-    if (hop) { form = null; picked = null; E.ilc.animate([{ opacity: 0 }, { opacity: 1 }], 260); settle(1); } else goMap('ilce');
+    if (id === home.ilce) { if (screen() !== 'ilce') { sel = null; drawIlce(); goMap('ilce'); } return; }
+    if (screen() === 'ist') { look = look === id ? null : id; form = null; settle(1); }
   }
-  function startScreen() {
-    const lone = !cells.some(c => c.ring === 1 && c.p), w = K('acilis'), il = S.duzen !== 'bugun' && (w === 'ilce' || (w === 'duruma' && lone));
-    open = home.ilce; sel = null; mapMode = 'ilce'; far = false; floor = il ? floorOf('ilce')[0] : floors().length - 2;
-  }
+  // The app opens on the petek, whoever is on it.
+  function startScreen() { open = home.ilce; sel = null; look = null; far = false; floor = floorOf('petek')[0]; }
 
   /* ── the finger ── */
   let drag = null, eat = false, scale = 1;
@@ -362,67 +332,57 @@
   ph.addEventListener('click', (e) => {
     const t = (s) => e.target.closest(s), d = (s) => { const el = t(s); return el && el.dataset; }; let x;
     if (t('[data-basla]')) { first = 0; S.zaman = 'ilk'; segs(); startScreen(); redraw(); return; }
-    if (t('.logo')) { if (first) return; if (!far && !floors()[floor][1]) return goFloor(floorOf('petek')[0], true); sel = null; form = null; picked = null; far = !far; if (screen() === 'ilce' && open !== home.ilce) open = home.ilce; drawIlce(); settle(620); return; }
+    if (t('.logo')) { if (first) return; if (!far && !floors()[floor][1]) return goFloor(floorOf('petek')[0], true); sel = null; form = null; picked = null; far = !far; look = null; drawIlce(); settle(620); return; }
     if ((x = d('.rail [data-f]'))) return goFloor(+x.f, far && S.duzen !== 'logo');
-    if ((x = d('.iki [data-mm]'))) return goMap(x.mm);
-    if (t('[data-home]')) return goIlce(home.ilce);
-    if ((x = d('[data-add]'))) { const n = x.add === 'not'; form = form && !!form.not === n ? null : { not: n, t: '', m: homeArea().id, d: 1, kim: S.duzen === 'bugun' ? 'petek' : 'ilce' }; sel = null; drawIlce(); return settle(1); }
+    if ((x = d('[data-add]'))) { const n = x.add === 'not'; form = form && !!form.not === n ? null : { not: n, t: '', m: homeArea().id, d: 1, kim: 'petek' }; sel = null; look = null; drawIlce(); return settle(1); }
     if (t('[data-fx]')) { form = null; return settle(1); }
     if (form && t('.drw')) {
       form.t = $('#f-t', ph).value; form.m = $('#f-m', ph).value;
       if ((x = d('[data-d]'))) form.d = +x.d; else if ((x = d('[data-k]'))) form.kim = x.k; else if (t('[data-send]')) {
-        const lone = !cells.some(c => c.ring === 1 && c.p), wait = form.kim === 'ilce' && (K('onay') === 'once' || (K('onay') === 'petekli' && lone)), a = area(home.ilce, form.m);
-        added.push({ id: 'ben' + added.length, t: form.t.trim() || (form.not ? 'Fırının yanında yeni kahveci' : 'Kahve içelim, tanışalım'), m: a.id, mAd: a.ad, ilce: home.ilce, d: form.d, h: '19:00', wait, mine: true });
-        form = null; if (S.duzen !== 'bugun') { sel = a.id; } drawIst(); drawIlce(); toast(wait ? 'Bize geldi. Bakınca bütün ' + ILCE[home.ilce].ad + ' görecek.' : 'Çıktı.'); return settle(1);
+        const a = area(home.ilce, form.m);
+        added.push({ id: 'ben' + added.length, t: form.t.trim() || (form.not ? 'Fırının yanında yeni kahveci' : 'Kahve içelim, tanışalım'), m: a.id, mAd: a.ad, ilce: home.ilce, d: form.d, h: '19:00', mine: true });
+        form = null; sel = a.id; drawIst(); drawIlce(); toast('Çıktı.'); return settle(1);
       } else return; drawForm(); return;
     }
     if (t('[data-call]')) return toast('Burada WhatsApp açılır: “Uğur seni peteğine çağırıyor.”');
-    if (t('[data-x]')) { sel = null; drawIlce(); return settle(1); }
+    if (t('[data-x]')) { sel = null; look = null; drawIlce(); return settle(1); }
     if ((x = d('[data-go]'))) { going.has(x.go) ? going.delete(x.go) : going.add(x.go); const sc = $('.drw .in', ph).scrollTop; drawDrawer(); $('.drw .in', ph).scrollTop = sc; return; }
     if ((x = d('[data-p]'))) { picked = people(open)[+x.p]; return drawFrame(); }
     if ((x = d('.hx[data-c]'))) { const c = cells[+x.c].p; picked = picked === c || c.me ? null : c; $$('.hx.pk', ph).forEach(h => h.classList.remove('pk')); if (picked) cells[+x.c].el.classList.add('pk'); return drawFrame(); }
     if (t('.hx.seat')) return toast('Burada WhatsApp açılır: “Uğur seni peteğine çağırıyor.”');
     if ((x = d('.im-face'))) {
-      if (first === 2 || first === 3) { home = { ilce: open, m: x.m }; sel = x.m; first = 3; drawIlce(); return settle(1); }
+      if (first === 2 || first === 3) return settleIn(x.m);
       sel = sel === x.m ? null : x.m; picked = null; form = null; drawIlce(); return settle(1);
     }
     if ((x = d('.v-face, .k-face, .out [data-i]'))) return ILCE[x.i] && goIlce(x.i);
-    if (sel || form) { sel = null; form = null; drawIlce(); settle(1); }
+    if (sel || form || look) { sel = null; form = null; look = null; drawIlce(); settle(1); }
   });
+
+  const settleIn = (m) => { home = { ilce: open, m }; sel = m; first = 3; drawIlce(); settle(1); };
+  ph.addEventListener('change', (e) => { if (e.target.id === 'f-ilk' && e.target.value) settleIn(e.target.value); });
 
   /* ── the page round the phone ── */
   function segs() {
     for (const [k, list] of Object.entries(SEG)) $('#s-' + k).innerHTML = list.map(([v, t]) => '<button type="button" role="radio" aria-checked="' + (S[k] === v) + '" data-v="' + v + '">' + t + '</button>').join('');
   }
-  function kararlar() {
-    $('#kararlar').innerHTML = KARAR.map(k => '<div class="karar"><h3>' + k.q + '</h3><p>' + k.p + '</p><div class="opts" role="radiogroup" aria-label="' + esc(k.q) + '">' +
-      k.o.map(([v, t, s]) => '<button type="button" role="radio" class="' + (v === k.rec ? 'rec' : '') + '" aria-checked="' + (!!S.secti[k.id] && S[k.id] === v) + '" data-k="' + k.id + '" data-v="' + v + '"><b>' + t + '</b><span>' + s + '</span></button>').join('') +
-      '</div><textarea rows="1" id="not-' + k.id + '" aria-label="' + esc(k.q) + ' için not" placeholder="Notun">' + esc(S.not[k.id] || '') + '</textarea></div>').join('');
-  }
   function choose(id, v) {
-    const was = screen(); S[id] = v; if (id === 'ad') { sel = null; home.m = homeArea().id; }
-    if (id === 'duzen') { const scr = first ? 'petek' : was; const alike = { petekI: 'petek', petek: 'petekI', oyunI: 'oyun', oyun: 'oyunI' }; mapMode = scr === 'ist' ? 'ist' : 'ilce'; let [f, fr] = floorOf(scr); if (f < 0) [f, fr] = floorOf(alike[scr] || ''); if (S.duzen === 'iki' && scr === 'ist') f = 0, fr = false; if (f < 0) f = 0, fr = false; floor = f; far = fr; first = 0; open = home.ilce; sel = null; form = null; }
-    if (id === 'zaman') { picked = null; sel = null; }
-    if (id === 'acilis') { first = 0; startScreen(); }
-    keep(); segs(); kararlar(); redraw();
+    const was = first ? 'petek' : screen(); S[id] = v; first = 0; sel = null; look = null; form = null; picked = null; open = home.ilce;
+    if (id === 'duzen') [floor, far] = floorOf(was);
+    keep(); segs(); redraw();
   }
   document.addEventListener('click', (e) => {
     const s = e.target.closest('.seg [data-v]'); if (s) return choose(s.closest('.seg').id.slice(2), s.dataset.v);
-    const o = e.target.closest('.opts [data-v]'); if (o) { S.secti[o.dataset.k] = 1; return choose(o.dataset.k, o.dataset.v); }
-    const p = e.target.closest('.plan [data-f]'); if (p) { first = 0; if (p.dataset.mm) mapMode = p.dataset.mm; floor = +p.dataset.f; far = p.dataset.r === '1'; form = null; sel = null; picked = null; open = home.ilce; drawIst(); drawIlce(); return settle(620); }
-    const h = e.target.closest('#hepsi [data-i]'); if (h) { first = 0; if (S.duzen === 'bugun') S.duzen = 'yol'; home = { ilce: h.dataset.i, m: parts(h.dataset.i).reduce((a, b) => (b.c[2] > a.c[2] ? b : a)).id }; open = home.ilce; sel = null; form = null; picked = null; far = false; mapMode = 'ilce'; floor = floorOf('ilce')[0]; segs(); redraw(); $('.phone-col').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' }); }
+    const p = e.target.closest('.plan [data-f]'); if (p) { first = 0; floor = +p.dataset.f; far = p.dataset.r === '1'; look = null; form = null; sel = null; picked = null; open = home.ilce; drawIst(); drawIlce(); return settle(620); }
+    const h = e.target.closest('#hepsi [data-i]'); if (h) { first = 0; home = { ilce: h.dataset.i, m: parts(h.dataset.i).reduce((a, b) => (b.c[2] > a.c[2] ? b : a)).id }; open = home.ilce; sel = null; look = null; form = null; picked = null; far = false; floor = floorOf('ilce')[0]; redraw(); $('.phone-col').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' }); }
   });
-  document.addEventListener('input', (e) => { const n = /^not-(.+)/.exec(e.target.id); if (n) S.not[n[1]] = e.target.value; else if (e.target.id === 'genel') S.genel = e.target.value; else return; keep(); });
-  $('#ilk').addEventListener('click', () => { S.zaman = 'ilk'; if (S.duzen === 'bugun') S.duzen = 'yol'; segs(); first = 1; far = false; form = null; sel = null; picked = null; floor = 0; redraw(); $('.phone-col').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' }); });
-  $('#kopya').addEventListener('click', async () => {
-    const t = 'İlçe katmanı, kararlarım\n' + KARAR.map(k => '\n' + k.q + '\n' + (S.secti[k.id] ? k.o.find(o => o[0] === S[k.id])[1] : 'Seçmedim (öneri: ' + k.o.find(o => o[0] === k.rec)[1] + ')') + (S.not[k.id] ? '\nNot: ' + S.not[k.id] : '')).join('\n') + (S.genel ? '\n\nBaşka: ' + S.genel : '');
-    try { await navigator.clipboard.writeText(t); $('#kopya-de').textContent = 'Kopyalandı. Sohbete yapıştır.'; } catch (x) { $('#genel').value = t; $('#kopya-de').textContent = 'Kopyalanamadı, yukarıdaki kutuya yazdım.'; }
-  });
+  $('#ilk').addEventListener('click', () => { S.zaman = 'ilk'; segs(); first = 1; far = false; form = null; sel = null; picked = null; floor = 0; redraw(); $('.phone-col').scrollIntoView({ behavior: still.matches ? 'auto' : 'smooth', block: 'start' }); });
   function fit() { const col = $('.phone-col').clientWidth, one = innerWidth <= 880; scale = Math.min(1, (col - (one ? 34 : 18)) / 393, Math.max(0.7, (innerHeight - (one ? 96 : 250)) / 800)); const f = $('#fit'); f.style.cssText = 'width:' + 393 * scale + 'px;height:' + 800 * scale + 'px'; ph.style.transform = 'scale(' + scale + ')'; }
   addEventListener('resize', fit); fit();
-  $('#genel').value = S.genel || '';
   $('#n-m').textContent = Object.values(ILCE).reduce((a, i) => a + i.m.length, 0);
-  $('#hepsi').innerHTML = Object.entries(ILCE).sort((a, b) => a[1].ad.localeCompare(b[1].ad, 'tr')).map(([id, i]) => '<button type="button" data-i="' + id + '"><svg viewBox="-10 -10 ' + (i.w + 20) + ' ' + (i.h + 54) + '" aria-hidden="true">' + H.svg(i, false, H.line(i) * 1.5) + '</svg>' + esc(i.ad) + '<small>' + i.m.length + ' mahalle</small></button>').join('');
-  segs(); kararlar(); drawIst(); drawIlce(); drawPetek(); startScreen(); if (S.duzen !== 'bugun') { floor = floorOf('ilce')[0]; } redraw();
+  $('#hepsi').innerHTML = Object.entries(ILCE).sort((a, b) => a[1].ad.localeCompare(b[1].ad, 'tr')).map(([id, i]) => '<button type="button" data-i="' + id + '"><svg viewBox="-10 -10 ' + (i.w + 20) + ' ' + (i.h + 54) + '" aria-hidden="true">' + H.svg(i, H.line(i) * 1.5) + '</svg>' + esc(i.ad) + '<small>' + i.m.length + ' mahalle</small></button>').join('');
+  segs(); startScreen(); redraw();
+  // Notes typed when this page still asked six questions are not thrown away.
+  const old = [...Object.values(kept.not || {}), kept.genel].filter(Boolean);
+  if (old.length) { $('#eski').hidden = false; $('#eski p').textContent = old.join('\n'); }
   window.__sim = { S, choose, goFloor, goIlce, goMap, get screen() { return screen(); } };
 })();

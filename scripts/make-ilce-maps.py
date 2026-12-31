@@ -42,30 +42,6 @@ X0, X1, Y0, Y1 = 27.9, 29.95, 40.75, 41.65   # İstanbul
 SIZE, TOL, DEPTH = 1000, 11, 34
 
 IDS = {'Gaziosmanpaşa': 'gop'}
-# What people call the place, where that is not the official mahalle. A DRAFT,
-# written from general knowledge and not yet read by anybody who lives there.
-# A mahalle nobody is grouped with keeps its own name.
-SEMT = {
-    'beyoglu': {
-        'Taksim': 'kocatepe sehit-muhtar katip-mustafa-celebi', 'Gümüşsuyu': 'gumussuyu omer-avni',
-        'Cihangir': 'cihangir kilicali-pasa purtelas-hasan-efendi', 'Çukurcuma': 'firuzaga kuloglu',
-        'Galata': 'bereketzade sahkulu mueyyedzade', 'Karaköy': 'kemankes-karamustafa-pasa arap-cami emekyemez',
-        'Tophane': 'hacimimi tomtom', 'Asmalımescit': 'asmali-mescit huseyinaga evliya-celebi',
-        'Tarlabaşı': 'bulbul kalyoncu-kullugu kamer-hatun cukur bostan', 'Dolapdere': 'yenisehir haciahmet',
-        'Kasımpaşa': 'bedrettin camiikebir catma-mescit istiklal kadi-mehmet-efendi kucuk-piyale kulaksiz sururi-mehmet-efendi yahya-kahya',
-        'Okmeydanı': 'fetihtepe piyalepasa kaptanpasa', 'Hasköy': 'kececi-piri piri-pasa',
-    },
-    'kadikoy': {'Moda': 'caferaga', 'Çarşı': 'osmanaga', 'Yeldeğirmeni': 'rasimpasa', 'Kızıltoprak': 'zuhtupasa'},
-    'fatih': {
-        'Sultanahmet': 'sultan-ahmet cankurtaran kucuk-ayasofya binbirdirek alemdar molla-fenari', 'Sirkeci': 'hocapasa hobyar',
-        'Eminönü': 'rustempasa tahtakale saridemir sururi mercan taya-hatun', 'Beyazıt': 'beyazit kalenderhane',
-        'Laleli': 'kemalpasa mimar-kemalettin mesihpasa balabanaga', 'Süleymaniye': 'suleymaniye hoca-giyasettin molla-husrev demirtas',
-        'Unkapanı': 'yavuz-sinan haci-kadin', 'Kumkapı': 'katip-kasim muhsine-hatun nisanca sehsuvar-bey mimar-hayrettin sarac-ishak emin-sinan',
-        'Balat': 'balat ayvansaray', 'Çarşamba': 'yavuz-sultan-selim', 'Çapa': 'seyyid-omer sehremini', 'Fındıkzade': 'molla-gurani',
-        'Karagümrük': 'karagumruk dervis-ali atikali', 'Fatih Merkez': 'ali-kuscu iskenderpasa hirka-i-serif aksemsettin',
-        'Haseki': 'haseki-sultan', 'Kocamustafapaşa': 'koca-mustafapasa sumbul-efendi',
-    },
-}
 TR = str.maketrans('çğıöşüâîûÇĞİÖŞÜÂ', 'cgiosuaiucgiosua')
 slug = lambda s: re.sub(r'[^a-z0-9]+', '-', s.translate(TR).lower()).strip('-')
 
@@ -189,28 +165,13 @@ def main():
         slim = shapely.coverage_simplify(faces, TOL)
         land = unary_union([shapely.make_valid(s) for s in slim])
         land = MultiPolygon([p for p in polys(land) if p.area > 60])
-        ms, shapes = [], []
+        ms = []
         for p, s in zip(inside, slim):
             body = max(polys(s), key=lambda q: q.area, default=None)
             if body is None: print('  no face left:', name, p['names']['primary']); continue
             n = tidy_name(p['names']['primary'])
             ms.append({'id': slug(n), 'ad': n, 'd': flat(s, 25), 'c': spot(body)})
-            shapes.append((ms[-1], s))
         iid = IDS.get(name, slug(name))
-        shape = {m['id']: s for m, s in shapes}
-        named = set()
-        semt = []
-        for ad, ids in SEMT.get(iid, {}).items():
-            ids = ids.split()
-            missing = [i for i in ids if i not in shape]
-            if missing: print('  semt', iid, ad, 'names no mahalle here:', missing)
-            ids = [i for i in ids if i in shape]
-            named.update(ids)
-            g = unary_union([shapely.make_valid(shape[i]) for i in ids])
-            semt.append({'id': slug(ad), 'ad': ad, 'd': flat(g, 25), 'c': spot(max(polys(g), key=lambda q: q.area))})
-        if semt:
-            semt += [m for m in ms if m['id'] not in named]
-            semt.sort(key=lambda m: m['ad'])
         ms.sort(key=lambda m: m['ad'])
         # The neighbours the phone shows round it, and where each one's name
         # has room: the middle of the part of it that is on the screen.
@@ -223,7 +184,7 @@ def main():
             for p in sorted(polys(box(o['g']).intersection(win).difference(away)), key=lambda q: -q.area)[:1]:
                 if p.area > 6000: near.append([IDS.get(o['names']['primary'], slug(o['names']['primary'])), *spot(p)])
         ilceler[iid] = {
-            'yakin': near, **({'semt': semt} if semt else {}),
+            'yakin': near,
             'ad': name, 'w': round((x1 - x0) * k), 'h': round((y1 - y0) * k),
             'geo': [round(x0), round(y0), round(k, 6)],
             'yan': flat(side(land), 20), 'kara': flat(land, 60), 'm': ms,

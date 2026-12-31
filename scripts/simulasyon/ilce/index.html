@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>İstanbul’dan mahallene</title>
-<meta name="claude:search" content="İstanbulite uygulamasına ilçe ekranı eklemeyi deneyen simülasyon. Bir telefonda dört ekran düzeni denenir, 39 ilçenin mahallelere bölünmüş haritalarına basılır, ilk açılış oynatılır. Yanında altı karar ve not alanı durur. Siyah beyaz ve kırmızı, kalın çizgili harita çizimi.">
+<meta name="claude:search" content="İstanbulite uygulamasına ilçe ekranı eklemeyi deneyen simülasyon. Bir telefonda iki ekran düzeni denenir, 39 ilçenin mahallelere bölünmüş haritalarına basılır, ilk açılış oynatılır. Yanında verilmiş kararlar durur. Siyah beyaz ve kırmızı, kalın çizgili harita çizimi.">
 <link rel="stylesheet" href="ilce.css">
 </head>
 <body>
 <header class="top">
   <h1>İstanbul’dan mahallene</h1>
-  <p>İlçe ekranı uygulamanın neresinde dursun? Dört düzeni aynı telefonda dene. Haritaya, işaretlere, sekmelere ve logoya bas, ekranı yukarı aşağı çek.</p>
+  <p>İlçe ekranı uygulamanın neresinde dursun? İki düzen kaldı. Aynı telefonda ikisini de dene: ekranı yukarı aşağı çek, haritaya, sekmelere ve logoya bas.</p>
 </header>
 <main>
   <section class="phone-col" aria-label="Telefon">
@@ -20,24 +20,24 @@
   </section>
   <section class="side">
     <div class="box" id="duzen"></div>
-    <div class="row2">
-      <div class="set"><h3>Uygulama ne kadar dolu?</h3><div class="seg" id="s-zaman" role="radiogroup" aria-label="Ne kadar dolu"></div></div>
-      <div class="set"><h3>Sekmelerde yazı</h3><div class="seg" id="s-yazi" role="radiogroup" aria-label="Sekmelerde yazı"></div></div>
-    </div>
+    <div class="set"><h3>Uygulama ne kadar dolu?</h3><div class="seg" id="s-zaman" role="radiogroup" aria-label="Ne kadar dolu"></div></div>
     <button type="button" class="btn" id="ilk">Yeni gelenin ilk açılışını oynat</button>
-    <h2>Altı karar</h2>
-    <p class="lead">Kırmızı çizgili seçenek benim önerim. Seçtiğin şey telefonda hemen değişir.</p>
-    <div id="kararlar"></div>
-    <label class="set" for="genel"><h3>Başka ne geldi aklına?</h3><textarea id="genel" rows="3"></textarea></label>
-    <button type="button" class="btn" id="kopya">Kararlarımı kopyala</button>
-    <p id="kopya-de" aria-live="polite"></p>
+    <h2>Şimdilik böyle</h2>
+    <ul class="belli">
+      <li>Uygulama petekte açılır.</li>
+      <li>Resmi mahalle adları kullanılır.</li>
+      <li>Mahalleni yalnız kendi ilçendekiler görür. Başkası ilçeni görür.</li>
+      <li>Başka bir ilçeye girilmez. İstanbul haritasında basınca yalnız o haftaki etkinlikleri yazar.</li>
+      <li>Etkinlik bütün ilçeye açılmaz. En uzağı yine kolonin.</li>
+    </ul>
+    <div class="set" id="eski" hidden><h3>Daha önce yazdığın notlar</h3><p></p></div>
   </section>
 </main>
 <section class="all">
   <h2>39 ilçe, <span id="n-m"></span> mahalle</h2>
   <p class="lead">Sınırlar gerçek, çizgi uygulamanın. Birine bas, telefonda açılsın.</p>
   <div id="hepsi"></div>
-  <p class="src">Üyeler, etkinlikler ve sayılar uydurma. Semt listesi taslak: yalnız Beyoğlu, Kadıköy ve Fatih için yazıldı. Sınırlar © OpenStreetMap katkıcıları, Overture Maps.</p>
+  <p class="src">Üyeler, etkinlikler ve sayılar uydurma. Sınırlar © OpenStreetMap katkıcıları, Overture Maps.</p>
 </section>
 <script src="app/avatar.js"></script>
 <script src="harita.js"></script>

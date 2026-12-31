@@ -289,26 +289,29 @@ ilçe, cut into its mahalles** ("Cihangir'den Uğur" rather than "Beyoğlu'ndan 
 smoother and plainer than today, for somebody nobody has explained it to.
 
 **It is being decided on a simulation, not in the app** (`scripts/simulasyon/ilce/`: build.cjs, then
-serve the folder). A phone drawn from scratch with four arrangements of the screens, how full the app
-is, a stranger's first opening (press your ilçe, press your mahalle), and six open questions. Do not
-build any of it in the app until the owner has answered them:
+serve the folder): a phone drawn from scratch, how full the app is, and a stranger's first opening
+(press your ilçe, press your mahalle). Do not build any of it in the app until the owner says so.
 
-1. Where it stands: a stop of its own between İstanbul and the petek (suggested; the logo then only ever
-   means "everybody"), the logo as near / far on every floor, or two buttons on the map. The owner is not
-   sure of the logo opening a second version of every floor either.
-2. Which screen opens first. Suggested: the ilçe until somebody stands beside the member, then the petek.
-3. Official mahalles or the names people say (Taksim and Moda are not official mahalles). Suggested: the
-   names people say.
-4. Who sees a member's mahalle. Suggested: only their own ilçe; everybody else goes on seeing the ilçe.
-5. Whether another ilçe can be looked into. Suggested: yes, as a guest who cannot write there.
-6. How an evening opened to a whole ilçe goes out. Suggested: past the admin first, for the first months.
+**Still open, between two:** *Tek yol* (the ilçe is a stop of its own between İstanbul and the petek, and
+the logo only ever means "everybody") or *Logo uzaklaştırır* (three floors as today; the logo is near / far
+on each, so on the map it goes from the ilçe to İstanbul).
+
+**Decided by the owner, each "for now" (31 December 2026):**
+- The app opens on the petek.
+- Official mahalle names, not the names people use for a semt.
+- A member's mahalle is seen only by members of the same ilçe; everybody else sees the ilçe.
+- No looking into another ilçe. (The simulation still lists that ilçe's evenings when it is pressed on the
+  İstanbul map, as the app does today. That reading is ours, not something the owner said.)
+- An evening cannot be opened to a whole ilçe: the furthest a plan goes is still Koloni.
 
 What is known already:
 - `scripts/make-ilce-maps.py` draws all 39 ilçe and their 964 mahalles in the İstanbul map's hand, from
   Overture / OpenStreetMap borders. **ODbL: wherever they are shown the page owes "© OpenStreetMap"**
-  (in the app, a line in Ayarlar or on `gizlilik.html`). Its `SEMT` list is a draft for three ilçe that
-  nobody who lives there has read.
+  (in the app, a line in Ayarlar or on `gizlilik.html`).
 - `public.mahalles` has rows for 12 ilçe only, and `profiles` has no mahalle column.
+- With the official mahalles many are small for a finger: 353 of the 964 are under 20px across on the ilçe
+  screen (Şile 51 of 62, Fatih 30 of 57, Beyoğlu 26 of 45). So a mahalle is never picked on the map alone; the
+  first opening has a list beside it.
 - Seven ilçe are not on the phone's İstanbul drawing at all and a few more are cut by its edge, so signing
   up by pressing the map needs another way in for them.
 

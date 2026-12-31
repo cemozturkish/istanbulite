@@ -7,17 +7,13 @@
   // A crowded ilçe (Fatih, 57) needs a finer line than a roomy one (Adalar, 5).
   const line = (il) => Math.max(8, Math.min(15, 76 / Math.sqrt(il.m.length)));
 
-  // The parts an ilçe is cut into: its semts where a list of them has been
-  // written and is asked for, its official mahalles otherwise.
-  const areas = (il, semt) => ((semt && il.semt) || il.m);
-
-  function svg(il, semt, weight) {
-    const as = areas(il, semt), w = weight || line({ m: as }), all = as.map(a => d(a.d)).join('');
+  function svg(il, weight) {
+    const as = il.m, w = weight || line(il), all = as.map(a => d(a.d)).join('');
     const strokes = (cls, k) => '<path class="' + cls + '" d="' + all + '" stroke-width="' + (w * k).toFixed(1) + '"/>';
     return '<path class="im-side" d="' + d(il.yan) + '"/>' +
       '<path class="im-rim" d="' + d(il.kara) + '" stroke-width="' + (w * 1.5).toFixed(1) + '"/>' +
       as.map(a => '<path class="im-face" data-m="' + a.id + '" d="' + d(a.d) + '"/>').join('') +
       '<g class="im-lines">' + strokes('im-ink', 1) + strokes('im-edge', 0.62) + strokes('im-ink', 0.26) + '</g>';
   }
-  root.IlceHarita = { d, line, areas, svg };
+  root.IlceHarita = { d, line, svg };
 })(this);
