@@ -22,8 +22,8 @@
   body { display: flex; width: 3240px; font-family: 'Inter', sans-serif; color: var(--ink); }
   .p { position: relative; width: 1080px; height: 1440px; flex: none; overflow: hidden; background: var(--paper); }
   .scene { position: absolute; top: 0; width: 3240px; height: 1440px; } .scene > * { position: absolute; }
-  .words { left: 1080px; width: 1080px; top: 896px; text-align: center; white-space: nowrap; }
-  .k { font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: 7px; margin-right: -7px; color: var(--red); }
+  .words { left: 1080px; width: 1080px; top: 888px; text-align: center; white-space: nowrap; }
+  .k { font-size: 44px; line-height: 50px; font-weight: 800; letter-spacing: 9px; margin-right: -9px; color: var(--red); }
   h1 { font-size: 100px; line-height: 112px; font-weight: 900; letter-spacing: -.04em; color: #000; margin-top: 16px; }
   .logo { left: 1620px; top: 1268px; height: 78px; transform: translateX(-50%); }
   .hex { position: absolute; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
@@ -47,7 +47,7 @@ for (let r = -2; r <= 2; r++) for (let x = r % 2 ? -4 : -4.5; x <= 4.5; x++) {
   petek += n ? hex(1620 + x * S, Y, W, '', `background:${n === '7' ? '#B93631' : '#161616'};color:#f3f2ee;font-size:270px;font-weight:900;letter-spacing:-.02em`, n)
     : hex(1620 + x * S, Y + r * R, W, who ? '' : 'free', who ? 'background:#cdc9c0' : '', who ? IstAvatar.html(null, who[0], null, who[1], who[2]).match(/<svg[\s\S]*<\/svg>/)[0] : '+');
 }
-const SCENE = `${petek}<div class="words"><div class="k">MUTLU YILLAR</div><h1>Ocak başladı.<br>Petekler sıfırlandı.</h1></div><canvas class="logo"></canvas>`;
+const SCENE = `${petek}<div class="words"><div class="k">MUTLU YILLAR</div><h1>Ocak ayı başladı.<br>Petekler sıfırlandı.</h1></div><canvas class="logo"></canvas>`;
 document.body.innerHTML = ['1-sol', '2-orta', '3-sag'].map((slug, i) => `<section class="p" data-slug="${slug}"><div class="scene" style="left:${-1080 * i}px">${SCENE}</div></section>`).join('');
 // The wordmark as the light daily posts wear it: white letters, an ink edge.
 const img = (src) => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
