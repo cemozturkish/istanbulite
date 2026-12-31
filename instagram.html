@@ -1054,9 +1054,10 @@
   // land: the coast's lowest point is 901 at x 300 and 921 at x 1600, and
   // no lower anywhere between them on either shore.)
   const SHORE = { y0: 165, y1: 945, xl: 300, xr: 1600 };
-  function drawShores(ctx, box, colors) {
-    const s = box.h / (SHORE.y1 - SHORE.y0);
-    const off = { w: [-SHORE.xl * s, box.y - SHORE.y0 * s], e: [W - SHORE.xr * s, box.y - SHORE.y0 * s] };
+  function drawShores(ctx, box, colors, S) {
+    S = S || SHORE;
+    const s = box.h / (S.y1 - S.y0);
+    const off = { w: [-S.xl * s, box.y - S.y0 * s], e: [W - S.xr * s, box.y - S.y0 * s] };
     [['w', MAP.west], ['e', MAP.east]].forEach(([k, clip]) => {
       ctx.save();
       ctx.beginPath(); ctx.rect(0, box.y, W, box.h); ctx.clip();
@@ -1637,10 +1638,13 @@
     const players = parseRows(val('p2.players')).map(p => ({ ...p, name: p.name.replace(/['’]/g, '') }));
     const tops = (rows, n) => rows.slice(0, n).map((d, i) => `${i + 1} ${d.name} ${d.raw}`);
     let y = manset(ctx, t, valOr('p2.head', sampleOf('p2.head')), IN.y);
+    // The week's players on a post of their own: five names, five numbers.
+    const people = val('p2.style') === 'oyuncu';
     const map = val('p2.style') === 'yaka' && MAP;
     if (map) {
       const totalsH = 218, my = y + 50, mh = IN.b - totalsH - my;
-      const proj = drawShores(ctx, { x: 0, y: my, w: W, h: mh }, heatColors(districts));
+      const proj = drawShores(ctx, { x: 0, y: my, w: W, h: mh }, heatColors(districts),
+        { y0: 165, y1: 965, xl: 60, xr: 1790 });   // the shores closer than the full-width look has them
       const K = 1.25, HW = 54, boxes = [], cards = [];
       const seen = {}, sum = { w: 0, e: 0 };
       districts.forEach(d => { sum[isEastName(d.name) ? 'e' : 'w'] += d.n || 0; });
@@ -1655,9 +1659,11 @@
       });
       cards.forEach(q => {
         const w = cardSize(ctx, q) * K, h = (CARD.h + 5) * K, g = HW / 2 + 20 * K;
-        const opts = [];
+        // Over its own shore first, leaning away from the Boğaz, so the water
+        // between the two stays clear.
+        const opts = [70, 40, 100, 10].map(d => ({ x: q.x - w / 2 + (q.sh === 'e' ? d : -d), y: q.y - g - h, side: 't' }));
         [0, -50, 50, -90, 90].forEach(d => { opts.push({ x: q.x + g, y: q.y - h / 2 + d, side: 'r' }, { x: q.x - g - w, y: q.y - h / 2 + d, side: 'l' }); });
-        if (q.x < W / 2) for (let i = 0; i < opts.length; i += 2) [opts[i], opts[i + 1]] = [opts[i + 1], opts[i]];
+        if (q.x < W / 2) for (let i = 4; i < opts.length; i += 2) [opts[i], opts[i + 1]] = [opts[i + 1], opts[i]];
         [0, -60, 60, -120, 120].forEach(d => { opts.push({ x: q.x - w / 2 + d, y: q.y - g - h, side: 't' }, { x: q.x - w / 2 + d, y: q.y + g, side: 'b' }); });
         const inside = o => o.x >= IN.x - 16 && o.x + w <= IN.x + IN.w + 16 && o.y >= my - 6 && o.y + h <= my + mh + 10;
         const free = o => !boxes.some(b => o.x < b.x + b.w + 8 && o.x + w + 8 > b.x && o.y < b.y + b.h + 8 && o.y + h + 8 > b.y);
@@ -1688,24 +1694,61 @@
       return;
     }
     y += 100;
-    const rows = districts.slice(0, 5), rh = Math.min(128, (IN.b - y) / rows.length), max = Math.max(1, ...rows.map(d => d.n || 0));
+    const rows = (people ? players.map(p => { const a = playerParts(p.name); return { ...p, name: a.first || p.name, nb: a.nb }; }) : districts).slice(0, 5), rh = Math.min(128, (IN.b - y) / rows.length), max = Math.max(1, ...rows.map(d => d.n || 0));
     rows.forEach((d, i) => {
       const fs = Math.min(46, rh * 0.42), base = y + i * rh + fs * 0.8;
       font(ctx, 900, fs); noTracking(ctx); ctx.textAlign = 'right'; ctx.fillStyle = i ? t.sub : (t.head || t.fg);
       ctx.fillText(d.raw, IN.x + IN.w, base); const pw = ctx.measureText(d.raw).width; ctx.textAlign = 'left';
       const nm = fit(ctx, up(d.name), 900, fs, 24, IN.w - pw - 30, 1, -0.03);
-      ctx.fillStyle = i ? t.fg : (t.head || t.fg); ctx.fillText(nm.lines[0] || '', IN.x, base); noTracking(ctx);
+      ctx.fillStyle = i ? t.fg : (t.head || t.fg); ctx.fillText(nm.lines[0] || '', IN.x, base); const nw = ctx.measureText(nm.lines[0] || '').width; noTracking(ctx);
+      if (d.nb) { font(ctx, 800, 20); ctx.fillStyle = t.kick; drawSpaced(ctx, up(d.nb), IN.x + nw + 18, base - 2, 3.4); }
       const by = base + fs * 0.42, bh = 7;
       ctx.fillStyle = t.track; ctx.fillRect(IN.x, by, IN.w, bh);
       ctx.fillStyle = i ? t.bar : t.barLead; ctx.fillRect(IN.x, by, IN.w * (d.n || 0) / max, bh);
     });
-    frame(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'), [tops(players, 3)]);
+    frame(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'), [people ? tops(districts, 5) : tops(players, 3)]);
+  }
+
+  const lineItems = (k) => (val('p3.items') || SAMPLE[k]).split('\n').map(l => l.split('|').map(x => x.trim())).filter(l => l[0]);
+  // Tümcel: one of the night's sentences, set as large as a front page lets it,
+  // and who wrote it. The other writers are named in the frame.
+  function drawQuoteM(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const all = lineItems('tumcel'), [text, who] = all[0];
+    const q = fit(ctx, `“${text.replace(/\.$/, '')}”`, 900, 104, 48, IN.w, 6, -0.04), lh = q.size * 1.06;
+    const h = q.lines.length * lh + (who ? 76 : 0);
+    let y = IN.y + (IN.b - IN.y - h) / 2;
+    ctx.fillStyle = t.head || t.fg;
+    q.lines.forEach((l, i) => ctx.fillText(l, i ? IN.x - 4 : IN.x - q.size * 0.44, y + q.size * 0.76 + i * lh)); noTracking(ctx);
+    if (who) { font(ctx, 800, 27); ctx.fillStyle = t.fg; drawSpaced(ctx, up(who), IN.x, y + q.lines.length * lh + 60, 4.6); }
+    const rest = [...new Set(all.slice(1).map(a => a[1]).filter(Boolean))].slice(0, 3);
+    frame(ctx, t, valOr('p3.kicker', 'TÜMCEL'), val('p3.date'), [[rest.length && 'Öbür tümceler', ...rest], [val('p3.stat')]]);
+  }
+  // The evenings ahead: day and hour in red, the name large, where it is.
+  function drawEventsM(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const all = lineItems('etkinlik'), top = all.slice(0, 3);
+    let y = manset(ctx, t, val('p3.head'), IN.y) + 84;
+    const step = Math.min(196, (IN.b - y) / top.length);
+    top.forEach(([name, ...rest], i) => {
+      const when = rest.find(x => /\d{1,2}:\d{2}/.test(x)) || '', m = when.split('·').map(x => x.trim());
+      const day = (m[0] || '').replace(/^\d+\s+\S+\s*/, ''), nb = m[2] || '';
+      if (i) { ctx.fillStyle = t.hair; ctx.fillRect(IN.x, y + i * step - 38, IN.w, 2); }
+      font(ctx, 800, 23); ctx.fillStyle = t.kick; drawSpaced(ctx, [day, m[1]].filter(Boolean).join(' '), IN.x, y + i * step + 18, 4);
+      if (nb) { ctx.fillStyle = t.sub; drawSpaced(ctx, up(nb), IN.x + IN.w, y + i * step + 18, 4, 'right'); }
+      const f = fit(ctx, name, 800, 46, 28, IN.w, 2, -0.025); ctx.fillStyle = t.fg;
+      f.lines.forEach((l, j) => ctx.fillText(l, IN.x, y + i * step + 76 + j * f.size * 1.12)); noTracking(ctx);
+    });
+    frame(ctx, t, valOr('p3.kicker', 'ETKİNLİKLER'), val('p3.date'), [all.slice(3, 5).map(a => a[0]), [val('p3.stat')]]);
   }
 
   // 3 · Güncel: the headline and the events as headlines of their own. The
   // share who knew each one stands beside it.
   function drawCardsM(ctx, t) {
-    if ((val('p3.preset') || 'guncel') !== 'guncel') return drawCards(ctx, t);
+    const preset = val('p3.preset') || 'guncel';
+    if (preset === 'tumcel') return drawQuoteM(ctx, t);
+    if (preset === 'etkinlik') return drawEventsM(ctx, t);
+    if (preset !== 'guncel') return drawCards(ctx, t);
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
     const items = (val('p3.items') || SAMPLE.guncel).split('\n').map(l => l.trim()).filter(Boolean).map((l, k) => {
       const [x, ...rest] = l.split('|').map(q => q.trim()), pm = rest.join(' ').match(/%\s*(\d{1,3})/);
