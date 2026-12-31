@@ -54,9 +54,18 @@
   /* The count (2027'DE 365 DEFA) is the film's alone; the covers do not carry it. */
   body:not(.video) h3 { display: none; }
   .buyuk .win { top: 436px; } .buyuk.renkli :is(.sol, .sag) { background: linear-gradient(var(--top) 0 436px, #f3f2ee 436px); }
+  /* ?ust: the headings up beside the pin, so the band is shorter and the scene
+     taller. All three one size, HAFTALIK centred in the room left of the pin.
+     ?ustfarkli: GÜNLÜK and AYLIK large, HAFTALIK alone smaller, dead centre. */
+  .ust h1 { top: 74px; font-size: 158px; line-height: 158px; } .ust h2 { top: 230px; font-size: 78px; }
+  .ust .sol h1 { left: 92px; } .ust .orta :is(h1, h2) { left: 90px; right: 214px; } .ust .sag h1 { right: 216px; } .ust .sag h2 { right: 218px; }
+  .ust .win { top: 340px; } .ust .card { margin-top: 14px; }
+  .ustfarkli :is(.sol, .sag) h1 { top: 66px; font-size: 176px; line-height: 176px; } .ustfarkli .sol h1 { left: 91px; }
+  .ustfarkli .orta h1 { left: 100px; right: 100px; top: 91px; font-size: 134px; line-height: 134px; } .ustfarkli .orta h2 { left: 100px; right: 100px; }
   /* ?siyah: one black band across all three. */
   .siyah :is(.sol, .orta, .sag) { background: linear-gradient(#161616 0 404px, #f3f2ee 404px); }
   .siyah.buyuk :is(.sol, .orta, .sag) { background: linear-gradient(#161616 0 436px, #f3f2ee 436px); }
+  .siyah.ust :is(.sol, .orta, .sag) { background: linear-gradient(#161616 0 340px, #f3f2ee 340px); }
   .siyah h1 { color: #ffffff; } .siyah h2 { color: #f3f2ee; } .siyah h3 { color: #e2574f; }
   .win { position: absolute; left: 0; right: 0; top: 404px; bottom: 0; border-top: 8px solid var(--ink); overflow: hidden; }
   /* The scene's own y runs from the rule down: 0 to 1028. */
@@ -143,7 +152,7 @@ fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then
   document.body.innerHTML = POSTS.map((p, i) => `<section class="p ${p.cls}" data-slug="${p.slug}"><h1>${p.head}</h1><h2>${p.sub}</h2><h3>${p.n}</h3>
     <div class="win"><div class="scene" style="left:${-1080 * i}px">${SCENE}</div></div></section>`).join('');
   if (location.search === '?video') document.body.classList.add('video');
-  ['renkli', 'siyah', 'kalin', 'kontur', 'buyuk'].forEach(c => { if (location.search.includes(c)) document.body.classList.add(c); });
+  ['renkli', 'siyah', 'kalin', 'kontur', 'buyuk', 'ust', 'ustfarkli'].forEach(c => { if (location.search.includes(c)) document.body.classList.add(c); });
   document.body.dataset.ready = 1;
 });
 </script>
