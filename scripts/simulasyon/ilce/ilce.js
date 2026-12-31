@@ -88,7 +88,7 @@
   const whence = (p) => { return p.ilce === home.ilce ? from(p.mAd) : from(ILCE[p.ilce].ad); };
 
   /* ── the screens of each arrangement, floor by floor from the top ── */
-  const P = (z, map, pet, all, res, gam, adds, drw) => ({ z, map, pet, all, res, gam, adds, drw, ev: 0, dy: 0 });
+  const P = (z, map, pet, all, res, gam, adds, drw) => ({ z, map, pet, all, res, gam, adds, drw, ev: 0, dy: 0, k: 1 });
   const POSE = {
     ist: P(0, 1, 0, 0, 0, 0, 1, 1), ilce: P(1, 1, 0, 0, 0, 0, 1, 1),
     petek: P(1, 0.34, 1, 0, 0, 0.42, 0, 0), 
@@ -132,7 +132,7 @@
   ph.innerHTML = '<div class="world"><div id="ist"></div><div id="ilc"></div><div id="pet"></div></div><div class="gcap"></div><div class="games"></div>' +
     '<div class="adds"></div><div class="rail" role="navigation" aria-label="Katlar"></div><div class="drw"></div><div class="gst"></div><div class="pgr"></div><div class="card"></div><div id="ek"></div>' +
     '<div class="bar-t"><div id="who"></div><div>5 OCAK<small>SALI</small></div></div><div class="bar-b"></div><div class="uc"></div><button type="button" class="logo" aria-label="İstanbulite"><i></i><i></i><i></i></button>';
-  const E = Object.fromEntries([['ist', '#ist'], ['ilc', '#ilc'], ['pet', '#pet'], ['gcap', '.gcap'], ['games', '.games'], ['adds', '.adds'], ['rail', '.rail'], ['drw', '.drw'], ['card', '.card'], ['gst', '.gst'], ['pg', '.pgr'], ['ek', '#ek'], ['who', '#who'], ['uc', '.uc']].map(([k, s]) => [k, $(s, ph)]));
+  const E = Object.fromEntries([['world', '.world'], ['ist', '#ist'], ['ilc', '#ilc'], ['pet', '#pet'], ['gcap', '.gcap'], ['games', '.games'], ['adds', '.adds'], ['rail', '.rail'], ['drw', '.drw'], ['card', '.card'], ['gst', '.gst'], ['pg', '.pgr'], ['ek', '#ek'], ['who', '#who'], ['uc', '.uc']].map(([k, s]) => [k, $(s, ph)]));
 
   // A mark is a button of its own: it opens what is on there, not the place under it.
   const mark = (x, y, n, id, ad) => '<button type="button" class="mark" data-mk="' + id + '" aria-label="' + esc(ad) + ', ' + n + ' etkinlik" style="left:' + x + 'px;top:' + y + 'px"><i></i><i></i>' + (n > 1 ? '<b>' + n + '</b>' : '') + '</button>';
@@ -202,9 +202,8 @@
       (!a && S.zaman === 'ilk' ? '<p class="lb">YAKININDA</p>' + (il.yakin.flatMap(([id]) => events(id)).slice(0, 3).map(e => evRow(e, true)).join('') || '<p class="none">Komşu ilçelerde de bu hafta bir şey yok.</p>') : '') + '</div>';
   }
   const nogo = new Set();
-  // One event, opened from its mark, the way the app does it: a card pinned to
-  // the mark, and under it the kefil's petek saying who is going. Several on
-  // one mark are turned one by one.
+  // One event, opened from its mark: its card at the top, its kefil's petek at
+  // the foot saying who is going, and the map standing still between them.
   const guests = {};
   function guestList(e) {
     if (e.mine) return [{ q: 0, r: 0, p: { ...ME, ilce: home.ilce }, st: 'kefil' }, ...cells.filter(c => c.ring === 1 && c.p).map(c => ({ q: c.q, r: c.r, p: c.p, st: 'none' }))];
@@ -221,7 +220,7 @@
   function drawEvent() {
     const es = markEvents(), e = es[mk.i], b = (k, t, on) => '<button type="button" data-' + k + '="' + e.id + '" class="' + (on ? 'on' : '') + '">' + t + '</button>';
     E.card.innerHTML = '<div class="et"><time><small>' + DAYS[e.d] + '</small>' + e.h + '</time><div><b>' + esc(e.t) + '</b><span>' + esc(e.mAd + ', ' + ILCE[e.ilce].ad) + '</span><small>' + (e.mine ? 'SENİN ETKİNLİĞİN' : 'KEFİL: ' + esc(up(e.kim))) + '</small></div><button type="button" class="x" data-x aria-label="Kapat">×</button></div>' +
-      (e.mine ? '' : '<div class="yn">' + b('go', 'GİDİYORUM', going.has(e.id)) + b('no', 'GİTMİYORUM', nogo.has(e.id)) + '</div>') + '<i class="tail" style="left:' + Math.max(16, Math.min(333, mk.x - 20)) + 'px"></i>';
+      (e.mine ? '' : '<div class="yn">' + b('go', 'GİDİYORUM', going.has(e.id)) + b('no', 'GİTMİYORUM', nogo.has(e.id)) + '</div>');
     gst = guestList(e).map(g => ({ ...g, st: g.st || (going.has(e.id) ? 'go' : nogo.has(e.id) ? 'no' : 'none') }));
     E.gst.innerHTML = gst.map((g, i) => '<button type="button" class="gx g-' + g.st + '" data-g="' + i + '">' + HEX + '<em>' + esc(up(g.p.me ? 'Sen' : g.p.ad)) + '<small>' + ANSWER[g.st] + '</small></em></button>').join('');
     E.pg.innerHTML = es.length > 1 ? '<button type="button" data-pg="-1" aria-label="Önceki"' + (mk.i ? '' : ' disabled') + '>‹</button><span>' + (mk.i + 1) + ' / ' + es.length + '</span><button type="button" data-pg="1" aria-label="Sonraki"' + (mk.i < es.length - 1 ? '' : ' disabled') + '>›</button>' : '';
@@ -290,12 +289,13 @@
   function render(p) {
     pose = p;
     const il = ILCE[open], b = onDrawing(open), R = ROOM(), bw = Math.max(8, b[2] - b[0]), bh = Math.max(8, b[3] - b[1]);
-    const s1 = ki * Math.sqrt(il.w * il.h / (bw * bh)), z = p.z, s = S0 * Math.pow(s1 / S0, z), e = z * z * (3 - 2 * z);
+    const s1 = ki * Math.sqrt(il.w * il.h / (bw * bh)), z = p.z, s = S0 * Math.pow(s1 / S0, z) * p.k, e = z * z * (3 - 2 * z);
     const mx = (b[0] + b[2]) / 2, my = (b[1] + b[3]) / 2, cx = lerp(X0 + mx * S0, R.x, e), cy = lerp(Y0 + my * S0 + (first ? 36 : 0), R.y, e) + p.dy;
     // Up at the petek the map rides a little lower, under the people.
     const low = (1 - p.map) * 26;
     E.ist.style.transform = 'translate(' + (cx - mx * s) + 'px,' + (cy - my * s + low) + 'px) scale(' + s / S0 + ')';
     const q = s / s1;
+    E.world.style.setProperty('--im', 1 / p.k);   // the marks keep their size
     E.ilc.style.transform = 'translate(' + (cx - il.w * ki * q / 2) + 'px,' + (cy - il.h * ki * q / 2 + low) + 'px) scale(' + q + ')';
     show(E.ist, p.map * (1 - ramp(0.35, 0.8, z)), true); show(E.ilc, p.map * ramp(0.12, 0.5, z), true);
     if (p.map < 0.9) E.ist.style.pointerEvents = E.ilc.style.pointerEvents = 'none';
@@ -311,9 +311,9 @@
     show(E.adds, p.adds, true); E.adds.style.transform = 'translateY(' + (p.adds - 1) * 50 + 'px)';
     show(E.drw, p.drw > 0.02 ? 1 : 0, true); E.drw.style.transform = 'translateY(' + (1 - p.drw) * 105 + '%)';
     // The guest list pops outwards from the kefil, a step after the card.
-    show(E.card, ramp(0.15, 0.6, p.ev), true); E.card.style.transform = 'translateY(' + (1 - p.ev) * 26 + 'px)';
+    show(E.card, ramp(0.15, 0.6, p.ev), true); E.card.style.transform = 'translateY(' + (p.ev - 1) * 40 + 'px)';
     show(E.pg, ramp(0.7, 1, p.ev), true); E.gst.style.visibility = p.ev > 0.02 ? 'visible' : 'hidden';
-    gst.forEach((g, n) => { const el = E.gst.children[n], k = g.q || g.r ? ramp(0.5, 1, p.ev) : ramp(0.25, 0.7, p.ev); if (el) { el.style.transform = 'translate(' + (165 + 67 * (g.q + g.r / 2)) + 'px,' + (538 + 58 * g.r) + 'px) scale(' + k + ')'; el.style.pointerEvents = k > 0.8 ? 'auto' : 'none'; } });
+    gst.forEach((g, n) => { const el = E.gst.children[n], k = g.q || g.r ? ramp(0.5, 1, p.ev) : ramp(0.25, 0.7, p.ev); if (el) { el.style.transform = 'translate(' + (165 + 67 * (g.q + g.r / 2)) + 'px,' + (553 + 58 * g.r) + 'px) scale(' + k + ')'; el.style.pointerEvents = k > 0.8 ? 'auto' : 'none'; } });
     if (first) { show(E.adds, 0); show(E.drw, 0); show(E.games, 0); }
     show(E.rail, first ? 0 : form ? 0.15 : 1 - p.ev); E.rail.classList.toggle('off', !!(first || form || mk));
   }
@@ -326,8 +326,16 @@
     const step = (now) => { if (me !== run) return; t += last ? Math.min(34, now - last) : 0; last = now; const k = Math.min(1, t / ms), e = 1 - Math.pow(1 - k, 3); render(mix(a, to, e)); if (k < 1) requestAnimationFrame(step); };
     requestAnimationFrame(step);
   }
-  const MARK_Y = 312;   // where an open event's mark stands, right under its card
-  const target = () => (first ? { ...POSE[away() ? 'ist' : 'ilce'], adds: 0, drw: 0 } : mk ? { ...POSE[screen()], drw: 0, adds: 0, ev: 1, dy: MARK_Y - mk.y } : POSE[screen()]);
+  // The room between the card and its petek. The map steps into it once, as the
+  // first event opens, and is the same for every event after that.
+  const GAP = [246, 482];
+  function eventPose() {
+    const h = GAP[1] - GAP[0], c = (GAP[0] + GAP[1]) / 2;
+    if (screen() === 'ilce') { const k = Math.min(1, (h - 8) / (ILCE[open].h * ki)); return { ev: 1, k, dy: c - ROOM().y }; }
+    const ys = $$('.mark', E.ist).map(m => Y0 + parseFloat(m.style.top)), a = Math.min(...ys), z = Math.max(...ys), b = onDrawing(home.ilce), own = Y0 + (b[1] + b[3]) / 2 * S0;
+    const k = Math.min(1, (h - 34) / (z - a || 1)); return { ev: 1, k, dy: c - own - ((a + z) / 2 - own) * k };
+  }
+  const target = () => (first ? { ...POSE[away() ? 'ist' : 'ilce'], adds: 0, drw: 0 } : mk ? { ...POSE[screen()], drw: 0, adds: 0, ...eventPose() } : POSE[screen()]);
   function settle(ms) { drawDrawer(); drawFrame(); walk(target(), ms || 460); }
   function redraw() { run++; drawIst(); drawIlce(); drawPetek(); drawDrawer(); drawFrame(); render(target()); }
   function goFloor(f, fr) { floor = Math.max(0, Math.min(2, f)); far = !!fr; form = null; mk = null; picked = null; look = null; settle(); }
@@ -341,15 +349,15 @@
   // The app opens on the petek, whoever is on it.
   function startScreen() { open = home.ilce; sel = null; look = null; far = false; floor = floorOf('petek')[0]; }
 
-  // Where a mark stands on the phone with no event open.
-  const mid = (m) => { const o = m.parentNode.getBoundingClientRect(), z = ph.getBoundingClientRect(); return [(o.x - z.x) / scale + parseFloat(m.style.left), (o.y - z.y) / scale + parseFloat(m.style.top) - pose.dy]; };
+  // Only the card and its petek change. The map stands still, and on it the
+  // red goes from one mark to the next.
   function turn1(by) {
-    const e = markEvents()[mk.i + by]; if (!e) return;
+    const e = markEvents()[mk.i + by]; if (!e) return false;
     mk.i += by; picked = null;
-    // The next one is somewhere else in the ilçe: the red and the map go there.
-    if (mk.m && e.m !== mk.m) { mk.m = sel = e.m; drawIlce(); [mk.x, mk.y] = mid($('#ilc [data-mk="' + e.m + '"]', ph)); return settle(420); }
-    drawDrawer(); drawFrame(); render(pose);
+    if (mk.m) { mk.m = sel = e.m; drawIlce(); }
+    drawDrawer(); drawFrame(); render(pose); slide(by * 70); return true;
   }
+  const slide = (from) => { for (const el of [E.card, E.gst]) { el.style.translate = ''; if (!still.matches) el.animate([{ translate: from + 'px', opacity: Math.abs(from) > 60 ? 0.2 : 1 }, { translate: '0px', opacity: 1 }], { duration: 230, easing: 'cubic-bezier(.2,.8,.3,1)' }); } };
 
   /* ── the finger ── */
   let drag = null, eat = false, scale = 1;
@@ -360,12 +368,16 @@
   });
   ph.addEventListener('pointermove', (e) => {
     if (!drag || drag.no || e.pointerId !== drag.id) return; const dy = (e.clientY - drag.y) / scale;
+    const dx = (e.clientX - drag.x) / scale;
+    // Sideways the card and its petek come along with the finger.
+    if (mk && !drag.on && !drag.h && Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy)) { drag.h = true; if (drag.f) drag.f.classList.remove('down'); try { ph.setPointerCapture(drag.id); } catch (x) { /* gone already */ } }
+    if (drag.h) { drag.dx = dx; const by = markEvents()[mk.i + (dx < 0 ? 1 : -1)] ? 0.9 : 0.25; E.card.style.translate = E.gst.style.translate = dx * by + 'px'; return; }
     if (!drag.on) { if (Math.abs(dy) < 9 || Math.abs(dy) < Math.abs(e.clientX - drag.x) / scale) return; drag.on = true; run++; drag.p0 = target(); if (drag.f) drag.f.classList.remove('down'); try { ph.setPointerCapture(drag.id); } catch (x) { /* gone already */ } }
     const dir = dy > 0 ? -1 : 1, next = floor + dir, k = Math.min(1, Math.abs(dy) / 330);
     drag.dy = dy; drag.v = dy / Math.max(1, e.timeStamp - drag.t);
     render(next < 0 || next > 2 ? drag.p0 : mix(drag.p0, POSE[screenAt(next, far)], k));
   });
-  const lift = (e) => { if (!drag) return; const d = drag; drag = null; $$('.down', ph).forEach(f => f.classList.remove('down')); if (!d.on) { if (mk && e && e.type === 'pointerup' && Math.abs(e.clientX - d.x) / scale > 50) { eat = true; setTimeout(() => { eat = false; }, 60); turn1(e.clientX < d.x ? 1 : -1); } return; } eat = true; setTimeout(() => { eat = false; }, 60); goFloor(floor + (Math.abs(d.dy) > 110 || Math.abs(d.v) > 0.45 ? (d.dy > 0 ? -1 : 1) : 0), far); };
+  const lift = (e) => { if (!drag) return; const d = drag; drag = null; $$('.down', ph).forEach(f => f.classList.remove('down')); if (d.h) { eat = true; setTimeout(() => { eat = false; }, 60); if (!mk) return; if (Math.abs(d.dx) < 45 || e.type !== 'pointerup' || !turn1(d.dx < 0 ? 1 : -1)) slide(d.dx * 0.5); return; } if (!d.on) return; eat = true; setTimeout(() => { eat = false; }, 60); goFloor(floor + (Math.abs(d.dy) > 110 || Math.abs(d.v) > 0.45 ? (d.dy > 0 ? -1 : 1) : 0), far); };
   ph.addEventListener('pointerup', lift); ph.addEventListener('pointercancel', lift);
   ph.addEventListener('click', (e) => { if (eat) { e.stopPropagation(); e.preventDefault(); eat = false; } }, true);
   ph.addEventListener('click', (e) => {
@@ -376,7 +388,7 @@
       const off = (m) => { const r = m.getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY); };
       const m = e.detail ? $$('.mark', t('.mark').parentNode).reduce((a, b) => (off(b) < off(a) ? b : a)) : t('.mark');
       const k = m.dataset.mk, city = screen() === 'ist', same = mk && k === (mk.m || mk.ilce);
-      const at = mid(m); mk = same ? null : { ilce: city ? k : open, m: city ? null : k, i: 0, x: at[0], y: at[1] }; if (mk && !city) mk.i = markEvents().findIndex(e => e.m === k);
+      mk = same ? null : { ilce: city ? k : open, m: city ? null : k, i: 0 }; if (mk && !city) mk.i = markEvents().findIndex(e => e.m === k);
       sel = mk && !city ? k : null; look = mk && city ? k : null; form = null; picked = null; drawIlce(); return settle(560);
     }
     if ((x = d('[data-pg]'))) return turn1(+x.pg);

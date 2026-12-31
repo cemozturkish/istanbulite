@@ -110,12 +110,13 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .k-ad { fill: #9a9a9a; font-weight: 800; text-anchor: middle; pointer-events: none; }
 /* Only the tabs themselves take a press, never the room beside them. */
 .rail button { pointer-events: auto; } .rail.off button { pointer-events: none; }
-.mark { position: absolute; width: 31px; height: 23px; margin: -11.5px 0 0 -15.5px; border: 0; padding: 0; background: none; transition: transform .15s; }
+.mark { position: absolute; width: 31px; height: 23px; margin: -11.5px 0 0 -15.5px; border: 0; padding: 0; background: none; transform: scale(var(--im, 1)); }
 .mark::after { content: ''; position: absolute; inset: -8px -5px; }   /* what a finger may hit */
-.mark:active { transform: scale(.9); } .mark.up { transform: translateY(-15px) scale(1.2); z-index: 2; }
-.mark i { position: absolute; inset: 0; background: var(--red); -webkit-mask: url(app/ist-mark-outline.png) center/contain no-repeat; mask: url(app/ist-mark-outline.png) center/contain no-repeat; }
+.mark i { position: absolute; inset: 0; background: #000; -webkit-mask: url(app/ist-mark-outline.png) center/contain no-repeat; mask: url(app/ist-mark-outline.png) center/contain no-repeat; }
 .mark i + i { background: #fff; -webkit-mask-image: url(app/ist-mark-letters.png); mask-image: url(app/ist-mark-letters.png); }
-.mark b { position: absolute; right: -7px; top: -6px; min-width: 14px; height: 14px; border-radius: 7px; background: #000; color: #fff; font-size: 9px; line-height: 14px; text-align: center; }
+/* Black, and red while its event is the one that is open. It never moves. */
+.mark.up { z-index: 2; } .mark.up i { background: var(--red); } .mark.up i + i { background: #fff; }
+.mark b { position: absolute; right: -7px; top: -6px; min-width: 14px; height: 14px; border-radius: 7px; background: #fff; color: #000; box-shadow: 0 0 0 1.5px #000; font-weight: 900; font-size: 9px; line-height: 14px; text-align: center; }
 
 .hx { position: absolute; left: 0; top: 0; width: 86px; height: 99.3px; border: 0; padding: 0; background: none; will-change: transform, opacity; }
 .hx > svg.h { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
@@ -165,11 +166,11 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .drw .ppl button { flex: none; width: 52px; border: 0; background: none; padding: 0; font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; }
 .drw .ppl .hx { position: relative; display: block; width: 46px; height: 53px; margin: 0 auto 3px; }
 /* An open event: the card over its mark, the kefil's petek under the map. */
-.card { position: absolute; left: 20px; right: 20px; bottom: 530px; z-index: 9; background: #fff; border: 2px solid #000; border-bottom-width: 5px; padding: 11px 12px 12px; visibility: hidden; }
-.card .tail { position: absolute; bottom: -15px; width: 0; margin-left: -10px; border: 10px solid transparent; border-top-color: #000; border-bottom: 0; }
-.et { display: grid; grid-template-columns: 62px 1fr 36px; gap: 12px; align-items: start; }
+.card { position: absolute; left: 20px; right: 20px; top: 86px; z-index: 9; background: #fff; border: 2px solid #000; border-bottom-width: 5px; padding: 11px 12px 12px; visibility: hidden; }
+/* Room for a two line title is always kept, so the card never changes size. */
+.et { display: grid; grid-template-columns: 62px 1fr 36px; gap: 12px; align-items: start; height: 76px; }
 .et time { border: 2px solid #000; text-align: center; font-weight: 900; font-size: 15px; padding-bottom: 5px; } .et time small { display: block; background: var(--red); color: #fff; font-size: 11px; letter-spacing: .08em; padding: 3px 0; margin-bottom: 5px; }
-.et b { display: block; font-size: 17px; line-height: 1.2; font-weight: 900; } .et span { display: block; font-size: 13px; color: #555; margin: 3px 0 5px; } .et div small { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; }
+.et b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 16px; line-height: 1.15; font-weight: 900; } .et span { display: block; font-size: 13px; color: #555; margin: 1px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .et div small { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; }
 .et .x { border: 0; background: none; width: 44px; height: 40px; margin: -8px 0 0 -4px; font-size: 22px; line-height: 1; }
 .yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 11px; } .yn button { min-height: 44px; border: 2px solid #000; background: #000; color: #fff; font-weight: 800; font-size: 11.5px; letter-spacing: .08em; } .yn button + button { background: #fff; color: #000; } .yn button.on { background: var(--red); border-color: var(--red); color: #fff; }
 .gst { position: absolute; inset: 0; z-index: 7; pointer-events: none; visibility: hidden; }
@@ -177,7 +178,9 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .gx .h { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .gx .h path { fill: #f2f2f2; stroke: #b5b5b5; stroke-width: 28; }
 .gx em { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-style: normal; font-weight: 900; font-size: 11px; line-height: 1.25; color: #777; } .gx small { display: block; font-size: 9px; font-weight: 700; }
 .gx.g-go .h path, .gx.g-kefil .h path { fill: var(--red); stroke: var(--red-d); } .gx.g-no .h path { fill: #1d1d1d; stroke: #000; } .gx.g-go em, .gx.g-kefil em, .gx.g-no em { color: #fff; }
-.pgr { position: absolute; left: 0; right: 0; top: 669px; z-index: 9; display: flex; justify-content: center; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; visibility: hidden; } .pgr button { width: 48px; height: 44px; border: 0; background: none; font-size: 24px; font-weight: 800; } .pgr button:disabled { opacity: .2; }
+.pgr { position: absolute; left: 0; right: 0; top: 553px; height: 73px; z-index: 9; visibility: hidden; font-weight: 800; font-size: 13px; }
+.pgr button { position: absolute; top: 9px; width: 56px; height: 56px; border: 0; background: none; font-size: 32px; font-weight: 800; } .pgr button:first-child { left: 14px; } .pgr button:last-child { right: 14px; } .pgr button:disabled { opacity: .15; }
+.pgr span { position: absolute; left: 0; right: 0; top: 134px; text-align: center; }
 .drw .ev { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; border: 2px solid #000; border-bottom-width: 3px; padding: 7px 8px; margin-bottom: 7px; }
 .drw .ev time { text-align: center; font-weight: 900; font-size: 13px; line-height: 1.1; } .drw .ev time small { display: block; color: var(--red); font-size: 9.5px; letter-spacing: .06em; }
 .drw .ev b { display: block; line-height: 1.2; font-weight: 800; } .drw .ev span { font-size: 11.5px; color: #555; }

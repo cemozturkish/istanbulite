@@ -315,11 +315,13 @@ opening that has the logo pressed once out and once back. None of the four is ap
   darker in its own colour, dark red or darker gray; the black lines stay.
 - The open ilçe is a light gray, a clear step darker than the ones round it, and those carry their names faintly.
 - The mahalles carry no names on the map: pressed, one says its own.
-- An "ist" mark is pressed itself, on both maps, and opens what the app opens: the card over its mark and the
-  kefil's petek at the foot, saying who is going. On the mahalles a mark is often bigger than the place it
-  stands on, so it can never be only a drawing.
-- On the ilçe screen the open card is swiped through every event of the ilçe, soonest first, the map going to
-  each. Over İstanbul it is not: an ilçe has to be pressed, and only that ilçe's are swiped.
+- An "ist" mark is pressed itself, on both maps. It never moves: it is black, and red while its event is the
+  one that is open. On the mahalles a mark is often bigger than the place it stands on, so it can never be only
+  a drawing.
+- An open event is its card at the top and its kefil's petek at the foot (who is going), and the **map stands
+  still** between them, whichever mahalle the event is in.
+- On the ilçe screen that card is swiped through every event of the ilçe, soonest first. Over İstanbul it is
+  not: an ilçe has to be pressed, and only that ilçe's are swiped.
 - An evening cannot be opened to a whole ilçe: the furthest a plan goes is still Koloni.
 
 What is known already:
