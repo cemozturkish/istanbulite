@@ -136,7 +136,9 @@
 
   // A mark is a button of its own: it opens what is on there, not the place under it.
   const mark = (x, y, n, id, ad) => '<button type="button" class="mark" data-mk="' + id + '" aria-label="' + esc(ad) + ', ' + n + ' etkinlik" style="left:' + x + 'px;top:' + y + 'px"><i></i><i></i>' + (n > 1 ? '<b>' + n + '</b>' : '') + '</button>';
-  const markEvents = () => events(mk.ilce).filter(e => !mk.m || e.m === mk.m);
+  // Everything on in the ilçe, soonest first. On the reader's own ilçe the card
+  // walks through all of it, mark to mark; over İstanbul only the pressed ilçe's.
+  const markEvents = () => events(mk.ilce).sort((a, b) => a.d - b.d || (a.h < b.h ? -1 : a.h > b.h ? 1 : 0));
   // The reader's own ilçe is dark, so its mark hangs under it and leaves it in sight.
   function drawIst() {
     E.ist.innerHTML = '<svg width="' + 1080 * S0 + '" height="' + 1920 * S0 + '" viewBox="0 0 1080 1920"><path class="v-land" d="' + IST.land + '"/><path class="im-side" d="' + IST.ink + '" style="pointer-events:none"/>' +
@@ -339,7 +341,15 @@
   // The app opens on the petek, whoever is on it.
   function startScreen() { open = home.ilce; sel = null; look = null; far = false; floor = floorOf('petek')[0]; }
 
-  const turn1 = (by) => { const n = markEvents().length; if (mk.i + by < 0 || mk.i + by >= n) return; mk.i += by; picked = null; drawDrawer(); drawFrame(); render(pose); };
+  // Where a mark stands on the phone with no event open.
+  const mid = (m) => { const o = m.parentNode.getBoundingClientRect(), z = ph.getBoundingClientRect(); return [(o.x - z.x) / scale + parseFloat(m.style.left), (o.y - z.y) / scale + parseFloat(m.style.top) - pose.dy]; };
+  function turn1(by) {
+    const e = markEvents()[mk.i + by]; if (!e) return;
+    mk.i += by; picked = null;
+    // The next one is somewhere else in the ilçe: the red and the map go there.
+    if (mk.m && e.m !== mk.m) { mk.m = sel = e.m; drawIlce(); [mk.x, mk.y] = mid($('#ilc [data-mk="' + e.m + '"]', ph)); return settle(420); }
+    drawDrawer(); drawFrame(); render(pose);
+  }
 
   /* ── the finger ── */
   let drag = null, eat = false, scale = 1;
@@ -363,10 +373,10 @@
     if (t('[data-devam]')) { first = 4; sel = null; drawIlce(); return settle(1); }
     if (t('.mark') && !first) {
       // Two marks can stand on each other: the nearer one is the one meant.
-      const mid = (m) => { const o = m.parentNode.getBoundingClientRect(), z = ph.getBoundingClientRect(); return [(o.x - z.x) / scale + parseFloat(m.style.left), (o.y - z.y) / scale + parseFloat(m.style.top) - (pose.dy || 0)]; }, off = (m) => { const r = m.getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY); };
+      const off = (m) => { const r = m.getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY); };
       const m = e.detail ? $$('.mark', t('.mark').parentNode).reduce((a, b) => (off(b) < off(a) ? b : a)) : t('.mark');
       const k = m.dataset.mk, city = screen() === 'ist', same = mk && k === (mk.m || mk.ilce);
-      const at = mid(m); mk = same ? null : { ilce: city ? k : open, m: city ? null : k, i: 0, x: at[0], y: at[1] };
+      const at = mid(m); mk = same ? null : { ilce: city ? k : open, m: city ? null : k, i: 0, x: at[0], y: at[1] }; if (mk && !city) mk.i = markEvents().findIndex(e => e.m === k);
       sel = mk && !city ? k : null; look = mk && city ? k : null; form = null; picked = null; drawIlce(); return settle(560);
     }
     if ((x = d('[data-pg]'))) return turn1(+x.pg);

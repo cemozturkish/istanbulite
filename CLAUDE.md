@@ -318,6 +318,8 @@ opening that has the logo pressed once out and once back. None of the four is ap
 - An "ist" mark is pressed itself, on both maps, and opens what the app opens: the card over its mark and the
   kefil's petek at the foot, saying who is going. On the mahalles a mark is often bigger than the place it
   stands on, so it can never be only a drawing.
+- On the ilçe screen the open card is swiped through every event of the ilçe, soonest first, the map going to
+  each. Over İstanbul it is not: an ilçe has to be pressed, and only that ilçe's are swiped.
 - An evening cannot be opened to a whole ilçe: the furthest a plan goes is still Koloni.
 
 What is known already:
