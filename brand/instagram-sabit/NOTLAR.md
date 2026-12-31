@@ -1,12 +1,12 @@
 # Sabit üçlü: notlar
 
-Fotoğraflar `ciz.cjs`, videolar `ciz-video.cjs <klasör>` ile çizilir (videolar repoya konmaz). Görünüm:
+Fotoğraflar `ciz.cjs`, videolar `ciz-video.cjs <klasör>` ile çizilir (videolar repoya konmaz; fotoğraflarla aynı boyut, 1080×1440. Story/Reels boyutu 9:16 istenmiyor). Görünüm:
 `renkli&koyu&ust&alcak`: her başlık kendi kolonunun renginde, koyu tonlarla (kırmızı #a3302c, kâğıt #ebe9e3,
 koyu #1e1e1e). Sahne zemini #f3f2ee.
 
 **Animasyon uydurulmaz, uygulamadakinin aynısı çizilir.** Yeniden çekmeden önce `main` alınır: avatarlar ve
 oyun ekranları değişiyor. Her film fotoğrafla başlar ve biter (`seek(i, 0)` = `seek(i, DUR[i])`).
-"2027'DE 365 / 52 / 12 DEFA" yalnız filmde çıkar.
+"2027'DE 365 / 52 / 12 DEFA" yalnız filmde çıkar, OYUNLAR / PLANLAR / PETEKLER satırının öbür ucunda.
 
 - **Günlük** (hareket.js `day`): Sözcel (sozcel.html `submitGuess`, `renderGuessLog`), Tümcel (tumcel.html
   `hopChosen`, `clearTopRow`, `gather`), Güncel, not.

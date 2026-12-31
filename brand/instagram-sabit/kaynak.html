@@ -8,8 +8,7 @@
   into the next. Keep words off those two lines unless they repeat.
   Change it here and run:  node brand/instagram-sabit/ciz.cjs
 
-  kaynak.html?video is the same three at 1080x1920 for Reels: the 1440 in the
-  middle is the post exactly, white above it and the scene running on below.
+  kaynak.html?video is the same three with the films' count switched on.
   hareket.js moves them, and every film starts and ends on the still.
 -->
 <html lang="tr">
@@ -84,13 +83,10 @@
   .rank { position: relative; height: 128px; margin-top: 20px; }
   .rank div { position: absolute; left: 0; right: 0; height: 34px; display: grid; grid-template-columns: 34px 190px 1fr; align-items: center; font-size: 28px; font-weight: 800; }
   .rank u { text-decoration: none; color: var(--red); } .rank s { height: 16px; background: var(--ink); }
-  .video .p { height: 1920px; } .video h1 { top: 314px; } .video h2 { top: 458px; } .video h3 { top: 544px; } .video .win { top: 644px; }
-  /* The chosen look (ust) as a film: everything 240px lower, and the count
-     (2027'DE 365 DEFA) in the band over the heading. */
-  .video.ust h1 { top: 314px; } .video.ust h2 { top: 470px; } .video.ust h3 { top: 230px; } .video.ust .win { top: 580px; }
-  .video.ust .orta h3 { left: 90px; right: 214px; } .video.ust .sag h3 { right: 218px; } .video.ust .sol h3 { left: 98px; }
-  .video.ust.renkli :is(.sol, .sag) { background: linear-gradient(var(--top) 0 580px, #f3f2ee 580px); }
-  .video.ust.renkli.koyu .orta { background: linear-gradient(#ebe9e3 0 580px, #f3f2ee 580px); }
+  /* The film is the post itself, the same 1080x1440. Its count (2027'DE 365
+     DEFA) stands on the second line of the heading, at the other end. */
+  .video.ust h3 { top: 255px; font-size: 30px; } .video.ust :is(.sol, .orta) h3 { left: auto; right: 100px; text-align: right; }
+  .video.ust .sag h3 { left: 100px; right: auto; text-align: left; }
   .leaves, .petek { left: 0; top: 0; width: 100%; height: 0; } .leaves > *, .petek > * { position: absolute; }
   .seat { display: flex; align-items: center; justify-content: center; font-size: 84px; font-weight: 500; color: #8b877e; }
   .hex { position: absolute; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }

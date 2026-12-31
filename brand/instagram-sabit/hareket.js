@@ -182,24 +182,24 @@ function weekFilm(S, $, t) {
   // The day's evening.
   const c = $('.c-etkinlik'), ev = mid ? day || EVENTS[4] : EVENTS[4], inn = walk && day ? pop(seg(u, 0, .26)) * (i < 6 ? 1 - seg(u, D - .22, D - .04) : 1 - seg(u, D - .1, D)) : 0;
   c.querySelector('.k').textContent = ev[0]; c.querySelector('.t').textContent = ev[1];
-  Object.assign(c.style, { left: (mid ? 1164 : 1298) + 'px', width: (mid ? 912 : 540) + 'px', transform: mid ? `scale(${inn})` : '', transformOrigin: '50% 0', opacity: mid ? 1 : still });
+  Object.assign(c.style, { left: (mid ? 1164 : 1298) + 'px', top: (mid ? 350 : 366) + 'px', width: (mid ? 912 : 540) + 'px', transform: mid ? `scale(${inn})` : '', transformOrigin: '50% 0', opacity: mid ? 1 : still });
   $('.kef').style.display = mid ? '' : 'none'; $('.kef').textContent = 'ETKİNLİK KEFİLİ: ' + ev[2];
   const press = seg(u, .62, .7), mine = ev[3][0];
-  const b = (txt, hit) => `<div class="btn" style="width:415px;height:76px;border-bottom-width:${mix(8, 3, hit)}px;transform:translateY(${hit * 3}px);${hit ? `background:${RED};border-color:${RED};color:#f3f2ee` : press ? 'opacity:.4' : ''}">${txt}</div>`;
-  $('.rsvp').innerHTML = mid ? `<div style="display:flex;gap:20px;margin-top:20px">${b('GİDİYORUM', mine ? press : 0)}${b('GİTMİYORUM', mine ? 0 : press)}</div>` : '';
+  const b = (txt, hit) => `<div class="btn" style="width:415px;height:66px;border-bottom-width:${mix(8, 3, hit)}px;transform:translateY(${hit * 3}px);${hit ? `background:${RED};border-color:${RED};color:#f3f2ee` : press ? 'opacity:.4' : ''}">${txt}</div>`;
+  $('.rsvp').innerHTML = mid ? `<div style="display:flex;gap:20px;margin-top:14px">${b('GİDİYORUM', mine ? press : 0)}${b('GİTMİYORUM', mine ? 0 : press)}</div>` : '';
   // The guest list: the kefil in the middle, everybody answering in turn.
   $('.guests').innerHTML = walk && day ? RING.map(([x, y], n) => {
-    const w = 130, cx = 1372 + x * (w + 8), cy = 884 + y * (w + 8), a = .66 + (n - 1) * .13, said = n && u > a, go = n && ev[3][n - 1];
+    const w = 130, cx = 1372 + x * (w + 8), cy = 850 + y * (w + 8), a = .66 + (n - 1) * .13, said = n && u > a, go = n && ev[3][n - 1];
     const s = Math.min(1.1, inn ? pop(seg(u, .1 + (n ? .08 : 0), .36 + (n ? .08 : 0))) * (i < 6 ? 1 - seg(u, D - .22, D - .04) : 1 - seg(u, D - .1, D)) : 0) * (1 + .12 * Math.sin(Math.PI * (said ? seg(u, a, a + .24) : 0)));
     return hexBox(cx, cy, w, !n ? INK : said && go ? RED : '#cdc9c0', face(n ? i * 7 + n * 3 + 1 : i === 4 ? BIHTER : i + 6), `transform:scale(${s});opacity:${said && !go ? .35 : 1}`)
       + (n ? '' : `<div style="position:absolute;left:${cx - 50}px;top:${cy + 42}px;width:100px;text-align:center;background:#f3f2ee;border:3px solid ${INK};font-size:17px;line-height:24px;font-weight:800;letter-spacing:2px;transform:scale(${s});z-index:2">KEFİL</div>`);
   }).join('') : '';
   // The board: districts, and under them the players.
   const L = $('.c-ilce');
-  Object.assign(L.style, { left: (mid ? 1596 : 1180) + 'px', top: (mid ? 690 : 600) + 'px', width: (mid ? 480 : 596) + 'px', opacity: mid ? seg(t, WS - .3, WS) - seg(t, Z, Z + .25) : still });
+  Object.assign(L.style, { left: (mid ? 1596 : 1180) + 'px', top: (mid ? 650 : 600) + 'px', paddingBottom: (mid ? 12 : 24) + 'px', width: (mid ? 480 : 596) + 'px', opacity: mid ? seg(t, WS - .3, WS) - seg(t, Z, Z + .25) : still });
   L.querySelector('.k').textContent = mid ? 'HAFTANIN İLÇELERİ' : 'HAFTANIN İLÇESİ';
-  const O = $('.oyuncu'); O.style.height = mid * 186 + 'px';
-  if (!O.innerHTML) O.innerHTML = `<div class="k" style="margin-top:14px">HAFTANIN OYUNCULARI</div><div class="rank" style="margin-top:16px">${['BİHTER', 'MERT', 'DENİZ'].map(n => `<div><u></u>${n}<s></s></div>`).join('')}</div>`;
+  const O = $('.oyuncu'); O.style.height = mid * 178 + 'px';
+  if (!O.innerHTML) O.innerHTML = `<div class="k" style="margin-top:12px">HAFTANIN OYUNCULARI</div><div class="rank" style="margin-top:12px">${['BİHTER', 'MERT', 'DENİZ'].map(n => `<div><u></u>${n}<s></s></div>`).join('')}</div>`;
   const board = (rows, P) => {
     const d = !mid || t >= Z ? 6 : t < WS ? 0 : (i + ease(clamp(u / Math.min(D, 1.3)))) * 6 / 7, j = Math.floor(d), v = P.map(r => mix(r[j], r[Math.min(6, j + 1)], d - j));
     rows.forEach((r, n) => {
