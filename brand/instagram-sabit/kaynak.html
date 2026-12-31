@@ -134,12 +134,15 @@ function petek() {
 // each shore's far end is on the outer edge of the picture.
 // ?alcak: the owner's own sketch -- the two shores smaller and lower, the whole
 // coast under the week, open sea between them behind the weekly post.
-const [K, MAP_TOP] = location.search.includes('alcak') ? [1.05, 348] : [1.3, 34];
+// Anadolu is drawn a little larger (KE) and held to the right edge, which is what
+// brings its tip further into the weekly post: shifted instead, the drawing's own
+// cut end would show at the right.
+const [K, KE, MAP_TOP] = location.search.includes('alcak') ? [1.05, 1.22, 348] : [1.3, 1.3, 34];
 const map = (d) => {
-  const k = K, apart = (3240 - 2119 * k) / 2, cut = d.divide.map(p => p.join(' ')).join('L');
-  const shore = (id, far, dx) => `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${MAP_TOP - d.bounds[1] * k}) scale(${k})"><g clip-path="url(#${id})">
+  const cut = d.divide.map(p => p.join(' ')).join('L');
+  const shore = (id, far, dx, k) => `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${MAP_TOP - d.bounds[1] * k}) scale(${k})"><g clip-path="url(#${id})">
     <path d="${d.land}" fill="#ebe8e1" fill-rule="evenodd"/><path d="${d.edge}" fill="#dedbd3" fill-rule="evenodd"/><path d="${d.ink}" fill="#c9c5bb" fill-rule="evenodd"/></g></g>`;
-  return `<svg width="3240" height="1276" viewBox="0 0 3240 1276" style="left:0;top:0">${shore('bati', -400, 0)}${shore('dogu', 2600, 2 * apart)}</svg>`;
+  return `<svg width="3240" height="1276" viewBox="0 0 3240 1276" style="left:0;top:0">${shore('bati', -400, 0, K)}${shore('dogu', 2600, 3240 - 2119 * KE, KE)}</svg>`;
 };
 
 fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then(d => {
