@@ -34,3 +34,5 @@ uygulamadakinin aynısı çizilir.
   büyüyebilir; loop biterken kapaktaki yerlerine dönerler.
 - Kartların yerleri değişti; hareket.js'teki koordinatlar (pencere 84,92 / etkinlik 394 / ilçe 1210,640)
   yeni yerlere göre güncellenecek.
+- "2027'DE 365 / 52 / 12 DEFA" kapakta YOK, yalnız videoda çıkar (başlığın üstündeki boşlukta belirir, loop biterken gider).
+- Seçilen hal: siyah bant + büyük başlık (`ciz.cjs "buyuk&siyah"`). AYLIK zaten sağ kenarda, kaymasına gerek yok.
