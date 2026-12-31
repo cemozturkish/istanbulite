@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<!--
+  A row of three for the first day of 2027, on the house paper: the year, the
+  month, the petek. Set like the daily posts (instagram.html: the same top line,
+  wordmark and window), so in the profile each is enlarged 1.25 like them.
+  Draw them with:  node brand/instagram-yeni-yil/ciz.cjs
+-->
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="only light">
+<title>Yeni yıl</title>
+<script src="../../avatar.js"></script>
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url("../../assets/fonts/inter-latin-ext.woff2") format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+20A0-20AB; }
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url("../../assets/fonts/inter-latin.woff2") format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212; }
+  :root { --ink: #161616; --red: #B93631; --paper: #f3f2ee; }
+  * { box-sizing: border-box; margin: 0; }
+  body { display: flex; width: 3240px; font-family: 'Inter', sans-serif; color: var(--ink); }
+  .p { position: relative; width: 1080px; height: 1440px; flex: none; overflow: hidden; background: var(--paper); }
+  .p > * { position: absolute; }
+  .top { left: 84px; right: 84px; top: 76px; display: flex; align-items: center; gap: 22px; font-size: 23px; line-height: 28px; font-weight: 800; letter-spacing: 4.6px; color: var(--red); white-space: nowrap; }
+  .top i { flex: 1; height: 3px; background: #cbc7be; }
+  .logo { left: 80px; top: 1300px; height: 62px; }
+  .site { right: 84px; top: 1318px; font-size: 21px; line-height: 26px; font-weight: 800; letter-spacing: 4.6px; margin-right: -4.6px; }
+  /* What the profile shows stands between x 192-888, y 228-1212. */
+  h1 { left: 186px; top: 208px; font-size: 138px; line-height: 138px; font-weight: 900; letter-spacing: -.045em; color: #000; white-space: nowrap; }
+  .say { left: 192px; right: 192px; top: 1166px; font-size: 36px; line-height: 46px; font-weight: 700; letter-spacing: -.02em; }
+  .art { left: 0; top: 0; }
+  .cal { left: 270px; top: 580px; width: 540px; }
+  .page { position: relative; background: var(--paper); border: 4px solid var(--ink); }
+  .foot { position: absolute; height: 12px; background: var(--paper); border: 4px solid var(--ink); border-top: 0; }
+  .rings { position: absolute; left: 4px; right: 4px; top: -20px; display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; }
+  .rings i { width: 17px; height: 38px; background: var(--paper); border: 4px solid var(--ink); }
+  .head { background: var(--red); color: var(--paper); border-bottom: 4px solid var(--ink); text-align: center; padding: 27px 0 12px; font-size: 48px; line-height: 54px; font-weight: 900; letter-spacing: 4px; }
+  .g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .head .g { font-size: 18px; line-height: 23px; font-weight: 800; letter-spacing: 1.6px; margin-top: 5px; }
+  .d { height: 74px; line-height: 73px; text-align: center; font-size: 34px; font-weight: 800; border: 0 solid #8f8c87; border-width: 0 2px 2px 0; }
+  .d:nth-child(7n) { border-right-width: 0; } .d.off { background: #d9d8d4; } .d.now { background: var(--red); color: var(--paper); }
+  .hex { position: absolute; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
+  .hex svg { display: block; width: 100%; height: 100%; }
+  .free { background: #e0ddd5; color: #8b877e; font-size: 92px; font-weight: 500; }
+  .av-on { fill: #f3f2ee; } .av-shade { fill: #b8b4ab; } .av-skin { fill: #e0ddd5; } .av-ink { fill: var(--ink); }
+  .av-on.av-line { stroke: #f3f2ee; } .av-ink.av-line { stroke: var(--ink); } .av-line { stroke-linejoin: miter; }
+</style>
+</head>
+<body>
+<script>
+const hex = (cx, cy, w, cls, style, inner) => { const h = w * 2 / Math.sqrt(3); return `<div class="hex ${cls}" style="left:${cx - w / 2}px;top:${cy - h / 2}px;width:${w}px;height:${h}px;${style}">${inner}</div>`; };
+// The year the way Sözcel sets a word: two steps, a hexagon a letter, the new one red.
+const W = 236, S = 248, Y = 730;
+const year = [['2', 0, 0], ['0', 1, 0], ['2', .5, 1], ['7', 1.5, 1]].map(([n, x, r]) =>
+  hex(540 + (x - .75) * S, Y + r * S * .866, W, '', `background:${n === '7' ? '#B93631' : '#161616'};color:#f3f2ee;font-size:142px;font-weight:900`, n)).join('');
+// January on the app's wall calendar, its first day.
+const january = `<div class="cal"><div class="foot" style="left:5px;right:5px;top:100%"></div><div class="foot" style="left:14px;right:14px;top:calc(100% + 12px)"></div>
+  <div class="page"><div class="head">OCAK<div class="g">${['PZT','SAL','ÇAR','PER','CUM','CMT','PAZ'].map(d => `<span>${d}</span>`).join('')}</div></div>
+  <div class="g">${Array.from({ length: 35 }, (_, i) => i < 4 ? '<div class="d off"></div>' : `<div class="d${i === 4 ? ' now' : ''}">${i - 3}</div>`).join('')}</div></div><div class="rings">${'<i></i>'.repeat(7)}</div></div>`;
+// The reader alone on the petek, six free places round them.
+const w = 186, s = 196, face = IstAvatar.html(null, 'short', null, null, null).match(/<svg[\s\S]*<\/svg>/)[0];
+const petek = [[0, 0], [1, 0], [.5, 1], [-.5, 1], [-1, 0], [-.5, -1], [.5, -1]].map(([x, r]) =>
+  hex(540 + x * s, 836 + r * s * .866, w, x || r ? 'free' : '', x || r ? '' : 'background:#B93631', x || r ? '+' : face)).join('');
+const POSTS = [
+  ['1-yil', 'YENİ YIL', '2027’ye<br>girdik', year, 'Mutlu yıllar, İstanbul.'],
+  ['2-ocak', 'YENİ AY', 'Ocak<br>başladı', january, 'Her gün yeni oyunlar.'],
+  ['3-petek', 'YENİ PETEK', 'Petekler<br>sıfırlandı', petek, 'Yanına ilk kimi çağırıyorsun?']
+];
+document.body.innerHTML = POSTS.map(([slug, label, head, art, say]) => `<section class="p" data-slug="${slug}"><div class="top">1 OCAK 2027<i></i>${label}</div>
+  <h1>${head}</h1>${art}<div class="say">${say}</div><canvas class="logo"></canvas><div class="site">ISTANBULITE.NET</div></section>`).join('');
+// The wordmark as the light daily posts wear it: white letters, an ink edge.
+const img = (src) => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+Promise.all([img('../../assets/social/wordmark-ring.png'), img('../../assets/social/wordmark-fill.png')]).then(([ring, fill]) => {
+  const layer = (m, color) => { const c = document.createElement('canvas'); c.width = m.naturalWidth; c.height = m.naturalHeight; const x = c.getContext('2d'); x.drawImage(m, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = color; x.fillRect(0, 0, c.width, c.height); return c; };
+  document.querySelectorAll('.logo').forEach(c => { c.width = ring.naturalWidth; c.height = ring.naturalHeight; const x = c.getContext('2d'); x.drawImage(layer(ring, '#161616'), 0, 0); x.drawImage(layer(fill, '#ffffff'), 0, 0); });
+  document.body.dataset.ready = 1;
+});
+</script>
+</body>
+</html>
