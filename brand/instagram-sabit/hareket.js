@@ -49,11 +49,12 @@ function day(S, $, t) {
   // Its time runs out on a small red dial beside the words: the film's alone, like the count.
   let K = $('.dial'); if (!K) { N.insertAdjacentHTML('beforeend', '<svg class="dial" viewBox="-50 -50 100 100" width="52" height="52" style="position:absolute;right:26px;top:14px"></svg>'); K = $('.dial'); }
   const A = 2 * Math.PI * (1 - left);
-  Object.assign(N.querySelector('.t').style, { width: '460px', overflow: 'hidden', height: 94 * (1 - fold) + 'px', marginTop: 6 * (1 - fold) + 'px', opacity: 1 - seg(fold, .3, .8) });
+  const T = N.querySelector('.t'), own = N._own || (N._own = [T.offsetHeight, parseFloat(getComputedStyle(T).marginTop)]);
+  Object.assign(T.style, { width: '460px', overflow: 'hidden', height: own[0] * (1 - fold) + 'px', marginTop: own[1] * (1 - fold) + 'px', opacity: 1 - seg(fold, .3, .8) });
   K.style.transform = `scale(${film ? pop(seg(t, NOTE[1] - .1, NOTE[1] + .2)) : 0})`;
   K.innerHTML = `<circle r="45" fill="#f3f2ee" stroke="${RED}" stroke-width="7"/>` + (left > .999 ? `<circle r="35" fill="${RED}"/>` : left > .001 ? `<path d="M0 0L${35 * Math.sin(A)} ${-35 * Math.cos(A)}A35 35 0 ${left > .5 ? 1 : 0} 1 0 -35Z" fill="${RED}"/>` : '');
   B.style.display = on > 0 ? '' : 'none';
-  if (on <= 0) return;
+  if (on <= 0) { if ($('.kb')) $('.kb').innerHTML = ''; return; }
   const a = [100, 64, 440, 446], b = [100, 64, 880, 655], q = a.map((v, k) => mix(v, b[k], on));
   if (on === 1) q[3] = mix(mix(HIGH, TALL, ease(seg(t, 2.65, 3))), LOW, fly) + (HIGH - LOW) * (fly - fold);
   Object.assign(B.style, { left: q[0] + 'px', top: q[1] + 'px', width: q[2] + 'px', height: q[3] + 'px' });
