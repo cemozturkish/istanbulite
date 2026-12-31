@@ -215,7 +215,7 @@
     const s = screen(), h = homeArea();
     ph.classList.toggle('far', away()); ph.classList.toggle('bas', first > 3);
     const w = picked || { ...ME, ilce: home.ilce, mAd: h.ad, me: true };
-    E.who.innerHTML = first && first < 3 ? 'UĞUR<small>HOŞ GELDİN</small>' : picked ? '<span class="pick">' + esc(up(whence(w) + ' ' + w.ad)) + '</span><small>BAS, PROFİLİNİ GÖR</small>' : esc(up(w.ad)) + '<small>' + esc(up(s === 'ilce' || (first && first !== 5) ? w.mAd : ILCE[w.ilce].ad)) + '</small>';
+    E.who.innerHTML = first && first < 3 ? 'UĞUR<small>HOŞ GELDİN</small>' : picked ? '<span class="pick">' + esc(up(whence(w) + ' ' + w.ad)) + '</span><small>BAS, PROFİLİNİ GÖR</small>' : esc(up(w.ad)) + '<small>' + esc(up((first ? first !== 5 : s === 'ilce') ? w.mAd : ILCE[w.ilce].ad)) + '</small>';
     E.rail.innerHTML = TABS.map(([t, w], i) => '<button type="button" data-f="' + i + '" class="' + (i === floor ? 'on' : '') + '" aria-label="' + w + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t] + '</svg>' + (i === floor ? '<span>' + w + '</span>' : '') + '</button>').join('');
     E.uc.innerHTML = first && first < 4 || S.yazi === 'yok' ? '' : ENDS[first ? 0 : floor].map((w, i) => '<button type="button" data-u="' + i + '" class="' + (i === +away() ? 'on' : '') + '">' + w + '</button>').join('');
     E.rail.classList.remove('quiet'); clearTimeout(hush); hush = setTimeout(() => E.rail.classList.add('quiet'), 2200);
