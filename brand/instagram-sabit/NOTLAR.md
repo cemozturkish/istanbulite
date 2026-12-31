@@ -1,6 +1,6 @@
 # Sabit üçlü: notlar
 
-Fotoğraflar `ciz.cjs`, videolar `ciz-video.cjs <klasör>` ile çizilir (videolar repoya konmaz; fotoğraflarla aynı boyut, 1080×1440. Story/Reels boyutu 9:16 istenmiyor). Görünüm:
+Fotoğraflar `ciz.cjs`, videolar `ciz-video.cjs <klasör>` ile çizilir (videolar repoya konmaz). Instagram her videoyu Reels'e çeviriyor, o yüzden film 1080×1920'dir (`?reels`): fotoğrafın 1080×1440'ı tam ortada durur, profil orayı gösterir; üstte başlık bandı, altta harita ve petek 240'ar piksel uzar. Paylaşılacak olan `BEST=1` ile çekilir. Görünüm:
 `renkli&koyu&ust&alcak`: her başlık kendi kolonunun renginde, koyu tonlarla (kırmızı #a3302c, kâğıt #ebe9e3,
 koyu #1e1e1e). Sahne zemini #f3f2ee.
 

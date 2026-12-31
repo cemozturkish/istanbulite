@@ -1,4 +1,5 @@
-// Films the three pinned posts (hareket.js) as looping 1080×1440 MP4s, the stills' own size, 30fps.
+// Films the three pinned posts (hareket.js) as looping 1080×1920 Reels, 30fps:
+// the still's own 1080×1440 is the middle of one, which is what the profile shows.
 // BEST=1 is for the ones to post: lossless frames, lighter compression, slower.
 // ONLY=0 (1, 2) films one of them.
 //   FFMPEG=/path/to/ffmpeg node brand/instagram-sabit/ciz-video.cjs <out-dir> [seconds…]
@@ -13,9 +14,9 @@ fs.mkdirSync(OUT, { recursive: true });
 serve(async (base) => {
   const b = await chromium.launch();
   await Promise.all((process.env.ONLY ? [+process.env.ONLY] : [0, 1, 2]).map(async (i) => {
-    const p = await b.newPage({ viewport: { width: 1080, height: 1440 } });
+    const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
     p.on('pageerror', e => { console.error(e); process.exit(1); });
-    await p.goto(base + 'kaynak.html?video&renkli&koyu&ust&alcak', { waitUntil: 'networkidle' });
+    await p.goto(base + 'kaynak.html?video&renkli&koyu&ust&alcak&reels', { waitUntil: 'networkidle' });
     await p.waitForSelector('body[data-ready]');
     await p.evaluate(() => document.fonts.ready);
     // Only this post stands on the page; seek() still finds it by its place.

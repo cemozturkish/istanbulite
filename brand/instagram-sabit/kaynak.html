@@ -103,6 +103,13 @@
      DEFA) stands on the second line of the heading, at the other end. */
   .video.ust h3 { top: 255px; font-size: 30px; } .video.ust :is(.sol, .orta) h3 { left: auto; right: 100px; text-align: right; }
   .video.ust .sag h3 { left: 100px; right: auto; text-align: left; }
+  /* ?reels: Instagram turns every film into a Reel, 1080x1920, and the profile
+     shows the middle 1080x1440 of one. So the post stands in the middle as it
+     is, and the band runs on over it and the scene under it (240 each way),
+     where Instagram's own name, caption and buttons lie. */
+  .reels .p { height: 1920px; } .reels .p > * { margin-top: 240px; }
+  .reels .sol { background: linear-gradient(var(--top) 0 580px, #f3f2ee 580px) !important; } .reels .sag { background: linear-gradient(var(--top) 0 580px, #f3f2ee 580px) !important; }
+  .reels .orta { background: linear-gradient(#ebe9e3 0 580px, #f3f2ee 580px) !important; }
   .leaves, .petek { left: 0; top: 0; width: 100%; height: 0; } .leaves > *, .petek > * { position: absolute; }
   .seat { display: flex; align-items: center; justify-content: center; font-size: 84px; font-weight: 500; color: #8b877e; }
   .hex { position: absolute; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
@@ -117,6 +124,7 @@
 </head>
 <body>
 <script>
+const REELS = location.search.includes('reels');
 const POSTS = [
   { cls: 'sol',  slug: '1-gunluk',   head: 'GÜNLÜK',   sub: 'OYUNLAR',   n: '2027’DE 365 DEFA' },
   { cls: 'orta', slug: '2-haftalik', head: 'HAFTALIK', sub: 'PLANLAR', n: '2027’DE 52 DEFA' },
@@ -157,6 +165,7 @@ function petek() {
   const W = 206, X = 2703, Y = 680, R = W * .866;
   const hair = [null, 'buzz', 'short', 'long', 'curly-long'];
   const cells = [[-3,1],[-2,1],[-1,1],[0,1],[1,1],[2,1], [-2,0],[-1,0],[0,0],[1,0],[2,0], [0,-1],[1,-1],[2,-1],[-3,2],[-2,2],[-1,2],[0,2],[1,2],[2,2], [-4,3],[-3,3],[-2,3],[-1,3],[0,3],[1,3],[2,3]];
+  if (REELS) cells.push([-5,4],[-4,4],[-3,4],[-2,4],[-1,4],[0,4],[1,4],[2,4],[-5,5],[-4,5],[-3,5],[-2,5],[-1,5],[0,5],[1,5],[2,5]);
   return '<div class="petek">' + cells.map(([c, r], n) => {
     const cx = X + (c + (Math.abs(r) % 2) / 2) * W, cy = Y + r * R, me = !c && !r, h = W * 2 / Math.sqrt(3);
     const at = `left:${cx - W / 2 + 4}px;top:${cy - h / 2 + 4}px;width:${W - 8}px;height:${h - 8}px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);`;
@@ -201,7 +210,7 @@ const map = (d) => {
   const cut = d.divide.map(p => p.join(' ')).join('L');
   const shore = (id, far) => { const [k, dx, top, rot] = YER[id]; return `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${top - d.bounds[1] * k}) scale(${k}) rotate(${-rot} 2119 ${d.bounds[1]})"><g clip-path="url(#${id})">
     <path d="${d.land}" fill="#ebe8e1" fill-rule="evenodd"/><path d="${d.edge}" fill="#dedbd3" fill-rule="evenodd"/><path d="${d.ink}" fill="#c9c5bb" fill-rule="evenodd"/>${ALCAK ? ek(EK[id]) : ''}</g></g>`; };
-  return `<svg width="3240" height="1400" viewBox="0 0 3240 1400" style="left:0;top:0">${shore('bati', -1200)}${shore('dogu', 3600)}</svg>`;
+  return `<svg width="3240" height="1700" viewBox="0 0 3240 1700" style="left:0;top:0">${shore('bati', -1200)}${shore('dogu', 3600)}</svg>`;
 };
 
 fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then(d => {
@@ -216,6 +225,7 @@ fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then
   document.body.innerHTML = POSTS.map((p, i) => `<section class="p ${p.cls}" data-slug="${p.slug}"><h1>${p.head}</h1><h2>${p.sub}</h2><h3>${p.n}</h3>
     <div class="win"><div class="scene" style="left:${-1080 * i}px">${SCENE.replace(/(id="|url\(#)(bati|dogu)/g, `$1$2${i}`)}</div></div></section>`).join('');
   if (location.search.includes('video')) document.body.classList.add('video');
+  if (REELS) document.body.classList.add('reels');
   ['renkli', 'siyah', 'koyu', 'kalin', 'kontur', 'buyuk', 'ust', 'ustfarkli'].forEach(c => { if (location.search.includes(c)) document.body.classList.add(c); });
   document.body.dataset.ready = 1;
 });

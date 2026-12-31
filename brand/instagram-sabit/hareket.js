@@ -206,7 +206,7 @@ function weekFilm(S, $, t) {
   $('.leaves').style.transform = `translateX(${(3 - at) * 236}px)`;
   const landed = t >= SEND + .55, lit = t < A || t > END + .3 ? 4 : t < WS - .1 ? (landed ? 4 : -1) : Math.min(6, Math.round(at));
   S.querySelectorAll('.leaf').forEach((l, k) => { l.classList.toggle('on', k === lit); l.style.transform = k === 4 ? `scale(${1 + .12 * Math.sin(Math.PI * seg(t, SEND + .55, SEND + .85))})` : ''; });
-  $('.petek').style.transform = `translateX(${(ease(seg(t, A, FORM)) - ease(seg(t, END, HOME))) * 380}px)`;
+  $('.petek').style.transform = `translateX(${(ease(seg(t, A, FORM)) - ease(seg(t, END, HOME))) * 500}px)`;
   const mid = t >= A + .3 && t < END + .1 ? 1 : 0, still = 1 - seg(t, A, A + .3) + ease(seg(t, END + .25, HOME));
   // Bihter's form: who, what, when and where, and it goes up onto Friday.
   const F = $('.form-card'), up = ease(seg(t, SEND, SEND + .55));
@@ -270,9 +270,9 @@ function weekFilm(S, $, t) {
 const DOCKS = [
   { by: '1,0',  who: ['1,0', '2,0', '1,1', '2,1', '1,-1', '2,-1'] },
   { by: '-1,0', who: ['-1,0', '-2,0', '-1,1', '-2,1', '-3,1'], at: 5.2, k: 1 },
-  { by: '0,1',  who: ['0,1', '0,2', '1,2', '2,2', '1,3', '2,3'], at: 7, k: .8 },
+  { by: '0,1',  who: ['0,1', '0,2', '1,2', '2,2', '1,3', '2,3', '0,4', '1,4', '2,4', '0,5', '1,5', '2,5'], at: 7, k: .8 },
   { by: '0,-1', who: ['0,-1'], at: 8.1, k: .7 },
-  { by: '-1,2', who: ['-1,2', '-2,2', '-3,2', '-4,3', '-3,3', '-2,3', '-1,3', '0,3'], at: 8.7, k: .75 }
+  { by: '-1,2', who: ['-1,2', '-2,2', '-3,2', '-4,3', '-3,3', '-2,3', '-1,3', '0,3', '-5,4', '-4,4', '-3,4', '-2,4', '-1,4', '-5,5', '-4,5', '-3,5', '-2,5', '-1,5'], at: 8.7, k: .75 }
 ];
 const IN = 3.75, FAR = 236, keys = (t, K) => { let k = 0; while (k < K.length - 2 && t > K[k + 1][0]) k++; return mix(K[k][1], K[k + 1][1], out(seg(t, K[k][0], K[k + 1][0]))); };
 DOCKS.forEach((d, k) => { d.land = k ? d.at + 1.75 * d.k : IN + .45; });
@@ -283,7 +283,7 @@ const LATE = 2.4, CLEAR = 3.15, FEB = 4, ALONE = 4.4, REACH = 12.95, CLEAR2 = 17
 let STILL = null;
 function month(S, $, t) {
   const cells = [...S.querySelectorAll('.cell')], seats = [...S.querySelectorAll('.seat')], X = 2703, Y = 680, v = t - LATE;
-  if (!STILL) { STILL = cells.map(c => c.innerHTML); $('.scene').insertAdjacentHTML('beforeend', '<svg class="ek" width="3240" height="1400" style="left:0;top:0;z-index:9;pointer-events:none"></svg>'); }
+  if (!STILL) { STILL = cells.map(c => c.innerHTML); $('.scene').insertAdjacentHTML('beforeend', '<svg class="ek" width="3240" height="1700" style="left:0;top:0;z-index:9;pointer-events:none"></svg>'); }
   const pos = {}; cells.forEach(c => { pos[c.dataset.c] = [+c.dataset.x, +c.dataset.y]; });
   // The still has the end of the week in this corner. It leaves the way the
   // daily film's cards do, the wall calendar comes into its place, and at the
