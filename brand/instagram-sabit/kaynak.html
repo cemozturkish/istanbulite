@@ -160,7 +160,7 @@ const ek = ({ land, lines, shore }) => {
 };
 // Where each shore stands: scale, left, top, and Anadolu's few degrees of turn,
 // which level its north coast.
-const YER = ALCAK ? { bati: [.88, 272, 378, 0], dogu: [1.05, 778, 322, 3] } : { bati: [1.3, 0, 34, 0], dogu: [1.3, 3240 - 2119 * 1.3, 34, 0] };
+const YER = ALCAK ? { bati: [.88, 272, 378, 0], dogu: [1.05, 728, 322, 3] } : { bati: [1.3, 0, 34, 0], dogu: [1.3, 3240 - 2119 * 1.3, 34, 0] };
 const map = (d) => {
   const cut = d.divide.map(p => p.join(' ')).join('L');
   const shore = (id, far) => { const [k, dx, top, rot] = YER[id]; return `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${top - d.bounds[1] * k}) scale(${k}) rotate(${-rot} 2119 ${d.bounds[1]})"><g clip-path="url(#${id})">
@@ -173,9 +173,9 @@ fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then
     + card('sozcel', 100, 64, 440, 'SÖZCEL', 'Günün sözcüğünü bul.', guesses())
     + card('guncel', 420, 532, 560, 'GÜNCEL', 'Bu haberlerden hangileri dün oldu?')
     + card('not', 100, 742, 560, 'NOT · 24 SAAT', '“Moda sahili bu akşam çok güzel.”')
-    + card('etkinlik', 1330, 366, 540, 'CUMA 20:00 · KADIKÖY', 'Masa oyunu gecesi')
+    + card('etkinlik', 1298, 366, 540, 'CUMA 20:00 · KADIKÖY', 'Masa oyunu gecesi')
     + card('ay', 2520, 64, 620, 'OCAK PETEĞİ', 'Ayın birinde sıfırdan kurulur.')
-    + card('ilce', 1180, 600, 620, 'HAFTANIN İLÇESİ', '', `<div class="rank">${[['KADIKÖY', 100], ['BEŞİKTAŞ', 84], ['ÜSKÜDAR', 66]].map(([n, w], i) =>
+    + card('ilce', 1180, 600, 596, 'HAFTANIN İLÇESİ', '', `<div class="rank">${[['KADIKÖY', 100], ['BEŞİKTAŞ', 84], ['ÜSKÜDAR', 66]].map(([n, w], i) =>
       `<div style="top:${i * 48}px"><u>${i + 1}</u>${n}<s style="width:${w}%;background:${i ? '#161616' : '#B93631'}"></s></div>`).join('')}</div>`);
   document.body.innerHTML = POSTS.map((p, i) => `<section class="p ${p.cls}" data-slug="${p.slug}"><h1>${p.head}</h1><h2>${p.sub}</h2><h3>${p.n}</h3>
     <div class="win"><div class="scene" style="left:${-1080 * i}px">${SCENE}</div></div></section>`).join('');
