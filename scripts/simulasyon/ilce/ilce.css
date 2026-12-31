@@ -18,7 +18,7 @@ h3 { margin: 0 0 6px; font-size: 0.95rem; font-weight: 800; }
 .lead { margin: 0 0 12px; color: #444; }
 main { display: grid; grid-template-columns: 393px minmax(0, 1fr); gap: 44px; align-items: start; }
 .phone-col { position: sticky; top: 12px; }
-.side > .box { margin-bottom: 20px; }
+.side > .box { margin: 20px 0 0; } .side > .set { margin-top: 20px; }
 .box { background: var(--paper); border: 2px solid var(--ink); border-bottom-width: 5px; padding: 16px; }
 .set { display: block; }
 button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent; }
@@ -27,7 +27,6 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .seg button { flex: 1 1 0; min-height: 44px; padding: 4px 6px; border: 0; border-left: 2px solid var(--ink); background: none; font-weight: 700; font-size: 0.84rem; line-height: 1.15; cursor: pointer; }
 .seg button:first-child { border-left: 0; }
 .seg [aria-checked=true] { background: var(--ink); color: var(--paper); }
-#s-duzen { margin-bottom: 10px; }
 .btn { width: 100%; min-height: 50px; background: var(--ink); color: var(--paper); border: 2px solid var(--ink); border-bottom: 5px solid var(--red); font-weight: 800; cursor: pointer; }
 .btn:active { border-bottom-width: 2px; transform: translateY(3px); margin-bottom: 3px; }
 #say { margin: 10px 0 0; min-height: 3em; font-size: 0.94rem; text-align: center; }
@@ -42,7 +41,6 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #duzen .plan b { font-size: 0.8rem; color: var(--muted); font-weight: 700; }
 
 
-.side .btn { margin-top: 18px; }
 .belli { list-style: none; margin: 12px 0 0; padding: 0; border-top: 2px solid var(--ink); }
 .belli li { padding: 11px 0; border-bottom: 2px solid var(--ink); font-weight: 600; }
 #eski { margin-top: 24px; } #eski p { margin: 0; white-space: pre-line; }
@@ -85,6 +83,15 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .logo i:nth-child(3) { background: #000; -webkit-mask: url(app/logo-line-mask.png) 77.4% 44.4% / 104.5% 150.9% no-repeat; mask: url(app/logo-line-mask.png) 77.4% 44.4% / 104.5% 150.9% no-repeat; }
 #ph.far .logo i:nth-child(2) { background: var(--red); } #ph.far .logo i:nth-child(3) { background: #fff; }
 
+/* The two ends the logo goes between. */
+.uc { position: absolute; left: 0; right: 0; bottom: 0; height: 52px; z-index: 31; display: flex; justify-content: space-between; pointer-events: none; }
+.uc button { pointer-events: auto; width: 112px; border: 0; background: none; padding: 0 0 6px; font-weight: 800; font-size: 11px; letter-spacing: .1em; color: rgba(255, 255, 255, .5); transition: color .45s; }
+.uc .on { color: #fff; }
+.logo { transition: transform .12s; } .logo:active { transform: scale(.94); }
+#ph.bas .logo { animation: bas 1.3s ease-in-out infinite; }
+@keyframes bas { 50% { transform: translateY(-7px) scale(1.07); } }
+@media (prefers-reduced-motion: reduce) { #ph.bas .logo { animation: none; } }
+
 .world { position: absolute; inset: 0; }
 #ist, #ilc { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
 #ist > svg, #ilc > svg { position: absolute; left: 0; top: 0; overflow: visible; display: block; }
@@ -95,8 +102,9 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #ph .v-face.sel:not(.own), .im-face.sel:not(.own) { fill: var(--own); }
 #ph .im-face.down { transform: translateY(9px); } #ph .v-face.down { transform: translateY(6px); }
 .k-face { fill: #e6e6e6; stroke: #cdcdcd; fill-rule: evenodd; stroke-linejoin: round; }
-.m-ad { font-weight: 800; text-anchor: middle; pointer-events: none; fill: #1d1d1d; }
-.m-ad.lt { fill: #fff; paint-order: stroke; stroke: var(--mink); stroke-width: .34em; stroke-linejoin: round; }
+/* Printed on a plate of its own colour, so it reads over any border. */
+.m-ad { font-weight: 900; text-anchor: middle; pointer-events: none; fill: #fff; paint-order: stroke; stroke: #000; stroke-width: .42em; stroke-linejoin: round; }
+.k-ad { fill: #9a9a9a; font-weight: 800; text-anchor: middle; pointer-events: none; }
 .mark { position: absolute; width: 31px; height: 23px; margin: -11.5px 0 0 -15.5px; pointer-events: none; }
 .mark i { position: absolute; inset: 0; background: var(--red); -webkit-mask: url(app/ist-mark-outline.png) center/contain no-repeat; mask: url(app/ist-mark-outline.png) center/contain no-repeat; }
 .mark i + i { background: #fff; -webkit-mask-image: url(app/ist-mark-letters.png); mask-image: url(app/ist-mark-letters.png); }
