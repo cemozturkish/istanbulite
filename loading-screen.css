@@ -6,12 +6,15 @@
    loading-screen.js (and both HTML pages' <link>/<script> tags) whenever
    either file changes, see the note at the top of loading-screen.js. */
 #loading-overlay {
-  position: fixed; inset: 0;
+  /* Taller than the window on purpose. Safari shows and takes away its
+     "open in the app" banner while the page is loading, and for a few
+     frames the window it lays the page out in is a banner shorter than the
+     one on the glass: a curtain cut to the window let the page under it
+     show in a strip above the toolbar. */
+  position: fixed; top: 0; left: 0; right: 0;
+  height: calc(100% + 240px);
   background: #000;
   z-index: 1000;
-  display: flex;
-  align-items: center;
-  justify-content: center;
   transition: opacity 600ms ease-in-out;
 }
 #loading-overlay.loading-overlay-hide {
@@ -19,7 +22,14 @@
   pointer-events: none;
 }
 #loading-overlay .loading-frame-stack {
-  position: relative;
+  /* Centred in the window, not in the taller curtain. If the window still
+     changes height under it, the logo glides there instead of jumping. */
+  position: absolute;
+  left: 50%;
+  top: 50vh;
+  top: 50svh;
+  transform: translate(-50%, -50%);
+  transition: top 300ms ease-out;
   width: min(80vw, 400px);
   aspect-ratio: 2172 / 724;
 }

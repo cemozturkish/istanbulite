@@ -74,12 +74,12 @@
     // The profile sheet: a card for each of its faces and one for the list of
     // badges, each the first time it is opened.
     profile: {
-      tr: 'Burası senin sayfan. Adına basan herkes bunu görür.\n\nOynadığın oyunlar, kefil olduğun etkinlikler ve birinciliklerin kendiliğinden buraya yazılır. Gerisini sen kurarsın: Kişiselleştir’e bas.',
-      en: 'This is your page. Anybody who presses your name sees it.\n\nThe games you play, the events you vouch for and the weeks you win are written here by themselves. The rest is yours to make: press Customize.',
+      tr: 'Burası senin sayfan. Adına basan herkes bunu görür.\n\nBurada ne duracağını sen seçersin: bir sorunun cevabı, düzenlediğin bir etkinlik, bir başarın. Koymak için Kişiselleştir’e bas.',
+      en: 'This is your page. Anybody who presses your name sees it.\n\nYou choose what stands here: the answer to a question, an event you put on, something you won. Press Customize to put it up.',
     },
     customize: {
-      tr: 'Başkalarının gördüğü sayfayı burada kurarsın.\n\nAvatarını giydir, adının altındaki + yerlerine rozet tak. Aşağıda etiketlerin ve üç soru var: seninle karşılaşan biri söze nereden başlayacağını bilsin.',
-      en: 'This is where you make the page others see.\n\nDress your avatar and put badges in the + places under your name. Further down are your tags and three questions, so somebody who meets you knows where to start.',
+      tr: 'Başkalarının gördüğü sayfayı burada kurarsın.\n\nAvatarını giydir, adının altındaki + yerlerine rozet tak. Aşağıda etiketlerin ve sayfan var. Boş bir yere bas, istediğini koy; hiçbiri zorunlu değil. Bitince Kaydet’e bas.',
+      en: 'This is where you make the page others see.\n\nDress your avatar and put badges in the + places under your name. Further down are your tags and your page. Press an empty place and put what you like there; none of it is required. Press Save when you are done.',
     },
     badges: {
       tr: 'Rozetler seni anlatır: nerede doğduğun, nerede oturduğun, burcun, oyunlarda yaptıkların. Dört tanesini takabilirsin.\n\nSoluk olanlar henüz sana açık değil. Kimin takabileceği altında yazar.',
@@ -215,8 +215,8 @@
     logo:    () => [...hexes().filter(c => !c.dataset.dir), $('#fb-logo-btn')],
     whole:   () => [...hexes().filter(c => !c.dataset.dir), $('#fb-reset'), $('#fb-logo-btn')],
     member:  () => [{ words: $('#ist-pc-me') }, $('#fb-petek .ist-hive-picked')],
-    profile: () => $$('.po-actions [data-face]'),
-    customize: () => [$('#po-avatar-preview'), ...$$('#po-badges [data-badge-slot]')],
+    profile: () => $$('#po-bar [data-face]'),
+    customize: () => [$('#po-avatar-edit .ist-pc-cover-avatar'), ...$$('#po-badges [data-badge-slot]')],
     badges:  () => [...$$('.po-badge-tabs > *'), ...$$('.po-badge-opt').slice(0, 2)],
     settings: () => $$('#po-palette > *'),
     city:    () => [...marks(), ...adds()],
@@ -744,7 +744,7 @@
     }
     const body = el.querySelector('.ist-intro-body');
     body.innerHTML = fillVars(copyFor(key, l), l, about, key).split(/\n\s*\n/).filter(p => p.trim())
-      .map(p => `<p class="ui-body">${escapeHTML(p)}</p>`).join('');
+      .map(p => `<p class="ui-body">${byLine(escapeHTML(p))}</p>`).join('');
     const card = el.querySelector('.ist-intro-card');
     // The document is lang="tr"; an English card says so, or CSS
     // uppercases its line the Turkish way ("TAP ANYWHERE TO CONTİNUE").
@@ -830,7 +830,7 @@
     lead.textContent = step.lead;
     lead.hidden = false;
     root.querySelector('.ist-intro-body').innerHTML =
-      `<p class="ui-title">${escapeHTML(step.title)}</p><p class="ui-body">${escapeHTML(step.body)}</p>`;
+      `<p class="ui-title">${escapeHTML(step.title)}</p><p class="ui-body">${byLine(escapeHTML(step.body))}</p>`;
     root.querySelector('.ist-intro-card').setAttribute('lang', l);
     const tap = root.querySelector('.ist-intro-tap');
     tap.innerHTML = `<span class="ist-intro-n">${w.i + 1} / ${w.steps.length}</span>${escapeHTML(STEP_TAP[l])}`;
@@ -987,6 +987,9 @@
     return text.replace(/\{games\}/g, games);
   }
 
+  // Each sentence on its own line (i18n.js).
+  function byLine(html) { return global.I18N && I18N.linesHTML ? I18N.linesHTML(html) : html; }
+
   function pump() {
     if (!(active || gamesOpen) || showing) return;
     // The page about an update has the screen (whats-new.js); it says when
@@ -1030,7 +1033,7 @@
   // ── What is noticed here rather than in project.html ──
   // The bar's own name.
   const onFace = (face) => !!(global.IstSheet && IstSheet.isOpen && IstSheet.isOpen('profile-overlay') &&
-    $('.po-actions [data-face="' + face + '"][aria-pressed="true"]'));
+    $('#profile-overlay-sheet[data-face="' + face + '"]'));
   function wireNotices() {
     document.addEventListener('ist-whatsnew-closed', pump);
     document.addEventListener('click', (e) => {
@@ -1044,12 +1047,12 @@
           }
         }, 450);
       }
-      // Inside that sheet: its other two faces, and the list of badges a
-      // place under the name opens.
-      const face = e.target.closest('.po-actions [data-face]');
+      // Inside that sheet: the two faces its strip leads to, and the badges'
+      // own, which a place under the name opens.
+      const face = e.target.closest('#po-bar [data-face]');
       const slot = e.target.closest('#po-badges [data-badge-slot]');
-      if (face && face.dataset.face !== 'account') first(face.dataset.face, { still: () => onFace(face.dataset.face) });
-      if (slot) first('badges', { still: () => onFace('customize') && !!$('#po-badge-pick > *') });
+      if (face) first(face.dataset.face, { still: () => onFace(face.dataset.face) });
+      if (slot) first('badges', { still: () => onFace('badges') });
     }, true);
     // A member pressed on the petek and named on the bar.
     document.addEventListener('ist-hive-pick', (e) => {

@@ -37,8 +37,8 @@
     games: async () => win().__fb.homeStop(1),
     whole: async () => win().__fb.openPetek(),
     profile: async () => tap(await until(() => q('#ist-pc-me'))),
-    customize: async () => { await DRIVE.profile(); (await until(() => q('.po-actions [data-face="customize"]'))).click(); },
-    settings: async () => { await DRIVE.profile(); (await until(() => q('.po-actions [data-face="settings"]'))).click(); },
+    customize: async () => { await DRIVE.profile(); (await until(() => q('#po-bar [data-face="customize"]'))).click(); },
+    settings: async () => { await DRIVE.profile(); (await until(() => q('#po-bar [data-face="settings"]'))).click(); },
     badges: async () => { await DRIVE.customize(); await wait(700); (await until(() => q('#po-badges [data-badge-slot]'))).click(); },
     member: async () => tap(await until(() => q('#fb-petek .ist-hive-cell[data-member-id]'))),
     event: async () => { win().__fb.homeStop(-1); await settled(); await until(() => win().__fb.homeHasEvents); win().__fb.openFirstHomeEvent(); },
@@ -49,9 +49,9 @@
     // Into a game, past its front page, and on to a later moment of it.
     game: async (game, moment) => {
       await openGame(game);
-      const front = { sozcel: ['#sz-intro.szi-in', '#szi-go', '.sz-intro-on'], guncel: ['#gn-intro-ov.gi-in', '#gi-go', '.gn-intro-on'] }[game];
+      const front = { sozcel: ['#sz-intro.szi-in', '#szi-go', '.sz-intro-on'], guncel: ['#gn-intro-ov.gi-in', '#gi-go', '.gn-intro-on'], tumcel: ['#gin.in', '#gin-go', '#gin.in'], bulmaca: ['#gin.in', '#gin-go', '#gin.in'] }[game];
       if (!front) return;
-      const g = (sel) => q('#fb-inline-frame').contentDocument.querySelector(sel);
+      const g = (sel) => q(game === 'tumcel' || game === 'bulmaca' ? '#fb-game-frame' : '#fb-inline-frame').contentDocument.querySelector(sel);
       await until(() => g(front[0])); await wait(900);
       g(front[1]).click();
       await until(() => !g(front[2])); await wait(1300);

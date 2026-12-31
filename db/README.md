@@ -55,7 +55,7 @@ kurarken yine de sırayla gerekir.
 | Oyunlar | `game_results` → **`game_results_v2_guesses`**; `game_day_toggles`, `sozcel_sozcul_assignments`, `tumcel_puzzles`, `tumcel_quote_suggestions` → `tumcel_quote_suggestions_v2_category`, `tumcel_bank`, `guncel_bank`, `quotes`; ayrıca `daily_questions` → **`daily_questions_v2_drop`** (oyunlar arası soru/kilit kaldırıldı — bkz. `neighborhood_polls`) |
 | Öneri havuzu | `sozcel_word_suggestions` → **`sozcel_word_suggestions_v2_standing_pool`** (öneri bir geceye değil havuza yapılır: seçilene ya da üye geri alana kadar durur) |
 | Sözcel'in günün kelimesi | `sozcel_used_answers` → `_v2` → `_v3_fix_insert_rls` → `_v4_syllables` → `_v5_server_pick` → **`_v6_admin_override`** |
-| Petek | `hive_slots` → `hive_slots_v2_sunday_week` → `hive_slots_v3_mutual_permanent` → `hive_lattice_v4` → **`hive_slot_codes_v5`**; yönetici için `admin_hive` → `admin_hive_v2_move` (admin.html → Petek'te üyeyi basılı tutup sürükleyerek taşımak/yer değiştirmek; taşınan üye yeni yanındakilere bağlanır, yanında olmadığı kişilerle bağı kopar); kopyalar için **`hive_snapshots`** |
+| Petek | `hive_slots` → `hive_slots_v2_sunday_week` → `hive_slots_v3_mutual_permanent` → `hive_lattice_v4` → **`hive_slot_codes_v5`**; yönetici için `admin_hive` → `admin_hive_v2_move` (admin.html → Petek'te üyeyi basılı tutup sürükleyerek taşımak/yer değiştirmek; taşınan üye yeni yanındakilere bağlanır, yanında olmadığı kişilerle bağı kopar); kopyalar için **`hive_snapshots`**, aylık sıfırlama için **`hive_month_reset`** |
 
 ## Petek zinciri hakkında bir not
 
@@ -123,6 +123,18 @@ SQL testleri, çekirdek şema bu depoda olmadığından küçük bir test şemas
 
 `hive_snapshots.sql`, bütün peteklerin tarihli kopyasını tutar: hangi petekte kim, tam olarak nerede duruyordu. `petek_no_bonds.sql`'den sonra çalıştırın; ilk kopyayı kendisi alır. Sonrasında her gece 23:50'de ve `hive_cells`'ten bir şey silinmeden hemen önce kopya alınır, yani aylık sıfırlamadan önce ayrıca bir şey yapmak gerekmez. Bir şey değişmediyse yeni kopya alınmaz. Hesabını silen üye bütün kopyalardan da silinir. Kopyayı geri yükleme komutu dosyanın başında yazar.
 
+## Peteklerin aylık sıfırlanması
+
+`hive_month_reset.sql`, petekleri her ayın birinde İstanbul saatiyle 00:00'da kendiliğinden sıfırlar. `hive_snapshots.sql`'den sonra çalıştırın. **Dosyayı çalıştırmak hiçbir şeyi silmez**; ilk sıfırlama bir sonraki ayın biridir. Silmeden önce kopya alınır, ay başına bir kez çalışır, saat 01:00'den sonra çalışmaz. Bir ayı atlamak ya da tamamen durdurmak için komutlar dosyanın başında yazar. Bu dosya çalışmadıysa petekler elle sıfırlanmalıdır.
+
+## Yöneticinin genel bakışı
+
+`admin_watch.sql`, admin.html'in Genel bakış, Koloniler ve Üyeler bölümlerini besler: yöneticinin kendi peteğinde olmayan üyeler, son 14 günde koydukları etkinlik, not ve yanıtlar ve geçmiş ayların kolonileri. `events_v4_plan_reach.sql`, `petek_no_bonds.sql`, `map_notes.sql`, `hive_snapshots.sql` ve `hive_month_reset.sql`'den sonra çalıştırın. **Üyelerin gördüğü hiçbir şey değişmez**: tabloların kurallarına dokunmaz, yalnızca yöneticiye cevap veren işlevler ekler. `admin_remove_plan` ve `admin_remove_map_note` da burada yenilenir (şikayet edilmemiş bir şey de kaldırılabilir); `plan_reports_blocks.sql` ya da `map_notes.sql` tekrar çalıştırılırsa bu dosya da tekrar çalıştırılmalıdır. Çalışmadıysa admin.html üyeleri ve kolonileri yine gösterir, etkinlik ve notların okunamadığını söyler.
+
 ## İkilem
 
 `ikilem.sql`, beşinci oyunu kurar: soru bankası, günün dört anketi, oylar ve oyunun okuduğu işlevler. `game_night_slots_v2_three.sql` ve `petek_no_bonds.sql`'den sonra çalıştırın. **Dosya çalışmadan İkilem hiçbir günün oyunlarına konamaz**; yönetici ekranı bunu söyler, diğer oyunlar etkilenmez. Tablolar üyelere tamamen kapalıdır: üye yalnızca cevapladığı anketin sonucunu, bir de kendi peteğindekilerin aynı ankete verdiği cevabı görür.
+
+## Üyenin kendi kurduğu sayfa
+
+`profile_items.sql`, profilde duracak şeyleri üyenin seçmesini sağlar: en fazla altı parça (soru, düzenlediği etkinlik, başarı, son oynadığı gün), kendi sırasıyla. `profile_prompts.sql`'den sonra çalıştırın. **Dosya çalışmadan Kişiselleştir'de yalnızca sorular konabilir.** Daha önce cevaplanmış sorular olduğu yerde durur, taşımak gerekmez.

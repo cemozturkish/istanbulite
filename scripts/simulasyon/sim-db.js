@@ -133,6 +133,8 @@
   const ikRow = () => { db.game_results = db.game_results.filter(r => !(r.user_id === user.id && r.game === 'ikilem')); db.game_results.push({ id: 'ikme', user_id: user.id, neighborhood: 'kadikoy', game: 'ikilem', date: seedOf(istDay()), won: false, attempts: ik.order.length * 10 + ik.hit.filter(Boolean).length, guesses: null, created_at: nowISO() }); };
   const RPC = {
     hive_map: () => { const me = user && cellOf(user.id); return !me ? [] : near(99).map(c => { const p = person(c.uid); return { member_id: c.uid, q: c.q - me.q, r: c.r - me.r, first_name: p.first_name, last_name: p.last_name, neighborhood: p.neighborhood, avatar_hair: p.avatar_hair, avatar_shirt: p.avatar_shirt, avatar_accessory: p.avatar_accessory, avatar_hat: null, avatar_url: null, cover_badges: [], bonded: dist(c, me) === 1, locked: false, joined_at: p.joined_at }; }); },
+    // Last month's colony: a bigger one than the scenes' petek, lopsided as real ones are.
+    hive_last_month: () => [[0, -1], [1, -1], [1, 0], [-1, 1], [-1, 0], [1, -2], [2, -1], [-1, -1], [2, -2], [-2, 1], [3, -2], [3, -3], [0, 1], [2, 0], [3, -1], [4, -2], [4, -3], [-3, 1], [5, -3], [1, 1], [0, -2], [5, -4]].map(([q, r], i) => { const p = person(uid(i + 1)); return { member_id: p.id, q, r, avatar_url: null, avatar_hair: p.avatar_hair, avatar_hat: null, avatar_accessory: null, avatar_shirt: p.avatar_shirt }; }),
     hive_hidden_cells: () => [],
     ikilem_board: () => ikBoard(),
     ikilem_petek: () => ikPetek(),
@@ -211,6 +213,7 @@
   // Shapes for tonight's boards on the friends' hexagons.
   function guesses(game, n, R) {
     if (game === 'guncel') return [0, 1, 2].map(i => [0, 1, 2].map(j => ((i * 3 + j) % 9 < 4 ? (R() < 0.8 ? 'correct' : 'absent') : R() < 0.15 ? 'present' : 'absent')));
+    if (game === 'tumcel') return [...Array(4 - n)].map(() => ['cat1', 'cat1', 'cat3', 'cat1']).concat(['cat2', 'cat1', 'cat4', 'cat3'].map(c => Array(4).fill(c)));
     return Array.from({ length: n }, (_, i) => Array.from({ length: 5 }, () => (i === n - 1 ? 'correct' : ['absent', 'present', 'correct'][Math.floor(R() * 3)])));
   }
 
@@ -223,7 +226,7 @@
     const hair = o.hair || [], shirt = o.shirt || [];
     const pick = (a) => (a.length ? a[Math.floor(R() * a.length)] : null);
     const mk = (id, first, nb, extra) => Object.assign({ id, first_name: first, last_name: '', neighborhood: nb, birth_place: nb, referral_code: 'SIM' + id.slice(-5), referred_by: null, joined_at: '2026-09-' + String(1 + Math.floor(R() * 28)).padStart(2, '0') + 'T09:00:00Z',
-      email: null, phone: null, avatar_hair: pick(hair), avatar_shirt: pick(shirt), avatar_accessory: null, avatar_hat: null, cover_badges: [], profile_tags: [], profile_prompts: [], show_birthplace: false, language_pref: 'default', palette_pref: 'mono', intro_seen: null, onboarded_at: '2026-09-30T00:00:00Z' }, extra);
+      email: null, phone: null, avatar_hair: pick(hair), avatar_shirt: pick(shirt), avatar_accessory: null, avatar_hat: null, cover_badges: [], profile_tags: [], profile_prompts: [], profile_items: null, show_birthplace: false, language_pref: 'default', palette_pref: 'mono', intro_seen: null, onboarded_at: '2026-09-30T00:00:00Z' }, extra);
     const people = PEOPLE.map(([n, d], i) => mk(uid(i + 1), n, d));
     const admin = mk(uid(900), 'Cem', 'bakirkoy', { _admin: true });
     const me = mk(ME, 'Deniz', 'kadikoy', { referred_by: admin.id, last_name: 'Yılmaz', joined_at: o.fresh ? new Date(+now() - 60e3).toISOString() : '2026-11-02T10:00:00Z',
@@ -243,6 +246,8 @@
         ev('e3', 2, '18:00', 'uskudar', 'Gün batımında çay', 'Tea at sunset', 'Salacak’ta termosla buluşuyoruz.', 'We meet at Salacak with a thermos.', uid(3)),
         ev('e4', 4, '21:00', 'beyoglu', 'Kısa film akşamı', 'Short film night', 'Üç kısa film, sonra sohbet.', 'Three short films, then talk.', uid(6)),
         ev('e5', 5, '13:00', 'fatih', 'Açık sofra', 'An open table', 'Bir tabak yemek getir, sofraya otur.', 'Bring a dish and sit down.', uid(5)),
+        // Over, and put on by the reader (o.filled puts it on their page).
+        ev('e0', -24, '19:00', 'kadikoy', 'Moda’da plak takası', 'A record swap in Moda', null, null, ME),
       ],
       map_notes: [], game_night_slots: [0, 1, 2].map(slot => ({ game_date: today, slot, game: lineup[slot] || null })),
       sozcel_used_answers: [{ used_on: today, word: 'DENİZ', syllables: ['DE', 'NİZ'], definition: JSON.stringify({ note: null, root: 'Eski Türkçe teŋiz', rootLang: 'Türkçe', own: 'Vapurla karşıya geçerken üstünde olduğun şey.', defs: [{ cls: 'isim', text: 'Yeryüzünün çoğunu örten tuzlu su.' }] }), sozcul_id: uid(9) }],
@@ -259,7 +264,7 @@
         ['Yılın ilk pazartesisinde iş başı yapıldı.', 'People went back to work on the first Monday of the year.', istDay(-1)],
         ['Kış Olimpiyatları Milano’da açıldı.', 'The Winter Olympics opened in Milan.', '2026-02-06'],
       ].map(([text, text_en, date]) => ({ text, text_en, date })) }],
-      tumcel_puzzles: [{ puzzle_date: today, quotes: [['Bir elin', 'nesi var,', 'iki elin', 'sesi var.'], ['Sakla', 'samanı,', 'gelir', 'zamanı.'], ['Komşu', 'komşunun', 'külüne', 'muhtaçtır.'], ['Gülü', 'seven', 'dikenine', 'katlanır.']].map((fragments, i) => ({ source: 'Atasözü', color: ['yellow', 'green', 'blue', 'purple'][i], fragments })) }],
+      tumcel_puzzles: [{ puzzle_date: today, quotes: [['Bir elin', 'nesi var,', 'iki elin', 'sesi var.'], ['Sakla', 'samanı,', 'gelir', 'zamanı.'], ['Komşu', 'komşunun', 'külüne', 'muhtaçtır.'], ['Gülü', 'seven', 'dikenine', 'katlanır.']].map((fragments, i) => ({ source: 'Atasözü', color: 'cat' + (i + 1), fragments })) }],
       bulmaca_puzzles: [{ puzzle_date: today, rows: 4, cols: 4, grid: [['M', 'A', 'S', 'A'], ['A', null, null, 'Y'], ['R', null, null, 'A'], ['T', 'A', 'R', 'Z']],
         clues: { across: [{ num: 1, row: 0, col: 0, len: 4, clue: 'Üstünde yemek yenir' }, { num: 3, row: 3, col: 0, len: 4, clue: 'Biçem, üslup' }], down: [{ num: 1, row: 0, col: 0, len: 4, clue: 'Yılın üçüncü ayı' }, { num: 2, row: 0, col: 3, len: 4, clue: 'Kuru, keskin soğuk' }] } }],
       game_results: [],

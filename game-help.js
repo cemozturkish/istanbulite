@@ -66,7 +66,7 @@
   // The game being played, in full. HTML, written here (or in i18n.js),
   // never member input.
   function longHTML(g) {
-    const p = (s) => '<p class="ui-body">' + s + '</p>';
+    const p = (s) => '<p class="ui-body">' + (window.I18N && I18N.linesHTML ? I18N.linesHTML(s) : s) + '</p>';
     switch (g) {
       case 'sozcel': {
         const sw = (cls) => '<span class="gh-swatch gh-' + cls + '"></span>';

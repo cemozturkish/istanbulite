@@ -273,7 +273,20 @@ with checks(sira, dosya, aranan, var) as (
     (63, 'db/avatar_wardrobe.sql',                    'yeni saç, aksesuar ve kıyafetler (profiles_avatar_hair_check)',
          exists (select 1 from pg_constraint
                   where conname = 'profiles_avatar_hair_check'
-                    and pg_get_constraintdef(oid) like '%braids%'))
+                    and pg_get_constraintdef(oid) like '%braids%')),
+
+    -- ── Ocak: petek her ayın birinde kendiliğinden sıfırlanır ──
+    (64, 'db/hive_month_reset.sql',                   'hive_month_reset() (aylık sıfırlama) + hive_last_month()',
+         to_regclass('public.hive_month_resets') is not null
+         and to_regprocedure('public.hive_month_reset(timestamptz)') is not null
+         and to_regprocedure('public.hive_last_month()') is not null),
+
+    -- ── Ocak: yönetici bütün kolonileri, üye etkinliklerini ve notlarını görür ──
+    (65, 'db/admin_watch.sql',                        'admin_watch_members/plans/notes() + admin_colony_history()',
+         to_regprocedure('public.admin_watch_members()') is not null
+         and to_regprocedure('public.admin_watch_plans(integer)') is not null
+         and to_regprocedure('public.admin_watch_notes(integer)') is not null
+         and to_regprocedure('public.admin_colony_history()') is not null)
 )
 select
   case when var then '✓ VAR' else '✗ EKSİK' end as durum,

@@ -18,7 +18,8 @@
 //
 //   const view = IstPetekRings.mount(box, {
 //     cells: [{ id, q, r, name, text, rows, state: 'full'|'part'|'none', me, link }],
-//             // text: the score; rows: [['correct'|'present'|'absent']]
+//             // text: the score; rows: [['correct'|'present'|'absent']], or
+//             // 'cat1'..'cat4', Tümcel's own colours, on a plate of paper
 //     hexTiles: true,        // the board's tiles are hexagons (Sözcel)
 //     caption: (near) => '…',   // the members the slider takes in
 //     onStop: (n) => {}, en });
@@ -58,11 +59,17 @@
   const SQ_TILE = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
   function boardHTML(rows, hex) {
     const cols = Math.max(...rows.map(r => r.length)), t = Math.min(13, 60 / cols, 43 / rows.length), k = t * 0.44;
-    const d = { correct: '', present: '', absent: '' };
+    const cats = /^cat[1-4]$/.test(rows[0][0]);
+    const d = cats ? { cat1: '', cat2: '', cat3: '', cat4: '' } : { correct: '', present: '', absent: '' };
     rows.forEach((row, i) => row.forEach((v, j) => {
       const x = (j - (row.length - 1) / 2) * t, y = 9 + (i - (rows.length - 1) / 2) * t;
-      d[v in d ? v : 'absent'] += 'M' + (hex ? HEX_TILE : SQ_TILE).map(p => (x + p[0] * k).toFixed(2) + ' ' + (y + p[1] * k).toFixed(2)).join('L') + 'Z';
+      d[v in d ? v : cats ? 'cat4' : 'absent'] += 'M' + (hex ? HEX_TILE : SQ_TILE).map(p => (x + p[0] * k).toFixed(2) + ' ' + (y + p[1] * k).toFixed(2)).join('L') + 'Z';
     }));
+    if (cats) {
+      const w = cols * t + 5, h = rows.length * t + 5;
+      return '<g class="pr-b"><rect class="plate" x="' + -w / 2 + '" y="' + (9 - h / 2) + '" width="' + w + '" height="' + h + '"/>' +
+        Object.keys(d).map(c => '<path style="fill:var(--' + c + ')" d="' + d[c] + '"/>').join('') + '</g>';
+    }
     return '<g class="pr-b"><path class="a" d="' + d.absent + '"/><path class="c" d="' + d.correct + '"/><path class="p" d="' + d.present + '"/></g>';
   }
   const hasBoard = (c) => c.d <= 1 && Array.isArray(c.rows) && c.rows.length > 0 && c.rows.every(r => Array.isArray(r) && r.length);

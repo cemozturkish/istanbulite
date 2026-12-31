@@ -34,7 +34,7 @@ in mind.
 | **Friends' districts lit** | `FRIEND_DISTRICTS_LIT = false` in `project.html` | OFF. The petek neighbours' districts are no longer tinted on the map at rest (the reader's own district still is, darker gray); on the vector map and the PNG alike. The member named on the bar still darkens their district, and the open evening's is still red. |
 | **The layered home** | `HOME_LAYERS = true` in `project.html` | ON (phones only). The home screen is three stops on one vertical axis -- the map, the petek, the games -- drawn on the vector map. See "The layered home" under "The home screen". Off, a phone is the one screen described there, on the PNG and its tracing, exactly as a desktop still is. |
 | **The kefil gate** | `KEFIL_REQUIRED = false` in `index.html` + the `kefil_default_admin` trigger (`db/kefil_parked.sql`) | Kayıt Ol opens the sign-up form directly, no code is sent, and a BEFORE INSERT trigger on `auth.users` fills in the admin's own `referral_code` so `handle_new_user` makes the admin every new member's kefil. The kefil form and `verify_kefil_code` are untouched. |
-| **The admin's sections** | `ADMIN_PARKED` in `admin.html` | Haber, Olay, Anket, Mektup, Raflar, Ülkeler, Alıntılar, Kahve Endeksi, Kişiler, Koltuklar, TBMM and Balon (the old login mascot bubble, `admin_notifications`) are folded into the "Parktakiler" list at the foot of the rail (`railPark`); their formes leave the press bar and their columns leave the baskı board. The desk opens on Etkinlik (`ADMIN_DEFAULT_TAB`). Every parked section still opens and works. |
+| **The admin's sections** | `ADMIN_PARKED` in `admin.html` | Haber, Olay, Anket, Mektup, Raflar, Ülkeler, Alıntılar, Kahve Endeksi, Kişiler, Koltuklar, TBMM and Balon (the old login mascot bubble, `admin_notifications`) are folded into the "Parktakiler" list at the foot of the rail (`railPark`); their formes leave the press bar and their columns leave the baskı board. The desk opens on Genel bakış (`ADMIN_DEFAULT_TAB`). Every parked section still opens and works. |
 
 **Morning and evening editions are retired, not parked.** There is one paper a day: it goes out
 whole at the midnight its İstanbul day begins and stands for 24 hours. The admin desk no longer
@@ -51,15 +51,24 @@ edition-notice.js + .css) play the first time a member opens the app in a new İ
 the screen, is held large in the middle while the points count up, and drops into their own row — the
 reader (or their district) first if they are below the top five, then fifth to first, and the headline
 becomes "Geçen haftayı <ilçe> kazandı." / "Aralık ayını … kazandı." only once the first has landed. A
-press while they climb seats everybody (**Atla**), the next moves on; Escape leaves; reduced motion
+press while they climb runs the rest in within a second, never a jump (`hurry`, **Atla**), the next moves on; Escape leaves; reduced motion
 seats them at once. The numbers are the board's own (`IstScoreboard.totals` over the period's days,
 asked one game at a time so each game's best can be named; a district is the sum of its members, as
 instagram.html adds them; ties share a rank). Kept per browser (`istanbulite_week_seen`,
-`istanbulite_month_seen`); a period nobody played is marked said and shows nothing, a failed fetch is
-not marked. Both due at once: the month now, the week on the next launch; a browser with no month on
-record past the 7th marks it quietly. Never on an account's first launch, and never stacked with the
+`istanbulite_month_seen`) and **owed for the whole of its week or month**: whichever day the member first
+comes in, launch or return from the background (`wireNoticeReturn` / `homeIdle` in project.html; only onto
+a home screen with nothing open). A failed fetch is not marked. Both due at once: the month now, the week
+the next time. **The month opens on the reset** (`openingOf`, `OPEN_COPY`): the colony the member stood on
+as last month ended (`hive_last_month()`, off the reset's own copy) empties from the outside in until only
+they are left (`runColony`), then "Petekler sıfırlandı" and what it means; in January "Mutlu yıllar! 2027 başladı." over it. One
+scene, only its button moves on. It stands even when nobody
+played. From `FIRST_RESET` (1 January 2027); a member who joined after the month began is marked quietly
+(`joinedSince`). Never on an account's first launch, and never stacked with the
 edition notice (`showNotices` in project.html), which reuses the same root and gets its two lines back
-on dismissal. `project.html?sonuclar=hafta` / `=ay` plays one any time and records nothing.
+on dismissal. `project.html?sonuclar=hafta` / `=ay` plays one any time and records nothing; `=yil` shows
+the month as the coming 1 January will.
+**The petek clears itself** at 00:00 İstanbul on the first (`db/hive_month_reset.sql`, pg_cron, once per
+month, a copy first). Until that file has been run it is done by hand.
 
 **A member's record** is the red band under the head of both profile sheets (your own and anybody
 else's, see "The line"): **Toplam Puan** — every point they have ever scored — and **Hafta Birinciliği** —
@@ -305,7 +314,9 @@ under project.html).
 │                         meaning. Wordmark masks in assets/social/. Not in the app
 │                         The third post can be the PETEK (the whole hive as it stands,
 │                         admin_hive_cells; this week's joiners in the accent), the
-│                         fallback on a Sunday with no second game
+│                         fallback on a Sunday with no second game. Under the three,
+│                         KOLONİLER: a swiped post (cover + a slide per colony) for a week's
+│                         or a month's end, off now or a dated copy (`?koloni=`)
 ├── router.js             # Shared shell: single Supabase client, the two tabs + the zoom stack, virtual navigation, clock
 ├── ui.css                # THE HOUSE COMPONENTS: the type scale and the controls every member
 │                         surface is built from — see "Site-wide defaults"
@@ -319,7 +330,11 @@ under project.html).
 ├── whats-new.js/.css     # The page after an update: what changed. Every release adds an entry
 ├── app-update.js         # The required-update gate (app-version.json's ios.min_build, read live)
 ├── ikilem.html           # İkilem: four this-or-that polls, points for being in the majority when you answer
-├── game-feel.js          # Sound, touch and particles for the games (Güncel and İkilem)
+├── game-feel.js          # THE FEEL of the whole app: sound, touch, particles, the speaker button and the climb.
+│                         All five games and project.html (the week's results) load it
+├── game-rise.js          # The end of every game: the score climbs, the reader climbs the week's board, then the
+│                         end screen (its own for Tümcel and Çengel)
+├── game-intro.js         # A game's front page until its board is finished (Tümcel, Çengel; the others drew their own)
 ├── game-locks.js         # Per-day game on/off enforcement (games are otherwise independent)
 ├── game-help.js          # NASIL OYNANIR: one help page for all five games, the open one first and in full
 ├── game-switch.js        # ÖBÜR OYUNA GEÇ: the tile beside each game's back arrow that swaps to tonight's
@@ -580,7 +595,7 @@ supersede the six-slot `hive_slots` and the weekly `hive_codes` of `db/hive_slot
   every map, who stood in it and where, each night at 23:50 İstanbul and just before anything is
   deleted from `hive_cells` (so the monthly clear cannot lose it). Skipped when nobody moved. No
   client policies; the admin reads through `admin_hive_snapshots()` / `admin_hive_snapshot_cells(id)`.
-  Nothing in the app draws them yet.
+  admin.html's Koloniler and instagram.html's colony post draw them; no member sees them.
 - Functions: `hive_map()` (SECURITY DEFINER; the caller's map with the caller at `(0,0)`, each row
   carrying `bonded` and `locked` for the caller's own attachments), `hive_offer_slot(dir)`
   (SECURITY DEFINER; mints that seat's code and returns it with its expiry — one live offer per
@@ -815,29 +830,55 @@ sb.from('articles').delete().eq('id', id)
 
 ### `admin.html` — Admin Dashboard
 - Login restricted to ADMIN_EMAIL
-- **The desk is plain, and it is in Turkish** (the sections that are not parked). Sentence case everywhere,
-  never small capitals or letter-spacing; five sizes (0.75 / 0.85 / 1 / 1.2 / 1.6rem); titles in ink, red
-  only for what deletes, what is wrong, today and the "+ Yeni" button; a button says what it does
-  ("Etkinliği ekle", not "Submit"). An explanation is a line or two: no `db/` file names, no history of how it used to
-  work; longer ones fold under "Nasıl çalışır" (`.md-hint`). The parked sections share the look but keep their
-  old, partly English words until they come back.
+- **The desk wears the site's own style, and it is in Turkish** (the sections that are not parked): ui.css's
+  components, an ink head on every panel, a 2px ink frame, a foot under what is pressed, spaced capitals on
+  labels and buttons, red for what is new, wrong or deletes. A button says what it does ("Etkinliği ekle", not
+  "Submit"). An explanation is a line or two: no history of how it used to work. The parked sections share the
+  look but keep their old, partly English words until they come back. On a phone the rail is one line pushed sideways.
+- **GENEL BAKIŞ is where the desk opens** (`#watch-tab`, `loadWatch`, `ADMIN_DEFAULT_TAB`, `db/admin_watch.sql`).
+  Strangers download the app now and stand on peteks the admin is not on, so the desk reads what the app would never
+  show the admin: one list, newest first, of the last 14 days' new members, members' events, notes and replies,
+  each saying whose it is, their colony (or, in red, that they have none) and how many people can see it.
+  YENİ is measured against the last look (`ist_admin_watch_seen`, per browser). "Kolonim dışı" leaves out the
+  admin's own petek. **The members' own fence does not move**: `admin_watch_*` are SECURITY DEFINER functions that
+  answer the admin alone, and no policy was widened. `gizlilik.html` tells members this, 14 days included;
+  widening what the desk reads means changing that page too. Without the file the members and colonies still
+  show and a line names it. `WT` / `watchFetch` is the one copy of all of it, shared with the two sections below.
+- **A member opens in one window from anywhere on the desk** (`deskMember`, `#mw`, any `[data-member]`): facts,
+  kefil, colony, last game, and what they have up, each with **Kaldır** (`admin_remove_plan` /
+  `admin_remove_map_note`, which no longer need a report). **Üyeler** is the same rows with chips (Bu hafta
+  gelen, Kolonisi yok, Hiç oynamamış).
+- **NOTHING ON THE DESK SCROLLS AS A PAGE** (the owner's call): a section fits the screen and is walked by
+  pressing. Four pieces, stated once at the foot of the script ("NOTHING ON THE DESK SCROLLS AS A PAGE")
+  and used from the markup: `.dk-pages` > `.dk-page[data-label]` (one page at a time under a strip of
+  buttons; they nest, `.dk-steps` inside a form), `[data-pager]` (a list cut to what fits, ‹ 1 / 4 ›;
+  every row stays in the document), `.dk-fold` > `.dk-item` (a row that opens into a window over its page)
+  and `deskHalves` (two panels on a desk, one at a time on a phone). A form's save stands in `.dk-foot`.
+  Only the inside of a window or a form may scroll, when it is taller than the screen (and, under 640px of
+  height, the panel). A new list gets `data-pager`; anything that opens something on another page calls
+  `deskReveal(el)`, never `scrollIntoView`.
 - **There is no baskı board and no press bar any more** (a story or an event is up the day it is saved); what is
   said about them below is history. The game calendar in Oyun is what sets a day's games.
 - **ONLY WHAT THE LAUNCH APP CARRIES STANDS ON THE RAIL** (`ADMIN_PARKED`, see "Launch
-  state"): Etkinlik, Oyun, Üyeler and Renkler. `railPark()` moves every parked button, under a
+  state"): Genel bakış, Koloniler, Üyeler, Etkinlik, Oyun, Bildirimler, Renkler, and a link to instagram.html. `railPark()` moves every parked button, under a
   copy of the group heading it stood beneath, into one folded **Parktakiler** list at the foot
   of the rail; a parked section opened from there says so in a dashed line over it
   (`.desk-parked-note`). The rail's markup is still the whole rail, so unparking is deleting an
   id from the set. Tab switching is one loop over `#admin-work > .admin-body` (`TAB_DISPLAY`
   for the one section with a grid of its own), not a list of fifteen display toggles.
-- **PETEK — the admin sees and edits every map** (`#petek-tab`, `loadPetekTab`;
-  `db/admin_hive.sql`). The hive tables have no client policies, so the desk reads and writes
+- **KOLONİLER — the admin sees and edits every petek** (`#petek-tab`, `loadPetekTab`;
+  `db/admin_hive.sql`). A colony is one `map_id`; it is called after the district most of it lives in
+  (`colonyList`, "Beşiktaş kolonisi 2"), a name worked out each time and stored nowhere. All of them stand side by
+  side, biggest first (`renderPetekList`, `colonySVG`, this week's joiners red); one opens (`renderPetekOne`) on its
+  drawing, its members or what they have up. **Past months are there to look at** (`petekGo`,
+  `admin_colony_history`, the nightly copies): a month chip opens its last copy, ‹ › walks the others; nothing is
+  edited there. "Instagram’a hazırla" carries the same moment to instagram.html. The hive tables have no client policies, so the desk reads and writes
   them only through admin-checked SECURITY DEFINER functions: `admin_hive_cells` /
   `admin_hive_bonds` (everything), `admin_hive_remove_member` (bonds, cell and open seat codes go;
   the account stays), `admin_hive_unbond` (ignores the week lock members are held to) and
   `admin_hive_dissolve_map`. A removal that cuts a petek in two gives each piece a map of its
   own (`hive_resplit_map`), so what members see stays the truth about who is connected.
-  - **Every petek is DRAWN on its card, and a member is moved by holding their hexagon and
+  - **In an open colony a member is moved by holding their hexagon and
     dragging it** (`pkSetup` / `pkRender` / `pkWire`, `admin_hive_move` in
     `db/admin_hive_v2_move.sql`). Dropped on an empty place touching the petek, the member
     moves there; dropped on another member, the two swap. **The bonds follow the drawing**:
@@ -845,7 +886,7 @@ sb.from('articles').delete().eq('id', id)
     no longer side by side breaks, two members either of whom blocked the other are never
     attached (`hive_pair_blocked`), and whoever is left holding no bond steps off
     (`hive_tidy_map`). A drop where nobody would stand beside the member is refused
-    (`alone`) — "Petekten çıkar" is the way to do that on purpose.
+    (`alone`) — Çıkar, under Üyeler, is the way to do that on purpose.
   - **Nothing is written until the drop is confirmed.** While a hexagon is held, the card
     draws the petek as the drop would leave it — new bonds in red, members who would fall off
     dashed — and says it in words under the drawing (`pkOutcome` restates the server's rule
@@ -853,8 +894,8 @@ sb.from('articles').delete().eq('id', id)
     every move).
   - **Anybody can be PUT on a petek, even a member attached to nobody**
     (`renderPetekTray` / `petekPlace` / `petekPair`, `admin_hive_place` and `admin_hive_pair` in
-    `db/admin_hive_v3_place.sql`). "Petekte olmayanlar" lists every member with no cell; picking
-    one (or "Başka peteğe koy" on a placed member's row) draws every other petek's empty border
+    `db/admin_hive_v3_place.sql`). "Kolonisi olmayanlar" lists every member with no cell; picking
+    one (or "Taşı" on a placed member's row) and opening a colony draws its empty border
     places as red targets, and a press there puts them in, attached to everybody beside them
     (blocks still win). Picking a second unplaced member while one is picked starts a new petek
     of the two. A placed member put on another petek leaves its old one first (bonds broken,
@@ -1696,11 +1737,31 @@ coordinates that say where each paper hangs.
   stored**: `admin_tumcel_bank()` reads it off `tumcel_puzzles`. A trigger there files every
   sentence a saved puzzle carries into the bank and stamps its `bank_id` on the quote, so
   hand-typed and member-offered ones are counted too.
+- **The puzzle's form works like Güncel's** (admin.html, `#tc-rows`): the four sentences as four rows, each saying
+  what it is missing or when it was played before (`tcPaintTags`), and "Toplu yapıştır": a line per sentence,
+  `Tür | a / b / c / d | tam söz | kaynak`, with the day on a line of its own if wanted. It stands on the next day
+  with no puzzle, and after a save it says so if Tümcel is off in that day's calendar, with a button that turns it on.
+- **It opens on a front page every time until the board is finished** (`introSays`, `game-intro.js`): the four kinds in
+  their colours, what is found so far, OYNA. The tiles are dealt, and the first-time card asked for, once it is put away.
+- **It moves and sounds like Güncel** ("THE MOVES" in tumcel.html): a tile picked rings a step higher, the
+  four chosen hop one by one before the answer, right ones fly together into the solved box, a wrong guess
+  shakes and breaks a heart. The guess is judged and SAVED before any of it plays (`checkGuess`, `busy`).
+- It ends as every game does (see "The end of a game"), on the shared end screen: Peteğin and Sözler.
+- **The board never moves** (`.tm-board`, the owner's call): four rows of one height (`--tm-row`) from the first
+  tile to the last answer. A solved quote takes exactly one row and its words are fitted to it (`fitSolved`);
+  only the tiles standing in that row change places with the found ones (`clearTopRow`). The status line
+  and the countdown keep their room when empty. Tiles are printed in capitals (`tr-TR`). A solved row: the kind in the top left
+  corner, the words in quotation marks (none on Halk Ağzı), "— WHO, WHERE" in capitals under them (`solvedHTML`). No line of instructions over it; the ? says how to play.
+- **Every guess is kept as four colours** (`tried` / `triedRow` → `game_results.guesses`, `'cat1'`..`'cat4'`): each part
+  in the colour of the saying it belongs to (`--cat1`..`--cat4`, palette.css), never the words. The petek and a profile
+  draw a row per guess, and Paylaş on the end screen prints them (🟥 🟪 ⬛️ ⬜️), longer with every guess, as Connections does.
 - `mistakes` in tumcel.html is the lives LEFT; a win stores exactly that in `attempts` (4 = clean)
 
 ### `bulmaca.html` — Crossword
 - Fully functional interactive crossword puzzle
 - CSS-based grid, JavaScript game mechanics
+- It opens on the shared front page every time until it is finished (`introSays`, `game-intro.js`): the night's own grid with
+  the letters written so far.
 - **The night's puzzle is admin-drawn, not generated.** It used to be a hardcoded pool of
   seven grids in this file's own `PUZZLES` array, picked by a seeded random over the
   night's key — there is no pool any more. `bulmaca_puzzles` (`db/bulmaca_puzzles.sql`)
@@ -1791,6 +1852,9 @@ coordinates that say where each paper hangs.
   off with the speaker in the corner (`ist_game_sfx`); haptics go through the app's Capacitor
   Haptics plugin if one is installed, else `navigator.vibrate`. None of the motion runs under
   `prefers-reduced-motion`.
+- **A result is FOUR SQUARES everywhere** (`fourOf`, `hiveGuncelRows` in profile-card.js): as many 🟫 as were found, the
+  rest ⬜️, in the share, on the petek and on a profile; never the 3×3 board. The row still keeps the whole board
+  (`pickGrid`), because who picked which card is read back off it.
 - **The save is `{ mode: 'deck', order, picks, deck, passed, out, moves, over, recorded }`** in `game_state`.
   `picks` are card indices, so `guncel_pick_rates` (Instagram) reads it as before. A save from the
   old press-a-tile board restores only if it had already ended (`OLD_LIVES`); a half-played one
@@ -2036,8 +2100,8 @@ grid), so every note has a hexagon to stand on. With the logo not pressed nothin
   there are no edits. A BEFORE INSERT trigger (`map_notes_stamp`) stamps the writer's district.
 - **Who sees it is the plan's fence** (`map_note_readable` → `hive_reaches` with the note's reach;
   blocks win). Replies are read by whoever can read the note, minus anybody either side of a block
-  with the replier. The admin reads none through the client; reports carry a copy, and
-  admin.html → Üyeler → Şikayetler can take a reported note or reply down (`admin_remove_map_note`).
+  with the replier. The admin reads the last 14 days' in admin.html alone (`admin_watch_notes`), and
+  can take a note or reply down there, reported or not (`admin_remove_map_note`).
 - **Gated on the database**: until `db/map_notes.sql` has been run, the fetch answers an error and
   there are no bubbles and no NOT EKLE.
 
@@ -2096,7 +2160,7 @@ don't retain" names as an anti-goal.
   switch, quiet hours, the reminder's lead time, each kind on/off with its TR/EN title and body
   (`{name} {title} {place} {day} {time}`, previewed live by `pushRender`, which mirrors
   `push_render()`), an announcement, a test to the admin's own phone, and a log.
-- **The admin still reads no plan.** `push_outbox` has no client policies; the log is
+- **The push log names nobody.** Members' plans are read in Genel bakış, not here. `push_outbox` has no client policies; the log is
   `admin_push_log()`, which blanks the text of `plan_new` / `plan_join` and names no recipient.
 - **The app asks once onboarding is behind the member** (`startPush` in project.html): the
   launch onboarding runs on never shows iOS's permission question; the next launch does. A tap
@@ -2232,6 +2296,29 @@ re-types. Before writing layout or chrome for a new surface, check whether it is
 If it is, use it as it is — do not restate its geometry, its transition or its markup in a page's
 own stylesheet, and do not invent a second version "just for this page". If the default is wrong
 for everyone, change the default.
+
+### One feel — `game-feel.js`
+
+Sound, haptics, particles and the climb are one file, and **the same thing sounds the same everywhere**
+(the list is at its top: tap, pick, pass, flip, tick, hit, miss, win, lose). A game or a scene calls
+`Sfx.play` / `buzz` / `Fx` and never makes a sound or a vibration of its own. One speaker setting
+(`ist_game_sfx`) for all of them: `soundButton(el)` for a game with controls of its own, `mountSpeaker()`
+for one without. In Sözcel the speaker stands in the share arrow's place until there is a result to share.
+It decides nothing: the game is scored and saved the same without it, and nothing moves under
+`prefers-reduced-motion`. iPhone vibration needs `@capacitor/haptics` in the build (from build 18);
+before that an iPhone is silent to the touch.
+
+### The end of a game — `game-rise.js`
+
+Every game ends in the same two steps. **The rise** (`IstRise.play`, after the result row is written):
+the score climbs up from under the screen (`climbCard`), then the reader climbs the week's board past
+everybody this score took them over. The numbers are `IstScoreboard.totals`; "before" is the same board
+without what this game brought today. **Then the end screen, never the board again**: Sözcel, Güncel and
+İkilem have their own; Tümcel and Çengel share `IstRise.end` (the score, and two tabs: Peteğin, drawn by
+`petek-rings.js`, and the answers). `play` answers with the points the board gave, first-solver bonus
+included, and the end screen prints that number, so the two never disagree. The rise plays once, as the
+game ends; a finished board opened again is its end screen at once. Güncel's picks are turned over after
+the rise; İkilem's rise comes after the fourth answer.
 
 ### One typeface and one set of components — `--font-ui` + `ui.css`
 
@@ -2627,7 +2714,7 @@ shirt or accessory is an entry in avatar.js, its option in profile-card.js, and 
 check constraint accepts (`db/avatar_wardrobe.sql` has the whole list; admin.html's `PP_AVATAR_*` lists
 are the politicians' copy). Every hair and piece of clothing is open to everybody. **Every accessory is
 locked behind a badge** (`badge` in `AVATAR_ACCESSORY_OPTIONS`: glasses Sözlük, sunglasses Hafta Birincisi,
-headphones Oyuncu, earrings 1000 Puan): the arrows show it under a lock and a line says which badge opens it
+headphones Oyuncu, earrings 1000 Puan): it is drawn faded under a lock, and pressed it is tried on and a line says which badge opens it
 and how it is earned. Look at a new one at 40px and with every hair before keeping it. The avatar steps down only a little at night: dimmed
 with the page, nobody could read it.
 
@@ -2774,7 +2861,8 @@ bottom so its last row of cards clears the tab bar, and one copy left behind is 
 end up different heights. The game pages hide the bottom bar outright for their fullscreen board.
 
 **On a phone the bottom bar and the logo on it are one drawing, scaled with the screen's width**
-(`--fb-logo-w` 35.5vw, `--navbar-h` 8.65vw, `--fb-mark-foot` 2.3vw on project.html's body): the logo is
+(`--fb-logo-w` 184/430, `--navbar-h` 34/430, `--fb-mark-foot` 9/430 of the width, on project.html's body; the
+reference is how it stands on the owner's own 430px iPhone, so never change those three without being asked): the logo is
 the same share of every phone and stands over the bar's edge by the same part of itself. Never give one
 of the three a fixed number on a phone, or the logo sinks into the bar on a small one and climbs out of it
 on a big one.
@@ -3077,7 +3165,7 @@ they fade out by the petek stop so a mark never sits on a hexagon.
   on AJANDAM, today's number on the month), the red band (how many events, when the next is), and each
   day a stop on the red rail with **its number in the hexagon** (`agendaDayHTML`, `IstProfileCard.dayHexHTML`;
   today's filled, an empty day's dashed). **Each day stands in a frame beside its hexagon** (`.fb-ag-box`; pressed, an empty one sinks and starts a plan); an event in it is words with a red arrow (`agendaEvHTML`). The empty agenda's dashed box is a step darker inside than the paper round it.
-  The month's calendar puts a red hexagon round every day with an event. The days gone by carry the owner's own cross in red (`assets/cross-mark.png`, cross.png trimmed and small), the number still read on it. Under the calendar stands the petek's reset countdown, naming the month ("ARALIK PETEĞİNİN SIFIRLANMASINA", `monthResetHTML`; the whole petek's own sign and clock, `petekResetHTML`). The desktop's week column
+  The month's calendar puts a red hexagon round every day with an event. The days gone by carry the owner's own cross in red (`assets/cross-mark.png`, cross.png trimmed and small), the number still read on it. **The calendar is a leaf of a wall calendar** (`.fb-cal`): lit paper hung from seven rings, the weekdays on a red strip, a ruled square per day, today's square red, the next leaves under its foot. Under the calendar stands the petek's reset countdown, naming the month ("ARALIK PETEĞİNİN SIFIRLANMASINA", `monthResetHTML`; the whole petek's own sign and clock, `petekResetHTML`). The desktop's week column
   (`deskWeekHTML`) keeps its boxes.
 - **The drawer is the reader's AGENDA, not the city's listings** (`agendaListHTML`,
   head "AJANDAM"): its peek lists only what they are going to (`homeData.going`) and their own plans.
@@ -3351,9 +3439,9 @@ the people who know them finding out.
   older file fails loudly instead of quietly narrowing every plan.
   **Attached, not adjacent** — two members can stand next to each other on the grid without a bond
   (a third member's attachment put them there), and saying where you will be is personal: the fence
-  is the people you actually handed a code to. The **admin reads none through the client** (no
-  `is_admin()` clause) — a plan is as close to private speech as the site has (see "No DMs —
-  ever"). `event_rsvps` and `event_interest` are readable and writable only where the event is, and
+  is the people you actually handed a code to. The policy has **no `is_admin()` clause**: in the
+  app the admin sees what any member would. admin.html reads the last 14 days' through
+  `admin_watch_plans()` instead (see Genel bakış), and the privacy page says so. `event_rsvps` and `event_interest` are readable and writable only where the event is, and
   `hive_event_rsvp_status` / `hive_event_interest_status` are redefined to answer only for events
   the caller can read.
 - **A plan's kefil is its creator, said by `created_by` — `kefil_id` stays null.** `kefil_id` is
@@ -3592,7 +3680,8 @@ drawing shows.
 **The logo's colours, and the bar's** (the owner's choice): at rest a dark line round light letters
 (`--fb-mark-line` / `--fb-mark-fill`), never the bar's own colour inside them, and both bars the same
 charcoal. Pressed (`html.fb-bar-lit`), the water rises red, the line turns white and both bars fade
-to the same red (450ms, `PETEK_FILL_UP`), with no glow over them.
+to the same red (450ms, `PETEK_FILL_UP`), with no glow over them. Pressed again it all goes back at half
+the old speed (600ms, `PETEK_FILL_DOWN`; the bars' own times are in profile-bar.css and must match).
 
 Seven things about it:
 
@@ -3666,9 +3755,9 @@ history entry, no `onOpen`, scroll position kept.
 >
 > - **A countdown to the petek's reset stands just under the top bar** while the whole petek is
 >   up (`.fb-reset`, `paintPetekReset` / `petekResetClock`, ticking once a second only then): the
->   petek is cleared by hand at the start of every İstanbul month (the first on 1 January 2027)
+>   petek is cleared at the start of every İstanbul month (the first on 1 January 2027)
 >   and members attach again, and `nextPetekReset()` is that next month start. Change the cadence
->   there. The reset itself is not done by the app.
+>   there and in `db/hive_month_reset.sql`, which does the reset.
 >
 > - **The field covers the whole screen at every width** (`measureHiveFieldReach` in
 >   profile-card.js): on the home screen a desktop measures the window, not the resting middle
@@ -5102,11 +5191,11 @@ The cards (`COPY` in onboarding.js, TR/EN by `I18N.isEnglish()` at the moment of
 | `logo` | somebody stands beside the reader and the logo was never pressed (`logoIntroSoon`: a join, a launch, coming back to the petek) | press the logo |
 | `whole` | the logo is first pressed (`setHiveWhole(true)`) | everybody joined one way or another; it resets every month and a bond holds until then, so choose well; press again to come back; **hold** the logo for the language. Never that people met face to face |
 | `member` | a member is first named on the bar (`ist-hive-pick`) | press the name for their profile; nobody messages anybody |
-| `profile` | the reader's own profile sheet first opens | everybody sees it; what writes itself there, and Kişiselleştir for the rest |
-| `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, three questions / only you see it, the app's colours, the kefil code |
+| `profile` | the reader's own profile sheet first opens | everybody sees it; they choose what stands on it, in Kişiselleştir |
+| `customize` / `settings` | that face of the sheet is first pressed | badges, avatar, tags, the page's places / only you see it, the app's colours, the kefil code |
 | `badges` | a badge place is first pressed | what the badges say, and why some are faded. Nothing is said about badges earned at evenings: there are none yet |
 | `city` / `games` | the layered home's −1 / +1 stop is first arrived at (`layersArrived`) | the evenings on the map and the two buttons; that notes are read by pressing the logo / the games, the petek's results (the logo: everybody's), scores on Instagram |
-| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA on Sözcel and Güncel, once the board is up on Tümcel and Çengel (İkilem teaches itself) | what to do first |
+| `game.<key>` | that game's board is really in front of the reader: after BAŞLA / OYNA (İkilem teaches itself) | what to do first |
 | `game.sozcel.red` / `.black` / `.none` | the first time one of the reader's guesses has a red letter / a letter in its place / nothing at all | that colour, told with their own letters |
 | `game.guncel.throw` | the first card is thrown | a card can be passed |
 | `game.guncel.rest` | a left throw leaves only as many cards as picks to make; the results wait for it (`dealRest`) | the cards left have to be the answers |
@@ -5331,37 +5420,37 @@ over a weekly grid of squares; there is no weekly chart on a profile any more.
   header to the bottom bar; the sheet's own top strip is the same ink,
   `.po-sheet`), the hexagon with a red ring, the name (set smaller for a long
   word, `--w`, never broken), the **district under the name**, then how long they have been a member,
-  and the tags turned over onto the ink.
+  and the badges. The tags stand on the paper under the band.
 - **The words never talk about metro lines or stops** (the owner's call): no "KADIKÖY HATTI", no
   "durak". The rail is a drawing only.
 - **The band**: total points, weeks won, times Sözcü. A zero is not printed; with none of the three, or
   a board that could not be read, there is no band.
-- **The rail**, latest first, each a hexagon on a red rail and each left out when it has nothing to
-  say: **the evenings they put on that are still ahead**, **the last day they played** ("Dün · 31 puan": each game's score and its board as colours, never
-  letters; points are `IstScoreboard.totals` for that day, bonuses included), **one answer at a time**
-  (a stack of cards, `wireLinePrompts`: the feet of the others show under the top one, a sideways throw or ‹ 1 / 3 › sends it to the back; all as tall as the longest, so turning moves nothing), then **the evenings they put on that are over** and the
-  milestones, in one date order. The kefil is a row under the rail (on another member's sheet
-  pressing the name walks the chain). Somebody who has never played reads "Daha oynamadı".
-- **Each hexagon says what its stop is** (`LINE_ICONS`, `lineNodeHTML`): a gamepad for the games, a
-  calendar for an evening they put on, a cup for a week won, a crown for a month, a medal for second to
-  fifth, a cake for a year as a member. A new kind of stop needs its own drawing there.
-- **Milestones** (`milestonesOf`, `milestoneAgo`, `addMilestones`; a FILLED hexagon): where they finished
-  in each finished week and month, and the last year completed as a member. The city's first five are said
-  by place ("GEÇEN HAFTA · İstanbul ikincisi oldu", "Ayın İstanbul birincisi oldu"); somebody below those
-  who came first among their own district's players reads "Bakırköy birincisi oldu"; anybody else has none
-  for that period. The label is how long ago it was, so the same stop reads "3 ay önce" three months on.
-  They are `IstScoreboard.memberRecord`'s `weeks` / `months` (the city board's own points, the admin
-  counted; ties share a place; the band counts only İstanbul firsts; a month the record starts part way
-  through, November 2026, has none), so they land with the band.
-- **What is over shows eight deep** (`LINE_PAST_SHOWN`, `foldLine`), evenings and milestones together;
-  "N tane daha" at the foot of the line lets the rest in.
-- **The evenings they PUT ON are stops on the line, all of them** (`memberKefilEvents`,
-  `eventStopsHTML`): the city evenings they are kefil of and their own plans. One ahead (or running)
-  stands above the last day played and opens its card on the map; one that is over says how long ago it
-  was, like a milestone, and is not pressable. The district is in capitals; a city evening adds
-  "etkinlik kefili", a plan of their own adds nothing. Asked through the reader's own session, so a plan that does not reach the reader
-  is not in it; a city evening must have been in a paper; a running range is not over. **Which evenings a
-  member goes to or went to is not on a profile** (the owner's call).
+- **The rail**: what the member PUT there, in their own order, up to six pieces, every one optional
+  (`profilePieces`, `pieceStopHTML`; `profiles.profile_items`, `db/profile_items.sql`). **Nothing goes on it
+  by itself** (the owner's call); the head and the band are the only automatic part. A piece is an
+  **answer** to a question (each a card of its own, no longer a stack), an **evening they put on**, a
+  **place they finished in**, or the **last day they played** ("Dün · 31 puan": each game's score and its
+  board as colours, never letters; it moves on with every day they play). The kefil is a row under the rail
+  (on another member's sheet pressing the name walks the chain).
+- **Each hexagon says what its stop is** (`LINE_ICONS`, `lineNodeHTML`): a bubble for an answer, a gamepad
+  for the games, a calendar for an evening, a cup for a week won, a crown for a month, a medal for second to
+  fifth, a cake for a year as a member. A new kind needs its own drawing there, a branch in `pieceStopHTML`,
+  `pieceWords` and `piecesEditorHTML`, and its shape in `profile_item_ok`.
+- **An evening and a place are only pointed at** (`{t:'event', id}`, `{t:'won', k}`): whoever opens the page
+  looks them up again. An evening must be that member's own (`memberKefilEvents`, through the reader's
+  session, so a plan that does not reach the reader is not drawn; a city evening must have been in a paper).
+  A place must be on the board (`milestonesOf`, `fillWon`; it lands with the band). Never store the words.
+- **Places** (`milestonesOf`, `milestoneAgo`; a FILLED hexagon): each finished week and month they were in the
+  city's first five of, or came first in among their own district's players, and the last year completed as
+  a member (`k: 'year'`). From `IstScoreboard.memberRecord`'s `weeks` / `months` (the admin counted; ties
+  share a place; the band counts only İstanbul firsts; November 2026 has no month). The label says how long
+  ago it was, so the same stop reads "3 ay önce" three months on.
+- **An evening** still ahead (or running) opens its card on the map; one that is over says how long ago it
+  was and is not pressable. A city evening adds "etkinlik kefili", a plan of their own nothing. **Which
+  evenings a member goes to or went to is not on a profile** (the owner's call).
+- `profile_items` null is a member who has not arranged anything: the answers in `profile_prompts` stand
+  there and nothing else. `profile_prompts` goes on being written with the first three answers, for an app
+  that has not been updated. Without the column the editor offers questions only.
 
 ### Your own profile — one page, three versions (`PROFILE_SECTIONS`)
 
@@ -5372,43 +5461,38 @@ top bar is where a member's avatar, colours, kefil code and account live. The pa
 their own subsets (cover only on Anahane and Mahalle, the line on Kahvehane, the account
 behind a Kişiselleştir button on Kütüphane).
 
-**It has three faces** (`state.face`, re-rendered by `renderOverlayBody`), behind three buttons in one
-line (`.po-actions`, `data-face`): **Profil · Kişiselleştir · Ayarlar**. They stand directly under the head and band, over
-everything else on the sheet (the list of badges too), and stay up while it scrolls (sticky). One is always up, its button
-inked and pressed down.
+**One page, and everything past it is one step in** (`state.face`, `goFace`, `FACE_UP`). There used to be three
+buttons in the middle of the sheet that jumped as the head over them changed height, and forms that
+unfolded in place. The rules that replaced them:
 
-- **Profil** (`'account'`, where it opens): the reader's page **as everybody else sees it**, and
-  nothing on it can be changed. It prints `publicBodyHTML`, the same function another member's sheet
-  prints, so the two cannot drift.
-- **Kişiselleştir** (`'customize'`): what others see and you choose — the badges (in the head),
-  Avatar, Etiketler, Üç soru. **Everything on it is minimal until it is pressed** (see "Tags and
-  prompts").
-- **Ayarlar** (`'settings'`): yours alone — **Renk**, the kefil code and the people vouched for
-  (`kefaletHTML`), **Hesap**, Çıkış Yap and Hesabımı Sil.
+- **The strip never moves** (`renderBar`, `#po-bar`, the row the cross stands on). On Profil it carries
+  **Kişiselleştir** and **Ayarlar**; on every other face a way out and the face's name. On Kişiselleştir, the avatar,
+  the badges and the tags that is a light **✓ Kaydet** (`SAVE_FACES`, `saveFace`), never "Geri": presses are still written as
+  they are made, and Kaydet waits for those writes, writes what was only typed (a tag, an answer) and stays on the face
+  if any of it failed. Ayarlar and the piece's questions say **‹ Geri**. Either returns to where
+  the reader was standing (`state.scrolls`); a step in slides from the right, a step back from the left.
+- **A border says "press".** On a page that is only read tags and pieces stand on a borderless tint of their own
+  (`.po-tile`, the games' own; the owner's call, never bare type beside the rail). On Kişiselleştir the same things wear borders.
+- **A press opens one screen for that one thing.** Nothing unfolds in place, and everything saves by itself
+  except an answer being written.
 
-It is one column (`.po`, `settingsPageHTML`), every block the house's own — a red label over a box
-(see "One typeface and one set of components"):
+The faces:
 
-1. **The head** (`headHTML`, see "The line"): the hexagon — the petek's own regular hexagon now, not frame.png's
-   tall one ("THE AVATAR FRAME IS THE PETEK'S HEXAGON" at the end of frames.css: an SVG mask and a
-   flat outline ring, the drawn figure filling the box) —
-   beside the district's line and the name. Another member's sheet opens on the same block. The tags
-   are in it on the Profil face only. The band, the three buttons and the line follow it.
-2. **Avatar** (`avatarStepsHTML`, `AVATAR_STEPS`): one labelled row per part that has something
-   to choose between — the part's name, then the choice between two arrows (`.ui-step`), saved
-   the moment it is pressed. A part with a single option (the hat, while its only value is
-   "none") gets **no row**; a locked option shows a lock beside its name. They used to be two
-   columns of unlabelled arrows hanging either side of the frame. The ids (`#po-hair-prev` …)
-   are the ones the four `wire*Carousel` functions and the onboarding tour look for.
-3. **Renk** (on the Ayarlar face): two chips, and the one pressed IS the app's colours from that instant
-   (`wirePaletteChips` → `Palette.setPalette`, the same repaint a sunset makes), written to the
-   profile behind it and put back if the write fails. It was a two-stop slider, a Kaydet button
-   and a page reload.
-4. **Kefalet** (on the Ayarlar face): the code in a box of its own with Kopyala, one line saying what it
-   is for, and the people vouched for.
-5. **Hesap** (on the Ayarlar face): the facts as rows (e-posta, telefon, doğum yeri, kefil, etkinlik kefili; the
-   Sözcü count is on the band), then **Çıkış Yap** as a button and **Hesabımı Sil** as the quiet
-   red line under it: there, findable, and not what a thumb lands on.
+- **Profil** (`'account'`, where it opens): the reader's page **as everybody else sees it**: the head, the band,
+  the tags, then `publicBodyHTML`, the function another member's sheet prints. Bare, one dashed line leads on.
+- **Kişiselleştir** (`'customize'`): the same head with + in the empty badge places, an **"Avatarını değiştir"** row
+  (`avatarRowHTML`), the tags and the rail as rows.
+- **The hexagon is a button on Profil and Kişiselleştir both**, with nothing written on it (the owner's call; the row
+  on Kişiselleştir is what says it): it opens the avatar's face, which goes back to where it was opened from (`faceUp`).
+- **`'avatar'`** (`avatarFaceHTML`, `AVATAR_PARTS`): the reader large and held at the top (`.po-stage`), under it a
+  tab per part and **every option drawn on their own figure**; a press wears it and saves. A locked accessory is
+  tried on under a lock and the line says which badge opens it (`state.avatarTry`, never saved). A part with one
+  option has no tab.
+- **`'badges'`**: the four places on the stage, the list under them; one put on moves to the next empty place.
+- **`'tags'`** and **`'piece'`** (see "Tags and the pieces").
+- **Ayarlar** (`'settings'`): yours alone, without the head: **Renk** (two chips; the one pressed IS the app's colours
+  from that instant, `wirePaletteChips`), the kefil code and the people vouched for (`kefaletHTML`), **Hesap**,
+  Çıkış Yap, and Hesabımı Sil as the quiet red line under it.
 
 **It scrolls inside itself, like every other sheet.** It used to be forbidden to: every line was
 stated against one unit (`--po-u`) that was stepped down until the whole page fitted
@@ -5776,7 +5860,7 @@ A member wears up to four badges (`BADGE_PLACES`), in a row of hexagons under th
 stickers any more: nothing is dragged onto the avatar.
 
 - **On your own Kişiselleştir face** an empty place is a dashed hexagon with a
-  **+**, and every place is a button. Pressing one opens the list of badges under the three buttons
+  **+**, and every place is a button. Pressing one opens the badges’ own face, the list under the four places
   (`#po-badge-pick`): every badge there is, the ones this member may wear first, a locked one dimmed
   with a lock and a line saying who it is for. Pressing an open badge puts it in the pressed place
   (replacing what stood there); pressing one already worn takes it off. Saved at once.
@@ -5806,28 +5890,35 @@ stickers any more: nothing is dragged onto the avatar.
   follows both palettes and the night. A statue is drawn square by square in
   ink (`badgeRows`), a number in light squares with an ink shadow (`badgeText`). A new one is an entry in `BADGE_ART` and a line in `BADGES`. The rule is checked in the client only.
 
-### Tags and prompts — `db/profile_prompts.sql`
+### Tags and the pieces — `db/profile_prompts.sql`, `db/profile_items.sql`
 
 A profile reads like a card you could walk up to somebody about. Under the name stands a row of
 **tags** (up to 8, 1–24 characters each, printed in capitals, each with its own `lang` from `tagLang`). Where somebody was
 born is a badge now, not a tag (`show_birthplace` stays in the database and nothing reads it). Then
-**three prompts**, each a question from
-`PROFILE_PROMPTS` in profile-card.js answered in the member's own words (≤160 characters), laid
-one at a time on the line between two stops (question small and quiet, answer large). Every
+the **pieces** (see "The line"). A question piece is one of
+`PROFILE_PROMPTS` in profile-card.js answered in the member's own words (≤160 characters;
+question small and quiet, answer large, **both printed in capitals** (the owner's call; the answer with its own
+`lang` from `tagLang`), and stored and typed as written). Every
 question points outward — a place, an evening, something to teach or argue about.
 
 - Columns: `profile_tags text[]`, `show_birthplace boolean`, `profile_prompts jsonb` (`[{q, a}]`,
   `q` is the prompt's id — never renumber or reuse one). Check constraints `profile_tags_ok` /
   `profile_prompts_ok`. Written through the ordinary own-row policy; `protect_profile_columns`
   does not touch them.
-- The tags are shown on both sheets (`profileTagsHTML`), the prompts on the line
-  (`linePromptsHTML`), your own Profil face included.
-- Edited on the Kişiselleştir face, which **at rest is not a form**. The tags stand as the row they
-  are, with a dashed "+ Etiket ekle"; pressing it or any tag opens the editor (`state.tagsOpen`: a ×
-  on each tag, the field, the suggestions, Bitti). Each prompt is one line
-  (`state.promptOpen`), and pressing one opens that one alone: question, answer, Kaydet / Vazgeç /
-  Kaldır. Tags commit as they are pressed, a prompt when it is saved; an answer typed and not saved
-  is kept while the sheet is open and its line says "Kaydedilmedi" (`promptDrafts`).
+- The tags are shown on both sheets (`profileTagsHTML`), your own Profil face included.
+- On Kişiselleştir the tags stand as the row they are, with a dashed "+ Etiket ekle"; any of them opens the tags'
+  own face (a × on each, the field, the suggestions). They commit as they are pressed.
+- **The pieces are the rail itself** (`piecesListHTML`, `#po-pieces`): a row per piece beside its hexagon and one
+  dashed "Bir şey koy", up to `PIECE_MAX`. A press opens the `'piece'` face, **one question a screen**
+  (`pieceStep`): what (Soru · Etkinlik · Başarı · Oyunlar), then which one, listing only what this member
+  really has; a press puts it up and saves. A question goes on to its answer. One that is up opens on
+  its answer, or on what it is, with "Sayfandan kaldır". Geri walks back one question (`pieceStepBack`). An
+  answer typed and not saved is kept while the sheet is open and its row says "Kaydedilmedi" (`pieceDrafts`).
+- **A piece is moved by holding it** (`wirePieceDrag`): after 260ms it lifts off the rail, is carried up or
+  down while the others make room and the sheet scrolls along at its ends, and saves where it is dropped.
+  A finger that moves sooner is scrolling; by the grip at its end (`.po-grip`), or with a mouse, it just drags.
+  The arrow keys move the row they are on. Nothing
+  may repaint the editor while `state.pieceDrag` is on.
 - Gated on the database: a row without `profile_prompts` draws nothing and offers no editor; the
   member sheet asks for the two columns in a separate query so it still opens without them.
 - Reported like the rest of a member, from Şikayet et at the foot of their sheet.
@@ -5893,6 +5984,11 @@ after the page it belongs to.
    **Type is a token too:** `font-family: var(--font-ui)` (or `--font-mono`), never a literal
    stack, and a size/weight from ui.css's scale — a new surface is built from the `.ui-*`
    components (see "One typeface and one set of components"), not from numbers of its own.
+6. **A sentence a line.** Two or more sentences on a member's screen each stand on their own line, never
+   run on as a paragraph. `I18N.t` already breaks them and `.ui-body` / `.ui-sub` / `.ui-note` / `.ui-empty`
+   show it (pre-line, so never put a line break of the markup's own inside one); for text of your own use
+   `I18N.lines(text)`, or `I18N.linesHTML(escaped)` where there is room for air between them. Write short
+   sentences, one line each on a phone.
 6. **Turkish language:** UI labels and content are primarily in Turkish. Match existing patterns.
 7. **Supabase SDK v2:** All database and auth calls go through `const sb = supabase.createClient(...)`.
 8. **Inline comments:** Add comments in English above significant code blocks.

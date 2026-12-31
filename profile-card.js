@@ -1370,11 +1370,6 @@
     + '<polyline points="9 22 9 12 15 12 15 22"></polyline>'
     + '</svg>';
 
-  const ARROW_ICON_LEFT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-    + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>';
-  const ARROW_ICON_RIGHT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" '
-    + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg>';
-
   // Index into AVATAR_SHIRT_OPTIONS / AVATAR_HAIR_OPTIONS / AVATAR_HAT_
   // OPTIONS / AVATAR_ACCESSORY_OPTIONS matching the currently-saved value
   // (defaulting to each list's first/"none" entry).
@@ -1393,19 +1388,6 @@
   function accessoryOptionIndex(avatarAccessory) {
     const i = AVATAR_ACCESSORY_OPTIONS.findIndex(o => o.value === avatarAccessory);
     return i === -1 ? 0 : i;
-  }
-
-  // The shared avatar preview — the shirt, hair, hat, and accessory rows
-  // all browse independently (see wireShirtCarousel/wireHairCarousel/
-  // wireHatCarousel/wireAccessoryCarousel) but always render into this same
-  // composite (base + shirt + hair + hat + accessory), so picking any one
-  // of them immediately shows how it looks combined with whatever the
-  // other three are currently set to. `locked` renders the
-  // browsed-but-not-available layer with the lock badge, without actually
-  // committing it (see wireHatCarousel's / wireAccessoryCarousel's
-  // render()).
-  function avatarPreviewHTML(avatarHair, avatarHat, avatarAccessory, avatarShirt, locked) {
-    return IstAvatar.html(null, avatarHair, avatarHat, avatarAccessory, avatarShirt) + (locked ? AVATAR_LOCK_SVG : '');
   }
 
   // One badge in its hexagon, on the red ground; no badge is the dashed
@@ -1485,7 +1467,6 @@
   // member may wear first, the locked ones saying who they are for.
   function badgePickerHTML(state) {
     const { profile, I18N } = state;
-    if (state.badgeSlot == null) return '';
     const en = profileIsEn(I18N);
     const worn = badgePlaces(profile);
     const year = memberYear(profile, state.user);
@@ -1523,21 +1504,17 @@
       return `
       <button type="button" class="po-badge-opt${on ? ' on' : open ? '' : ' locked'}" data-badge="${b.id}"${open || on || (b.year && year) ? '' : ' disabled'}>
         ${badgeHexHTML(b)}
-        <span class="po-badge-w"><span class="ui-title" lang="${en && b.en ? 'en' : 'tr'}">${esc(badgeName(b, en))}</span><span class="ui-sub">${say}</span></span>
+        <span class="po-badge-w"><span class="ui-title" lang="${en && b.en ? 'en' : 'tr'}">${esc(badgeName(b, en))}</span><span class="ui-sub">${window.I18N && I18N.lines ? I18N.lines(say) : say}</span></span>
         ${on ? '<span class="po-badge-m" aria-hidden="true">✓</span>' : open ? '<span class="po-badge-m" aria-hidden="true">+</span>' : `<span class="po-badge-m" aria-hidden="true">${AVATAR_LOCK_SVG}</span>`}
       </button>`;
     };
     return `
         <section class="po-sec">
-          <div class="po-badge-h">
-            <div class="ui-label">${en ? 'Badges' : 'Rozetler'} · ${worn.filter(Boolean).length}/${BADGE_PLACES}</div>
-            <button type="button" class="ui-link" data-badge-shut>${en ? 'Close' : 'Kapat'}</button>
-          </div>
           <div class="ui-chips po-badge-tabs" role="group" aria-label="${en ? 'Badge kinds' : 'Rozet türleri'}" lang="${en ? 'en' : 'tr'}">${groups.map(([key, label]) => `
             <button type="button" class="ui-chip" data-badge-tab="${key}" aria-pressed="${key === tab}">${label}</button>`).join('')}
           </div>
           ${tab === 'sign' && state.birthFor ? birthFormHTML(state, en) : tab === 'sign' ? `
-          <div class="ui-sub po-sign-say">${signSay(state, en)}</div>
+          <div class="ui-sub po-sign-say">${window.I18N && I18N.lines ? I18N.lines(signSay(state, en)) : signSay(state, en)}</div>
           <div class="ui-box po-sign-grid">${shown.map(signOption).join('')}</div>`
           : `
           <div class="ui-box po-badge-list">${shown
@@ -1654,10 +1631,9 @@
     pick.innerHTML = badgePickerHTML(state);
   }
 
-  function wireBadges(state) {
-    const pick = document.getElementById('po-badge-pick');
-    const head = document.querySelector('#profile-overlay-body .po-head');
-    if (!pick || !head) return;
+  // What the badges and the accessories ask about this member: the board's
+  // record and their birthday, each read once per opening.
+  function askBadgeFacts(state) {
     // The band asks for the same record; scoreboard.js answers both once.
     if (state.weeksWon === undefined && !state.weeksAsk) {
       const board = window.IstScoreboard;
@@ -1667,16 +1643,22 @@
           state.weeksWon = rec ? rec.weeksWon : null;
           state.gameWeeksWon = rec ? rec.gameWeeksWon : null;
           state.points = rec ? rec.points : null;
-          if (state.badgeSlot != null) paintBadges(state);
-          if (state.onBoard) state.onBoard();
+          paintBadges(state);
+          paintAvatarFace(state);
         });
     }
     if (state.birth === undefined && !state.birthAsk) {
       state.birthAsk = readBirth(state).then(birth => {
         if (state.birth === undefined) state.birth = birth;
-        if (state.badgeSlot != null) paintBadges(state);
+        paintBadges(state);
       });
     }
+  }
+
+  function wireBadges(state) {
+    const pick = document.getElementById('po-badge-pick');
+    const head = document.querySelector('#profile-overlay-body .po-head');
+    if (!pick || !head) return;
     pick.addEventListener('change', (e) => {
       const key = e.target.dataset.birth;
       if (!key) return;
@@ -1690,17 +1672,15 @@
       const btn = e.target.closest('[data-badge-slot]');
       if (!btn) return;
       const slot = Number(btn.dataset.badgeSlot);
-      state.badgeSlot = state.badgeSlot === slot ? null : slot;
+      state.badgeSlot = slot;
       // A place with a badge in it opens on that badge's own kind.
       const there = badgePlaces(state.profile)[slot];
       if (there) state.badgeTab = badgeKind(there);
       paintBadges(state);
       const again = document.querySelector(`#po-badges [data-badge-slot="${slot}"]`);
       if (again) again.focus({ preventScroll: true });
-      if (state.badgeSlot != null) pick.scrollIntoView({ block: 'nearest' });
     });
     pick.addEventListener('click', (e) => {
-      if (e.target.closest('[data-badge-shut]')) { state.badgeSlot = null; paintBadges(state); return; }
       if (e.target.closest('[data-birth-cancel]')) { state.birthFor = null; paintBadges(state); return; }
       const tab = e.target.closest('[data-badge-tab]');
       if (tab) {
@@ -1746,8 +1726,12 @@
       if (row) row.focus({ preventScroll: true });
       return;
     }
-    if (!await saveBadges(places, state)) return;
-    if (at < 0) state.badgeSlot = null;
+    if (!await writing(state, saveBadges(places, state))) return;
+    // Put on: the next empty place is the one the next press fills.
+    if (at < 0) {
+      const free = badgePlaces(profile).findIndex(b => !b);
+      if (free >= 0) state.badgeSlot = free;
+    }
     paintBadges(state);
   }
 
@@ -2194,6 +2178,7 @@
       <div class="ist-sheet-backdrop" id="profile-overlay-backdrop"></div>
       <div class="ist-sheet ist-sheet-head po-sheet profile-overlay-sheet" id="profile-overlay-sheet">
         <button type="button" class="ist-sheet-close" id="profile-overlay-close" aria-label="Kapat" title="Kapat"><img class="close-icon" src="assets/cross.png" alt=""></button>
+        <div class="po-bar" id="po-bar"></div>
         <div class="ist-sheet-body profile-overlay-body" id="profile-overlay-body"></div>
       </div>
     `;
@@ -2217,15 +2202,8 @@
     if (_ov.avatarHat === undefined) _ov.avatarHat = _ov.profile?.avatar_hat || null;
     if (_ov.avatarAccessory === undefined) _ov.avatarAccessory = _ov.profile?.avatar_accessory || null;
     if (_ov.avatarShirt === undefined) _ov.avatarShirt = _ov.profile?.avatar_shirt || null;
-    // On a parts-bin page the sheet opens read-only every time and
-    // Kişiselleştir turns the avatar's rows on (see settingsPageHTML /
-    // avatarStepsHTML). There is nothing to save: each row and the
-    // palette chips commit the moment they are pressed.
-    //
-    // Every page, Sen included, opens on Profil; the other two faces are
-    // one press away.
+    // Always on the page everybody sees; everything else is a press away.
     _ov.face = 'account';
-    _ov.customizing = false;
     renderOverlayBody();
     document.getElementById('profile-overlay-body').scrollTop = 0;
     IstSheet.open('profile-overlay');
@@ -2238,8 +2216,103 @@
   function renderOverlayBody() {
     const body = document.getElementById('profile-overlay-body');
     if (!body || !_ov) return;
+    renderBar(_ov);
     body.innerHTML = settingsPageHTML(_ov);
     wireSettingsEvents(_ov);
+  }
+
+  // ── The faces of your own sheet ──
+  // Profil is your page as everybody sees it, with two buttons on the strip
+  // over it: Kişiselleştir and Ayarlar. Everything past it is one step
+  // further in, its name on that same strip and "Geri" where the buttons
+  // stood. On Kişiselleştir the page is the same page with everything on it
+  // pressable, and a press opens a face for that one thing alone. Nothing
+  // unfolds in place, nothing is saved by hand.
+  // The avatar can be reached from Profil too, and goes back to where it was
+  // opened from.
+  const faceUp = (state) => (state.face === 'avatar' && state.avatarFrom) || FACE_UP[state.face] || 'account';
+  const FACE_UP = { customize: 'account', settings: 'account', avatar: 'customize', badges: 'customize', tags: 'customize', piece: 'customize' };
+
+  function goFace(state, face) {
+    const body = document.getElementById('profile-overlay-body');
+    if (_ov !== state || !body) return;
+    const from = state.face;
+    state.scrolls = state.scrolls || {};
+    state.scrolls[from] = body.scrollTop;
+    const back = faceUp(state) === face;
+    if (face === 'avatar') state.avatarFrom = from;
+    state.face = face;
+    if (face !== 'piece' && state.pieces) {
+      // A question picked and nothing written for it is nothing to keep.
+      const d = state.pieceDrafts.get('new');
+      if (d && !d.a.trim()) state.pieceDrafts.delete('new');
+      state.pieceOpen = state.pieceKind = null;
+      state.pieceAsks = false;
+    }
+    renderOverlayBody();
+    // Back is back to where they were standing.
+    body.scrollTop = back ? state.scrolls[face] || 0 : 0;
+    const page = body.querySelector('.po-page');
+    if (page) page.classList.add(back ? 'po-from-l' : 'po-from-r');
+  }
+
+  // Kaydet. What is pressed on these faces is written as it is pressed; this
+  // waits for those writes, writes what was only typed (a tag, an answer),
+  // and leaves only when all of it is in. What failed is said on the face.
+  const SAVE_FACES = ['customize', 'avatar', 'badges', 'tags'];
+  function writing(state, p) {
+    const all = state.writes || (state.writes = new Set());
+    all.add(p);
+    const done = () => all.delete(p);
+    p.then(done, done);
+    return p;
+  }
+  async function saveFace(state, btn) {
+    const face = state.face;
+    btn.disabled = true;
+    const tag = document.getElementById('po-tag-in');
+    if (tag && tag.value.trim()) {
+      tag.form.requestSubmit();
+      const left = document.getElementById('po-tag-in');
+      if (left && left.value.trim()) { btn.disabled = false; return; }
+    }
+    const ok = (await Promise.allSettled(state.writes || [])).every(x => x.status === 'fulfilled' && x.value !== false)
+      && (face !== 'customize' || await saveDrafts(state));
+    btn.disabled = false;
+    if (ok && _ov === state && state.face === face) goFace(state, faceUp(state));
+  }
+
+  function barTitle(state, en) {
+    if (state.face === 'piece') return pieceTitle(state, en);
+    if (state.face === 'customize') return state.I18N.t('profile.customize');
+    if (state.face === 'settings') return state.I18N.t('profile.tab.ayarlar');
+    return { avatar: 'Avatar', badges: en ? 'Badges' : 'Rozetler', tags: en ? 'Tags' : 'Etiketler' }[state.face] || '';
+  }
+
+  const barIcon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  function renderBar(state) {
+    const bar = document.getElementById('po-bar');
+    if (!bar) return;
+    const show = sectionsFor(state.page), en = profileIsEn(state.I18N);
+    document.getElementById('profile-overlay-sheet').dataset.face = state.face;
+    bar.lang = en ? 'en' : 'tr';
+    if (state.face === 'account') {
+      bar.innerHTML = [['customize', 'profile.customize', show.settings, LINE_ICONS.write],
+        ['settings', 'profile.tab.ayarlar', show.settings || show.account, '<path d="M3 7h9M18 7h3M3 17h3M12 17h9"/><circle cx="15" cy="7" r="2.6"/><circle cx="9" cy="17" r="2.6"/>']]
+        .filter(x => x[2]).map(([face, label, , icon]) =>
+          `<button type="button" class="po-bar-b" data-face="${face}">${barIcon(icon)}<span>${esc(state.I18N.t(label))}</span></button>`).join('');
+    } else {
+      const keep = SAVE_FACES.includes(state.face);
+      bar.innerHTML = `<button type="button" class="po-bar-b ${keep ? 'po-bar-save' : 'po-bar-back'}" data-face-back>${barIcon(keep ? '<path d="M4 12.5l5.5 5.5L20 6.5"/>' : '<path d="M15 5l-7 7 7 7"/>')}<span>${keep ? (en ? 'Save' : 'Kaydet') : (en ? 'Back' : 'Geri')}</span></button>
+        <h2 class="po-bar-t">${esc(barTitle(state, en))}</h2>`;
+    }
+    bar.onclick = (e) => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      if (b.dataset.face) goFace(state, b.dataset.face);
+      else if (SAVE_FACES.includes(state.face)) saveFace(state, b);
+      else if (!(state.face === 'piece' && pieceStepBack(state))) goFace(state, faceUp(state));
+    };
   }
 
   // ── THE PETEK PAGE ──
@@ -2487,27 +2560,25 @@
   // ── THE LINE ──
   // An ink head with the member on it (their name, then their district
   // under it), a red band with what they have scored, and under it a red
-  // rail with a few things on it, newest first --
-  //   the last day they played, each game drawn in its own squares
-  //   one of their answers at a time (another member's sheet only)
-  //   the evenings they put on (eventStopsHTML) and the milestones
-  //   (milestonesOf), in date order
-  // The rail is only drawn: the words never talk about lines or stops.
-  // One implementation for your own sheet and anybody else's. One with
-  // nothing to say is left out.
+  // rail with what the member PUT there, in the order they put it
+  // (profilePieces): an answer to a question, an evening they put on, a
+  // place they finished in, the last day they played. Nothing stands on
+  // it by itself. The rail is only drawn: the words never talk about
+  // lines or stops. One implementation for your own sheet and anybody
+  // else's.
   //
   // Which evenings a member GOES to is not said anywhere on a profile: the
-  // ones they put on are.
+  // ones they put on are offered to them, and only those.
 
   // Everything the line asks the database for, in one promise. Each part
   // fails on its own (null = could not look, which prints nothing).
-  async function fetchLineData(sb, userId) {
+  async function fetchLineData(sb, userId, wantDay) {
     // The band's points read the whole board's history, the slowest thing on
     // the sheet: asked for now (scoreboard.js keeps the answer), so fillBand
     // does not start it only once the line has landed.
     if (window.IstScoreboard && IstScoreboard.memberRecord) IstScoreboard.memberRecord(sb, userId).catch(() => {});
     const [day, sozcu] = await Promise.all([
-      fetchLastDay(sb, userId).catch(() => null),
+      wantDay ? fetchLastDay(sb, userId).catch(() => null) : null,
       sb.from('sozcel_sozcul_assignments').select('*', { count: 'exact', head: true })
         .eq('user_id', userId).lte('game_date', IstDate.iso())
         .then(r => (r.error ? 0 : r.count || 0), () => 0),
@@ -2541,7 +2612,6 @@
     rows.forEach(r => { if (r.iso === iso && !byGame.has(r.game)) byGame.set(r.game, r); });
     const games = Object.keys(GAME_LABELS).filter(g => byGame.has(g)).map(g => byGame.get(g));
     await Promise.all(games.map(async (r) => {
-      if (r.game === 'guncel') r.board_n = await hiveGuncelBoardSize(sb, iso.split('-').map(Number).join('-'));
       if (!window.IstScoreboard) return;
       const t = await IstScoreboard.totals(sb, [iso], { game: r.game });
       const mine = t.scores && t.scores.get(userId);
@@ -2559,11 +2629,11 @@
   }
 
   // One stop: a hexagon on the rail, and what stands beside it.
-  // `on` (an İstanbul day) is what the milestones are put in order by.
+  // `on` (an İstanbul day) is the day it belongs to (the month's, project.html).
   // What a stop is, drawn in its hexagon. 24x24, line work, one idea each:
   // the games, an evening they put on (a calendar leaf), a week or a month
   // won (a cup, a crown), second to fifth (a medal), a year as a member (a
-  // cake), and the evenings still folded away.
+  // cake), an answer (a speech bubble), and a place with nothing in it yet.
   const LINE_ICONS = {
     games: '<path d="M7 7h10a5 5 0 0 1 5 5.5c0 3-1 5.5-3 5.5-1.8 0-2.5-3-4-3H9c-1.5 0-2.2 3-4 3-2 0-3-2.5-3-5.5A5 5 0 0 1 7 7z"/><path d="M8 9.5v3.6M6.2 11.3h3.6M15.8 11.3h.01"/>',
     event: '<path d="M4 6h16v14H4zM4 10.5h16M8.5 3.5V7M15.5 3.5V7"/>',
@@ -2571,8 +2641,8 @@
     month: '<path d="M4 18V7.5l4.5 4L12 5l3.5 6.5 4.5-4V18z"/>',
     medal: '<path d="M7.5 3l3 6M16.5 3l-3 6M12 20.5a5.7 5.7 0 1 0 0-11.4 5.7 5.7 0 0 0 0 11.4z"/>',
     year: '<path d="M4 20v-8h16v8zM4 15.5c2.7 2 5.3 2 8 0 2.7 2 5.3 2 8 0M12 12V8M12 4.5h.01"/>',
-    more: '<path d="M6 12h.01M12 12h.01M18 12h.01"/>',
-    // The stops of the note and plan forms (project.html).
+    plus: '<path d="M12 5.5v13M5.5 12h13"/>',
+    // An answer; and the stops of the note and plan forms (project.html).
     say: '<path d="M4 5h16v11h-8l-4.5 4v-4H4z"/>',
     write: '<path d="M4 20l1-4.5L16.5 4 20 7.5 8.5 19z"/>',
     place: '<path d="M12 21c-4.5-5-6.5-8-6.5-11a6.5 6.5 0 0 1 13 0c0 3-2 6-6.5 11zM12 10.2h.01"/>',
@@ -2587,13 +2657,15 @@
   function dayHexHTML(n) {
     return `<svg class="po-node po-node-day" viewBox="${HIVE_FLAT_VB}" aria-hidden="true"><path class="po-node-hex" d="${HIVE_FLAT_PATH}"/><text class="po-node-n" x="500" y="577.5" dy="0.36em" text-anchor="middle">${Number(n)}</text></svg>`;
   }
-  function stopHTML(icon, body, cls, on, hidden) {
+  function stopHTML(icon, body, cls, on) {
     return `
-          <li class="po-stop${cls ? ' ' + cls : ''}"${on ? ` data-on="${on}"` : ''}${hidden ? ' hidden' : ''}>
+          <li class="po-stop${cls ? ' ' + cls : ''}"${on ? ` data-on="${on}"` : ''}>
             ${typeof icon === 'number' ? dayHexHTML(icon) : lineNodeHTML(icon)}
             ${body}
           </li>`;
   }
+  // What a piece says stands on a tint of its own, like the games' boards.
+  const tileHTML = (inner) => `<div class="po-tile">${inner}</div>`;
   function stopWordsHTML(label, title, sub, lang) {
     return `
             <div class="ui-label">${esc(label)}</div>
@@ -2602,10 +2674,10 @@
   }
 
   // One game of that day: the score, and the board as its colours only --
-  // never a letter. Sözcel's guesses and Güncel's board have one to draw;
-  // Tümcel and Çengel say how it went.
+  // never a letter: Sözcel's and Tümcel's guesses, Güncel's four squares.
+  // Çengel says how it went.
   function lineGameHTML(r, en) {
-    const cls = { correct: 'c', present: 'p' };
+    const cls = { correct: 'c', present: 'p', ...CAT_CLASS };
     const gridOf = (rows, sq) => `<div class="po-gg${sq ? ' po-gg-sq' : ''}" aria-hidden="true">${rows.map(row =>
       `<span>${(Array.isArray(row) ? row : []).map(x => `<i class="${cls[x] || 'a'}"></i>`).join('')}</span>`).join('')}</div>`;
     const a = Number(r.attempts) || 0;
@@ -2614,30 +2686,29 @@
       score = `${r.won ? a : 'X'}/6`;
       if (Array.isArray(r.guesses) && r.guesses.length) grid = gridOf(r.guesses);
     } else if (r.game === 'guncel') {
-      const g = hiveGuncelGrid(r);
+      const g = hiveGuncelRows(r);
       if (g) {
-        score = `${g.reduce((n, row) => n + row.filter(x => x === 'correct').length, 0)}/4`;
+        score = `${guncelFound(r)}/4`;
         grid = gridOf(g, true);
       }
     } else if (r.game === 'ikilem') {
       score = `${a % 10}/${Math.floor(a / 10)}`;
+    } else if (r.game === 'tumcel' && Array.isArray(r.guesses)) {
+      score = `${tumcelFound(r)}/4`;
+      grid = gridOf(r.guesses);
     } else if (r.game === 'tumcel' && r.won && a < 4) {
       score = `✓ ${4 - a}✗`;
     }
     const pts = r.pts == null ? '' : `<div class="po-game-p">${r.pts} ${en ? 'pts' : 'puan'}</div>`;
     return `
-              <div class="ui-box ui-foot po-game">
+              <div class="po-game">
                 <div class="po-game-n" lang="tr">${esc(GAME_LABELS[r.game])}</div>
                 <div class="po-game-b"><div><div class="po-game-s">${score}</div>${pts}</div>${grid}</div>
               </div>`;
   }
 
   function lineDayStopHTML(day, en) {
-    if (!day) return '';
-    if (!day.iso) {
-      return stopHTML('games', stopWordsHTML(en ? 'Games' : 'Oyunlar',
-        en ? 'Has not played yet' : 'Daha oynamadı'));
-    }
+    if (!day || !day.iso) return '';
     const pts = day.games.every(g => g.pts != null) ? day.games.reduce((n, g) => n + g.pts, 0) : null;
     return stopHTML('games', `
             <div class="ui-label po-stop-h"><span>${esc(lineDayText(day.iso, en))}</span>${pts == null ? '' : `<span class="po-stop-p">${pts} ${en ? 'points' : 'puan'}</span>`}</div>
@@ -2645,22 +2716,22 @@
   }
 
   // ── Milestones ──
-  // What stays on a member's line once it has happened: where they
+  // What a member may put on their page once it has happened: where they
   // finished in a week or a month (IstScoreboard.memberRecord: the city's
-  // first five, or first in their own district) and the last year they completed as a member. Each says
-  // how long ago it was, so the same stop reads "Geçen hafta" now and
-  // "3 ay önce" three months on. They stand among the past in date order,
-  // newest first.
+  // first five, or first in their own district) and the last year they
+  // completed as a member. Each says how long ago it was, so the same stop
+  // reads "Geçen hafta" now and "3 ay önce" three months on. `key` is what
+  // is stored; a key the board does not bear out prints nothing.
   function milestonesOf(rec, profile) {
     const out = [];
     const day = (ms) => new Date(ms).toISOString().slice(0, 10);
     ((rec && rec.weeks) || []).forEach(w => {
       const from = Date.parse(w.key + 'T00:00:00Z');
-      out.push({ kind: 'week', from: w.key, on: day(from + 6 * 864e5), place: w.place, nb: w.nb });
+      out.push({ kind: 'week', key: 'week:' + w.key, from: w.key, on: day(from + 6 * 864e5), place: w.place, nb: w.nb });
     });
     ((rec && rec.months) || []).forEach(m => {
       const [y, n] = m.key.split('-').map(Number);
-      out.push({ kind: 'month', on: day(Date.UTC(y, n, 0)), place: m.place, nb: m.nb });
+      out.push({ kind: 'month', key: 'month:' + m.key, on: day(Date.UTC(y, n, 0)), place: m.place, nb: m.nb });
     });
     const at = new Date((profile && profile.joined_at) || NaN);
     if (!isNaN(at)) {
@@ -2668,7 +2739,7 @@
       for (let n = IstDate.parts().year - j.year; n >= 1; n--) {
         const last = new Date(Date.UTC(j.year + n, j.month, 0)).getUTCDate();
         const on = day(Date.UTC(j.year + n, j.month - 1, Math.min(j.day, last)));
-        if (on <= today) { out.push({ kind: 'year', years: n, on }); break; }
+        if (on <= today) { out.push({ kind: 'year', key: 'year', years: n, on }); break; }
       }
     }
     return out.sort((a, b) => (a.on < b.on ? 1 : a.on > b.on ? -1 : 0));
@@ -2699,7 +2770,7 @@
     const years = Math.floor(months / 12);
     return en ? `${years} year${years === 1 ? '' : 's'} ago` : `${years} yıl önce`;
   }
-  function milestoneHTML(m, en) {
+  function milestoneWords(m, en) {
     const fmt = (iso, o) => new Date(iso + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC' }, o));
     const dm = { day: 'numeric', month: 'long' };
     let title, sub;
@@ -2718,151 +2789,33 @@
       title = en ? `${m.years} year${m.years === 1 ? '' : 's'} an Istanbulite` : `Üyelikte ${m.years}. yılını doldurdu`;
       sub = fmt(m.on, Object.assign({ year: 'numeric' }, dm));
     }
-    return stopHTML(m.place > 1 ? 'medal' : m.kind, stopWordsHTML(milestoneAgo(m, en), esc(title), esc(sub)), 'po-stop-won', m.on);
-  }
-  // Laid into a line that is already up (the board's history is the
-  // slowest thing on the sheet), each before the first older stop.
-  function addMilestones(ol, rec, profile, en) {
-    if (!ol) return;
-    ol.querySelectorAll('.po-stop-won').forEach(x => x.remove());
-    milestonesOf(rec, profile).forEach(m => {
-      const box = document.createElement('ol');
-      box.innerHTML = milestoneHTML(m, en);
-      const older = Array.from(ol.querySelectorAll('[data-on]')).find(x => x.dataset.on < m.on);
-      ol.insertBefore(box.firstElementChild, older || ol.querySelector('.po-stop-more'));
-    });
-    foldLine(ol, en);
-  }
-  // What is over shows LINE_PAST_SHOWN deep, evenings and places alike; the
-  // rest waits behind the button at the foot of the line.
-  const LINE_PAST_SHOWN = 8;
-  function foldLine(ol, en) {
-    if (ol.dataset.open) return;
-    const past = Array.from(ol.querySelectorAll(':scope > [data-on]'));
-    past.forEach((x, i) => { x.hidden = i >= LINE_PAST_SHOWN; });
-    const more = ol.querySelector('.po-stop-more');
-    if (more) more.remove();
-    ol.insertAdjacentHTML('beforeend', moreStopHTML(past.length - LINE_PAST_SHOWN, en));
-  }
-  function moreStopHTML(n, en) {
-    return n > 0 ? `<li class="po-stop po-stop-more">${lineNodeHTML('more')}<button type="button" class="ui-btn ui-ghost ui-small po-ev-all">${en ? `Show ${n} more` : `${n} tane daha`}</button></li>` : '';
+    return { icon: m.place > 1 ? 'medal' : m.kind, label: milestoneAgo(m, en), title: esc(title), sub: esc(sub) };
   }
 
-  // Their answers, a stack of cards on the rail between two stops: one on
-  // top, the edges of the others showing under it, so three reads as three.
-  // Thrown aside with a finger, as Güncel's cards are, the top one goes to
-  // the back and the next comes forward. Every card is as tall as the
-  // longest, so turning them never changes the height of the line.
-  function linePromptsHTML(profile, I18N) {
-    if (!profileExtrasOn(profile)) return '';
-    const list = profilePrompts(profile);
-    if (!list.length) return '';
-    const en = profileIsEn(I18N);
-    return `
-          <li class="po-stop po-stop-note">
-            <div class="po-asks" data-n="${list.length}">
-              <div class="po-asks-in" aria-live="polite">${list.map((p, i) => {
-                const q = profilePromptById(p.q);
-                return `<div class="ui-box ui-foot po-ask" data-at="${i}"${i ? ' aria-hidden="true"' : ''}><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a">${esc(p.a)}</p></div>`;
-              }).join('')}</div>
-              ${list.length > 1 ? `
-              <div class="po-asks-nav">
-                <button type="button" data-ask="-1" aria-label="${en ? 'Previous answer' : 'Önceki cevap'}">‹</button>
-                <span><b>1</b> / ${list.length}</span>
-                <button type="button" data-ask="1" aria-label="${en ? 'Next answer' : 'Sonraki cevap'}">›</button>
-              </div>` : ''}
-            </div>
-          </li>`;
-  }
-  function wireLinePrompts(root) {
-    const box = root && root.querySelector('.po-asks');
-    const cards = box ? Array.from(box.querySelectorAll('.po-ask')) : [];
-    if (cards.length < 2) return;
-    const order = cards.slice();   // front first; data-at is the place in it
-    const still = global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let g = null;                  // the drag under way
-
-    function place() {
-      order.forEach((c, i) => {
-        c.dataset.at = i;
-        c.style.transform = '';
-        if (i) c.setAttribute('aria-hidden', 'true'); else c.removeAttribute('aria-hidden');
-      });
-      box.querySelector('.po-asks-nav b').textContent = String(cards.indexOf(order[0]) + 1);
+  // One piece of a member's page as a stop on the rail. One that cannot be
+  // shown (an evening taken back or out of this reader's reach) prints
+  // nothing. A place they finished in waits for the board (fillWon), the
+  // slowest thing on the sheet.
+  function pieceStopHTML(p, { events, day, en }) {
+    if (p.t === 'prompt') {
+      const q = profilePromptById(p.q);
+      return stopHTML('say', `<div class="po-tile po-ask"><div class="po-prompt-q">${esc(en ? q.en : q.tr)}</div><p class="po-prompt-a" lang="${tagLang(p.a)}">${esc(p.a)}</p></div>`, 'po-stop-ask');
     }
-    // A card's way round the stack: out to the side it is thrown to, then in
-    // at its new place. It crosses from the top to the back (or, on the way
-    // back, from the back to the top) while it is out there.
-    function travel(card, from, side, rise) {
-      const to = getComputedStyle(card).transform;
-      const w = card.offsetWidth || 280;
-      const out = `translate(${side * w * 1.08}px, 0px) rotate(${side * 7}deg)`;
-      const own = getComputedStyle(card).zIndex;
-      card.animate([
-        { transform: from, zIndex: rise ? 0 : 9, easing: 'cubic-bezier(0.3, 0, 0.7, 1)' },
-        { transform: out, zIndex: rise ? 0 : 9, offset: 0.45 },
-        { transform: out, zIndex: rise ? 9 : 0, offset: 0.451, easing: 'cubic-bezier(0.2, 0, 0.2, 1)' },
-        { transform: to === 'none' ? 'translate(0px, 0px)' : to, zIndex: rise ? 9 : own },
-      ], { duration: 460 });
-    }
-    function turn(step, side) {
-      const card = step > 0 ? order[0] : order[order.length - 1];
-      card.getAnimations().forEach(a => a.cancel());
-      const from = getComputedStyle(card).transform;
-      if (step > 0) order.push(order.shift()); else order.unshift(order.pop());
-      // Its own transition must not run under the throw.
-      card.style.transition = 'none';
-      place();
-      if (!still && card.animate) travel(card, from === 'none' ? 'translate(0px, 0px)' : from, side, step < 0);
-      void card.offsetWidth;
-      card.style.transition = '';
-    }
-
-    box.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-ask]');
-      if (b) turn(Number(b.dataset.ask), Number(b.dataset.ask) > 0 ? -1 : 1);
+    if (p.t === 'games') return lineDayStopHTML(day, en);
+    if (p.t === 'won') return `<li class="po-stop po-stop-won" data-won="${esc(p.k)}">${lineNodeHTML('medal')}<div class="po-stop-t">…</div></li>`;
+    const e = (events || []).find(x => x.id === p.id);
+    return e ? eventStopHTML(e, en) : '';
+  }
+  function fillWon(root, rec, profile, en) {
+    const wait = root.querySelectorAll('.po-line [data-won]');
+    if (!wait.length) return;
+    const all = milestonesOf(rec, profile);
+    wait.forEach(li => {
+      const m = all.find(x => x.key === li.dataset.won);
+      if (!m) { li.remove(); return; }
+      const w = milestoneWords(m, en);
+      li.outerHTML = stopHTML(w.icon, tileHTML(stopWordsHTML(w.label, w.title, w.sub)), 'po-stop-won');
     });
-
-    // Up and down stays the sheet's scroll (touch-action: pan-y); only a
-    // sideways drag is the card's.
-    const deck = box.querySelector('.po-asks-in');
-    deck.addEventListener('pointerdown', (e) => {
-      if (g || !order[0].contains(e.target) || (e.pointerType === 'mouse' && e.button !== 0)) return;
-      g = { id: e.pointerId, card: order[0], x0: e.clientX, y0: e.clientY, x: 0, lx: e.clientX, lt: e.timeStamp, v: 0, on: false };
-    });
-    deck.addEventListener('pointermove', (e) => {
-      if (!g || e.pointerId !== g.id) return;
-      g.x = e.clientX - g.x0;
-      if (!g.on) {
-        const y = Math.abs(e.clientY - g.y0);
-        if (Math.max(Math.abs(g.x), y) < 8) return;
-        if (y > Math.abs(g.x)) { g = null; return; }
-        g.on = true;
-        g.card.getAnimations().forEach(a => a.cancel());
-        g.card.classList.add('dragging');
-        try { g.card.setPointerCapture(g.id); } catch (_) {}
-      }
-      g.v = (e.clientX - g.lx) / Math.max(1, e.timeStamp - g.lt);
-      g.lx = e.clientX; g.lt = e.timeStamp;
-      g.card.style.transform = `translate(${g.x}px, 0px) rotate(${(g.x / (g.card.offsetWidth || 280) * 9).toFixed(2)}deg)`;
-    });
-    const end = (e) => {
-      if (!g || e.pointerId !== g.id) return;
-      // A touch is captured by the words it lands on; the card taking it
-      // over makes them lose it, and that is not the end of the drag.
-      if (e.type === 'lostpointercapture' && e.target !== g.card) return;
-      const { card, x, on } = g;
-      // A finger that stopped before letting go is not a flick.
-      const v = e.timeStamp - g.lt > 80 ? 0 : g.v;
-      g = null;
-      if (!on) return;
-      const far = Math.abs(x) > (card.offsetWidth || 280) * 0.28;
-      const flick = Math.abs(v) > 0.5 && Math.abs(x) > 24 && Math.sign(v) === Math.sign(x);
-      if (e.type === 'pointerup' && (far || flick)) turn(1, x > 0 ? 1 : -1);
-      card.classList.remove('dragging');
-      if (order[0] === card) card.style.transform = '';
-    };
-    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => deck.addEventListener(t, end));
   }
 
   // ── The band ──
@@ -2876,7 +2829,7 @@
   function bandHTML(uid) {
     return `<div class="po-band" data-uid="${esc(uid)}"><div class="po-in"><span>…</span></div></div>`;
   }
-  // The milestones come out of the same answer, so they land with it.
+  // The places they finished in come out of the same answer (fillWon).
   async function fillBand(sb, uid, I18N, root, sozcu, profile) {
     const find = () => root && root.querySelector('.po-band');
     if (!find()) return;
@@ -2885,7 +2838,7 @@
     const band = find();
     if (!band || band.getAttribute('data-uid') !== uid) return;
     const en = profileIsEn(I18N);
-    addMilestones(root.querySelector('.po-line'), rec, profile, en);
+    fillWon(root, rec, profile, en);
     const n = (v) => v.toLocaleString(en ? 'en-US' : 'tr-TR');
     const out = [];
     if (rec && rec.points) out.push([rec.points, en ? 'POINTS' : 'PUAN']);
@@ -2936,24 +2889,10 @@
   // which is the whole point of that face.
   function publicBodyHTML({ line, profile, kefil, events, I18N }) {
     const en = profileIsEn(I18N);
-    // The line runs from the furthest thing ahead down to the oldest.
-    const ahead = (events || []).filter(e => !e.past).reverse();
-    const past = (events || []).filter(e => e.past);
+    const stops = profilePieces(profile).map(p => pieceStopHTML(p, { events, day: line.day, en })).join('');
     return `
-          <ol class="po-line">
-            ${eventStopsHTML(ahead, en)}
-            ${lineDayStopHTML(line.day, en)}
-            ${linePromptsHTML(profile, I18N)}
-            ${eventStopsHTML(past, en)}
-            ${moreStopHTML(past.length - LINE_PAST_SHOWN, en)}
-          </ol>
-          ${kefil ? `
-          <div class="ui-box ui-rows">
-            <div class="ui-row">
-              <div class="ui-row-k">${esc(I18N.t('profile.kefil'))}</div>
-              <div class="ui-row-v">${kefil}</div>
-            </div>
-          </div>` : ''}`;
+          ${stops ? `<ol class="po-line">${stops}</ol>` : ''}
+          ${kefil ? `<p class="po-kefil"><span class="ui-label ui-quiet">${esc(I18N.t('profile.kefil'))}</span> ${kefil}</p>` : ''}`;
   }
 
   async function openMemberSheet(userId) {
@@ -2968,20 +2907,27 @@
     // Which opening this is: a kefil link pressed while the last member is
     // still on their way must not be overwritten when they land.
     const seq = ++_memberSeq;
-    const [{ data, error }, line, memberEvents, extras] = await Promise.all([
+    // What they put on their page says what else has to be asked for. Asked
+    // on its own, so a database without db/profile_items.sql (or without
+    // db/profile_prompts.sql) still opens the sheet.
+    const extra = (cols) => sb.from('profiles').select(cols).eq('id', userId).maybeSingle();
+    const page = (async () => {
+      let r = await extra('profile_tags, profile_prompts, profile_items');
+      if (r.error) r = await extra('profile_tags, profile_prompts');
+      const extras = r.error ? null : r.data;
+      const has = (t) => profilePieces(extras).some(p => p.t === t);
+      const [line, events] = await Promise.all([
+        fetchLineData(sb, userId, has('games')),
+        has('event') ? memberKefilEvents(sb, userId) : null,
+      ]);
+      return { extras, line, events };
+    })();
+    const [{ data, error }, { extras, line, events: memberEvents }] = await Promise.all([
       sb.from('profiles')
         .select('id, first_name, last_name, neighborhood, avatar_url, avatar_hair, avatar_hat, avatar_accessory, avatar_shirt, cover_badges, joined_at, referred_by')
         .eq('id', userId)
         .maybeSingle(),
-      fetchLineData(sb, userId),
-      memberKefilEvents(sb, userId),
-      // Tags and prompts are asked for on their own, so a
-      // database without db/profile_prompts.sql still opens the sheet.
-      sb.from('profiles')
-        .select('profile_tags, profile_prompts')
-        .eq('id', userId)
-        .maybeSingle()
-        .then(r => (r.error ? null : r.data), () => null),
+      page,
     ]);
     if (seq !== _memberSeq) return;
     if (error || !data) {
@@ -3013,14 +2959,14 @@
       ? `<button type="button" class="kefil-link" data-user-id="${esc(kefilId)}">${esc(kefilName.toLocaleUpperCase('tr-TR'))}</button>` : '';
     body.innerHTML = `
       <div class="po-page" lang="${en ? 'en' : 'tr'}">
-        ${headHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, place: nb, since: data.joined_at, I18N, badges: 'show', tags: true })}
+        ${headHTML({ profile: data, avatarUrl: data.avatar_url, avatarHair: data.avatar_hair, avatarHat: data.avatar_hat, avatarAccessory: data.avatar_accessory, avatarShirt: data.avatar_shirt, displayName: fullName, place: nb, since: data.joined_at, I18N, badges: 'show' })}
         ${bandHTML(userId)}
         <div class="po">
+          ${profileTagsHTML(data)}
           ${publicBodyHTML({ line, profile: data, kefil, events: memberEvents, I18N })}
         </div>
       </div>
     `;
-    wireLinePrompts(body);
     fillBand(sb, userId, I18N, body, line.sozcu, data);
     mountMemberFlag(sb, I18N, userId, body.querySelector('.po'));
   }
@@ -3109,6 +3055,7 @@
   // back -- a plan that does not reach the reader is simply not in the
   // answer. A city evening is shown only once it is in a baskı that is
   // already out (edition_date at or before today): written is not published.
+  // null: could not look.
   async function memberKefilEvents(sb, userId) {
     const today = IstDate.iso(0);
     const ask = (filter) => sb.from('events').select('*')
@@ -3119,7 +3066,7 @@
       let { data, error } = await ask(`kefil_id.eq.${userId},created_by.eq.${userId}`);
       // A database without the plans migration has no created_by.
       if (error) ({ data, error } = await ask(`kefil_id.eq.${userId}`));
-      if (error) return [];
+      if (error) return null;
       const all = (data || []).filter(e => e.event_date && (e.audience === 'petek'
         ? e.created_by === userId
         : (e.kefil_id === userId && e.edition_date && e.edition_date <= today)));
@@ -3127,38 +3074,37 @@
       const over = (e) => eventDayIso(e.end_date || e.event_date) < today;
       return all.filter(e => !over(e)).reverse()
         .concat(all.filter(over).map(e => Object.assign({}, e, { past: true })));
-    } catch (_) { return []; }
+    } catch (_) { return null; }
   }
   function eventDayIso(at) {
     const p = IstDate.parts(new Date(at));
     return `${p.year}-${String(p.month).padStart(2, '0')}-${String(p.day).padStart(2, '0')}`;
   }
 
-  // The evenings they put on, as stops. One ahead is a button that opens
-  // its card on the map; one that is over has no card there, says how long
-  // ago it was the way a milestone does, and carries `on` so the milestones
-  // are laid among them in date order (addMilestones).
-  function eventStopsHTML(rows, en) {
-    return rows.map((e, i) => {
-      const p = IstDate.parts(new Date(e.event_date)), key = eventDayIso(e.event_date);
-      const say = (o) => new Date(key + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC', day: 'numeric', month: 'long' }, o));
-      const title = esc((en && e.title_en) || e.title || '');
-      const nb = `<span lang="tr">${esc((e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul').toLocaleUpperCase('tr-TR'))}</span>`;
-      // A plan of their own says nothing more; a city evening, that they vouched for it.
-      const who = e.audience === 'petek' ? '' : (en ? ' · sponsored it' : ' · etkinlik kefili');
-      if (e.past) {
-        const on = eventDayIso(e.end_date || e.event_date);
-        const day = say(p.year === IstDate.parts().year ? {} : { year: 'numeric' });
-        return stopHTML('event', stopWordsHTML(milestoneAgo({ on }, en), title, `${esc(day)} · ${nb}${who}`),
-          'po-stop-ev', on, i >= LINE_PAST_SHOWN);
-      }
-      const day = key === IstDate.iso(0) ? (en ? 'Today' : 'Bugün')
-        : key === IstDate.iso(1) ? (en ? 'Tomorrow' : 'Yarın') : say({ weekday: 'long' });
-      const time = `${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`;
-      return stopHTML('event', `<button type="button" class="po-ev" data-ev-id="${esc(e.id)}">${
-        stopWordsHTML(`${day} · ${time}`, `${title} <span class="po-ev-go" aria-hidden="true">›</span>`, `${nb}${who}`)}
+  // An evening they put on. One ahead is a button that opens its card on
+  // the map; one that is over has no card there and says how long ago it
+  // was, the way a milestone does.
+  function eventWords(e, en) {
+    const p = IstDate.parts(new Date(e.event_date)), key = eventDayIso(e.event_date);
+    const say = (o) => new Date(key + 'T12:00:00Z').toLocaleDateString(en ? 'en-GB' : 'tr-TR', Object.assign({ timeZone: 'UTC', day: 'numeric', month: 'long' }, o));
+    const title = esc((en && e.title_en) || e.title || '');
+    const nb = `<span lang="tr">${esc((e.neighborhood ? (NB_NAMES[e.neighborhood] || e.neighborhood) : 'İstanbul').toLocaleUpperCase('tr-TR'))}</span>`;
+    // A plan of their own says nothing more; a city evening, that they vouched for it.
+    const who = e.audience === 'petek' ? '' : (en ? ' · sponsored it' : ' · etkinlik kefili');
+    if (e.past) {
+      const day = say(p.year === IstDate.parts().year ? {} : { year: 'numeric' });
+      return { label: milestoneAgo({ on: eventDayIso(e.end_date || e.event_date) }, en), title, sub: `${esc(day)} · ${nb}${who}` };
+    }
+    const day = key === IstDate.iso(0) ? (en ? 'Today' : 'Bugün')
+      : key === IstDate.iso(1) ? (en ? 'Tomorrow' : 'Yarın') : say({ weekday: 'long' });
+    return { label: `${day} · ${String(p.hour).padStart(2, '0')}:${String(p.minute).padStart(2, '0')}`, title, sub: `${nb}${who}` };
+  }
+  function eventStopHTML(e, en) {
+    const w = eventWords(e, en);
+    if (e.past) return stopHTML('event', tileHTML(stopWordsHTML(w.label, w.title, w.sub)), 'po-stop-ev');
+    return stopHTML('event', `<button type="button" class="po-tile po-ev" data-ev-id="${esc(e.id)}">${
+      stopWordsHTML(w.label, `${w.title} <span class="po-ev-go" aria-hidden="true">›</span>`, w.sub)}
             </button>`, 'po-stop-ev');
-    }).join('');
   }
 
   // Called once per page. The click delegation is registered on the
@@ -3172,14 +3118,6 @@
     document.addEventListener('click', (e) => {
       // An evening on a member's sheet: the sheet steps aside and the page
       // (project.html) opens that evening's card where it stands.
-      const all = e.target.closest('.po-ev-all');
-      if (all) {
-        const ol = all.closest('.po-line');
-        ol.dataset.open = '1';
-        ol.querySelectorAll('.po-stop[hidden]').forEach(x => { x.hidden = false; });
-        all.closest('.po-stop').remove();
-        return;
-      }
       const ev = e.target.closest(':is(#member-sheet, #profile-overlay) .po-ev[data-ev-id]');
       if (ev) {
         const id = ev.getAttribute('data-ev-id');
@@ -3201,39 +3139,29 @@
 
   // THE HEAD: the hexagon, the member's name, under it the district they
   // live in and how long they have been here, their badges (`badges`: 'edit'
-  // on your own sheet, 'show' on anybody else's) and (`tags`) their tags.
+  // while you are changing them, 'show' otherwise). `edit`: the hexagon is
+  // the way to the avatar.
   function headHTML(opts) {
-    const { profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place, since, I18N, tags, badges, editable, customizing } = opts;
+    const { profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place, since, I18N, badges, edit } = opts;
     const name = String(displayName || '').toLocaleUpperCase('tr-TR');
     // The type steps down for a long word rather than breaking it
     // (.ist-pc-cover-name divides the room by this).
     const longest = Math.max(5, ...name.split(/\s+/).map(w => w.length));
     const placeUp = place && place !== '—' ? String(place).toLocaleUpperCase('tr-TR') : '';
     const sinceText = since && I18N && I18N.formatMemberSince ? I18N.formatMemberSince(since) : '';
-    // The avatar art layer is its own element inside the frame: the
-    // carousels replace its whole innerHTML on every arrow press.
-    let artHTML;
-    if (editable && customizing) {
-      const hairOpt = AVATAR_HAIR_OPTIONS[hairOptionIndex(avatarHair)];
-      const hatOpt = AVATAR_HAT_OPTIONS[hatOptionIndex(avatarHat)];
-      const accessoryOpt = AVATAR_ACCESSORY_OPTIONS[accessoryOptionIndex(avatarAccessory)];
-      const shirtOpt = AVATAR_SHIRT_OPTIONS[shirtOptionIndex(avatarShirt)];
-      const title = `${hairOpt.label} · ${hatOpt.label} · ${accessoryOpt.label} · ${shirtOpt.label}`;
-      artHTML = `<div class="ist-pc-cover-art" id="po-avatar-preview" title="${esc(title)}">${avatarPreviewHTML(avatarHair, avatarHat, avatarAccessory, avatarShirt, false)}</div>`;
-    } else {
-      artHTML = `<div class="ist-pc-cover-art">${coverAvatarHTML(avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt)}</div>`;
-    }
+    const artHTML = `
+              <div class="ist-pc-cover-avatar">
+                <div class="ist-pc-cover-art">${coverAvatarHTML(avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt)}</div>
+              </div>`;
     // A <div>, never a <header>: project.html pins every header to the
     // bottom bar.
     return `
-      <div class="po-head">
+      <div class="po-head po-head-me">
         <div class="po-in">
           <div class="ist-pc-cover">
-            <div class="ist-pc-cover-picker">
-              <div class="ist-pc-cover-avatar">
-                ${artHTML}
-              </div>
-            </div>
+            ${edit ? `<button type="button" class="ist-pc-cover-picker po-av-edit" id="po-avatar-edit" aria-label="${profileIsEn(I18N) ? 'Change your avatar' : 'Avatarını değiştir'}">${artHTML}
+            </button>` : `<div class="ist-pc-cover-picker">${artHTML}
+            </div>`}
             <div class="ist-pc-cover-words">
               <h2 class="ist-pc-cover-name ui-h" lang="tr" style="--w:${longest}">${esc(name)}</h2>
               ${placeUp ? `<div class="ist-pc-cover-place" lang="tr">${esc(placeUp)}</div>` : ''}
@@ -3241,7 +3169,6 @@
             </div>
           </div>
           ${badges ? badgesRowHTML(profile, I18N, badges === 'edit', null) : ''}
-          ${tags ? profileTagsHTML(profile) : ''}
         </div>
       </div>
     `;
@@ -5564,39 +5491,15 @@
   const _hiveGameRows = new Map();   // key -> { at, promise, rows }
   const HIVE_GAME_ROWS_FRESH = 15000;
   function hiveGameRowsKey(list, seed) { return list.join(',') + '|' + seed; }
-  // How many cards the night's Güncel board had (9 or 16), read off the
-  // puzzle itself: an older result row carries only its presses, and the
-  // presses cannot say the board's size. Kept per night; a failed or
-  // empty ask answers null and the row keeps its ✓/✗ marks.
-  const _hiveGuncelN = new Map();
-  function hiveGuncelBoardSize(sb, seed) {
-    if (_hiveGuncelN.has(seed)) return _hiveGuncelN.get(seed);
-    const p = String(seed).split('-').map(Number);
-    if (p.length !== 3 || p.some(n => !n)) return Promise.resolve(null);
-    const iso = p[0] + '-' + String(p[1]).padStart(2, '0') + '-' + String(p[2]).padStart(2, '0');
-    const ask = Promise.resolve(sb.from('guncel_puzzles').select('cards').eq('puzzle_date', iso).maybeSingle())
-      .then(({ data, error }) => {
-        const n = !error && data && Array.isArray(data.cards) ? data.cards.length : 0;
-        if (n !== 9 && n !== 16) { _hiveGuncelN.delete(seed); return null; }
-        return n;
-      })
-      .catch(() => { _hiveGuncelN.delete(seed); return null; });
-    _hiveGuncelN.set(seed, ask);
-    return ask;
-  }
   function hiveGameRows(sb, list, seed, maxAge) {
     const key = hiveGameRowsKey(list, seed);
     const hit = _hiveGameRows.get(key);
     if (hit && Date.now() - hit.at < maxAge) return hit.promise;
     const entry = { at: Date.now(), rows: hit ? hit.rows : null, promise: null };
-    entry.promise = Promise.all([
-      sb.from('game_results')
-        .select('user_id, game, won, attempts, guesses').in('game', list).eq('date', seed).gte('attempts', 1),
-      list.includes('guncel') ? hiveGuncelBoardSize(sb, seed) : null,
-    ])
-      .then(([{ data, error }, boardN]) => {
+    entry.promise = Promise.resolve(sb.from('game_results')
+      .select('user_id, game, won, attempts, guesses').in('game', list).eq('date', seed).gte('attempts', 1))
+      .then(({ data, error }) => {
         if (error || !data) throw error || new Error('no rows');
-        if (boardN) data.forEach(r => { if (r.game === 'guncel') r.board_n = boardN; });
         entry.rows = data;
         return data;
       })
@@ -5625,7 +5528,8 @@
   // of the check button), so each is read the way its own page writes it.
   function hiveGameScoreHTML(game, r) {
     if (game === 'sozcel') return hiveGameResultHTML(r);
-    if (game === 'guncel' && hiveGuncelGrid(r)) return hiveGuncelGridHTML(r);
+    if (game === 'guncel' && hiveGuncelRows(r)) return hiveGuncelHTML(r);
+    if (game === 'tumcel' && Array.isArray(r.guesses)) return hiveSquaresHTML(tumcelFound(r) + '/4', r.guesses);
     const a = Number(r.attempts) || 0;
     // İkilem: with the majority, out of the polls answered (db/ikilem.sql).
     if (game === 'ikilem') return `<span class="ist-hive-gg-score">${a % 10}/${Math.floor(a / 10)}</span>`;
@@ -5675,47 +5579,26 @@
     return `${head}<span class="ist-hive-gg">${rows}</span>`;
   }
 
-  // A finished Güncel, drawn the way its share does: the board, one small
-  // square per card in the board's own order -- ink a find, red a wrong
-  // press, pale a card never pressed -- under the score (found/answers, X
-  // on a lost board). guncel.html records it as rows of those three
-  // words; rows from before that (a flat list of presses) answer null and
-  // keep the ✓/✗ marks.
-  // Rows written the older way -- a flat list of presses in PRESS order
-  // (an app still holding a cached guncel.html writes these) -- are drawn
-  // as a board too, so every Güncel on the petek reads the same: the
-  // presses laid out in the order they were made, then the cards never
-  // pressed. Where each card stood is not known for those rows, only what
-  // was found and what was missed, which is what the picture says. Two
-  // things it will not guess: the board's size, which comes from the
-  // night's puzzle (r.board_n, set by hiveGameRows -- a 16-card run never
-  // has more than 7 presses, so the presses cannot say it), and the
-  // presses themselves -- a row with no list keeps the ✓/✗ marks, since
-  // a loss's attempts are fixed whatever was found before it.
-  function hiveGuncelGrid(r) {
-    const g = r && r.guesses;
-    if (Array.isArray(g) && g.length && g.every(Array.isArray)) return g;
-    const n = Number(r && r.board_n);
-    if (!(n === 9 || n === 16)) return null;
-    if (!Array.isArray(g) || !g.length || !g.every(x => typeof x === 'string') || g.length > n) return null;
-    const cols = n === 16 ? 4 : 3;
-    const cells = g.map(x => x === 'correct' ? 'correct' : 'present')
-      .concat(Array(n - g.length).fill('absent'));
-    const rows = [];
-    for (let i = 0; i < n; i += cols) rows.push(cells.slice(i, i + cols));
-    return rows;
+  // A finished Güncel, drawn the way its share is: four squares, as many
+  // inked as were found. The row keeps the whole board (guncel.html,
+  // pickGrid; before that a flat list of presses), and only the count is
+  // read off it. A row with no list answers null and keeps the ✓/✗ marks.
+  const guncelFound = (r) => Math.min(4, r.guesses.flat().filter(x => x === 'correct').length);
+  function hiveGuncelRows(r) {
+    if (!r || !Array.isArray(r.guesses) || !r.guesses.length) return null;
+    return [[0, 1, 2, 3].map(k => (k < guncelFound(r) ? 'correct' : 'absent'))];
   }
-  function hiveGuncelGridHTML(r) {
-    const g = hiveGuncelGrid(r);
-    const found = g.reduce((n, row) => n + row.filter(x => x === 'correct').length, 0);
-    // How many of the four were found. Güncel is four blind picks now,
-    // and a board with three right is not `won` (that is all four) but is
-    // still three found -- so the count is printed, never an X.
-    const head = `<span class="ist-hive-gg-score">${found}/4</span>`;
-    const cls = { correct: 'c', present: 'p' };
-    const rows = g.map(row => '<span class="ist-hive-gg-row">' +
-      row.map(x => `<i class="${cls[x] || 'a'}"></i>`).join('') + '</span>').join('');
-    return `${head}<span class="ist-hive-gg ist-hive-gg-sq">${rows}</span>`;
+  const hiveGuncelHTML = (r) => hiveSquaresHTML(guncelFound(r) + '/4', hiveGuncelRows(r));
+  // Tümcel: a row of four per guess, each part in its own saying's colour
+  // (tumcel.html, triedRow). Four of one colour is a saying found.
+  const tumcelFound = (r) => r.guesses.filter(row => Array.isArray(row) && row.every(x => x === row[0])).length;
+  const CAT_CLASS = { cat1: 'cat1', cat2: 'cat2', cat3: 'cat3', cat4: 'cat4' };
+  function hiveSquaresHTML(score, rows) {
+    const cls = { correct: 'c', ...CAT_CLASS };
+    const cats = rows.some(row => row[0] in CAT_CLASS);
+    return `<span class="ist-hive-gg-score">${score}</span><span class="ist-hive-gg ist-hive-gg-sq${cats ? ' ist-hive-gg-cat' : ''}">` +
+      rows.map(row => '<span class="ist-hive-gg-row">' +
+        (Array.isArray(row) ? row : []).map(x => `<i class="${cls[x] || 'a'}"></i>`).join('') + '</span>').join('') + '</span>';
   }
 
   // ── Swapping what is written on the hexagons, smoothly ──
@@ -5993,14 +5876,6 @@
     mount.querySelectorAll('.ist-hive-cell[data-dir], .ist-hive-cell[data-member-id], .ist-hive-cell[data-me]')
       .forEach(cell => wireHiveCell(state, cell));
 
-    // The arrows flanking your own hexagon at level 0 (see
-    // hiveAvatarPickerHTML). These are the profile sheet's own carousels,
-    // reused unchanged — each press commits the pick on its own, so this
-    // page needs no Kaydet of its own either.
-    wireHairCarousel(state);
-    wireHatCarousel(state);
-    wireAccessoryCarousel(state);
-    wireShirtCarousel(state);
   }
 
   // ══════════════════════════════════════════════════════════════
@@ -6617,67 +6492,117 @@
   // refuses a bond inside the week it was made in (see
   // db/hive_lattice_v4.sql); nothing calls it from here for the moment.
 
-  // One labelled row per part of the avatar that has something to choose
-  // between: what it is on the left, the choice between two arrows on
-  // the right. A part with a single option (the hat, while its only
-  // drawn value is "none") gets no row -- two arrows that lead nowhere
-  // are a control that is broken. The ids are the ones the four
-  // wire*Carousel functions and the onboarding tour already look for.
-  const AVATAR_STEPS = [
-    { key: 'hat',       label: 'profile.avatar.hat',       options: () => AVATAR_HAT_OPTIONS,       index: (st) => hatOptionIndex(st.avatarHat) },
-    { key: 'hair',      label: 'profile.avatar.hair',      options: () => AVATAR_HAIR_OPTIONS,      index: (st) => hairOptionIndex(st.avatarHair) },
-    { key: 'accessory', label: 'profile.avatar.accessory', options: () => AVATAR_ACCESSORY_OPTIONS, index: (st) => accessoryOptionIndex(st.avatarAccessory) },
-    { key: 'shirt',     label: 'profile.avatar.shirt',     options: () => AVATAR_SHIRT_OPTIONS,     index: (st) => shirtOptionIndex(st.avatarShirt) },
+  // ── The avatar's face ──
+  // Themselves large, and under them every option of one part at a time,
+  // each drawn on their own figure: you press the picture of what you want.
+  // A part with nothing to choose between has no tab. A locked one is tried
+  // on without being worn, and the line says what opens it.
+  const AVATAR_PARTS = [
+    { col: 'avatarHair',      label: 'profile.avatar.hair',      options: AVATAR_HAIR_OPTIONS,      at: hairOptionIndex },
+    { col: 'avatarShirt',     label: 'profile.avatar.shirt',     options: AVATAR_SHIRT_OPTIONS,     at: shirtOptionIndex },
+    { col: 'avatarAccessory', label: 'profile.avatar.accessory', options: AVATAR_ACCESSORY_OPTIONS, at: accessoryOptionIndex },
+    { col: 'avatarHat',       label: 'profile.avatar.hat',       options: AVATAR_HAT_OPTIONS,       at: hatOptionIndex },
   ];
+  const avatarPart = (state) => AVATAR_PARTS.find(p => p.col === state.avatarPart) || AVATAR_PARTS[0];
+  const avatarLocked = (opt, state) => accessoryLocked(opt, state)
+    || (!!opt.requiresSozcuCount && (state.sozcuCount || 0) < opt.requiresSozcuCount);
+  // This member's figure with one part of it swapped.
+  function avatarWithHTML(state, col, value) {
+    const v = (k) => (k === col ? value : worn(state, k));
+    return IstAvatar.html(null, v('avatarHair'), v('avatarHat'), v('avatarAccessory'), v('avatarShirt'));
+  }
+  const avatarHexHTML = (art, id) => `<span class="ist-pc-cover-picker"><span class="ist-pc-cover-avatar"><span class="ist-pc-cover-art"${id ? ` id="${id}"` : ''}>${art}</span></span></span>`;
+
+  // The way in on Kişiselleştir, said in words: their own figure in three
+  // other hairs.
+  function avatarRowHTML(state) {
+    const en = profileIsEn(state.I18N), hair = AVATAR_PARTS[0];
+    const now = hair.at(worn(state, hair.col)), n = hair.options.length;
+    const looks = [3, 7, 11].map(by => hair.options[(now + by) % n]);
+    return `
+        <section class="po-sec">
+          <div class="ui-label">Avatar</div>
+          <button type="button" class="ui-box po-av-row" id="po-avatar-row">
+            <span class="po-av-looks" aria-hidden="true">${looks.map(o => avatarHexHTML(avatarWithHTML(state, hair.col, o.value))).join('')}</span>
+            <span class="po-opt-w"><span class="ui-title">${en ? 'Change your avatar' : 'Avatarını değiştir'}</span><span class="ui-sub">${en ? 'Hair, clothes, accessories' : 'Saç, kıyafet, aksesuar'}</span></span>
+            <b class="po-opt-go" aria-hidden="true">›</b>
+          </button>
+        </section>`;
+  }
+
+  function avatarStageHTML(state) {
+    const part = avatarPart(state), look = state.avatarTry;
+    return avatarWithHTML(state, look ? part.col : null, look && look.value) + (look ? AVATAR_LOCK_SVG : '');
+  }
+  function avatarOptionsHTML(state) {
+    const en = profileIsEn(state.I18N), part = avatarPart(state);
+    const on = part.at(worn(state, part.col)), look = state.avatarTry;
+    return `
+          <div class="po-wear" role="group">${part.options.map((o, i) => {
+            const locked = avatarLocked(o, state);
+            return `
+            <button type="button" class="po-wear-o${locked ? ' locked' : ''}${look === o ? ' look' : ''}" data-wear="${i}" aria-pressed="${i === on}">
+              ${avatarHexHTML(avatarWithHTML(state, part.col, o.value))}
+              <span class="po-wear-n">${locked ? `<span class="po-wear-lock">${LOCK_ICON}</span>` : ''}${esc(en ? o.en : o.short)}</span>
+            </button>`;
+          }).join('')}</div>`;
+  }
+  const avatarLockSay = (state) => (!state.avatarTry
+    ? (avatarPart(state).options.some(o => avatarLocked(o, state))
+      ? (profileIsEn(state.I18N) ? 'The locked ones open with a badge. Press one to see which.' : 'Kilitli olanlar rozetle açılır. Hangisiyle açıldığını görmek için bas.') : '')
+    : state.avatarTry.badge ? accessoryLockSay(state.avatarTry, state)
+    : `Bunun için ${state.avatarTry.requiresSozcuCount} kez Sözcü olmak gerekiyor. Sen ${state.sozcuCount || 0} kez oldun.`);
+  function avatarFaceHTML(state) {
+    const parts = AVATAR_PARTS.filter(p => p.options.length > 1), now = avatarPart(state);
+    return `
+        <div class="po-head po-stage"><div class="po-in">${avatarHexHTML(avatarStageHTML(state), 'po-avatar-preview')}
+          <div class="po-stage-say" id="po-wear-say" role="status" aria-live="polite">${esc(avatarLockSay(state))}</div>
+        </div></div>
+        <div class="po">
+          <div class="ui-chips ui-fill po-tabs" role="group" aria-label="${esc(state.I18N.t('profile.avatar'))}">${parts.map(p =>
+            `<button type="button" class="ui-chip" data-wear-part="${p.col}" aria-pressed="${p === now}">${esc(state.I18N.t(p.label))}</button>`).join('')}</div>
+          <div class="ui-note ui-err po-msg" id="po-avatar-msg" role="status" aria-live="polite"></div>
+          <div id="po-wear">${avatarOptionsHTML(state)}</div>
+        </div>`;
+  }
+  function paintAvatarFace(state) {
+    const box = document.getElementById('po-wear');
+    if (_ov !== state || !box) return;
+    // The board may have answered while a locked one was tried on.
+    if (state.avatarTry && !avatarLocked(state.avatarTry, state)) state.avatarTry = null;
+    const held = document.activeElement && document.activeElement.dataset.wear;
+    box.innerHTML = avatarOptionsHTML(state);
+    document.getElementById('po-avatar-preview').innerHTML = avatarStageHTML(state);
+    document.getElementById('po-wear-say').textContent = avatarLockSay(state);
+    document.querySelectorAll('[data-wear-part]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.wearPart === avatarPart(state).col)));
+    const again = held != null && box.querySelector(`[data-wear="${held}"]`);
+    if (again) again.focus({ preventScroll: true });
+  }
+  function wireAvatarFace(state) {
+    const box = document.getElementById('po-wear');
+    if (!box) return;
+    box.parentElement.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-wear-part]'), opt = e.target.closest('[data-wear]');
+      if (tab) { state.avatarPart = tab.dataset.wearPart; state.avatarTry = null; paintAvatarFace(state); return; }
+      if (!opt) return;
+      const part = avatarPart(state), o = part.options[Number(opt.dataset.wear)];
+      state.avatarTry = avatarLocked(o, state) ? o : null;
+      // Asked for before it is drawn: `worn` answers with the wish.
+      if (!state.avatarTry) writing(state, saveAvatar(state, part.col, o.value));
+      paintAvatarFace(state);
+    });
+  }
   const LOCK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" '
     + 'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10"></rect>'
     + '<path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>';
-
-  // What stands between a stepper's arrows: the option's short name in
-  // the reader's language, with a lock beside one that cannot be worn.
-  function stepValueHTML(opt, locked, I18N) {
-    const en = I18N && I18N.isEnglish && I18N.isEnglish();
-    const name = (en ? opt.en : opt.short) || opt.label;
-    return esc(name) + (locked ? `<span class="po-step-lock">${LOCK_ICON}</span>` : '');
-  }
-  function setStepValue(key, opt, locked, I18N) {
-    const el = document.getElementById(`po-${key}-val`);
-    if (el) el.innerHTML = stepValueHTML(opt, locked, I18N);
-  }
-
-  function avatarStepsHTML(state) {
-    const t = (k) => (state.I18N && state.I18N.t) ? state.I18N.t(k) : k;
-    const rows = AVATAR_STEPS.filter(s => s.options().length > 1).map(s => {
-      const opt = s.options()[s.index(state)];
-      const name = t(s.label);
-      return `
-        <div class="ui-row">
-          <div class="ui-row-k" id="po-${s.key}-lab">${esc(name)}</div>
-          <div class="ui-step po-step" role="group" aria-labelledby="po-${s.key}-lab">
-            <button type="button" class="ui-step-btn" id="po-${s.key}-prev" aria-label="${esc(t('profile.avatar.prev'))}">${ARROW_ICON_LEFT}</button>
-            <span class="ui-step-v" id="po-${s.key}-val" aria-live="polite">${stepValueHTML(opt, false, state.I18N)}</span>
-            <button type="button" class="ui-step-btn" id="po-${s.key}-next" aria-label="${esc(t('profile.avatar.next'))}">${ARROW_ICON_RIGHT}</button>
-          </div>
-        </div>`;
-    }).join('');
-    if (!rows) return '';
-    return `
-      <section class="po-sec">
-        <div class="ui-label">${esc(t('profile.avatar'))}</div>
-        <div class="ui-box ui-rows po-steps" id="po-avatar-steps">${rows}</div>
-        <div class="ui-note po-lock-say" id="po-accessory-lock" role="status" aria-live="polite"></div>
-        <div class="ist-pc-avatar-msg ui-note ui-err" id="po-avatar-msg" role="status" aria-live="polite"></div>
-      </section>`;
-  }
 
   // ══════════════════════════════════════════════════════════════
   // TAGS AND PROMPTS (db/profile_prompts.sql)
   //
   // A profile reads like a card you could walk up to somebody about:
-  // up to eight short tags and three prompts -- a
-  // question from the list below, answered in the member's own words.
-  // The prompts are interleaved with the sheet's other blocks, one card
-  // at a time, so a profile is read rather than scanned.
+  // up to eight short tags and, among the pieces they put on their page
+  // (THE PIECES, below), questions from this list answered in their own
+  // words.
   //
   // Every question points OUTWARD (a place, an evening, something to
   // teach or argue about): the answer should be a reason to go and meet
@@ -6689,7 +6614,7 @@
   // ══════════════════════════════════════════════════════════════
   const PROFILE_TAG_MAX = 8;
   const PROFILE_TAG_LEN = 24;
-  const PROFILE_PROMPT_COUNT = 3;
+  const PROFILE_PROMPT_COUNT = 3;   // what profile_prompts holds, see profilePieces
   const PROFILE_ANSWER_LEN = 160;
   // A prompt's id is what is stored; never renumber or reuse one, or
   // every answer written to it is suddenly the answer to another question.
@@ -6743,15 +6668,14 @@
           </ul>`;
   }
 
-  // ── The editors (the Kişiselleştir face) ──
-  // At rest neither looks like a form: the tags are the row of tags a
-  // profile shows, and each prompt is one line. A press opens the one
-  // thing that was pressed (state.tagsOpen / state.promptOpen) and
-  // nothing else. Dashed with a "+" always means "press to add".
+  // ── The tags, on Kişiselleştir and on their own face ──
+  // On Kişiselleştir they are the row of tags a profile shows, each a way
+  // into the face where they are added and taken off. Dashed with a "+"
+  // always means "press to add".
   function profileTagsEditorHTML(state) {
     const { profile, I18N } = state;
     const en = profileIsEn(I18N);
-    const open = !!state.tagsOpen;
+    const open = state.face === 'tags';
     const tags = profileTags(profile);
     const lower = tags.map(t => t.toLocaleLowerCase('tr-TR'));
     const sugg = PROFILE_TAG_SUGGEST.filter(s => !lower.includes(s)).slice(0, 10);
@@ -6763,10 +6687,8 @@
       : `<li><button type="button" class="po-tag" lang="${tagLang(text)}" data-tags-open>${esc(text)}</button></li>`;
     return `
         <section class="po-sec" id="po-tags-ed">
-          <div class="po-ed-head">
-            <div class="ui-label">${esc(en ? 'Tags' : 'Etiketler')}${open ? ` · ${tags.length}/${PROFILE_TAG_MAX}` : ''}</div>
-            ${open ? `<button type="button" class="ui-link" data-tags-close>${esc(en ? 'Done' : 'Bitti')}</button>` : ''}
-          </div>
+          ${open ? `<p class="ui-body">${en ? 'A word or two about you.<br>They stand at the top of your page.' : 'Seni anlatan bir iki kelime.<br>Sayfanın en üstünde durur.'}</p>` : ''}
+          <div class="ui-label">${esc(en ? 'Tags' : 'Etiketler')} · ${tags.length}/${PROFILE_TAG_MAX}</div>
           <ul class="po-tags po-tags-ed">
             ${tags.map((t, i) => tag(t, `data-tag-del="${i}"`)).join('')}
             ${!open && !full ? `<li><button type="button" class="po-tag po-tag-off" data-tags-open="add">+ ${esc(en ? 'Add a tag' : 'Etiket ekle')}</button></li>` : ''}
@@ -6781,58 +6703,217 @@
         </section>`;
   }
 
-  function profilePromptsEditorHTML(state) {
+  // ── THE PIECES (db/profile_items.sql) ──
+  // What stands on a member's page is what they put there, in their own
+  // order, up to PIECE_MAX of them, every one optional:
+  //   { t: 'prompt', q, a }  a question answered
+  //   { t: 'event', id }     an evening they put on
+  //   { t: 'won', k }        a place they finished in (milestonesOf's key)
+  //   { t: 'games' }         the last day they played, whichever it is
+  // An evening and a place are only pointed at: whoever opens the page
+  // looks them up again, so one that was taken back, that does not reach
+  // them, or that never was, is not drawn.
+  //
+  // profile_items null is a member who has not arranged anything: the
+  // answers they gave when there were three fixed questions stand there
+  // and nothing else. profile_prompts goes on being written with the first
+  // three answers, for an app that has not been updated. A database without
+  // the column offers questions alone and keeps them where they always were.
+  const PIECE_MAX = 6;
+  function piecesOn(profile) {
+    return !!profile && Object.prototype.hasOwnProperty.call(profile, 'profile_items');
+  }
+  function pieceMax(profile) { return piecesOn(profile) ? PIECE_MAX : PROFILE_PROMPT_COUNT; }
+  function profilePieces(profile) {
+    const own = profile && Array.isArray(profile.profile_items) ? profile.profile_items : null;
+    if (!own) return profilePrompts(profile).map(p => ({ t: 'prompt', q: p.q, a: p.a }));
+    return own.filter(p => p && (p.t === 'games'
+      || (p.t === 'prompt' && profilePromptById(p.q) && typeof p.a === 'string' && p.a.trim())
+      || (p.t === 'event' && typeof p.id === 'string')
+      || (p.t === 'won' && typeof p.k === 'string'))).slice(0, PIECE_MAX);
+  }
+  // The pieces as they stand while the sheet is open. What is typed and not
+  // saved is kept per piece ('new' for the one being added).
+  function ensurePieces(state) {
+    if (state.pieces) return;
+    state.pieces = profilePieces(state.profile).map(p => Object.assign({}, p));
+    state.pieceDrafts = new Map();
+    state.pieceOpen = null;      // an index, or 'new'
+    state.pieceKind = null;      // what 'new' is going to be
+  }
+  // Where they finished, for the list to choose from. state.won: undefined
+  // while it is being read, null when it could not be.
+  function askWon(state) {
+    if (!document.getElementById('po-pieces') || state.wonAsk) return;
+    const board = window.IstScoreboard && IstScoreboard.memberRecord;
+    state.wonAsk = (board ? IstScoreboard.memberRecord(state.sb, state.user.id).catch(() => null) : Promise.resolve(null))
+      .then(rec => {
+        state.won = rec ? milestonesOf(rec, state.profile) : null;
+        if (!rec) state.wonAsk = null;
+        if (_ov === state) repaintPieces(state);
+      });
+  }
+  // A piece in two lines of words: { icon, label, title (HTML), won }.
+  // null: it is not there any more. undefined: not known (yet).
+  function pieceWords(p, state) {
     const en = profileIsEn(state.I18N);
-    const slots = state.promptSlots;
-    const text = (id) => { const q = profilePromptById(id); return q ? (en ? q.en : q.tr) : ''; };
-    const line = (s, i) => {
-      const unsaved = state.promptDrafts[i]
-        ? `<span class="po-pl-draft">${esc(en ? 'Not saved' : 'Kaydedilmedi')}</span>` : '';
-      return s
-        ? `<button type="button" class="ui-box po-pl" data-po-open="${i}" aria-expanded="false">
-              <span class="po-pl-q">${esc(text(s.q))}${unsaved}</span>
-              <span class="po-pl-a">${esc(s.a)}</span>
-            </button>`
-        : `<button type="button" class="po-pl po-pl-empty" data-po-open="${i}" aria-expanded="false">+ ${esc(en ? 'Pick a question' : 'Bir soru seç')}${unsaved}</button>`;
-    };
-    const form = (s, i) => {
-      const d = state.promptDrafts[i] || s || { q: '', a: '' };
-      // A question standing in one slot is greyed out in the other two.
-      const taken = slots.filter((x, j) => j !== i && x).map(x => x.q);
-      const opts = PROFILE_PROMPTS.map(p => `<option value="${p.id}"${p.id === d.q ? ' selected' : ''}${taken.includes(p.id) ? ' disabled' : ''}>${esc(text(p.id))}</option>`).join('');
-      return `
-            <div class="ui-box po-prompt-ed">
-              <select class="ui-field" id="po-prompt-sel" aria-label="${esc(en ? 'Question' : 'Soru')}">
-                <option value="">${esc(en ? 'Pick a question' : 'Bir soru seç')}</option>${opts}
-              </select>
-              <textarea class="ui-field" id="po-prompt-in" rows="2" maxlength="${PROFILE_ANSWER_LEN}" aria-label="${esc(en ? 'Your answer' : 'Cevabın')}" placeholder="${esc(en ? 'Your answer' : 'Cevabın')}">${esc(d.a)}</textarea>
-              <div class="po-prompt-foot">
-                <button type="button" class="ui-btn ui-small" data-po-save>${esc(en ? 'Save' : 'Kaydet')}</button>
-                <button type="button" class="ui-link" data-po-cancel>${esc(en ? 'Cancel' : 'Vazgeç')}</button>
-                ${s ? `<button type="button" class="ui-link po-delete" data-po-del>${esc(en ? 'Remove' : 'Kaldır')}</button>` : ''}
-                <span class="po-prompt-count" id="po-prompt-count">${d.a.length}/${PROFILE_ANSWER_LEN}</span>
-              </div>
-              <div class="ui-note ui-err po-msg" id="po-prompts-msg" role="status"></div>
-            </div>`;
-    };
+    if (p.t === 'prompt') { const q = profilePromptById(p.q); return { icon: 'say', label: en ? q.en : q.tr, title: `<span lang="${tagLang(p.a)}">${esc(p.a)}</span>`, caps: true }; }
+    if (p.t === 'games') {
+      const day = state.line && state.line.day;
+      return { icon: 'games', label: en ? 'Games' : 'Oyunlar', title: esc((en ? 'The last day you played' : 'Son oynadığın gün') + (day && day.iso ? ` · ${lineDayText(day.iso, en)}` : '')) };
+    }
+    if (p.t === 'event') {
+      if (!state.ownEvents) return undefined;
+      const e = state.ownEvents.find(x => x.id === p.id);
+      return e ? Object.assign(eventWords(e, en), { icon: 'event', plan: e.audience === 'petek' }) : null;
+    }
+    if (!state.won) return undefined;
+    const m = state.won.find(x => x.key === p.k);
+    return m ? Object.assign(milestoneWords(m, en), { won: true }) : null;
+  }
+  const PIECE_ICON = { event: 'event', won: 'medal' };
+
+  // #po-pieces: on Kişiselleştir the page itself, a row per piece, and on
+  // the 'piece' face the one that was pressed (or what to put in an empty
+  // place): what is it, then which one, one question a screen.
+  function piecesEditorHTML(state) {
+    return state.pieceOpen == null ? piecesListHTML(state) : pieceFaceHTML(state);
+  }
+  const PIECE_MSG = '<div class="ui-note ui-err po-msg" id="po-piece-msg" role="status"></div>';
+  function pieceWordsNow(p, state) {
+    const en = profileIsEn(state.I18N), w = pieceWords(p, state);
+    return w || { icon: PIECE_ICON[p.t], label: p.t === 'event' ? (en ? 'Event' : 'Etkinlik') : (en ? 'Achievement' : 'Başarı'),
+      title: w === null ? (en ? 'Gone, it does not show on your page' : 'Artık yok, sayfanda görünmüyor') : '…' };
+  }
+  const pieceUnsaved = (state, key) => (state.pieceDrafts.has(key) ? `<span class="po-pl-draft">${profileIsEn(state.I18N) ? 'Not saved' : 'Kaydedilmedi'}</span>` : '');
+  function piecesListHTML(state) {
+    const en = profileIsEn(state.I18N);
+    const { pieces, profile } = state;
+    const max = pieceMax(profile);
+    const rows = pieces.map((p, i) => {
+      const w = pieceWordsNow(p, state);
+      return stopHTML(w.icon, `<button type="button" class="ui-box po-pl po-pl-held${w.caps ? ' po-pl-caps' : ''}" data-piece-open="${i}">
+              <span class="po-pl-q">${esc(w.label)}${pieceUnsaved(state, p)}</span><span class="po-pl-a">${w.title}</span>
+              ${pieces.length > 1 ? '<span class="po-grip" aria-hidden="true"></span>' : ''}
+            </button>`, w.won ? 'po-stop-won' : '');
+    });
+    // One empty place at a time, until the page is full.
+    if (pieces.length < max) {
+      rows.push(stopHTML('plus', `<button type="button" class="po-pl po-pl-empty" data-piece-open="new">${piecesOn(profile) ? (en ? 'Put something here' : 'Bir şey koy') : (en ? 'Pick a question' : 'Bir soru seç')}${pieceUnsaved(state, 'new')}</button>`, 'po-stop-off'));
+    }
     return `
-        <section class="po-sec" id="po-prompts-ed">
-          <div class="ui-label">${esc(en ? 'Three questions' : 'Üç soru')}</div>
-          ${slots.map((s, i) => state.promptOpen === i ? form(s, i) : line(s, i)).join('')}
+        <section class="po-sec" id="po-pieces">
+          <div class="ui-label">${en ? 'Your page' : 'Sayfan'} · ${pieces.length}/${max}</div>
+          <ol class="po-line po-line-ed">${rows.join('')}</ol>
+          ${pieces.length > 1 ? `<p class="ui-note">${en ? 'Press and hold one to move it.' : 'Yerini değiştirmek için basılı tut, sürükle.'}</p>` : ''}
+          ${PIECE_MSG}
         </section>`;
   }
 
-  // Three places that keep their position while the sheet is open (the
-  // stored array is compact, so taking the first one off would otherwise
-  // slide the other two up under the reader's finger). What is typed and
-  // not saved is kept per place in promptDrafts.
-  function ensurePromptSlots(state) {
-    if (state.promptSlots) return;
-    const have = profilePrompts(state.profile);
-    state.promptSlots = Array.from({ length: PROFILE_PROMPT_COUNT }, (_, i) =>
-      (have[i] ? { q: have[i].q, a: have[i].a } : null));
-    state.promptDrafts = {};
-    state.promptOpen = null;
+  // What the 'piece' face is asking: 'kinds' (what will you put here?),
+  // 'asks' (which question?), 'answer', 'event', 'won', or 'up' for one
+  // that is on the page and has nothing to write.
+  function pieceStep(state) {
+    const { pieces, pieceOpen, pieceDrafts } = state;
+    if (pieceOpen !== 'new') {
+      const p = pieces[pieceOpen];
+      return p.t !== 'prompt' ? 'up' : state.pieceAsks ? 'asks' : 'answer';
+    }
+    const kind = piecesOn(state.profile) ? state.pieceKind : 'prompt';
+    if (!kind) return 'kinds';
+    if (kind !== 'prompt') return kind;
+    return state.pieceAsks || !(pieceDrafts.get('new') || {}).q ? 'asks' : 'answer';
+  }
+  function pieceTitle(state, en) {
+    const w = { kinds: ['Bir şey koy', 'Put something'], asks: ['Soru seç', 'Pick a question'], answer: ['Cevabın', 'Your answer'],
+      event: ['Etkinliklerin', 'Your events'], won: ['Başarıların', 'Achievements'], up: ['Sayfanda', 'On your page'] }[pieceStep(state)];
+    return w[en ? 1 : 0];
+  }
+  // "Geri" on this face is one question back; false when it leaves the face.
+  function pieceStepBack(state) {
+    const step = pieceStep(state), isNew = state.pieceOpen === 'new';
+    if (step === 'answer' && isNew) state.pieceAsks = true;
+    else if (step === 'asks' && !isNew) state.pieceAsks = false;
+    else if (isNew && step !== 'kinds' && piecesOn(state.profile)) { state.pieceKind = null; state.pieceAsks = false; }
+    else return false;
+    repaintPieces(state, true);
+    return true;
+  }
+  function pieceFaceHTML(state) {
+    const en = profileIsEn(state.I18N);
+    const T = (tr, eng) => esc(en ? eng : tr);
+    const { pieces, pieceOpen } = state;
+    const step = pieceStep(state);
+    const p = pieceOpen === 'new' ? null : pieces[pieceOpen];
+    const opt = (icon, attr, title, sub, off, won) => `<button type="button" class="po-opt${won ? ' po-stop-won' : ''}" ${attr}${off ? ' disabled' : ''}>
+              ${icon ? lineNodeHTML(icon) : ''}<span class="po-opt-w"><span class="ui-title">${title}</span>${sub ? `<span class="ui-sub">${sub}</span>` : ''}</span><b class="po-opt-go" aria-hidden="true">›</b>
+            </button>`;
+    const off = p ? `<button type="button" class="ui-link po-delete po-off" data-piece-del>${T('Sayfandan kaldır', 'Take it off your page')}</button>` : '';
+    let inner;
+    if (step === 'kinds') {
+      const games = pieces.some(x => x.t === 'games'), day = state.line && state.line.day;
+      inner = `<div class="ui-box po-opts">
+            ${opt('say', 'data-piece-kind="prompt"', T('Bir sorunun cevabı', 'An answer'), T('Seni anlatan bir soru seç, cevapla.', 'Pick a question about you and answer it.'))}
+            ${opt('event', 'data-piece-kind="event"', T('Bir etkinliğin', 'An event of yours'), T('Düzenlediğin etkinliklerden biri.', 'One you put on.'))}
+            ${opt('medal', 'data-piece-kind="won"', T('Bir başarın', 'An achievement'), T('Haftanın, ayın dereceleri.', 'Where you finished in a week or a month.'))}
+            ${opt('games', `data-piece-put="${esc(JSON.stringify({ t: 'games' }))}"`, T('Oyunların', 'Your games'),
+              games ? T('Sayfanda.', 'On your page.') : day && !day.iso ? T('Daha oynamadın.', 'You have not played yet.') : T('Son oynadığın günün sonuçları.', 'How your last day went.'), games || !(day && day.iso))}
+          </div>`;
+    } else if (step === 'asks') {
+      const cur = state.pieceDrafts.get(p || 'new') || p || {};
+      const taken = pieces.filter(x => x !== p && x.t === 'prompt').map(x => x.q);
+      inner = `<div class="ui-box po-opts">${PROFILE_PROMPTS.map(q =>
+        opt('', `data-piece-ask="${q.id}"${q.id === cur.q ? ' aria-current="true"' : ''}`, esc(en ? q.en : q.tr), taken.includes(q.id) ? T('Sayfanda.', 'On your page.') : '', taken.includes(q.id))).join('')}</div>`;
+    } else if (step === 'answer') {
+      const d = state.pieceDrafts.get(p || 'new') || p, q = profilePromptById(d.q);
+      inner = `<div class="po-answer">
+            <h3 class="ui-h po-caps">${q ? esc(en ? q.en : q.tr) : ''}</h3>
+            <textarea class="ui-field" id="po-prompt-in" rows="4" maxlength="${PROFILE_ANSWER_LEN}" aria-label="${T('Cevabın', 'Your answer')}" placeholder="${T('Kendi sözünle yaz', 'In your own words')}">${esc(d.a)}</textarea>
+            <div class="po-prompt-foot">
+              <button type="button" class="ui-link" data-piece-asks>${T('Başka soru seç', 'Another question')}</button>
+              <span class="po-prompt-count" id="po-prompt-count">${d.a.length}/${PROFILE_ANSWER_LEN}</span>
+            </div>
+            <button type="button" class="ui-btn ui-block" data-piece-save>${p ? T('Kaydet', 'Save') : T('Sayfama koy', 'Put it on my page')}</button>
+          </div>${off}`;
+    } else if (step === 'up') {
+      const w = pieceWordsNow(p, state);
+      inner = `<ol class="po-line">${stopHTML(w.icon, tileHTML(stopWordsHTML(w.label, w.title, w.sub)), w.won ? 'po-stop-won' : '')}</ol>
+          ${w.plan ? `<p class="ui-note">${T('Bunu, etkinliği kime açtıysan onlar görür.', 'Whoever you opened the event to sees this.')}</p>` : ''}
+          ${off.replace('ui-link po-delete', 'ui-btn ui-ghost ui-danger ui-block')}`;
+    } else {
+      // What there is to choose from, less what is already up.
+      const LIST = 12, key = step === 'event' ? 'id' : 'k';
+      const up = pieces.filter(x => x.t === step).map(x => x[key]);
+      const from = step === 'event' ? (state.line ? state.ownEvents : undefined) : state.won;
+      const list = from && from.map(x => (step === 'event' ? { t: 'event', id: x.id } : { t: 'won', k: x.key })).filter(x => !up.includes(x[key]));
+      const none = step === 'event'
+        ? (up.length ? T('Düzenlediğin başka etkinlik yok.', 'You have put on no other events.') : T('Henüz bir etkinlik düzenlemedin.', 'You have not put on an event yet.'))
+        : (up.length ? T('Başka başarın yok.', 'You have no other achievements.') : `${T('Henüz bir başarın yok.', 'No achievements yet.')}<br>${T('Haftayı ilk beşte bitirirsen burada çıkar.', 'Finish a week in the top five and it turns up here.')}`);
+      const shown = list && (state.pieceAll ? list : list.slice(0, LIST));
+      inner = from === undefined ? `<p class="ui-note">${T('Bakılıyor…', 'Looking…')}</p>`
+        : !from ? `<p class="ui-note">${T('Şu an bakılamadı, sonra tekrar dene.', 'Could not look just now, try again later.')}</p>`
+        : !list.length ? `<div class="ui-empty">${none}</div>`
+        : `<div class="ui-box po-opts">${shown.map(x => { const w = pieceWordsNow(x, state);
+            return opt(w.icon, `data-piece-put="${esc(JSON.stringify(x))}"`, w.title, esc(w.label), false, w.won); }).join('')}</div>${
+            list.length > shown.length ? `<button type="button" class="ui-link" data-piece-all>${T(`${list.length - shown.length} tane daha`, `Show ${list.length - shown.length} more`)}</button>` : ''}`;
+    }
+    return `
+        <section class="po-sec po-piece" id="po-pieces">
+          ${inner}
+          ${PIECE_MSG}
+        </section>`;
+  }
+  // Something it was waiting for has landed. Never under somebody typing.
+  function repaintPieces(state, pressed) {
+    const cur = document.getElementById('po-pieces');
+    // Nor under a piece in the hand: the drop repaints.
+    if (!cur || state.pieceDrag || (!pressed && cur.querySelector('#po-prompt-in'))) return;
+    cur.outerHTML = piecesEditorHTML(state);
+    wirePieces(state);
+    if (!pressed) return;
+    // The next question of the same face.
+    renderBar(state);
+    document.getElementById('profile-overlay-body').scrollTop = 0;
   }
 
   async function saveProfileFields(state, patch) {
@@ -6843,7 +6924,7 @@
   }
   function profileSaveError(err, en) {
     if (err && (err.code === '42703' || err.code === 'PGRST204'))
-      return en ? 'The database is missing db/profile_prompts.sql.' : 'Veritabanında db/profile_prompts.sql eksik.';
+      return en ? 'The database is missing a file from db/ (profile_prompts, profile_items).' : 'Veritabanında db/ dosyalarından biri eksik (profile_prompts, profile_items).';
     return en ? 'Could not save. Try again.' : 'Kaydedilemedi, tekrar dene.';
   }
 
@@ -6865,12 +6946,13 @@
       const prev = {};
       Object.keys(patch).forEach(k => { prev[k] = state.profile[k]; state.profile[k] = patch[k]; });
       rerender(focusInput);
-      try { await saveProfileFields(state, patch); }
+      try { await saveProfileFields(state, patch); return true; }
       catch (err) {
         console.error('[profil etiket]', err);
         Object.assign(state.profile, prev);
         rerender(false);
         const m = msg(); if (m) m.textContent = profileSaveError(err, en);
+        return false;
       }
     };
     const addTag = (raw, focusInput) => {
@@ -6884,7 +6966,7 @@
         if (m) m.textContent = en ? 'You already have that tag.' : 'Bu etiket zaten var.';
         return;
       }
-      commit({ profile_tags: tags.concat(t) }, focusInput);
+      writing(state, commit({ profile_tags: tags.concat(t) }, focusInput));
     };
     const form = document.getElementById('po-tag-form');
     if (form) form.addEventListener('submit', (e) => {
@@ -6892,20 +6974,12 @@
       addTag(document.getElementById('po-tag-in').value, true);
     });
     sec.addEventListener('click', (e) => {
-      const opener = e.target.closest('[data-tags-open]');
-      if (opener) {
-        state.tagsOpen = true;
-        // "+ Etiket ekle" is ready to type into; a press on a tag only
-        // brings the ×s out, with no keyboard over them.
-        rerender(opener.dataset.tagsOpen === 'add');
-        return;
-      }
-      if (e.target.closest('[data-tags-close]')) { state.tagsOpen = false; rerender(false); return; }
+      if (e.target.closest('[data-tags-open]')) { goFace(state, 'tags'); return; }
       const del = e.target.closest('[data-tag-del]');
       if (del) {
         const tags = profileTags(state.profile).slice();
         tags.splice(Number(del.dataset.tagDel), 1);
-        commit({ profile_tags: tags }, false);
+        writing(state, commit({ profile_tags: tags }, false));
         return;
       }
       const add = e.target.closest('[data-tag-add]');
@@ -6913,62 +6987,268 @@
     });
   }
 
-  function wireProfilePromptsEditor(state) {
-    const sec = document.getElementById('po-prompts-ed');
+  async function writePieces(state, next) {
+    const out = next.map(p => Object.assign({}, p));
+    const asked = out.filter(p => p.t === 'prompt').slice(0, PROFILE_PROMPT_COUNT).map(p => ({ q: p.q, a: p.a }));
+    const patch = piecesOn(state.profile) ? { profile_items: out, profile_prompts: asked } : { profile_prompts: asked };
+    await saveProfileFields(state, patch);
+    Object.assign(state.profile, patch);
+    state.pieces = next;
+  }
+  const answerOf = (text) => String(text || '').replace(/\s+/g, ' ').trim().slice(0, PROFILE_ANSWER_LEN);
+  // The answers typed and left without their own Kaydet. An emptied one is
+  // no answer: what was up stays.
+  async function saveDrafts(state) {
+    const drafts = state.pieceDrafts;
+    if (!state.pieces || !drafts || !drafts.size) return true;
+    const next = state.pieces.map(p => {
+      const d = drafts.get(p), a = d && answerOf(d.a);
+      return a ? { t: 'prompt', q: d.q, a } : p;
+    });
+    const add = drafts.get('new');
+    if (add && add.q && answerOf(add.a) && next.length < pieceMax(state.profile)) next.push({ t: 'prompt', q: add.q, a: answerOf(add.a) });
+    try {
+      if (next.length !== state.pieces.length || next.some((p, i) => p !== state.pieces[i])) await writePieces(state, next);
+      drafts.clear();
+      return true;
+    } catch (err) {
+      console.error('[profil sayfası]', err);
+      const m = document.getElementById('po-piece-msg');
+      if (m) { m.textContent = profileSaveError(err, profileIsEn(state.I18N)); m.scrollIntoView({ block: 'nearest' }); }
+      return false;
+    }
+  }
+
+  function wirePieces(state) {
+    const sec = document.getElementById('po-pieces');
     if (!sec) return;
     const en = profileIsEn(state.I18N);
-    const sel = document.getElementById('po-prompt-sel');
     const ta = document.getElementById('po-prompt-in');
-    const say = (text) => { const m = document.getElementById('po-prompts-msg'); if (m) m.textContent = text; };
-    const show = (i) => {
-      state.promptOpen = i;
-      const cur = document.getElementById('po-prompts-ed');
+    const say = (text) => { const m = document.getElementById('po-piece-msg'); if (m) m.textContent = text; };
+    const at = state.pieceOpen;
+    const key = at === 'new' ? 'new' : state.pieces[at];
+    const paint = () => {
+      const cur = document.getElementById('po-pieces');
       if (!cur) return;
-      cur.outerHTML = profilePromptsEditorHTML(state);
-      wireProfilePromptsEditor(state);
+      cur.outerHTML = piecesEditorHTML(state);
+      wirePieces(state);
     };
-    const keep = () => {
-      const i = state.promptOpen, s = state.promptSlots[i];
-      if (sel.value === (s ? s.q : '') && ta.value === (s ? s.a : '')) delete state.promptDrafts[i];
-      else state.promptDrafts[i] = { q: sel.value, a: ta.value };
+    // An index, 'new', or null for the page itself.
+    const show = (next) => {
+      state.pieceKind = null;
+      state.pieceAll = state.pieceAsks = false;
+      if (next == null) { if (state.face === 'piece') goFace(state, 'customize'); else paint(); return; }
+      state.pieceOpen = next;
+      // What was half written there is what it opens on again.
+      if (next === 'new' && state.pieceDrafts.has('new')) state.pieceKind = 'prompt';
+      goFace(state, 'piece');
+    };
+    // Written the moment something is put, moved or taken off.
+    const commit = async (next) => {
+      const were = Array.from(sec.querySelectorAll('button, textarea')).filter(x => !x.disabled);
+      were.forEach(x => { x.disabled = true; });
+      try {
+        await writePieces(state, next);
+        show(null);
+        return true;
+      } catch (err) {
+        console.error('[profil sayfası]', err);
+        were.forEach(x => { x.disabled = false; });
+        say(profileSaveError(err, en));
+        return false;
+      }
+    };
+    const draft = () => state.pieceDrafts.get(key) || (at === 'new' ? { q: '', a: '' } : { q: key.q, a: key.a });
+    const keep = (d) => {
+      if (at !== 'new' && d.q === key.q && d.a === key.a) state.pieceDrafts.delete(key);
+      else state.pieceDrafts.set(key, d);
       say('');
     };
-    // Written the moment it is saved or removed, one answer at a time.
-    const commit = async (value) => {
-      const i = state.promptOpen;
-      const slots = state.promptSlots.slice();
-      slots[i] = value;
-      const out = slots.filter(Boolean);
-      sec.querySelectorAll('button, select, textarea').forEach(x => { x.disabled = true; });
-      try {
-        await saveProfileFields(state, { profile_prompts: out });
-        state.promptSlots = slots;
-        state.profile.profile_prompts = out;
-        delete state.promptDrafts[i];
-        show(null);
-      } catch (err) {
-        console.error('[profil soru]', err);
-        sec.querySelectorAll('button, select, textarea').forEach(x => { x.disabled = false; });
-        say(profileSaveError(err, en));
-      }
-    };
-    if (sel) sel.addEventListener('change', () => { keep(); if (sel.value && !ta.value) ta.focus(); });
     if (ta) ta.addEventListener('input', () => {
-      keep();
+      keep({ q: draft().q, a: ta.value });
       document.getElementById('po-prompt-count').textContent = `${ta.value.length}/${PROFILE_ANSWER_LEN}`;
     });
-    sec.addEventListener('click', (e) => {
-      const opener = e.target.closest('[data-po-open]');
-      if (opener) { show(Number(opener.dataset.poOpen)); return; }
-      if (e.target.closest('[data-po-cancel]')) { delete state.promptDrafts[state.promptOpen]; show(null); return; }
-      if (e.target.closest('[data-po-del]')) { commit(null); return; }
-      if (e.target.closest('[data-po-save]')) {
-        const a = ta.value.replace(/\s+/g, ' ').trim();
-        if (!sel.value) { say(en ? 'Pick a question first.' : 'Önce bir soru seç.'); return; }
-        if (!a) { say(en ? 'Write an answer first.' : 'Önce bir cevap yaz.'); return; }
-        commit({ q: sel.value, a: a.slice(0, PROFILE_ANSWER_LEN) });
+    // The arrow keys move the row they are on, for whoever cannot drag.
+    sec.addEventListener('keydown', async (e) => {
+      const b = e.target.closest('.po-pl-held'), by = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+      if (!b || !by) return;
+      e.preventDefault();
+      const from = Number(b.dataset.pieceOpen), to = from + by;
+      if (state.pieceDrag || to < 0 || to >= state.pieces.length) return;
+      const next = state.pieces.slice();
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      if (!await writing(state, commit(next))) return;
+      const row = document.querySelector(`#po-pieces [data-piece-open="${to}"]`);
+      if (row) row.focus();
+    });
+    wirePieceDrag(state, sec, async (from, to) => {
+      if (from === to) { state.pieceDrag = false; paint(); return; }
+      const next = state.pieces.slice();
+      next.splice(to, 0, next.splice(from, 1)[0]);
+      const ok = await writing(state, commit(next));
+      state.pieceDrag = false;
+      if (ok) return;
+      // Not saved: everything back where it was, and the reason under it.
+      const said = document.getElementById('po-piece-msg');
+      const why = said ? said.textContent : '';
+      paint(); say(why);
+    });
+    sec.addEventListener('click', async (e) => {
+      const b = e.target.closest('button');
+      if (!b || state.pieceDrag) return;
+      const d = b.dataset, pieces = state.pieces;
+      if (d.pieceOpen != null) {
+        show(d.pieceOpen === 'new' ? 'new' : Number(d.pieceOpen));
+      } else if (d.pieceKind) {
+        state.pieceKind = d.pieceKind; repaintPieces(state, true);
+      } else if (d.pieceAsks != null) {
+        state.pieceAsks = true; repaintPieces(state, true);
+      } else if (d.pieceAsk) {
+        keep({ q: d.pieceAsk, a: draft().a });
+        state.pieceAsks = false;
+        repaintPieces(state, true);
+        const box = document.getElementById('po-prompt-in');
+        if (box) box.focus({ preventScroll: true });
+      } else if (d.pieceAll != null) {
+        state.pieceAll = true; paint();
+      } else if (d.piecePut) {
+        commit(pieces.concat(JSON.parse(d.piecePut)));
+      } else if (d.pieceDel != null) {
+        if (await commit(pieces.filter((_, i) => i !== at))) state.pieceDrafts.delete(key);
+      } else if (d.pieceSave != null) {
+        const a = answerOf(ta.value), was = draft();
+        if (!a) { say(en ? 'Write an answer first.' : 'Önce bir cevap yaz.'); ta.focus(); return; }
+        const p = { t: 'prompt', q: was.q, a };
+        const next = at === 'new' ? pieces.concat(p) : pieces.map((x, i) => (i === at ? p : x));
+        state.pieceDrafts.delete(key);
+        if (!(await commit(next)) && was.a) state.pieceDrafts.set(key, was);
       }
     });
+  }
+
+  // A piece is held until it lifts, then carried up or down the rail; the
+  // others make room as it passes and it drops into the gap. A finger that
+  // moves before the lift is scrolling. By its grip, or with a mouse, a piece
+  // may simply be dragged.
+  const PIECE_HOLD_MS = 260;
+  function wirePieceDrag(state, sec, drop) {
+    let g = null;   // the press, and once lifted the drag
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const forget = () => {
+      if (!g) return;
+      clearTimeout(g.timer);
+      cancelAnimationFrame(g.raf);
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', cancel);
+      g = null;
+    };
+    const lift = () => {
+      clearTimeout(g.timer);
+      const ol = sec.querySelector('.po-line-ed');
+      g.rows = Array.from(ol.children).slice(0, state.pieces.length);
+      g.box = g.rows.map(li => ({ top: li.offsetTop, h: li.offsetHeight }));
+      g.scroller = sec.closest('.ist-sheet-body');
+      g.scroll0 = g.scroller ? g.scroller.scrollTop : 0;
+      g.y0 = g.y;
+      g.to = g.from;
+      g.up = true;
+      state.pieceDrag = true;
+      // The rail stands still while its stops move.
+      const last = ol.lastElementChild;
+      ol.style.setProperty('--rail', `${last.offsetTop - ol.firstElementChild.offsetTop}px`);
+      ol.classList.add('po-dragging');
+      g.rows[g.from].classList.add('po-lifted');
+      if (typeof global.buzz === 'function') global.buzz('pick');
+      g.raf = requestAnimationFrame(tick);
+    };
+    const place = () => {
+      const { rows, box, from } = g;
+      const min = box[0].top - box[from].top;
+      const end = box[box.length - 1];
+      const max = end.top + end.h - box[from].top - box[from].h;
+      const dy = Math.max(min - 10, Math.min(max + 10,
+        g.y - g.y0 + (g.scroller ? g.scroller.scrollTop - g.scroll0 : 0)));
+      rows[from].style.transform = `translateY(${dy}px)`;
+      // It has passed a neighbour once its leading edge is over their middle.
+      let to = from;
+      for (let i = from + 1; i < rows.length; i++) if (box[from].top + box[from].h + dy > box[i].top + box[i].h / 2) to = i;
+      for (let i = from - 1; i >= 0; i--) if (box[from].top + dy < box[i].top + box[i].h / 2) to = i;
+      if (to === g.to) return;
+      g.to = to;
+      if (typeof global.buzz === 'function') global.buzz('tick');
+      rows.forEach((li, i) => {
+        if (i === from) return;
+        const by = i > from && i <= to ? -box[from].h : i < from && i >= to ? box[from].h : 0;
+        li.style.transform = by ? `translateY(${by}px)` : '';
+      });
+    };
+    // Held near an end of the sheet, the sheet comes along.
+    const tick = () => {
+      if (!g || !g.up) return;
+      if (!sec.isConnected) { state.pieceDrag = false; forget(); return; }
+      if (g.scroller) {
+        const r = g.scroller.getBoundingClientRect();
+        const top = r.top + (parseFloat(getComputedStyle(g.scroller).paddingTop) || 0) + 56;
+        const foot = Math.min(r.bottom, innerHeight) - 72;
+        const past = g.y < top ? g.y - top : g.y > foot ? g.y - foot : 0;
+        // No further than the pieces themselves go.
+        const line = g.rows[0].parentElement.getBoundingClientRect().top;   // the box tops are counted from it
+        const end = g.box[g.box.length - 1];
+        const more = past < 0 ? line + g.box[0].top < top - 40 : line + end.top + end.h > foot + 40;
+        if (past && more) g.scroller.scrollTop += Math.max(-12, Math.min(12, past / 5));
+      }
+      place();
+      g.raf = requestAnimationFrame(tick);
+    };
+    const move = (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      g.y = e.clientY;
+      if (g.up) return;
+      const far = Math.hypot(e.clientX - g.x1, e.clientY - g.y1);
+      const now = g.grip || e.pointerType === 'mouse';
+      if (now ? far > 5 : far > 9) { if (now) lift(); else forget(); }
+    };
+    const land = (to) => {
+      const { rows, box, from } = g;
+      const li = rows[from];
+      li.classList.add('po-landing');
+      const y = to > from ? box[to].top + box[to].h - box[from].top - box[from].h : box[to].top - box[from].top;
+      if (to === from) rows.forEach((x, i) => { if (i !== from) x.style.transform = ''; });
+      li.style.transform = y ? `translateY(${y}px)` : 'translateY(0)';
+      forget();
+      // The click this press ends in has gone by before anything is redrawn.
+      setTimeout(() => {
+        if (sec.isConnected) drop(from, to); else state.pieceDrag = false;
+      }, still ? 40 : 190);
+    };
+    const up = (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      if (!g.up) { forget(); return; }
+      place();
+      land(g.to);
+    };
+    const cancel = (e) => {
+      if (!g || e.pointerId !== g.id) return;
+      if (g.up) land(g.from); else forget();
+    };
+    sec.addEventListener('pointerdown', (e) => {
+      const b = e.target.closest('.po-pl-held');
+      if (g || state.pieceDrag || !b || b.disabled || e.button || !e.isPrimary || state.pieces.length < 2) return;
+      g = { id: e.pointerId, from: Number(b.dataset.pieceOpen), x1: e.clientX, y1: e.clientY, y: e.clientY, grip: !!e.target.closest('.po-grip') };
+      if (e.pointerType !== 'mouse') g.timer = setTimeout(lift, PIECE_HOLD_MS);
+      addEventListener('pointermove', move);
+      addEventListener('pointerup', up);
+      addEventListener('pointercancel', cancel);
+    });
+    // Once lifted, neither the page scrolls nor the sheet is thrown down.
+    sec.addEventListener('touchmove', (e) => {
+      if (!g || !g.up) return;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+    }, { passive: false });
+    sec.addEventListener('contextmenu', (e) => { if (e.target.closest('.po-pl-held') && g) e.preventDefault(); });
   }
 
   // ── Kefalet, on the Ayarlar face ──
@@ -7006,14 +7286,14 @@
   // facts first, the two ways out last. Which blocks a page shows is
   // PROFILE_SECTIONS'.
   function settingsPageHTML(state) {
-    const { I18N, user, profile, sponsoredList, kefilOfUser, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, customizing } = state;
-    // Three faces, one at a time: Profil ('account', where it opens) is
-    // this member's page as everybody else sees it and nothing on it can be
-    // changed; Kişiselleştir is what they see and you choose (badges,
-    // avatar, tags, prompts); Ayarlar is yours alone (the app's colours,
-    // the kefil code and the people vouched for, the account, the way out).
-    const face = state.face || (customizing ? 'customize' : 'account');
-    const onAccount = face === 'account';
+    const { I18N, user, profile, sponsoredList, kefilOfUser, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt } = state;
+    // One face at a time (see goFace): Profil ('account') is this member's
+    // page as everybody else sees it; Kişiselleştir the same page with
+    // everything on it pressable, and a face per thing under it; Ayarlar is
+    // theirs alone (the app's colours, the kefil code and the people vouched
+    // for, the account, the way out).
+    const face = state.face;
+    const onAccount = face === 'account', editing = face === 'customize';
     const show = sectionsFor(state.page);
     const t = (k) => (I18N && I18N.t) ? I18N.t(k) : k;
     const firstName = profile?.first_name || '';
@@ -7038,24 +7318,26 @@
     // lang="tr" whatever the reader chose, so the sheet says which it is
     // in ("Sign out" would otherwise print "SİGN OUT").
     const lang = (I18N.isEnglish && I18N.isEnglish()) ? 'en' : 'tr';
-    const extrasEd = customizing && show.settings && profileExtrasOn(profile);
-    if (extrasEd) ensurePromptSlots(state);
-    state.badgeSlot = null;   // the list of badges starts shut on every face
+    const extras = show.settings && profileExtrasOn(profile);
+    if (extras) ensurePieces(state);
+    const en = lang === 'en';
+    if (face === 'avatar') return `<div class="po-page" lang="${lang}">${avatarFaceHTML(state)}</div>`;
+    if (face === 'badges') return `
+      <div class="po-page" lang="${lang}">
+        <div class="po-head po-stage"><div class="po-in">${badgesRowHTML(profile, I18N, true, state.badgeSlot)}</div></div>
+        <div class="po"><div id="po-badge-pick">${badgePickerHTML(state)}</div></div>
+      </div>`;
+    if (face === 'tags' || face === 'piece') return `
+      <div class="po-page" lang="${lang}"><div class="po">${face === 'tags' ? profileTagsEditorHTML(state) : piecesEditorHTML(state)}</div></div>`;
     return `
       <div class="po-page" lang="${lang}">
-        ${headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, badges: customizing ? 'edit' : onAccount ? 'show' : '', tags: onAccount, editable: true, customizing })}
+        ${face === 'settings' ? '' : headHTML({ profile, avatarUrl, avatarHair, avatarHat, avatarAccessory, avatarShirt, displayName, place: yasadigiDisplay, since: profile?.joined_at || user.created_at, I18N, badges: editing ? 'edit' : 'show', edit: show.settings })}
         ${onAccount && show.line ? bandHTML(user.id) : ''}
       <div class="po">
-        ${(show.settings || show.account) ? `
-        <div class="po-actions">
-          ${[['account', 'profile.tab.profil', true], ['customize', 'profile.customize', show.settings], ['settings', 'profile.tab.ayarlar', true]]
-            .filter(x => x[2]).map(([k, label]) => `<button type="button" class="ui-btn ui-ghost ui-block" id="po-${k}" data-face="${k}" aria-pressed="${face === k}">${esc(t(label))}</button>`).join('')}
-        </div>` : ''}
-        <div id="po-badge-pick"></div>
-
-        ${customizing ? avatarStepsHTML(state) : ''}
-
-        ${extrasEd ? profileTagsEditorHTML(state) + profilePromptsEditorHTML(state) : ''}
+        ${editing ? `<p class="ui-body po-how">${en ? 'Press what you want to change.<br>Press Save when you are done.' : 'Değiştirmek istediğine bas.<br>Bitince Kaydet\'e bas.'}</p>` : ''}
+        ${editing ? avatarRowHTML(state) : ''}
+        ${editing && extras ? profileTagsEditorHTML(state) + piecesEditorHTML(state) : ''}
+        ${onAccount && show.line ? profileTagsHTML(profile) : ''}
 
         ${face === 'settings' && show.settings ? `
         <section class="po-sec">
@@ -7093,61 +7375,58 @@
   }
 
   // Your own Profil face: what everybody else sees, and nothing on it to
-  // change. It lands with state.line; until then the games' stop holds its
-  // place.
+  // change. It lands with state.line. With nothing put on it yet there is
+  // one dashed line instead, which leads to the face it is made on.
   function ownPublicHTML(state) {
     const { I18N, line, profile, kefilOfUser: k } = state;
-    if (!line) {
-      return `<ol class="po-line">${stopHTML('games', `<div class="ui-label">${profileIsEn(I18N) ? 'Games' : 'Oyunlar'}</div><div class="po-games-wait"></div>`)}</ol>`;
-    }
+    const en = profileIsEn(I18N);
+    if (!line) return profilePieces(profile).length ? '<div class="po-games-wait"></div>' : '';
     const kefil = k ? esc((`${k.first_name || ''} ${k.last_name || ''}`.trim() || I18N.t('profile.unnamed')).toLocaleUpperCase('tr-TR')) : '';
-    return publicBodyHTML({ line, profile, kefil, events: state.ownEvents, I18N });
+    const bare = profileExtrasOn(profile) && !profilePieces(profile).length
+      ? `<button type="button" class="po-pl po-pl-empty" data-go-customize>${esc(en ? 'Put something on your page' : 'Sayfana bir şey koy')}</button>` : '';
+    return bare + publicBodyHTML({ line, profile, kefil, events: state.ownEvents, I18N });
   }
 
   function wireSettingsEvents(state) {
     const { sb, I18N, user } = state;
     const t = (k) => (I18N && I18N.t) ? I18N.t(k) : k;
 
-    wireBadges(state);
-    wireHairCarousel(state);
-    wireHatCarousel(state);
-    wireAccessoryCarousel(state);
-    wireShirtCarousel(state);
+    if (state.face !== 'account' && state.face !== 'settings') askBadgeFacts(state);
+    if (state.face === 'badges') wireBadges(state);
+    wireAvatarFace(state);
+    document.querySelectorAll('#po-avatar-edit, #po-avatar-row').forEach(b => b.addEventListener('click', () => goFace(state, 'avatar')));
+    // On Kişiselleştir a place under the name opens the face it is filled on.
+    if (state.face === 'customize') document.querySelectorAll('#po-badges [data-badge-slot]').forEach(b => b.addEventListener('click', () => {
+      state.badgeSlot = Number(b.dataset.badgeSlot);
+      const there = badgePlaces(state.profile)[state.badgeSlot];
+      if (there) state.badgeTab = badgeKind(there);
+      goFace(state, 'badges');
+    }));
     // Every block below is optional: which ones exist depends on the page
     // this was opened from (see PROFILE_SECTIONS). The petek is no
     // longer one of them — it is a page of its own now (Hane), with its
     // own render path (see mountHivePage).
-    if (document.getElementById('po-public')) {
-      const body = document.getElementById('profile-overlay-body');
+    if (document.getElementById('po-public') || document.getElementById('po-pieces')) {
       const paint = () => {
         // Closed and opened again, or another face up by now.
         const box = document.getElementById('po-public');
-        if (_ov !== state || !box) return;
+        if (_ov !== state) return;
+        repaintPieces(state);
+        if (!box) return;
         box.innerHTML = ownPublicHTML(state);
-        wireLinePrompts(box);
-        fillBand(sb, user.id, I18N, body, state.line.sozcu, state.profile);
+        const go = box.querySelector('[data-go-customize]');
+        if (go) go.addEventListener('click', () => goFace(state, 'customize'));
+        fillBand(sb, user.id, I18N, document.getElementById('profile-overlay-body'), state.line.sozcu, state.profile);
       };
       if (state.line) paint();
       else {
-        if (!state.lineAsk) state.lineAsk = Promise.all([fetchLineData(sb, user.id), memberKefilEvents(sb, user.id)]);
+        if (!state.lineAsk) state.lineAsk = Promise.all([fetchLineData(sb, user.id, true), memberKefilEvents(sb, user.id)]);
         state.lineAsk.then(([line, events]) => { state.line = line; state.ownEvents = events; paint(); });
       }
     }
-    // The three faces, one press each. A face always opens at rest, with
-    // nothing on it unfolded.
-    document.querySelectorAll('.po-actions [data-face]').forEach(b => b.addEventListener('click', () => {
-      const face = b.dataset.face;
-      if (state.face === face) return;
-      state.face = face;
-      state.tagsOpen = false;
-      state.promptOpen = null;
-      state.customizing = face === 'customize';
-      renderOverlayBody();
-      const body = document.getElementById('profile-overlay-body');
-      if (body) body.scrollTop = 0;
-    }));
     wireProfileTagsEditor(state);
-    wireProfilePromptsEditor(state);
+    wirePieces(state);
+    askWon(state);
     wirePaletteChips(state);
     // The same three actions the petek's Sen depth carries — see
     // wireCopyCode/doSignOut/doDeleteAccount above for why the behaviour
@@ -7207,81 +7486,8 @@
     const el = document.getElementById('po-avatar-msg');
     if (!el) return;
     el.textContent = text;
-    el.classList.add('show');
     clearTimeout(_ovAvatarMsgTimer);
-    _ovAvatarMsgTimer = setTimeout(() => el.classList.remove('show'), 5000);
-  }
-
-  // Every copy of the reader's avatar that carries the preview id. The
-  // petek (mounted early and kept shut) draws the reader's own hexagon
-  // with this same id, so getElementById alone finds ITS copy first and
-  // the sheet's cover never repainted until reopened. Paint them all.
-  function paintAvatarPreviews(html, locked) {
-    document.querySelectorAll('#po-avatar-preview').forEach(el => {
-      el.innerHTML = html;
-      el.classList.toggle('locked', !!locked);
-    });
-  }
-
-  // Wires the hair row's prev/next arrows. Browsing is purely local — `idx`
-  // tracks whatever hair is currently shown, independent of what's actually
-  // saved — and each step immediately picks it (hair is never locked, so
-  // this always commits). All four carousels render into the same
-  // #po-avatar-preview, using the *other* three's current value for the
-  // layers they don't control (state.avatarHat/avatarAccessory/avatarShirt
-  // here).
-  function wireHairCarousel(state) {
-    const prevBtn = document.getElementById('po-hair-prev');
-    const nextBtn = document.getElementById('po-hair-next');
-    const previewEl = document.getElementById('po-avatar-preview');
-    if (!prevBtn || !nextBtn || !previewEl) return;
-
-    let idx = hairOptionIndex(worn(state, 'avatarHair'));
-
-    function render() {
-      const hair = AVATAR_HAIR_OPTIONS[idx].value;
-      paintAvatarPreviews(avatarPreviewHTML(hair, worn(state, 'avatarHat'), worn(state, 'avatarAccessory'), worn(state, 'avatarShirt'), false), false);
-      setStepValue('hair', AVATAR_HAIR_OPTIONS[idx], false, state.I18N);
-    }
-
-    function step(delta) {
-      idx = (idx + delta + AVATAR_HAIR_OPTIONS.length) % AVATAR_HAIR_OPTIONS.length;
-      render();
-      pickOverlayHair(AVATAR_HAIR_OPTIONS[idx].value, state);
-    }
-
-    prevBtn.addEventListener('click', () => step(-1));
-    nextBtn.addEventListener('click', () => step(1));
-  }
-
-  // Wires the hat row's prev/next arrows — same immediate-pick convention,
-  // except landing on a locked hat shows it (with the lock badge) on the
-  // shared preview without committing, so browsing further or away doesn't
-  // leave a half-saved state (see pickOverlayHat's own lock check, which is
-  // the actual source of truth — this is just the matching visual).
-  function wireHatCarousel(state) {
-    const prevBtn = document.getElementById('po-hat-prev');
-    const nextBtn = document.getElementById('po-hat-next');
-    const previewEl = document.getElementById('po-avatar-preview');
-    if (!prevBtn || !nextBtn || !previewEl) return;
-
-    let idx = hatOptionIndex(worn(state, 'avatarHat'));
-
-    function render() {
-      const opt = AVATAR_HAT_OPTIONS[idx];
-      const locked = !!opt.requiresSozcuCount && (state.sozcuCount || 0) < opt.requiresSozcuCount;
-      paintAvatarPreviews(avatarPreviewHTML(worn(state, 'avatarHair'), opt.value, worn(state, 'avatarAccessory'), worn(state, 'avatarShirt'), locked), locked);
-      setStepValue('hat', opt, locked, state.I18N);
-    }
-
-    function step(delta) {
-      idx = (idx + delta + AVATAR_HAT_OPTIONS.length) % AVATAR_HAT_OPTIONS.length;
-      render();
-      pickOverlayHat(AVATAR_HAT_OPTIONS[idx].value, state);
-    }
-
-    prevBtn.addEventListener('click', () => step(-1));
-    nextBtn.addEventListener('click', () => step(1));
+    _ovAvatarMsgTimer = setTimeout(() => { el.textContent = ''; }, 5000);
   }
 
   const accessoryBadge = (opt) => BADGES.find(b => b.id === opt.badge);
@@ -7293,70 +7499,8 @@
       : `${opt.label} takabilmen için ${badgeName(b, en)} rozetini alman lazım. `) + badgeBoardSay(b, state, en);
   }
 
-  // Wires the accessory row's prev/next arrows. A locked one is
-  // shown with the lock and what opens it, and never commits.
-  function wireAccessoryCarousel(state) {
-    const prevBtn = document.getElementById('po-accessory-prev');
-    const nextBtn = document.getElementById('po-accessory-next');
-    const previewEl = document.getElementById('po-avatar-preview');
-    if (!prevBtn || !nextBtn || !previewEl) return;
-
-    let idx = accessoryOptionIndex(worn(state, 'avatarAccessory'));
-
-    function render() {
-      const opt = AVATAR_ACCESSORY_OPTIONS[idx];
-      const locked = accessoryLocked(opt, state);
-      paintAvatarPreviews(avatarPreviewHTML(worn(state, 'avatarHair'), worn(state, 'avatarHat'), opt.value, worn(state, 'avatarShirt'), locked), locked);
-      setStepValue('accessory', opt, locked, state.I18N);
-      const say = document.getElementById('po-accessory-lock');
-      if (say) say.textContent = locked ? accessoryLockSay(opt, state) : '';
-    }
-
-    function step(delta) {
-      idx = (idx + delta + AVATAR_ACCESSORY_OPTIONS.length) % AVATAR_ACCESSORY_OPTIONS.length;
-      render();
-      pickOverlayAccessory(AVATAR_ACCESSORY_OPTIONS[idx].value, state);
-    }
-
-    // The board has answered while a locked one was up: say it with the
-    // numbers, or put it on if it turns out to be theirs.
-    state.onBoard = () => {
-      if (!prevBtn.isConnected || AVATAR_ACCESSORY_OPTIONS[idx].value === worn(state, 'avatarAccessory')) return;
-      render();
-      pickOverlayAccessory(AVATAR_ACCESSORY_OPTIONS[idx].value, state);
-    };
-
-    prevBtn.addEventListener('click', () => step(-1));
-    nextBtn.addEventListener('click', () => step(1));
-  }
-
-  // Wires the shirt row's prev/next arrows — never locked, like the hair.
-  function wireShirtCarousel(state) {
-    const prevBtn = document.getElementById('po-shirt-prev');
-    const nextBtn = document.getElementById('po-shirt-next');
-    const previewEl = document.getElementById('po-avatar-preview');
-    if (!prevBtn || !nextBtn || !previewEl) return;
-
-    let idx = shirtOptionIndex(worn(state, 'avatarShirt'));
-
-    function render() {
-      const shirt = AVATAR_SHIRT_OPTIONS[idx].value;
-      paintAvatarPreviews(avatarPreviewHTML(worn(state, 'avatarHair'), worn(state, 'avatarHat'), worn(state, 'avatarAccessory'), shirt, false), false);
-      setStepValue('shirt', AVATAR_SHIRT_OPTIONS[idx], false, state.I18N);
-    }
-
-    function step(delta) {
-      idx = (idx + delta + AVATAR_SHIRT_OPTIONS.length) % AVATAR_SHIRT_OPTIONS.length;
-      render();
-      pickOverlayShirt(AVATAR_SHIRT_OPTIONS[idx].value, state);
-    }
-
-    prevBtn.addEventListener('click', () => step(-1));
-    nextBtn.addEventListener('click', () => step(1));
-  }
-
   // WHAT IS WORN IS SAVED ONE WRITE AT A TIME. With a dozen options the
-  // arrows are pressed faster than a write comes back, and writes let loose
+  // pictures are pressed faster than a write comes back, and writes let loose
   // together can land out of order. So a press only says what is wanted
   // (`avatarWant`), and one loop per column writes the newest wish until the
   // row holds it. `worn` is what the previews draw: the wish, else the row.
@@ -7372,31 +7516,12 @@
       const v = want[key];
       const { data, error } = await sb.from('profiles').update({ [AVATAR_COLS[key]]: v }).eq('id', user.id).select('id');
       if (want[key] !== v) { if (!error && data && data.length) state[key] = v; continue; }
-      if (error) { delete want[key]; showOverlayAvatarMsg('Avatar kaydedilemedi: ' + error.message); return; }
-      if (!data || data.length === 0) { delete want[key]; showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return; }
+      if (error) { delete want[key]; paintAvatarFace(state); showOverlayAvatarMsg('Avatar kaydedilemedi: ' + error.message); return false; }
+      if (!data || data.length === 0) { delete want[key]; paintAvatarFace(state); showOverlayAvatarMsg('Profil kaydı bulunamadı. Yönetici ile iletişime geçin.'); return false; }
       state[key] = v;
     }
     delete want[key];
     if (typeof state.onAvatarChange === 'function') state.onAvatarChange(state.avatarHair, state.avatarHat, state.avatarAccessory, state.avatarShirt);
-  }
-
-  const pickOverlayHair = (hair, state) => saveAvatar(state, 'avatarHair', hair);
-  const pickOverlayShirt = (shirt, state) => saveAvatar(state, 'avatarShirt', shirt);
-
-  function pickOverlayHat(hat, state) {
-    const { sozcuCount } = state;
-    const opt = AVATAR_HAT_OPTIONS.find(o => o.value === hat);
-    if (opt && opt.requiresSozcuCount && (sozcuCount || 0) < opt.requiresSozcuCount) {
-      showOverlayAvatarMsg(`Bu şapka kilitli — ${opt.requiresSozcuCount} kez Sözcü olmak gerekiyor (${sozcuCount || 0}/${opt.requiresSozcuCount}).`);
-      return;
-    }
-    return saveAvatar(state, 'avatarHat', hat);
-  }
-
-  function pickOverlayAccessory(accessory, state) {
-    const opt = AVATAR_ACCESSORY_OPTIONS.find(o => o.value === accessory);
-    if (opt && accessoryLocked(opt, state)) return;
-    return saveAvatar(state, 'avatarAccessory', accessory);
   }
 
   // ══════════════════════════════════════════════════════════════

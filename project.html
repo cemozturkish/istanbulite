@@ -13,19 +13,19 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="router.js?v=15"></script>
-  <script src="i18n.js?v=56"></script>
+  <script src="i18n.js?v=57"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=7"></script>
   <!-- The one typeface, asked for before the stylesheet that names it has
        been parsed: both subsets, since Turkish needs latin-ext (İ, ğ, ş). -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/inter-latin-ext.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="palette.css?v=25">
-  <link rel="stylesheet" href="ui.css?v=4">
-  <link rel="stylesheet" href="profile-card.css?v=137">
-  <link rel="stylesheet" href="profile-bar.css?v=10">
+  <link rel="stylesheet" href="palette.css?v=26">
+  <link rel="stylesheet" href="ui.css?v=5">
+  <link rel="stylesheet" href="profile-card.css?v=145">
+  <link rel="stylesheet" href="profile-bar.css?v=11">
   <script src="avatar.js?v=8" defer></script>
-  <script src="profile-card.js?v=154" defer></script>
+  <script src="profile-card.js?v=163" defer></script>
   <!-- The weekly board. Kahvehane's narrow column leads with it by day,
        since the games are the night's and the morning gets their result. -->
   <script src="sheet.js?v=8"></script>
@@ -35,15 +35,16 @@
   <link rel="stylesheet" href="sheet.css?v=11">
   <link rel="stylesheet" href="frames.css?v=38">
   <script src="loading-screen.js?v=5"></script>
-  <link rel="stylesheet" href="loading-screen.css?v=3">
+  <link rel="stylesheet" href="loading-screen.css?v=4">
   <link rel="stylesheet" href="onboarding.css?v=24">
-  <script src="onboarding.js?v=58" defer></script>
+  <script src="onboarding.js?v=62" defer></script>
   <link rel="stylesheet" href="whats-new.css?v=1">
-  <script src="whats-new.js?v=34" defer></script>
+  <script src="whats-new.js?v=38" defer></script>
   <script src="invite.js?v=2" defer></script>
   <script src="push.js?v=1" defer></script>
-  <link rel="stylesheet" href="edition-notice.css?v=5">
-  <script src="edition-notice.js?v=9" defer></script>
+  <link rel="stylesheet" href="edition-notice.css?v=8">
+  <script src="game-feel.js?v=3" defer></script>
+  <script src="edition-notice.js?v=14" defer></script>
 
   <style data-page="project">
     html, body {
@@ -1885,7 +1886,7 @@
        the same shoulder, because that ink is a gradient (the stroke on
        its top edge) and a gradient does not transition -- the layer's
        opacity does, on the compositor. In over the sea's own rise
-       (450ms), out over its drain (300ms); in Safari on its own curve
+       (450ms), out over its drain (600ms); in Safari on its own curve
        (--bar-lit-in / -out, profile-bar.css). Nothing of it spills onto the
        ground above the bar. The header's own box follows too, for
        Safari's toolbar tint (see frames.css). */
@@ -1914,7 +1915,7 @@
       );
     }
     html.fb-bar-lit .fb-bar-light { opacity: 1; transition: opacity var(--bar-lit-in); }
-    .section-rule > header { transition: background-color 0.3s ease-in; }
+    .section-rule > header { transition: background-color 0.6s ease-in; }
     html.fb-bar-lit .section-rule > header { transition: background-color 0.45s ease-out; }
     @media (max-width: 768px) {
       html.fb-bar-lit .section-rule > header { background: var(--fb-bar-lit) !important; }
@@ -2044,7 +2045,13 @@
     .fb-ag-none .po-node-n { fill: var(--muted); }
     .fb-ag-none.fb-ag-t .po-node-hex { stroke: var(--ink-red, #B93631); stroke-dasharray: none; }
     .fb-ag-none.fb-ag-t .po-node-n { fill: var(--lit-hi, #fff); }
-    .fb-ag-ev { position: relative; z-index: 1; }
+    /* Words, not a box: the button's own look is taken off it. */
+    .fb-ag-ev {
+      position: relative; z-index: 1; display: block; width: 100%;
+      margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent;
+      font: inherit; color: inherit; text-align: left;
+    }
+    button.fb-ag-ev { cursor: pointer; }
     .fb-ag-ev .po-stop-t { margin-top: 0; font-size: 1.05rem; }
     .fb-ag-ev .ui-sub { line-height: 1.35; }
     .fb-ag-ev .ui-sub b { color: var(--ink); font-weight: 900; font-variant-numeric: tabular-nums; }
@@ -2077,56 +2084,86 @@
       }
     }
     /* ── The month ──
-       The head's hexagon is today's. The calendar is bare on the page:
-       Monday first, a red hexagon round every day that has an evening,
-       today's filled, the days already gone crossed out. */
+       The head's hexagon is today's. The calendar is a leaf of a
+       wall calendar: lit paper hung from a ring per column, the weekdays
+       on its red strip, a ruled square per day (Monday first) and the
+       next leaves showing under its foot. A red hexagon stands round
+       every day that has an evening, today's whole square is red, the
+       days already gone are crossed out. */
     .fb-month .ist-pc-cover .po-node { position: static; flex: none; width: 62px; height: 71.6px; }
     .fb-month .ist-pc-cover .po-node-hex { stroke-width: 70; }
     .fb-month .fb-fm-sub { font-weight: 800; letter-spacing: 0.12em; }
     .fb-fm.fb-month .po { gap: 22px; padding-top: 14px; }
-    .fb-cal-grid {
-      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
-      gap: 2px 0;
+    .fb-cal {
+      --cal-red: var(--lit-red, var(--ink-red, #B93631));
+      --cal-rule: color-mix(in srgb, var(--ink) 45%, var(--lit-hi, #fff));
+      position: relative; margin: 6px 0 9px;
+      background: var(--lit-hi, #fff); border: 2px solid var(--ink);
     }
+    /* The leaves still to come. */
+    .fb-cal::before, .fb-cal::after {
+      content: ''; position: absolute; height: 5px; box-sizing: border-box;
+      background: var(--lit-hi, #fff); border: 2px solid var(--ink); border-top: 0;
+    }
+    .fb-cal::before { left: 2px; right: 2px; top: calc(100% + 2px); }
+    .fb-cal::after { left: 6px; right: 6px; top: calc(100% + 7px); }
+    .fb-cal-rings {
+      position: absolute; left: 0; right: 0; top: -10px; z-index: 1;
+      display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); justify-items: center;
+      pointer-events: none;
+    }
+    .fb-cal-rings i {
+      width: 7px; height: 17px; box-sizing: border-box;
+      background: var(--lit-hi, #fff); border: 2px solid var(--ink);
+    }
+    .fb-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
     .fb-cal-wd {
       text-align: center; font-size: 0.62rem; font-weight: 800;
-      letter-spacing: 0.1em; color: var(--muted); padding: 2px 0 6px;
+      letter-spacing: 0.1em; text-indent: 0.1em; padding: 13px 0 6px;
+      background: var(--cal-red); color: var(--lit-hi, #fff);
+      border-bottom: 2px solid var(--ink);
     }
     .fb-cal-d {
-      position: relative; aspect-ratio: 1 / 1; min-width: 0;
+      position: relative; aspect-ratio: 1 / 1; min-width: 0; box-sizing: border-box;
       display: flex; align-items: center; justify-content: center;
-      border: 0; padding: 0; margin: 0; background: transparent;
+      border: 0 solid var(--cal-rule); border-width: 0 1px 1px 0; border-radius: 0;
+      padding: 0; margin: 0; background: transparent;
       font: inherit; font-size: 0.95rem; font-weight: 800;
       font-variant-numeric: tabular-nums; color: var(--ink);
       -webkit-tap-highlight-color: transparent;
     }
+    .fb-cal-d.c6 { border-right-width: 0; }
+    .fb-cal-d.last { border-bottom-width: 0; }
+    /* A square of another month. */
+    .fb-cal-d.off { background: color-mix(in srgb, var(--ink) 12%, transparent); }
     /* A day gone by: the owner's own cross (assets/cross-mark.png is
        cross.png trimmed and small), in red, the number still read on it. */
     .fb-cal-d.past { isolation: isolate; }
     .fb-cal-d.past::before {
       content: ''; position: absolute; z-index: -1; left: 50%; top: 50%;
-      width: min(38px, 86%); aspect-ratio: 1 / 1; transform: translate(-50%, -50%);
-      background: var(--ink-red, #B93631);
+      width: 86%; aspect-ratio: 1 / 1; transform: translate(-50%, -50%);
+      background: var(--cal-red);
       -webkit-mask: url(assets/cross-mark.png) center / contain no-repeat;
       mask: url(assets/cross-mark.png) center / contain no-repeat;
     }
-    .fb-cal-d .po-node { position: static; width: min(38px, 88%); height: auto; aspect-ratio: 1000 / 1155; }
+    .fb-cal-d .po-node { position: static; width: 80%; height: auto; aspect-ratio: 1000 / 1155; }
     .fb-cal-d:not(.ev) .po-node-hex { stroke: none; }
-    .fb-cal-d.t .po-node-hex { fill: var(--ink-red, #B93631); }
+    .fb-cal-d.t { background: var(--cal-red); }
+    .fb-cal-d.t .po-node-hex { fill: none; }
     .fb-cal-d.t .po-node-n { fill: var(--lit-hi, #fff); }
-    /* Today, with something on it: the ink round the red says so. */
-    .fb-cal-d.t.ev .po-node-hex { stroke: var(--ink); }
+    /* Today, with something on it: the hexagon stands light on the red. */
+    .fb-cal-d.t.ev .po-node-hex { stroke: var(--lit-hi, #fff); }
     .fb-cal-d.ev { cursor: pointer; }
-    .fb-cal-d.ev:active { transform: translateY(2px); }
+    .fb-cal-d.ev:active .po-node { transform: translateY(2px); }
     /* A multi-day evening: one band across its days, square-ended where
        it starts and stops (or a week row breaks it). */
-    .fb-cal-d.rng {
+    .fb-cal-d.rng:not(.t) {
       cursor: pointer;
-      background: color-mix(in srgb, var(--ink-red, #B93631) 16%, transparent);
+      background: color-mix(in srgb, var(--cal-red) 16%, transparent);
     }
-    .fb-cal-d.rng.rs { box-shadow: inset 3px 0 0 var(--ink-red, #B93631); }
-    .fb-cal-d.rng.re { box-shadow: inset -3px 0 0 var(--ink-red, #B93631); }
-    .fb-cal-d.rng.rs.re { box-shadow: inset 3px 0 0 var(--ink-red, #B93631), inset -3px 0 0 var(--ink-red, #B93631); }
+    .fb-cal-d.rng.rs { box-shadow: inset 3px 0 0 var(--cal-red); }
+    .fb-cal-d.rng.re { box-shadow: inset -3px 0 0 var(--cal-red); }
+    .fb-cal-d.rng.rs.re { box-shadow: inset 3px 0 0 var(--cal-red), inset -3px 0 0 var(--cal-red); }
     .fb-month .po-stop { scroll-margin-top: 62px; }
     .fb-month-flash > .fb-ag-box { animation: fb-month-flash 0.9s ease; }
     @keyframes fb-month-flash {
@@ -2332,12 +2369,14 @@
        every phone: over the bar's edge by the same part of itself, and
        the same part of the screen wide. It used to be "what the two
        words leave" over a bar of a fixed height: inside the bar at 320px,
-       a long way out of it at 440. The numbers are a 393px phone's. */
+       a long way out of it at 440. The numbers are the owner's own
+       430px phone's as it always stood there (184 / 34 / 9): that is the
+       reference, and every other phone is it, scaled. */
     @media (max-width: 768px) {
       body {
-        --fb-logo-w: min(35.5vw, 208px);
-        --navbar-h: min(8.65vw, 50.7px);
-        --fb-mark-foot: min(2.3vw, 13.5px);
+        --fb-logo-w: min(calc(100vw * 184 / 430), 208px);
+        --navbar-h: min(calc(100vw * 34 / 430), 38.4px);
+        --fb-mark-foot: min(calc(100vw * 9 / 430), 10.2px);
       }
     }
     /* The KÜTÜPHANE word, while the news is parked (NEWS_ENABLED).
@@ -2876,9 +2915,9 @@
     body.fb-petek-on nav b.fb-logo-btn .fb-logo {
       background-image: none;
       background-color: var(--fb-mark-line);
-      transition: background-color 0.3s ease;
+      transition: background-color 0.6s ease;
     }
-    html.fb-bar-lit body.fb-petek-on nav b.fb-logo-btn .fb-logo { background-color: var(--fb-mark-fill); }
+    html.fb-bar-lit body.fb-petek-on nav b.fb-logo-btn .fb-logo { background-color: var(--fb-mark-fill); transition-duration: 0.3s; }
     /* And the contour behind them is the red bar's own top line. */
     html.fb-bar-lit nav b.fb-logo-btn::before {
       background-color: color-mix(in srgb, var(--fb-bar-lit-stroke) 30%, transparent);
@@ -8784,10 +8823,14 @@ function monthSheetHTML(rows, failed) {
   const lead = (new Date(Date.UTC(b.y, b.m - 1, 1)).getUTCDay() + 6) % 7;
   const wd = en ? ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] : ['PZT', 'SAL', 'ÇAR', 'PER', 'CUM', 'CMT', 'PAZ'];
   let grid = wd.map(w => '<span class="fb-cal-wd">' + w + '</span>').join('');
-  for (let i = 0; i < lead; i++) grid += '<span></span>';
+  // Every square of the leaf is ruled, the ones outside the month too.
+  const squares = Math.ceil((lead + b.days) / 7) * 7;
+  const at = (i) => (i % 7 === 6 ? ' c6' : '') + (i >= squares - 7 ? ' last' : '');
+  const blank = (i) => '<span class="fb-cal-d off' + at(i) + '"></span>';
+  for (let i = 0; i < lead; i++) grid += blank(i);
   for (let d = 1; d <= b.days; d++) {
     const col = (lead + d - 1) % 7;
-    const cls = ['fb-cal-d'];
+    const cls = ['fb-cal-d' + at(lead + d - 1)];
     if (d < todayN) cls.push('past');
     if (d === todayN) cls.push('t');
     const has = evDays.has(d) || bandTo.has(d);
@@ -8799,6 +8842,7 @@ function monthSheetHTML(rows, failed) {
       ? '<button type="button" class="' + cls.join(' ') + '" data-day="' + (evDays.has(d) ? d : bandTo.get(d)) + '"' + say + '>' + num + '</button>'
       : '<span class="' + cls.join(' ') + '"' + say + '>' + num + '</span>';
   }
+  for (let i = lead + b.days; i < squares; i++) grid += blank(i);
   let list;
   if (rows === null) {
     list = '<p class="ui-sub">' + esc(en ? 'Loading…' : 'Yükleniyor…') + '</p>';
@@ -8836,7 +8880,7 @@ function monthSheetHTML(rows, failed) {
     '<div class="po-band"><div class="po-in"><span>' + esc(up((en ? 'Today is ' : 'Bugün ') + weekday)) + '</span>' +
       (rows && rows.length ? evCountHTML(rows.length) : '') + '</div></div>' +
     '<div class="po">' +
-      '<div class="fb-cal"><div class="fb-cal-grid">' + grid + '</div></div>' +
+      '<div class="fb-cal"><div class="fb-cal-rings" aria-hidden="true">' + '<i></i>'.repeat(7) + '</div><div class="fb-cal-grid">' + grid + '</div></div>' +
       '<div class="fb-reset fb-month-reset" id="fb-month-reset" data-month="' + esc(monthName) + '">' + monthResetHTML(monthName) + '</div>' + list +
     '</div>' +
   '</div>';
@@ -9659,8 +9703,8 @@ function agendaListHTML() {
   const all = planWeekRows();
   if (!all.length) {
     return '<div class="ui-empty">' + esc(homeData.failed ? tEv('events.failed')
-      : en ? 'Nothing in your agenda yet. Press a mark on the map and say GOING.'
-      : 'Ajandanda henüz bir şey yok. Haritadaki bir işarete bas, GİDİYORUM de.') + '</div>';
+      : I18N.lines(en ? 'Nothing in your agenda yet. Press a mark on the map and say GOING.'
+      : 'Ajandanda henüz bir şey yok. Haritadaki bir işarete bas, GİDİYORUM de.')) + '</div>';
   }
   let html = '';
   for (let k = 0; k < HOME_DAYS; k++) {
@@ -14476,6 +14520,7 @@ async function runOnboarding() {
     const news = !!(signedIn && window.IstWhatsNew &&
       await IstWhatsNew.maybeShow({ user: signedIn, firstLaunch: onboardingRan, go: walkApp }));
     if (!onboardingRan && signedIn && !news) showNotices();
+    noticesOn = !onboardingRan && !!signedIn;
     logoIntroOn = true;
     // Somebody a link brought has just been told who they stand beside: the
     // logo waits until they come back to the petek.
@@ -14632,18 +14677,54 @@ document.addEventListener('ist-open-event', async (e) => {
 
 // A new month's or a new week's first launch plays back the one that ended
 // (the results in edition-notice.js). Both due at once: the month now, the
-// week on the next launch. ?sonuclar=ay / =hafta plays one any time and
-// records nothing. Otherwise the edition notice, parked with
+// week on the next launch or the next time the app is come back to
+// (wireNoticeReturn). ?sonuclar=ay / =hafta plays one any time and records
+// nothing; =yil is the month as the coming 1 January will show it. Otherwise the edition notice, parked with
 // the sun. Never both: they are the same screen.
+// An app is rarely closed: most members come into a new month or week by
+// bringing it back from the background, which is not a launch. So the same
+// question is asked again on every return to a home screen with nothing
+// open on it (noticesOn: never in an account's first session).
+let noticesOn = false;
+let noticeAsking = false;
+function homeIdle() {
+  const intro = document.getElementById('ist-intro');
+  return !!box && !document.hidden && !hiveWhole && !inlineGame && !homeOpen && !notePop &&
+    !hl.form && !drag && !hl.drag && !document.querySelector('.ist-sheet-overlay:not([hidden])') &&
+    !(intro && !intro.hidden) && !(window.IstWhatsNew && IstWhatsNew.isOpen());
+}
+let _noticeReturnWired = false;
+function wireNoticeReturn() {
+  if (_noticeReturnWired) return;
+  _noticeReturnWired = true;
+  const back = async () => {
+    if (!noticesOn || noticeAsking || !window.IstEditionNotice || /[?&]sonuclar=/.test(location.search) || !homeIdle()) return;
+    noticeAsking = true;
+    try {
+      const opts = { sb: IstRouter.sb, still: homeIdle };
+      if (await IstEditionNotice.showMonth(opts)) {
+        // The petek behind it is still last month's, from before the app
+        // was put away.
+        if (window.IstProfileCard && IstProfileCard.refreshHive) IstProfileCard.refreshHive();
+      } else await IstEditionNotice.showWeek(opts);
+    } catch (err) { console.warn('the results did not run', err); }
+    noticeAsking = false;
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) back(); });
+  window.addEventListener('focus', back);
+}
+
 async function showNotices() {
   if (!window.IstEditionNotice) return;
   let shown = false;
-  const ask = (/[?&]sonuclar=(ay|hafta)/.exec(location.search) || [])[1];
+  noticeAsking = true;
+  const ask = (/[?&]sonuclar=(ay|hafta|yil)/.exec(location.search) || [])[1];
   try {
     const sb = IstRouter.sb;
-    if (ask) shown = await IstEditionNotice[ask === 'ay' ? 'showMonth' : 'showWeek']({ sb, force: true });
+    if (ask) shown = await IstEditionNotice[ask === 'hafta' ? 'showWeek' : 'showMonth']({ sb, force: true, newYear: ask === 'yil' });
     else shown = await IstEditionNotice.showMonth({ sb }) || await IstEditionNotice.showWeek({ sb });
   } catch (err) { console.warn('the results did not run', err); }
+  noticeAsking = false;
   if (!shown) showEditionNotice();
 }
 
@@ -15084,8 +15165,8 @@ const HIVE_WASH_OUT_MS = 870;
 // ── THE PETEK'S RESET COUNTDOWN ──
 // The whole petek is cleared at the start of every İstanbul month (the
 // first on 1 January), and everybody attaches again. The reset itself is
-// done by hand on the database; this only says how long is left, over the
-// whole petek, just under the top bar (.fb-reset). Ticks once a second
+// the database's (db/hive_month_reset.sql); this only says how long is
+// left, over the whole petek, just under the top bar (.fb-reset). Ticks once a second
 // while the whole petek stands and not otherwise.
 let petekResetTimer = 0;
 function nextPetekReset() {
@@ -15365,7 +15446,7 @@ function setHiveWhole(on) {
 // `held` is true from the first rising frame until the last draining one
 // has gone; the language hold stands off the layer while it is.
 const PETEK_FILL_UP = 450;     // ms, empty -> full
-const PETEK_FILL_DOWN = 300;   // ms, full -> empty
+const PETEK_FILL_DOWN = 600;   // ms, full -> empty
 const petekFill = { held: false, pos: 0, raf: 0 };
 function petekFillTo(on) {
   const btn = document.getElementById('fb-logo-btn');
@@ -15870,6 +15951,7 @@ function mount() {
   // refreshed on -- nothing has been cast yet for it to re-read.
   syncEdition(true);
   wireEditionReturn();
+  wireNoticeReturn();
   buildCast();
   splitNavMarks();  // before paintLanes(): the wave needs its letters
   paintLanes();     // after buildCast: it paints the cast too

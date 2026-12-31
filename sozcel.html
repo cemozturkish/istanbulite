@@ -45,23 +45,25 @@
   <script src="app-update.js?v=1"></script>
   <script src="ist-date.js?v=9"></script>
   <script src="game-storage.js?v=3"></script>
-  <script src="i18n.js?v=56"></script>
+  <script src="i18n.js?v=57"></script>
   <script src="scoreboard.js?v=13"></script>
   <script src="map-ink.js?v=11"></script>
   <script src="palette.js?v=7"></script>
   <script src="avatar.js?v=8"></script>
-  <link rel="stylesheet" href="palette.css?v=25">
-  <link rel="stylesheet" href="ui.css?v=4">
+  <link rel="stylesheet" href="palette.css?v=26">
+  <link rel="stylesheet" href="ui.css?v=5">
   <script src="game-locks.js?v=5" defer></script>
-  <script src="game-help.js?v=10" data-game="sozcel" defer></script>
-  <script src="game-switch.js?v=1" data-game="sozcel" defer></script>
-  <link rel="stylesheet" href="profile-card.css?v=137">
-  <link rel="stylesheet" href="profile-bar.css?v=10" media="(max-width: 768px)">
-  <script src="profile-card.js?v=154" defer></script>
+  <script src="game-feel.js?v=3"></script>
+  <script src="game-rise.js?v=1"></script>
+  <script src="game-help.js?v=11" data-game="sozcel" defer></script>
+  <script src="game-switch.js?v=2" data-game="sozcel" defer></script>
+  <link rel="stylesheet" href="profile-card.css?v=145">
+  <link rel="stylesheet" href="profile-bar.css?v=11" media="(max-width: 768px)">
+  <script src="profile-card.js?v=163" defer></script>
   <script src="sheet.js?v=8"></script>
   <script src="stops.js?v=1"></script>
-  <script src="petek-rings.js?v=3"></script>
-  <link rel="stylesheet" href="petek-rings.css?v=3">
+  <script src="petek-rings.js?v=4"></script>
+  <link rel="stylesheet" href="petek-rings.css?v=4">
   <link rel="stylesheet" href="sheet.css?v=11">
   <style>
     :root {
@@ -962,6 +964,12 @@
     }
     .game-ctrl-btn:hover { background: var(--paper-dark); }
     .game-ctrl-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    /* The speaker stands where the share arrow does until there is a
+       result to share: one place on a line that has no room for both. */
+    #share-btn:disabled { display: none; }
+    #sz-sound:has(+ #share-btn:not(:disabled)) { display: none; }
+    #sz-sound svg { width: 18px; height: 18px; display: block; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    #sz-sound svg .s { fill: currentColor; stroke: none; }
 
     /* Hand-drawn icon variant of .game-ctrl-btn. Same hit box, but the
        circle/border/fill come off so the drawing reads as ink on the
@@ -1807,7 +1815,7 @@
     /* SÖZCÜ. */
     .sr-sz-card { position: relative; background: var(--lit-hi, #fff); border: 2px solid var(--ink); padding: 14px; border-bottom-width: 5px; display: flex; flex-direction: column; gap: 8px; }
     .sr-sz-t { font: 900 1rem/1.2 var(--font-ui); letter-spacing: -0.01em; margin: 0; }
-    .sr-sz-p { font-size: 0.8rem; line-height: 1.4; color: var(--muted); margin: 0; }
+    .sr-sz-p { white-space: pre-line; font-size: 0.8rem; line-height: 1.4; color: var(--muted); margin: 0; }
     .sr-sz-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px; }
     .sr-sz-form input {
       min-width: 0; box-sizing: border-box; padding: 10px 10px 9px; font: 800 16px/1.1 var(--font-ui);
@@ -3061,6 +3069,7 @@
     </div>
     <div class="game-controls">
       <button class="game-ctrl-btn" id="sozcu-task-btn" type="button" aria-label="Sözcü Görevi" title="Sözcü Görevi" style="display:none;">✎</button>
+      <button class="game-ctrl-btn" id="sz-sound" type="button"></button>
       <button class="game-ctrl-btn" id="share-btn" type="button" aria-label="Paylaş" title="Paylaş" disabled>↗</button>
       <button class="game-ctrl-btn icon-btn" id="help-btn" type="button" aria-label="Nasıl oynanır" title="Nasıl oynanır"><img class="ctrl-icon" src="assets/question-mark.png" alt=""></button>
     </div>
@@ -5933,6 +5942,7 @@ function paintEnterReady() {
   btn.classList.toggle('kb-ready', ready);
 }
 
+soundButton(document.getElementById('sz-sound'));   // game-feel.js
 function initKeyboard() {
   const keyboard = document.getElementById('keyboard');
   KEYBOARD_LAYOUT.forEach((row, r) => {
@@ -6023,6 +6033,7 @@ function handleKey(key) {
   if (key === '←') {
     if (currentGuess.length > 0) {
       currentGuess = currentGuess.slice(0, -1);
+      Sfx.play('pass');
       updateDisplay();
     }
   } else if (key === 'GİR') {
@@ -6043,6 +6054,7 @@ function handleKey(key) {
     }
   } else if (currentGuess.length < unlockedCount) {
     currentGuess += key;
+    Sfx.play('tap'); buzz('pick');
     updateDisplay();
     markAsPlayed();
   }
@@ -6052,6 +6064,7 @@ function handleKey(key) {
 // under it, without consuming an attempt. The message clears itself only if
 // nothing else has written over it in the meantime.
 function rejectGuess(message) {
+  Sfx.play('miss'); buzz('miss');
   const board = document.getElementById('syl-board');
   if (board) {
     board.classList.add('shake');
@@ -6273,6 +6286,11 @@ function submitGuess(fullGuess) {
       const box = document.getElementById(`box-${i}`);
       const letter = guessSnap[i];
       if (box) box.className = `letter-box filled ${result[i]}`;
+      // A letter in its place rings, one higher each; the rest only tick.
+      if (result[i] === 'correct') {
+        Sfx.play('gem', revealIndices.slice(0, k).filter(j => result[j] === 'correct').length);
+        Fx.burst(centerOf(box), 'small'); buzz('hit');
+      } else Sfx.play('tick', result[i] === 'present' ? 5 : -5);
 
       const keyBtn = document.getElementById(`key-${letter}`);
       if (keyBtn) {
@@ -6306,6 +6324,7 @@ function submitGuess(fullGuess) {
       document.getElementById('game-message').className = 'game-message win';
       document.getElementById('reset-info').textContent = getTimeUntilNextNight();
       gameOver = true;
+      Sfx.play('win'); buzz('win'); Fx.confetti();
       // Check before inserting — count = 0 means no one has won today yet.
       const firstTier = await checkFirstWinner(dailySeed, userNeighborhood);
       await recordGameResult('sozcel', dailySeed, rowSnap + 1, true, userNeighborhood, guessResults);
@@ -6313,18 +6332,19 @@ function submitGuess(fullGuess) {
       renderStats();
       enableShareButton(true, firstTier);
       // A beat to see the final flip + win message, then the end screen
-      // (THE RESULTS), turned over as it comes in.
-      setTimeout(() => openSozcelResults(true), 1500);
+      // (THE RESULTS), after the climb up the week's board.
+      setTimeout(endSozcel, 1500);
     } else if (rowSnap === 5) {
       document.getElementById('game-message').textContent = `Kelime: ${TARGET_WORD}`;
       document.getElementById('game-message').className = 'game-message lose';
       document.getElementById('reset-info').textContent = getTimeUntilNextNight();
       gameOver = true;
+      Sfx.play('lose'); buzz('miss');
       await recordGameResult('sozcel', dailySeed, 7, false, userNeighborhood, guessResults);
       await saveState();
       renderStats();
       enableShareButton(false);
-      setTimeout(() => openSozcelResults(true), 1500);
+      setTimeout(endSozcel, 1500);
     } else {
       updateDisplay(); // shows the newly-locked letters, clears the rest for the next attempt
       renderHints();
@@ -8287,7 +8307,7 @@ let srPetek = null;           // the drawing, once mounted
 let srData = null;            // { me, members, boards: Map } or 'off'
 let srPromise = null;
 function srEn() { return typeof I18N !== 'undefined' && I18N.lang === 'more_english'; }
-function srL(tr, en) { return srEn() ? en : tr; }
+function srL(tr, en) { return I18N.lines(srEn() ? en : tr); }   // a sentence a line, where .sr-sz-p shows it
 function srUp(t) { return String(t || '').toLocaleUpperCase(srEn() ? 'en' : 'tr-TR'); }
 function srHexDist(q, r) { return (Math.abs(q) + Math.abs(r) + Math.abs(q + r)) / 2; }
 function srMiniHTML(rows) {
@@ -8450,6 +8470,7 @@ function renderSrScore(anim) {
   const ptsBox = document.getElementById('sr-pts-box');
   ptsBox.hidden = pts == null;
   document.getElementById('sr-pts-label').textContent = srL('PUAN', 'POINTS');
+  if (pts != null && srGained != null) pts = srGained;
   document.getElementById('sr-pts').textContent = '+' + (anim ? 0 : (pts || 0));
   document.getElementById('sr-grid').innerHTML = mine ? srMiniHTML(mine.rows) : '';
   return pts;
@@ -8630,6 +8651,17 @@ function srSozcuMsg(text, err) {
 
 // Lays the results out; `animate` is the moment the board has just
 // ended (the score box rises and the points count up).
+// The score climbs and the reader climbs the week's board (game-rise.js),
+// then the results.
+async function endSozcel() {
+  const mine = srMine();
+  srGained = await IstRise.play({ sb, game: 'sozcel', name: 'Sözcel',
+    points: gamePoints(mine.attempts, mine.won) + (mine.won ? firstSolverBonus(lastResultFirstTier) : 0),
+    verdict: !mine.won ? srL('Bu sefer olmadı', 'Not this time') : mine.attempts <= 2 ? srL('Kusursuz!', 'Flawless!')
+      : mine.attempts <= 4 ? srL('Harika!', 'Great!') : srL('Buldun!', 'Got it!') });
+  openSozcelResults(false);
+}
+let srGained = null;   // what the board gave for it, once the climb has said it
 async function openSozcelResults(animate) {
   if (!TARGET_WORD) return;
   const root = document.documentElement;

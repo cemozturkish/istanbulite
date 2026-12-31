@@ -21,12 +21,16 @@
     guncel: async () => { win.__fb.homeStop(1); await settled(); await DRIVE.game('guncel'); },
     'guncel-son': async () => { win.__fb.homeStop(1); await settled(); await DRIVE.game('guncel', 'early'); await until(() => inGame('#gn-results:not([hidden])'), 12000); await wait(3500); },
     ikilem: async () => { await games('ikilem'); await until(() => inGame('#ik-intro.in')); for (let i = 0; i < 6 && inGame('.ik-intro-on'); i++) { await wait(700); inGame('#ii-go').click(); } await wait(900); (await until(() => inGame('#ik-polls button'))).click(); await wait(1500); },
-    tumcel: async () => { await games('tumcel'); await wait(2500); },
-    cengel: async () => { await games('bulmaca'); await wait(2500); },
+    'tumcel-giris': async () => { await games('tumcel'); await until(() => inGame('#gin.in')); await wait(1000); },
+    tumcel: async () => { await games('tumcel'); await until(() => inGame('#gin.in')); await wait(700); inGame('#gin-go').click(); await wait(1800); },
+    'cengel-giris': async () => { await games('bulmaca'); await until(() => inGame('#gin.in')); await wait(1000); },
+    cengel: async () => { await games('bulmaca'); await until(() => inGame('#gin.in')); await wait(700); inGame('#gin-go').click(); await wait(1800); },
   };
   const FILLED = {
     cover_badges: [{ id: 'boga', slot: 0 }], profile_tags: ['kahve', 'eski plaklar', 'balıkçı', 'yürüyüş'],
     profile_prompts: [{ q: 'pazar', a: 'Kadıköy’den vapura binip karşıda kahvaltı.' }],
+    // e0 is the reader's own evening; Ayşe's page, which has the same list, must not draw it.
+    profile_items: [{ t: 'prompt', q: 'pazar', a: 'Kadıköy’den vapura binip karşıda kahvaltı.' }, { t: 'event', id: 'e0' }, { t: 'won', k: 'month:2026-12' }, { t: 'prompt', q: 'cay', a: 'Moda’da en iyi demlenen çayı biliyorum.' }, { t: 'games' }],
   };
 
   // ── The app on one phone ──

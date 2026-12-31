@@ -189,6 +189,15 @@
 }
 .po-head { background: var(--ink); color: var(--po-on); padding: 0 0 18px; }
 .po-head > .po-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+/* A member's own head (headHTML): the hexagon stands centred over the first
+   two badges, its foot in the notch between them. The badges are 56px with
+   10px between (.po-bdg, .po-badges), so that middle is 61px into the row. */
+.po-head-me { --po-bdg-in: 8px; padding: 10px 0 22px; }
+/* Four badges are as wide as the smallest sheet: no step in there. */
+@media (max-width: 340px) { .po-head-me { --po-bdg-in: 0px; } }
+.po-head-me > .po-in { gap: 2px; }
+.po-head-me .ist-pc-cover { margin-left: calc(var(--po-bdg-in) + 61px - var(--ist-cover-frame-w) / 2); }
+.po-head-me .po-badges, .po-head-me .po-badge-say { margin-left: var(--po-bdg-in); }
 .po-band { background: var(--po-line-red); color: var(--po-on); }
 .po-band > .po-in {
   display: flex;
@@ -271,7 +280,7 @@
 .ist-pc-cover-name {
   margin: 2px 0 0;
   color: inherit;
-  font-size: clamp(0.85rem, calc((min(100vw, 552px) - 184px) / (var(--w, 6) * 0.76)), 2rem);
+  font-size: clamp(0.85rem, calc((min(100vw, 552px) - 205px) / (var(--w, 6) * 0.76)), 2rem);
   line-height: 1.04;
   overflow-wrap: anywhere;
 }
@@ -292,22 +301,8 @@
   padding-top: 18px;
   color: var(--ink);
 }
-.po-sec { display: grid; gap: 8px; min-width: 0; }
-/* The avatar's rows: the stepper takes a fixed share of the row so the
-   arrows stand in one column down the box, whatever each part is called. */
-.po-steps .ui-row { padding-right: 8px; }
-.po-step { flex: 0 1 min(13rem, 64%); }
-/* A two-word name takes a second line, no taller than the arrows. */
-.po-step .ui-step-v { white-space: normal; line-height: 1.1; padding: 1px 0 3px; font-size: min(0.9rem, 3.6vw); }
-@media (max-width: 360px) {
-  .po-step { gap: 3px; grid-template-columns: 30px minmax(0, 1fr) 30px; }
-  .po-step .ui-step-btn { width: 30px; }
-  .po-step .ui-step-v { font-size: 3.4vw; }
-  .po-steps .ui-row { gap: 6px; }
-  .po-steps .ui-row-k { letter-spacing: 0.05em; }
-}
-.po-step-lock { display: inline-block; margin-left: 6px; vertical-align: -1px; color: var(--muted); }
-.po-step-lock svg { width: 11px; height: 11px; display: block; }
+.po-sec { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+
 .po-code {
   display: flex;
   align-items: center;
@@ -315,58 +310,118 @@
   gap: 12px;
   padding: 10px 10px 10px 14px;
 }
-/* Kişiselleştir, Kefalet, Ayarlar, in one line. Flex rather than equal
-   columns: "KİŞİSELLEŞTİR" is nearly twice the other two, so each button
-   is as wide as its word plus an even share of what is left. */
-/* The three buttons say which page of the profile this is, so they stand
-   over everything on it (the list of badges too) and stay up while it
-   scrolls: once the head has gone they hold under the sheet's top strip,
-   on a band of the sheet's own paper. `top: 0` is that line, because a
-   sticky box holds inside its scroller's padding. */
-.po-actions {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: flex;
-  gap: 8px;
-  margin: -10px -16px;
-  padding: 10px 16px;
-  background: var(--frame-bg);
-}
-.po-actions .ui-btn {
-  flex: 1 1 auto;
-  width: auto;
-  padding-left: 8px;
-  padding-right: 8px;
-  letter-spacing: 0.06em;
-  font-size: min(0.78rem, 3.1vw);
-  white-space: nowrap;
-}
-@media (max-width: 380px) {
-  .po-actions { gap: 6px; }
-  .po-actions .ui-btn { padding-left: 4px; padding-right: 4px; letter-spacing: 0.03em; }
-}
-/* Three faces and one of them is always up: its button stands pressed
-   down (the pose .ui-btn:active passes through) and inked, like the
-   chosen chip. */
-.po-actions .ui-btn[aria-pressed="true"] {
-  border-bottom-width: 2px;
-  transform: translateY(3px);
-  background: var(--ink);
-  color: var(--lit-hi, #fff);
-}
-/* The way back to the account face. It is a child of the sheet itself
-   (see renderOverlayBody), on the close button's row and at its z-index,
-   so it costs the face no height and nothing scrolls over it. */
-.ist-sheet > .po-back {
+/* ── THE STRIP (renderBar in profile-card.js) ──
+   The row the cross stands on, over whatever face of your own sheet is up:
+   on Profil the ways to Kişiselleştir and Ayarlar, everywhere else "Geri"
+   and what the face is. It never moves and never scrolls away. */
+#profile-overlay-sheet { --po-strip: 54px; }
+.ist-sheet#profile-overlay-sheet::before { height: var(--po-strip); }
+.po-sheet > .ist-sheet-body.profile-overlay-body.profile-overlay-body { padding-top: var(--po-strip); }
+#profile-overlay-sheet .ist-sheet-close { top: 5px; right: 6px; width: 44px; height: 44px; }
+.po-bar {
   position: absolute;
-  top: 10px;
-  left: 14px;
+  top: 0;
+  left: 17px;
+  right: 54px;
+  height: var(--po-strip);
   z-index: 2;
-  height: 32px;
   display: flex;
   align-items: center;
+  gap: 8px;
+  color: var(--lit-hi, #fff);
 }
+.po-bar-b {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 29px;
+  margin: 0;
+  padding: 0 9px;
+  border: 2px solid currentColor;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: 800 0.58rem / 1 var(--font-ui);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The whole height of the strip answers. */
+.po-bar-b::after { content: ''; position: absolute; inset: -12px -3px; }
+.po-bar-b svg { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.po-bar-b:active { background: var(--lit-hi, #fff); color: var(--ink); }
+.po-bar-b:focus-visible { outline: 2px solid var(--po-line-red, #B93631); outline-offset: 2px; }
+.po-bar-back { border-color: transparent; padding: 0 8px 0 0; }
+.po-bar-save { border-color: var(--lit-hi, #fff); background: var(--lit-hi, #fff); color: var(--ink); }
+.po-bar-save:active, .po-bar-save:disabled { opacity: 0.6; }
+/* In the middle of the sheet, not of the bar, which stops short of the cross. */
+.po-bar-t { position: absolute; left: 63px; right: 26px; margin: 0; font: 900 min(1.1rem, 4.5vw) / 1.2 var(--font-ui); letter-spacing: -0.01em; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 340px) {
+  .po-bar { left: 8px; right: 46px; gap: 5px; }
+  .po-bar-b { padding: 0 7px; gap: 4px; letter-spacing: 0.02em; }
+}
+/* A step in comes from the right, a step back from the left. */
+@keyframes po-from { from { translate: var(--from) 0; opacity: 0.2; } }
+.po-from-r > * { --from: 26px; animation: po-from 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+.po-from-l > * { --from: -26px; animation: po-from 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
+.po-page { overflow-x: clip; }
+@media (prefers-reduced-motion: reduce) { .po-from-r > *, .po-from-l > * { animation: none; } }
+
+/* Your own hexagon is a button. Nothing is written on it (the owner's call). */
+.po-av-edit { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.po-av-edit:active { scale: 0.97; }
+.po-av-row { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 10px 14px 10px 10px; border-radius: 0; color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.po-av-looks { flex: none; display: flex; }
+.po-av-looks .ist-pc-cover-picker { width: 38px; --hexframe-stroke: var(--ink); }
+.po-av-looks .ist-pc-cover-picker + .ist-pc-cover-picker { margin-left: 3px; }
+@media (max-width: 350px) { .po-av-looks .ist-pc-cover-picker:nth-child(3) { display: none; } }
+.po-how { margin: 0; color: var(--muted); }
+
+/* ── THE STAGE ── what is being changed, held at the top of its own face
+   while the choices under it scroll. */
+.po-stage { position: sticky; top: 0; z-index: 3; padding-bottom: 14px; }
+.po-head.po-stage > .po-in { justify-items: center; gap: 8px; }
+.po-stage .ist-pc-cover-picker { width: min(150px, 19vh); --hexframe-stroke: var(--po-line-red); }
+.po-stage-say { max-width: 21rem; font-size: 0.85rem; font-weight: 600; line-height: 1.35; text-align: center; white-space: pre-line; }
+/* Room for the longest thing it says, so the choices do not move when one
+   is pressed. */
+.po-stage-say { min-height: 4.1em; }
+.po-stage-say:empty { display: none; }
+@media (max-width: 380px) { .po-stage-say { min-height: 5.5em; } }
+.po-stage .ist-avatar-lock { bottom: 9%; right: calc(50% - 15px); width: 30px; height: 30px; background: var(--ink); color: var(--po-on); }
+.po-stage .ist-avatar-lock svg { width: 17px; height: 17px; }
+span.ist-pc-cover-picker { display: block; }
+.po-wear { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 10px; }
+@media (min-width: 560px) { .po-wear { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.po-wear-o {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 700 0.8rem / 1.2 var(--font-ui);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.po-wear-o .ist-pc-cover-picker { width: min(100%, 92px); --hexframe-stroke: color-mix(in srgb, var(--ink) 35%, transparent); transition: scale 0.14s; }
+.po-wear-o:active .ist-pc-cover-picker { scale: 0.95; }
+.po-wear-o[aria-pressed="true"] .ist-pc-cover-picker { --hexframe-stroke: var(--lit-red, var(--ink-red, #B93631)); scale: 1.06; }
+.po-wear-o[aria-pressed="true"] .po-wear-n { padding: 2px 8px; background: var(--ink); color: var(--lit-hi, #fff); }
+.po-wear-n { padding: 2px 0; }
+.po-wear-o.locked .ist-pc-cover-picker { opacity: 0.45; }
+.po-wear-o.look .ist-pc-cover-picker { opacity: 0.8; --hexframe-stroke: var(--ink); }
+.po-wear-lock { display: inline-block; margin-right: 4px; vertical-align: -1px; }
+.po-wear-lock svg { display: block; width: 12px; height: 12px; }
+.po-tabs .ui-chip { min-width: 0; padding: 12px 4px 11px; font-size: min(0.7rem, 2.9vw); letter-spacing: 0.05em; }
+
 /* On the kefalet face the list has the room the face gives it. */
 .po-sponsored { max-height: none; padding: 6px 14px; }
 .po-msg:empty { display: none; }
@@ -389,7 +444,6 @@
 .po-tags {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 6px;
   margin: 0;
   padding: 0;
@@ -412,15 +466,13 @@
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
-/* On the head the row starts at the left, under the hexagon, and the
-   chips are turned over onto the ink. */
-.po-head .po-tags { justify-content: flex-start; }
-.po-head .po-tag { background: transparent; border-color: var(--po-on); color: var(--po-on); }
+/* A border says "press": on a page that is only read they stand on a tint. */
+li.po-tag:not(:has(.po-tag-x)) { border-color: transparent; background: color-mix(in srgb, var(--ink) 10%, transparent); }
 
 /* ── ROZETLER (badgesRowHTML / badgePickerHTML in profile-card.js) ──
    Four hexagons under the name. An empty one is dashed with a +, on the
-   member's own sheet only; pressed, the list of badges opens under the
-   three buttons. A photo badge is kept in grays; our own drawings take the sheet's
+   member's own sheet only; pressed, the list of badges is a face of its
+   own. A photo badge is kept in grays; our own drawings take the sheet's
    colours. */
 .po-badges { display: flex; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .po-badges button {
@@ -448,8 +500,6 @@
 .po-badges [aria-expanded="true"] .po-bdg-mark .po-bdg-hex path { stroke: var(--po-on); stroke-width: 130; }
 .po-badge-opt.locked:not(:disabled) { cursor: pointer; }
 #po-badge-pick:empty { display: none; }
-#po-badge-pick { scroll-margin-top: 72px; }   /* clear of .po-actions */
-.po-badge-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .po-badge-list { padding: 0; }
 /* The four kinds on one line, at any width. */
 .po-badge-tabs { flex-wrap: nowrap; margin: 2px 0 10px; }
@@ -461,6 +511,7 @@
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
+@media (max-width: 340px) { .po-badge-tabs { gap: 4px; } .po-badge-tabs .ui-chip { padding-left: 2px; padding-right: 2px; letter-spacing: 0; } }
 .po-sign-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 4px; padding: 14px 6px; }
 .po-sign {
   display: grid;
@@ -527,6 +578,7 @@
    a handle, its blocks stand in .po's own column. */
 #po-public { display: contents; }
 .po-line { list-style: none; margin: 4px 0 0; padding: 0; }
+.po-tags + .po-line, .po-tags + #po-public > .po-line { margin-top: 14px; }
 .po-stop { position: relative; padding: 0 0 24px 44px; min-width: 0; }
 .po-stop::before {
   content: '';
@@ -537,7 +589,6 @@
   width: 6px;
   background: var(--ink-red, #B93631);
 }
-.po-stop-note::before { top: 0; }
 .po-stop:last-child { padding-bottom: 4px; }
 .po-stop:last-child::before { content: none; }
 .po-node {
@@ -567,19 +618,20 @@
 /* A milestone's hexagon is a filled one: the one stop on the line that
    was won rather than passed. */
 .po-stop-won .po-node-hex { fill: var(--lit-red, var(--ink-red, #B93631)); }
-/* An evening they put on (eventStopsHTML). One still ahead is pressable
+/* An evening they put on (eventStopHTML). One still ahead is pressable
    and says so with the red arrow after its name. */
-.po-stop[hidden] { display: none; }
-.po-ev { display: block; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+/* A piece's own box: a tint, as the games stand on. */
+.po-tile { box-sizing: border-box; min-width: 0; margin-top: -9px; padding: 11px 13px 13px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+/* A border says "press". */
+.po-ev { display: block; width: 100%; border: 2px solid var(--ink); border-radius: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .po-ev-go { color: var(--ink-red, #B93631); }
-.po-stop-more .po-ev-all { margin-top: -4px; }
 
 /* The day's games, side by side. */
 .po-games { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 9px; }
 /* One game, or a third, takes the whole line rather than leave a hole. */
 .po-game:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .po-games-wait { min-height: 104px; }
-.po-game { display: grid; align-content: space-between; gap: 8px; padding: 9px 10px; min-width: 0; }
+.po-game { display: grid; align-content: space-between; gap: 8px; padding: 10px 11px; min-width: 0; background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .po-game-n { font-size: 0.88rem; font-weight: 800; line-height: 1.25; }
 .po-game-b { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 4px; }
 .po-game-s { font-size: 1.55rem; font-weight: 900; line-height: 1.15; white-space: nowrap; }
@@ -593,47 +645,13 @@
 .po-gg i.c { background: var(--ink); }
 .po-gg i.p { background: var(--lit-red, var(--ink-red, #B93631)); }
 
-/* Their answers, a stack of cards (wireLinePrompts): the top one whole,
-   the feet of those behind it showing under it. Every card lies in the
-   same cell, so all are as tall as the longest and turning them moves
-   nothing. A thrown card runs past the sheet's edge, so the page clips. */
-.po-page { overflow-x: clip; }
-.po-asks { --peek: 9px; }
-.po-asks-in { display: grid; grid-template-columns: minmax(0, 1fr); padding-bottom: calc(var(--peek) * 2); }
-.po-asks[data-n="1"] .po-asks-in { padding-bottom: 0; }
-.po-asks[data-n="2"] .po-asks-in { padding-bottom: var(--peek); }
-.po-ask {
-  grid-area: 1 / 1;
-  position: relative;
-  display: grid;
-  gap: 4px;
-  align-content: start;
-  padding: 12px 14px;
-  z-index: 3;
-  transform-origin: 50% 100%;
-  transition: transform 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.12);
-}
-.po-asks:not([data-n="1"]) .po-ask { touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
-.po-ask[data-at="1"] { z-index: 2; transform: translateY(var(--peek)) scale(0.95); }
-.po-ask[data-at="2"] { z-index: 1; transform: translateY(calc(var(--peek) * 2)) scale(0.9); }
-.po-asks .po-ask.dragging { transition: none; cursor: grabbing; }
-@media (prefers-reduced-motion: reduce) { .po-ask { transition: none; } }
-.po-asks-nav { display: flex; align-items: center; justify-content: flex-end; margin: 0 0 -12px; font-size: 0.8rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.po-asks-nav b { font-weight: inherit; }
-.po-asks-nav button {
-  width: 44px;
-  height: 44px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-size: 1.5rem;
-  line-height: 1;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
+/* A question and its answer are printed in capitals (the owner's call), as
+   the tags are; what is being typed is left as it is typed. An answer
+   carries its own lang (tagLang), which is what decides i → İ or I. */
+.po-ask, .po-pl-caps .po-pl-q, .po-pl-caps .po-pl-a, .po-caps { text-transform: uppercase; }
+.po-pl-caps .po-pl-draft { text-transform: none; }
+/* An answer, beside its hexagon. */
+.po-ask { display: grid; gap: 4px; align-content: start; }
 /* The question small and quiet, the answer large -- the answer is what
    somebody walks up to you about. */
 .po-prompt-q {
@@ -644,22 +662,20 @@
 }
 .po-prompt-a {
   margin: 0;
-  font-size: 1.35rem;
+  font-size: 1.2rem;
   font-weight: 900;
-  line-height: 1.2;
-  letter-spacing: -0.01em;
+  line-height: 1.22;
+  letter-spacing: 0;
   color: var(--ink);
   overflow-wrap: anywhere;
   white-space: pre-line;
 }
 @media (max-width: 380px) {
-  .po-prompt-a { font-size: 1.15rem; }
+  .po-prompt-a { font-size: 1.05rem; }
 }
-/* The editors, on the Kişiselleştir face. At rest they are the tags
-   themselves and three lines; a press unfolds the one pressed. */
-.po-ed-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.po-ed-head .ui-link { padding: 0; }
-.po-tags-ed { justify-content: flex-start; }
+/* The kefil, the last line of the page. */
+.po-kefil { margin: 0; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); font-size: 0.92rem; font-weight: 800; }
+.po-kefil .ui-label { display: inline; margin-right: 6px; }
 .po-tags-ed > li { display: flex; max-width: 100%; }
 button.po-tag { margin: 0; border-radius: 0; font-family: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 /* Dashed: not on the profile yet, press to add. */
@@ -682,7 +698,74 @@ button.po-tag { margin: 0; border-radius: 0; font-family: inherit; text-align: l
 }
 .po-tag-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin: 0; }
 .po-tag-sugg .ui-chip { min-width: 0; letter-spacing: 0.02em; font-size: 0.75rem; }
-/* One prompt at rest: the question small, the answer cut to one line. */
+/* THE PIECES (piecesEditorHTML): an empty place is a dashed hexagon. */
+.po-line-ed { margin-top: 8px; }
+.po-line-ed .po-stop { padding-bottom: 14px; }
+.po-line-ed .po-stop:last-child { padding-bottom: 14px; }
+/* Held, a piece lifts off the rail and is carried (wirePieceDrag). The
+   rail is drawn in one piece meanwhile, so it stays put under them. */
+.po-pl-held { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: pan-y; }
+.po-line-ed { position: relative; }
+.po-dragging .po-stop::before { content: none; }
+.po-dragging::before {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 14px;
+  height: var(--rail, 0);
+  width: 6px;
+  background: var(--ink-red, #B93631);
+}
+.po-dragging .po-stop { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+.po-dragging .po-lifted { z-index: 2; transition: none; cursor: grabbing; }
+.po-dragging .po-lifted.po-landing { transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1); }
+.po-lifted .po-pl, .po-lifted .po-node { transition: scale 0.14s, translate 0.14s, box-shadow 0.14s; }
+.po-lifted:not(.po-landing) .po-pl { scale: 1.02; translate: 0 -4px; box-shadow: 0 8px 0 color-mix(in srgb, var(--ink) 22%, transparent); }
+.po-lifted:not(.po-landing) .po-node { scale: 1.12; translate: 0 -4px; }
+@media (prefers-reduced-motion: reduce) {
+  .po-dragging .po-stop, .po-dragging .po-lifted.po-landing, .po-lifted .po-pl, .po-lifted .po-node { transition: none; }
+}
+.po-line-ed .po-node { top: 2px; }
+.po-stop-off .po-node-hex { stroke: var(--muted); stroke-width: 70; stroke-dasharray: 150 95; }
+.po-stop-off .po-node-i { stroke: var(--muted); }
+/* What is carried, by its grip at once or by the row once held. */
+.po-pl-held:has(.po-grip) { padding-right: 46px; }
+.po-grip { position: absolute; top: 0; right: 0; bottom: 0; width: 44px; touch-action: none; cursor: grab; }
+.po-grip::before { content: ''; position: absolute; top: 50%; left: 13px; width: 18px; height: 12px; translate: 0 -50%; background: linear-gradient(var(--muted) 0 0) 0 0 / 100% 2px, linear-gradient(var(--muted) 0 0) 0 50% / 100% 2px, linear-gradient(var(--muted) 0 0) 0 100% / 100% 2px; background-repeat: no-repeat; }
+/* ── One question a screen (pieceFaceHTML) ── */
+.po-piece { gap: 14px; }
+.po-opts { padding: 0; }
+.po-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.po-opt + .po-opt { border-top: 1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
+.po-opt .po-node { position: static; flex: none; }
+.po-opt-w { flex: 1 1 auto; min-width: 0; }
+.po-opt-w > span { display: block; }
+.po-opt-w .ui-sub { margin-top: 1px; }
+.po-opt-go { flex: none; font-size: 1.3rem; line-height: 1; color: var(--ink-red, #B93631); }
+.po-opt:active { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.po-opt:disabled { cursor: default; }
+.po-opt:disabled > * { opacity: 0.4; }
+.po-opt[aria-current] { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.po-answer { display: grid; gap: 10px; }
+.po-answer textarea { resize: none; line-height: 1.35; font-size: 1.1rem; font-weight: 700; }
+.po-off { justify-self: center; }
+/* One piece at rest: what it is small, what it says cut to two lines. */
 .po-pl {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -700,7 +783,7 @@ button.po-tag { margin: 0; border-radius: 0; font-family: inherit; text-align: l
   -webkit-tap-highlight-color: transparent;
 }
 .po-pl-q { font-size: 0.75rem; font-weight: 700; line-height: 1.25; color: var(--muted); }
-.po-pl-a { font-size: 0.92rem; font-weight: 800; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.po-pl-a { font-size: 0.92rem; font-weight: 800; line-height: 1.25; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .po-pl-empty {
   display: block;
   border: 2px dashed var(--muted);
@@ -710,8 +793,6 @@ button.po-tag { margin: 0; border-radius: 0; font-family: inherit; text-align: l
   font-weight: 700;
 }
 .po-pl-draft { margin-left: 8px; font-size: 0.7rem; font-weight: 700; color: var(--ink-red, #B93631); }
-.po-prompt-ed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px; }
-.po-prompt-ed textarea { resize: none; line-height: 1.35; }
 .po-prompt-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .po-prompt-count { margin-left: auto; font-size: 0.7rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 
@@ -1619,14 +1700,6 @@ html.ist-hive-calling #po-hive-view { visibility: hidden; }
 }
 .ist-avatar-lock svg { width: 10px; height: 10px; display: block; }
 
-/* What the avatar's rows say back: a part that is locked, a save that
-   failed. The house's error note (.ui-note.ui-err); it takes no room
-   until it has something to say. */
-.po-lock-say { margin-top: 8px; }
-.po-lock-say:empty { display: none; }
-.ist-pc-avatar-msg { display: none; }
-.ist-pc-avatar-msg.show { display: block; }
-
 /* "Kefil Olduğu", expandable via native <details>/<summary>: the summary
    is an ordinary row (.ui-row) whether or not there is anybody to list,
    with a mark at its end that says it opens. */
@@ -1896,8 +1969,15 @@ html.ist-hive-calling #po-hive-view { visibility: hidden; }
 .ist-hive-gg-row i + i { margin-left: 1px; }
 .ist-hive-gg-row i.c { background: var(--tile-correct, var(--ink)); }
 .ist-hive-gg-row i.p { background: var(--tile-present, var(--ink-red, #B93631)); }
-/* Güncel's board is squares, as its share is (hiveGuncelGridHTML). */
+/* Güncel's four and Tümcel's guesses are squares, as their shares are. */
 .ist-hive-gg-sq .ist-hive-gg-row i { height: var(--gg-w); clip-path: none; }
+/* Tümcel's four kinds (palette.css), on a plate of paper: one of them is
+   black and would be lost on a dark hexagon. */
+.ist-hive-gg-cat { display: inline-block; padding: 2px; background: var(--lit-hi, #fff); }
+:is(.ist-hive-page .ist-hive-gg-row, .po-gg) i.cat1 { background: var(--cat1); }
+:is(.ist-hive-page .ist-hive-gg-row, .po-gg) i.cat2 { background: var(--cat2); }
+:is(.ist-hive-page .ist-hive-gg-row, .po-gg) i.cat3 { background: var(--cat3); }
+:is(.ist-hive-page .ist-hive-gg-row, .po-gg) i.cat4 { background: var(--cat4); }
 .ist-hive-cell[data-ev] .ist-hive-frame,
 .ist-hive-cell[data-ev] .ist-hive-glow { transition: opacity 0.25s ease; }
 
