@@ -4,7 +4,7 @@
 :root {
   color-scheme: only light;
   --ink: #000; --paper: #fff; --red: #B93631; --muted: #6d6d6d;
-  --sea: #ebebeb; --land: #e3e3e3; --edge: #d4d4d4; --mink: #3d3d3d; --bar: #404040; --own: #737373;
+  --sea: #ebebeb; --land: #e3e3e3; --ground: #c8c8c8; --edge: #d4d4d4; --mink: #3d3d3d; --bar: #404040; --own: #737373;
   --av-paper: #f9f9f9; --av-ink: #181818; --av-ground: #dcdbdb;
 }
 * { box-sizing: border-box; min-width: 0; }
@@ -58,10 +58,10 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 /* ── the maps ── */
 .im-side { fill: var(--mink); fill-rule: evenodd; }
 .im-rim { fill: var(--mink); stroke: var(--mink); stroke-linejoin: miter; stroke-miterlimit: 3; fill-rule: evenodd; }
-.im-face { fill: var(--land); fill-rule: evenodd; }
+.im-face { fill: var(--ground); fill-rule: evenodd; }
 .im-lines { pointer-events: none; }
 .im-lines path { fill: none; stroke-linejoin: miter; stroke-miterlimit: 3; }
-.im-ink { stroke: var(--mink); } .im-edge { stroke: var(--edge); }
+.im-ink { stroke: var(--mink); } .im-edge { stroke: #dedede; }
 
 /* ── the phone ── */
 #fit { margin: 0 auto; }
@@ -76,27 +76,31 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .bar-b { bottom: 0; height: 52px; }
 #ph.far .bar-t, #ph.far .bar-b { background: var(--red); }
 #ph.far .bar-t small { color: #f3cfcd; }
-.logo { position: absolute; left: 50%; bottom: 16px; width: 172px; height: 62px; margin-left: -86px; border: 0; background: none; z-index: 31; padding: 0; }
-.logo i { position: absolute; inset: 0; background: #000; -webkit-mask: url(app/logo-outline-mask.png) center/100% 100% no-repeat; mask: url(app/logo-outline-mask.png) center/100% 100% no-repeat; transition: background .45s; }
-.logo i:first-child { inset: 5.36% 1.92%; background: #fff; -webkit-mask-image: url(app/logo-fill-mask.png); mask-image: url(app/logo-fill-mask.png); }
-#ph.far .logo i { background: #fff; } #ph.far .logo i:first-child { background: var(--red); }
+/* The app's own mark, layer for layer (project.html, nav b.fb-logo-btn): the
+   contour, the filled body, then the strokes of the drawing itself. */
+.logo { position: absolute; left: 50%; bottom: 27px; width: 168px; height: 38.8px; margin-left: -84px; border: 0; background: none; z-index: 31; padding: 0; }
+.logo i { position: absolute; inset: 0; transition: background .45s; }
+.logo i:nth-child(1) { background: rgba(34, 34, 34, .3); clip-path: inset(-20px -20px 25px -20px); -webkit-mask: url(app/logo-outline-mask.png) 64.1% 45.9% / 108.7% 169.1% no-repeat; mask: url(app/logo-outline-mask.png) 64.1% 45.9% / 108.7% 169.1% no-repeat; }
+.logo i:nth-child(2) { background: #fff; -webkit-mask: url(app/logo-fill-mask.png) 77.4% 44.4% / 104.5% 150.9% no-repeat; mask: url(app/logo-fill-mask.png) 77.4% 44.4% / 104.5% 150.9% no-repeat; }
+.logo i:nth-child(3) { background: #000; -webkit-mask: url(app/logo-line-mask.png) 77.4% 44.4% / 104.5% 150.9% no-repeat; mask: url(app/logo-line-mask.png) 77.4% 44.4% / 104.5% 150.9% no-repeat; }
+#ph.far .logo i:nth-child(2) { background: var(--red); } #ph.far .logo i:nth-child(3) { background: #fff; }
 
 .world { position: absolute; inset: 0; }
 #ist, #ilc { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
 #ist > svg, #ilc > svg { position: absolute; left: 0; top: 0; overflow: visible; display: block; }
 .v-land { fill: var(--land); fill-rule: evenodd; } .v-edge { fill: var(--edge); fill-rule: evenodd; pointer-events: none; } .v-ink { fill: var(--mink); fill-rule: evenodd; pointer-events: none; }
 .v-face { fill: var(--land); fill-rule: evenodd; transition: transform .12s; }
-.v-face.own, .im-face.own { fill: var(--own); }
+.v-face.own, .im-face.own { fill: var(--red); }
 .im-face { transition: transform .12s; }
-#ph .v-face.sel, .im-face.sel { fill: var(--red); }
+#ph .v-face.sel:not(.own), .im-face.sel:not(.own) { fill: var(--own); }
 #ph .im-face.down { transform: translateY(9px); } #ph .v-face.down { transform: translateY(6px); }
 .k-face { fill: #e6e6e6; stroke: #cdcdcd; fill-rule: evenodd; stroke-linejoin: round; }
-.k-ad { fill: #9a9a9a; font-weight: 800; text-anchor: middle; pointer-events: none; }
 .m-ad { font-weight: 800; text-anchor: middle; pointer-events: none; fill: #1d1d1d; }
 .m-ad.lt { fill: #fff; paint-order: stroke; stroke: var(--mink); stroke-width: .34em; stroke-linejoin: round; }
 .mark { position: absolute; width: 31px; height: 23px; margin: -11.5px 0 0 -15.5px; pointer-events: none; }
 .mark i { position: absolute; inset: 0; background: var(--red); -webkit-mask: url(app/ist-mark-outline.png) center/contain no-repeat; mask: url(app/ist-mark-outline.png) center/contain no-repeat; }
 .mark i + i { background: #fff; -webkit-mask-image: url(app/ist-mark-letters.png); mask-image: url(app/ist-mark-letters.png); }
+.mark.own i { background: #000; } .mark.own i + i { background: #fff; }
 .mark b { position: absolute; right: -7px; top: -6px; min-width: 14px; height: 14px; border-radius: 7px; background: #000; color: #fff; font-size: 9px; line-height: 14px; text-align: center; }
 
 .hx { position: absolute; left: 0; top: 0; width: 86px; height: 99.3px; border: 0; padding: 0; background: none; will-change: transform, opacity; }

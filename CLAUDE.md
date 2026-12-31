@@ -302,6 +302,9 @@ on each, so on the map it goes from the ilçe to İstanbul).
 - A member's mahalle is seen only by members of the same ilçe; everybody else sees the ilçe.
 - No looking into another ilçe. (The simulation still lists that ilçe's evenings when it is pressed on the
   İstanbul map, as the app does today. That reading is ours, not something the owner said.)
+- The bar's second line is the mahalle on the ilçe screen and the ilçe everywhere else, never both.
+- The member's own ilçe on the İstanbul map, and own mahalle on the ilçe screen, are red.
+- The open ilçe is a light gray, a clear step darker than the ones round it, and those carry no name.
 - An evening cannot be opened to a whole ilçe: the furthest a plan goes is still Koloni.
 
 What is known already:

@@ -134,25 +134,25 @@
   const ph = $('#ph');
   ph.innerHTML = '<div class="world"><div id="ist"></div><div id="ilc"></div><div id="pet"></div></div><div class="gcap"></div><div class="games"></div>' +
     '<div class="adds"></div><div class="rail" role="navigation" aria-label="Katlar"></div><div class="drw"></div><div id="ek"></div>' +
-    '<div class="bar-t"><div id="who"></div><div>5 OCAK<small>SALI</small></div></div><div class="bar-b"></div><button type="button" class="logo" aria-label="İstanbulite"><i></i><i></i></button>';
+    '<div class="bar-t"><div id="who"></div><div>5 OCAK<small>SALI</small></div></div><div class="bar-b"></div><button type="button" class="logo" aria-label="İstanbulite"><i></i><i></i><i></i></button>';
   const E = Object.fromEntries([['ist', '#ist'], ['ilc', '#ilc'], ['pet', '#pet'], ['gcap', '.gcap'], ['games', '.games'], ['adds', '.adds'], ['rail', '.rail'], ['drw', '.drw'], ['ek', '#ek'], ['who', '#who']].map(([k, s]) => [k, $(s, ph)]));
 
-  const mark = (x, y, n) => '<span class="mark" style="left:' + x + 'px;top:' + y + 'px"><i></i><i></i>' + (n > 1 ? '<b>' + n + '</b>' : '') + '</span>';
+  const mark = (x, y, n, own) => '<span class="mark' + (own ? ' own' : '') + '" style="left:' + x + 'px;top:' + y + 'px"><i></i><i></i>' + (n > 1 ? '<b>' + n + '</b>' : '') + '</span>';
+  // The reader's own ilçe is red, so its mark hangs under it and leaves the red in sight.
   function drawIst() {
     E.ist.innerHTML = '<svg width="' + 1080 * S0 + '" height="' + 1920 * S0 + '" viewBox="0 0 1080 1920"><path class="v-land" d="' + IST.land + '"/><path class="im-side" d="' + IST.ink + '" style="pointer-events:none"/>' +
       IST.districts.map(d => '<path class="v-face' + (d.id === home.ilce && first !== 1 ? ' own' : '') + '" data-i="' + d.id + '" d="' + d.d + '"/>').join('') +
       '<path class="v-edge" d="' + IST.edge + '"/><path class="v-ink" d="' + IST.ink + '"/></svg>' +
-      (first ? '' : Object.keys(DIST).filter(reachable).map(id => { const n = events(id).length, d = IST.districts.find(q => q.id === id), x = d.cx * S0, scr = X0 + x; return n ? mark(Math.max(18 - X0, Math.min(375 - X0, x)), d.cy * S0, n) : ''; }).join(''));
+      (first ? '' : Object.keys(DIST).filter(reachable).map(id => { const n = events(id).length, d = IST.districts.find(q => q.id === id), x = d.cx * S0, scr = X0 + x; return n ? mark(Math.max(18 - X0, Math.min(375 - X0, x)), d.cy * S0 + (id === home.ilce ? 19 : 0), n, id === home.ilce) : ''; }).join(''));
   }
   // An ilçe in the room between the bars and the drawer.
   const ROOM = () => (first ? { x: 196, y: 400, w: 352, h: 470 } : { x: 217, y: 330, w: 322, h: 358 });
   let ki = 1;
   function drawIlce() {
-    const il = ILCE[open], R = ROOM(), as = parts(open), mine = open === home.ilce && !first ? homeArea().id : null;
+    const il = ILCE[open], R = ROOM(), as = parts(open), mine = open === home.ilce && (!first || first === 3) ? homeArea().id : null;
     ki = Math.min(R.w / il.w, R.h / il.h);
     const evn = {}; if (!first) events(open).forEach(e => { (evn[e.m] = evn[e.m] || []).push(e); });
-    const around = il.yakin.map(([id]) => { const [gx, gy, k] = il.geo; return '<path class="k-face" data-i="' + id + '" stroke-width="' + 2 / ki + '" d="' + H.d(MAP.komsu[id].map(r => r.map((v, i) => Math.round((v - (i % 2 ? gy : gx)) * k)))) + '"/>'; }).join('') +
-      il.yakin.map(([id, x, y, r]) => { const f = Math.min(10.5, 2 * r * ki / (ILCE[id].ad.length * 0.62)); return f < 6 ? '' : '<text class="k-ad" x="' + x + '" y="' + (y + 4 / ki) + '" font-size="' + f / ki + '">' + esc(up(ILCE[id].ad)) + '</text>'; }).join('');
+    const around = il.yakin.map(([id]) => { const [gx, gy, k] = il.geo; return '<path class="k-face" data-i="' + id + '" stroke-width="' + 2 / ki + '" d="' + H.d(MAP.komsu[id].map(r => r.map((v, i) => Math.round((v - (i % 2 ? gy : gx)) * k)))) + '"/>'; }).join('');
     const label = (a) => {
       const r = a.c[2] * ki, name = up(a.ad), w = name.split(' '), cut = [[name]];
       for (let i = 1; i < w.length; i++) cut.push([w.slice(0, i).join(' '), w.slice(i).join(' ')]);
@@ -163,7 +163,7 @@
       return ls.map((l, i) => '<text class="m-ad' + (hot ? ' lt' : '') + '" x="' + a.c[0] + '" y="' + (y0 + i * f * 1.08 / ki) + '" font-size="' + f / ki + '">' + esc(l) + '</text>').join('');
     };
     E.ilc.innerHTML = '<svg width="' + il.w * ki + '" height="' + il.h * ki + '" viewBox="0 0 ' + il.w + ' ' + il.h + '">' + around + H.svg(il) + as.map(label).join('') + '</svg>' +
-      Object.entries(evn).map(([m, es]) => { const a = as.find(q => q.id === m); return a ? mark(a.c[0] * ki, a.c[1] * ki - Math.min(8, a.c[2] * ki * 0.3), es.length) : ''; }).join('');
+      Object.entries(evn).map(([m, es]) => { const a = as.find(q => q.id === m); return a ? mark(a.c[0] * ki, a.c[1] * ki - Math.min(8, a.c[2] * ki * 0.3), es.length, a.id === mine) : ''; }).join('');
     $$('.im-face', E.ilc).forEach(f => { f.classList.toggle('own', f.dataset.m === mine); f.classList.toggle('sel', f.dataset.m === sel); });
   }
   let cells = [];
@@ -221,9 +221,9 @@
     const s = screen(), k = S.duzen, h = homeArea();
     ph.classList.toggle('far', far && !first);
     const w = picked || { ...ME, ilce: home.ilce, mAd: h.ad, me: true };
-    E.who.innerHTML = first && first < 3 ? 'UĞUR<small>HOŞ GELDİN</small>' : picked ? '<span class="pick">' + esc(up(whence(w) + ' ' + w.ad)) + '</span><small>BAS, PROFİLİNİ GÖR</small>' : esc(up(w.ad)) + '<small>' + esc(up(w.mAd + ', ' + ILCE[w.ilce].ad)) + '</small>';
+    E.who.innerHTML = first && first < 3 ? 'UĞUR<small>HOŞ GELDİN</small>' : picked ? '<span class="pick">' + esc(up(whence(w) + ' ' + w.ad)) + '</span><small>BAS, PROFİLİNİ GÖR</small>' : esc(up(w.ad)) + '<small>' + esc(up(s === 'ilce' || first ? w.mAd : ILCE[w.ilce].ad)) + '</small>';
     const tabs = k === 'yol' ? ['ist', 'ilce', 'petek', 'oyun'] : [far && floor === 0 ? 'ist' : 'ilce', 'petek', 'oyun'];
-    const word = (t) => ({ ist: 'İSTANBUL', ilce: up(ILCE[home.ilce].ad), petek: 'PETEK', oyun: 'OYUN' }[t]);
+    const word = (t) => ({ ist: 'İSTANBUL', ilce: 'İLÇEN', petek: 'PETEK', oyun: 'OYUN' }[t]);
     E.rail.innerHTML = tabs.map((t, i) => '<button type="button" data-f="' + i + '" class="' + (i === floor ? 'on' : '') + '" aria-label="' + esc(word(t)) + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICON[t] + '</svg>' + (i === floor ? '<span>' + esc(word(t)) + '</span>' : '') + '</button>').join('');
     E.rail.classList.remove('quiet'); clearTimeout(hush); hush = setTimeout(() => E.rail.classList.add('quiet'), 2200);
     E.adds.innerHTML = ['not', 'plan'].map(t => '<button type="button" data-add="' + t + '" class="' + (form && !!form.not === (t === 'not') ? 'on' : '') + '">' + (t === 'not' ? 'NOT EKLE +' : 'ETKİNLİK EKLE +') + '</button>').join('');
