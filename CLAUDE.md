@@ -322,8 +322,16 @@ opening that has the logo pressed once out and once back. None of the four is ap
   between them, whichever mahalle the event is in. Swiped, the cards are one strip under the finger.
 - **The petek under an event is always the reader's own**, everybody where they always stand, with their
   avatars; an event only changes its colours (red going, black not, faint not asked). A member is to learn it by
-  heart for the month. If the kefil stands a ring further out, that ring is let in too. Nobody else's petek is
-  ever shown because of an event. (The app shows the KEFİL's petek today, `setHiveFocus`: that changes with this.)
+  heart for the month. Nobody else's petek is ever shown because of an event. (The app shows the KEFİL's petek
+  today, `setHiveFocus`: that changes with this.)
+- **A kefil further out than the reader's own petek is shown by the WAY to them and nobody else**: the reader, the
+  members in between, the kefil. It says how the reader is connected to whoever is putting the evening on. Who
+  else is going is not shown, and a member on the way who is not on the reader's own petek has no answer on them:
+  an evening is chosen for itself, never for which stranger said they are coming.
+  Tried beside it in the simulation, for the owner to compare: the reader's whole petek with the way coming out
+  of it. Our own addition, not decided: a line at the foot, "Aranızda Elif var / Peteğinden 2 kişi gidiyor".
+  Still open: what the kefil of an evening sees (they need to know who is coming), and a very long way, which
+  gets small.
 - What it means for a newcomer: with nobody on their petek there is no member's event to see, only what is open
   to everybody.
 - On the ilçe screen that card is swiped through every event of the ilçe, soonest first. Over İstanbul it is

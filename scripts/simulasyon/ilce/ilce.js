@@ -21,11 +21,12 @@
   /* ── what can be chosen ── */
   const SEG = {
     yazi: [['var', 'Var'], ['yok', 'Yok']],
+    kimler: [['yol', 'Yalnız yol'], ['petek', 'Peteğim ve yol']],
     zaman: [['ilk', 'İlk günler'], ['ay', 'Bir ay sonra'], ['dolu', 'Kalabalık']],
   };
   const KEY = 'ist-ilce-sim-1';
   let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* private window */ }
-  const S = { zaman: kept.zaman || 'ay', yazi: 'var' };
+  const S = { zaman: kept.zaman || 'ay', yazi: 'var', kimler: 'yol' };
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...kept, zaman: S.zaman })); } catch (e) { /* the page works without it */ } };
 
   /* ── who and what is in the city: made up, the same every time ── */
@@ -55,15 +56,26 @@
   const DAYS = ['ÇAR', 'PER', 'CUM', 'CMT', 'PZR'], HOURS = ['11:00', '14:00', '19:00', '19:30', '20:30'];
   const evs = {};
   // An event is read because its kefil is on the reader's own petek: beside
-  // them mostly, sometimes a ring further, and then it had to be opened that
-  // far. On the first days there is nobody, so all there is, is open to all.
+  // them mostly, sometimes further, and then it had to be opened that far.
+  // On the first days there is nobody, so all there is, is open to all.
   function host(r) {
-    const x = r(), at = (n) => colony().filter(c => c.p && c.ring === n), ring = x < 0.6 ? 1 : x < 0.88 ? 2 : 3;
+    const x = r(), at = (n) => colony().filter(c => c.p && (n < 3 ? c.ring === n : c.ring > 2) && wayTo(c)), ring = x < 0.5 ? 1 : x < 0.72 ? 2 : 3;
     const c = [ring, 1].map(at).filter(a => a.length).map(a => pick(r, a))[0];
     return c ? { kefil: c, reach: c.ring === 1 ? pick(r, [1, 2]) : c.ring === 2 ? 2 : 99 } : { reach: 99 };
   }
+  // How the reader and a kefil are connected: from one member to the one beside
+  // them, the shortest way there is, and of two as short the straighter one.
+  const beside = (c, all) => DIRS.map(([q, r]) => all.get((c.q + q) + ',' + (c.r + r))).filter(Boolean);
+  function wayTo(k) {
+    const all = new Map(colony().filter(c => c.p).map(c => [c.q + ',' + c.r, c])), far = new Map([[k, 0]]), me = all.get('0,0');
+    for (const c of far.keys()) for (const n of beside(c, all)) if (!far.has(n)) far.set(n, far.get(c) + 1);
+    if (!far.has(me)) return null;
+    const off = (c) => Math.abs(c.x * k.y - c.y * k.x - me.x * (k.y - c.y) + me.y * (k.x - c.x)), way = [me];
+    for (let c = me; c !== k;) way.push(c = beside(c, all).filter(n => far.get(n) === far.get(c) - 1).sort((a, b) => off(a) - off(b))[0]);
+    return way;
+  }
   function events(id) {
-    const key = id + S.zaman + home.ilce; if (!evs[key]) {
+    const key = id + S.zaman + home.ilce + home.m; if (!evs[key]) {
       const r = rnd('e' + id + S.zaman), mine = id === home.ilce, as = parts(id).filter(a => a.c[2] > 34);
       const n = { ilk: mine ? 1 : r() < 0.22 ? 1 : 0, ay: mine ? 4 : r() < 0.5 ? 1 + Math.floor(r() * 2) : 0, dolu: mine ? 9 : 2 + Math.floor(r() * 5) }[S.zaman], used = new Set();
       evs[key] = Array.from({ length: n }, (_, i) => { let t; do t = pick(r, WHAT); while (used.has(t) && used.size < WHAT.length); used.add(t); const a = pick(r, as), d = Math.min(4, Math.floor(i * 5 / n)); return { id: key + i, t, m: a.id, mAd: a.ad, ilce: id, d, h: pick(r, HOURS), ...host(r) }; }).sort((a, b) => a.d - b.d);
@@ -224,7 +236,8 @@
   // An open event: a strip of cards at the top, one per event, and under the
   // map THE READER'S OWN PETEK. It is always theirs, everybody standing where
   // they always stand, so it is learnt once; an event only changes its
-  // colours. When the kefil stands further out it lets that ring in too.
+  // colours. When the kefil stands further out, the members on the way to them
+  // are drawn and nobody else: how the reader is connected to this evening.
   // Nobody else's petek is ever shown because of an event.
   const WIDE = 341, HEXY = 588;
   let gst = [], strip = '', pos = 0, glide = 0, moving = false;
@@ -237,9 +250,9 @@
         return '<div class="cd" data-t="' + i + '" style="left:' + i * WIDE + 'px"><div class="et"><time><small>' + DAYS[e.d] + '</small>' + e.h + '</time><div><b>' + esc(e.t) + '</b><span>' + esc(e.mAd + ', ' + ILCE[e.ilce].ad) + '</span><small>' + (e.mine ? 'SENİN ETKİNLİĞİN' : e.kefil ? 'KEFİL: ' + esc(up(e.kefil.p.ad)) : 'HERKESE AÇIK') + '</small></div>' +
           '<div class="xn"><button type="button" class="x" data-x aria-label="Kapat">×</button>' + (es.length > 1 ? '<span>' + (i + 1) + ' / ' + es.length + '</span>' : '') + '</div></div>' + (e.mine ? '' : '<div class="yn">' + b('go', 'GİDİYORUM') + b('no', 'GİTMİYORUM') + '</div>') + '</div>'; }).join('') + '</div>';
     }
-    const c = colony().filter(x => x.ring < 4 && (x.p || x.ring === 1));
+    const way = new Set(es.flatMap(e => e.kefil ? wayTo(e.kefil) : [])), c = colony().filter(x => x.ring < 2 || way.has(x) || (x.p && x.ring === 2 && es.some(e => e.mine)));
     E.gst.innerHTML = '<div class="gin">' + c.map((x, i) => x.p ? '<button type="button" class="gx" data-g="' + i + '" aria-label="' + esc(x.p.ad) + '">' + face(x.p) + '<em>' + esc(up(x.p.me ? 'Sen' : x.p.ad)) + '<small>KEFİL</small></em></button>' : '<span class="gx g-bos">' + HEX + '</span>').join('') + '</div><p class="sum"></p>';
-    gst = c.map((x, i) => ({ ...x, el: E.gst.firstChild.children[i] }));
+    gst = c.map((x, i) => ({ ...x, cell: x, el: E.gst.firstChild.children[i] })); gst.forEach(x => x.el.style.setProperty('--n', x.ring));
     paintEvent(); track();
   }
   // Who said what: the same every time for one event and one person.
@@ -252,12 +265,23 @@
     const v = rnd('cevap' + e.id + x.q + ',' + x.r)(); return v < 0.42 ? 'go' : v < 0.56 ? 'no' : 'none';
   }
   function paintEvent() {
-    const e = markEvents()[mk.i], R = e.mine ? Math.min(2, e.reach) : e.kefil ? e.kefil.ring : 1, n = { go: 0, no: 0, none: 0 };
+    const e = markEvents()[mk.i], n = { go: 0, no: 0, none: 0 }, way = e.kefil && e.kefil.ring > 1 ? wayTo(e.kefil) : null;
+    const shown = (x) => (way && way.includes(x.cell)) || (e.mine ? x.ring <= Math.min(2, e.reach) : x.ring < 2 && (!way || S.kimler === 'petek'));
     $$('.cd', E.card).forEach((c, i) => { c.classList.toggle('on', i === mk.i); });
     $$('[data-go]', E.card).forEach(b => b.classList.toggle('on', going.has(b.dataset.go))); $$('[data-no]', E.card).forEach(b => b.classList.toggle('on', nogo.has(b.dataset.no)));
-    for (const x of gst) { const st = x.p ? answer(x, e) : 'bos', off = x.ring > R; x.el.className = 'gx g-' + st + (off ? ' off' : ''); if (!off && st !== 'out' && x.p) n[st === 'kefil' ? 'go' : st]++; }
-    E.gst.firstChild.className = 'gin r' + R; E.gst.firstChild.style.transform = 'translate(196.5px,' + HEXY + 'px) scale(' + [1, 1, 0.74, 0.54][R] + ')';
-    E.gst.lastChild.innerHTML = '<b class="s-go">' + n.go + ' GİDİYOR</b><b class="s-no">' + n.no + ' GİTMİYOR</b><b>' + n.none + ' CEVAP YOK</b>';
+    for (const x of gst) {
+      const on = shown(x); let st = x.p ? answer(x, e) : 'bos';
+      // A stranger on the way is only that. What they answered is not said.
+      if (way && st !== 'kefil' && (x.ring > 1 || (st === 'out' && way.includes(x.cell)))) st = 'ara';
+      x.el.className = 'gx g-' + st + (on ? '' : ' off'); if (on && x.p && st in n) n[st]++; if (on && st === 'kefil') n.go++;
+    }
+    // What is drawn fills the room under the card; the reader's own petek never moves.
+    const at = gst.filter(shown).map(x => [67 * (x.q + x.r / 2), 58 * x.r]), lim = (i) => { const v = at.map(a => a[i]); return [Math.min(...v), Math.max(...v)]; }, [x0, x1] = lim(0), [y0, y1] = lim(1);
+    const k = Math.min(1, 361 / (x1 - x0 + 63), 192 / (y1 - y0 + 73)), g = E.gst.firstChild;
+    g.style.transform = 'translate(' + (196.5 - (x0 + x1) / 2 * k) + 'px,' + (HEXY - (y0 + y1) / 2 * k) + 'px) scale(' + k + ')'; g.style.setProperty('--fs', Math.min(13, 10 / k) + 'px'); g.dataset.way = way ? way.length - 1 : 0;
+    const mid = way ? way.length - 2 : 0, mine = way ? colony().filter(x => x.p && x.ring === 1 && answer(x, e) === 'go').length : 0;
+    E.gst.lastChild.innerHTML = (way ? '<b class="s-no">' + (mid === 1 ? 'ARANIZDA ' + esc(up(way[1].p.ad)) + ' VAR' : 'ARANIZDA ' + mid + ' KİŞİ VAR') + '</b>' : '') +
+      (way ? (mine ? '<b class="s-go">PETEĞİNDEN ' + mine + ' KİŞİ GİDİYOR</b>' : '') : '<b class="s-go">' + n.go + ' GİDİYOR</b><b class="s-no">' + n.no + ' GİTMİYOR</b><b>' + n.none + ' CEVAP YOK</b>');
   }
   // The event in the middle of the strip is the one the map and the petek speak of.
   function setEvent(i) {
@@ -366,7 +390,7 @@
     // The guest list pops outwards from the kefil, a step after the card.
     show(E.card, ramp(0.15, 0.6, p.ev), true); E.card.style.transform = 'translateY(' + (p.ev - 1) * 40 + 'px)';
     E.gst.style.visibility = p.ev > 0.02 ? 'visible' : 'hidden'; if (E.gst.lastChild) E.gst.lastChild.style.opacity = ramp(0.7, 1, p.ev);
-    for (const g of gst) { const k = ramp(0.2 + 0.18 * g.ring, 0.6 + 0.13 * g.ring, p.ev); g.el.style.transform = 'translate(' + (67 * (g.q + g.r / 2) - 31.5) + 'px,' + (58 * g.r - 36.4) + 'px) scale(' + k + ')'; g.el.style.pointerEvents = k > 0.8 && g.p ? '' : 'none'; }
+    for (const g of gst) { const k = ramp(0.2 + 0.1 * g.ring, 0.6 + 0.08 * Math.min(5, g.ring), p.ev); g.el.style.transform = 'translate(' + (67 * (g.q + g.r / 2) - 31.5) + 'px,' + (58 * g.r - 36.4) + 'px) scale(' + k + ')'; g.el.style.pointerEvents = k > 0.8 && g.p ? '' : 'none'; }
     if (first) { show(E.adds, 0); show(E.drw, 0); show(E.games, 0); }
     show(E.rail, first ? 0 : form ? 0.15 : 1 - p.ev); E.rail.classList.toggle('off', !!(first || form || mk));
   }
@@ -494,6 +518,8 @@
     for (const [k, list] of Object.entries(SEG)) $('#s-' + k).innerHTML = list.map(([v, t]) => '<button type="button" role="radio" aria-checked="' + (S[k] === v) + '" data-v="' + v + '">' + t + '</button>').join('');
   }
   function choose(id, v) {
+    // Whose hexagons stand under an event is compared on the event that is open.
+    if (id === 'kimler') { S.kimler = v; segs(); if (mk) return paintEvent(); goFloor(0); const m = $('.mark', E.ilc); return m && m.click(); }
     S[id] = v; mk = null; first = 0; sel = null; look = null; form = null; picked = null; open = home.ilce;
     keep(); segs(); redraw();
   }
