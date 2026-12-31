@@ -280,6 +280,38 @@ live here. Each group gets things of its own later. An older thought about visit
 
 Do not build any of this until the owner asks for it.
 
+### Next idea: the ilçe, a level of its own (noted 31 December 2026, nothing built in the app)
+
+People the owner does not know have started to use the app, and it has to explain itself to them. A
+friend's advice, and the owner's: Istanbulites love their own ilçe, like to stay in it and to put
+up their own evenings there, so beside the İstanbul everybody sees there should be **the member's own
+ilçe, cut into its mahalles** ("Cihangir'den Uğur" rather than "Beyoğlu'ndan Uğur"). The bar with it:
+smoother and plainer than today, for somebody nobody has explained it to.
+
+**It is being decided on a simulation, not in the app** (`scripts/simulasyon/ilce/`: build.cjs, then
+serve the folder). A phone drawn from scratch with four arrangements of the screens, how full the app
+is, a stranger's first opening (press your ilçe, press your mahalle), and six open questions. Do not
+build any of it in the app until the owner has answered them:
+
+1. Where it stands: a stop of its own between İstanbul and the petek (suggested; the logo then only ever
+   means "everybody"), the logo as near / far on every floor, or two buttons on the map. The owner is not
+   sure of the logo opening a second version of every floor either.
+2. Which screen opens first. Suggested: the ilçe until somebody stands beside the member, then the petek.
+3. Official mahalles or the names people say (Taksim and Moda are not official mahalles). Suggested: the
+   names people say.
+4. Who sees a member's mahalle. Suggested: only their own ilçe; everybody else goes on seeing the ilçe.
+5. Whether another ilçe can be looked into. Suggested: yes, as a guest who cannot write there.
+6. How an evening opened to a whole ilçe goes out. Suggested: past the admin first, for the first months.
+
+What is known already:
+- `scripts/make-ilce-maps.py` draws all 39 ilçe and their 964 mahalles in the İstanbul map's hand, from
+  Overture / OpenStreetMap borders. **ODbL: wherever they are shown the page owes "© OpenStreetMap"**
+  (in the app, a line in Ayarlar or on `gizlilik.html`). Its `SEMT` list is a draft for three ilçe that
+  nobody who lives there has read.
+- `public.mahalles` has rows for 12 ilçe only, and `profiles` has no mahalle column.
+- Seven ilçe are not on the phone's İstanbul drawing at all and a few more are cut by its edge, so signing
+  up by pressing the map needs another way in for them.
+
 ### Platform priority: the app comes first
 
 At least at first, ~90% of users will use the **iOS App Store app** (the Capacitor wrapper). That
@@ -5172,6 +5204,9 @@ query or RPC the home screen makes needs its answer in `sim-db.js`.
 (all 775 take about ten minutes) and `shots/olcum.json`, the text found cut off or too small. Pressing a
 picture opens the live app at that size. `BAD` in telefonlar.js is the list of what was
 found broken and how it stands now (its page is called "Düzelen yerler"); something newly broken goes to its top. Chromium draws it, not WebKit. Shoot `se1,se3` after changing a screen.
+
+**`ilce/` in the same folder is a different thing**: a phone drawn from scratch to decide where an ilçe screen
+should stand (see "Next idea: the ilçe"). It shows nothing of the real app and needs no rebuild when the app changes.
 
 ### Onboarding — first-time intros, not a tour (`onboarding.js` + `.css`)
 
