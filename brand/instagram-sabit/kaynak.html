@@ -132,7 +132,9 @@ function petek() {
 // Boğaz and drawn apart the way the app's own home screen opens them. Sized
 // so the whole Karadeniz coast stands under the rule (TOP), and opened until
 // each shore's far end is on the outer edge of the picture.
-const K = 1.3, MAP_TOP = 34;
+// ?alcak: the owner's own sketch -- the two shores smaller and lower, the whole
+// coast under the week, open sea between them behind the weekly post.
+const [K, MAP_TOP] = location.search.includes('alcak') ? [1.05, 348] : [1.3, 34];
 const map = (d) => {
   const k = K, apart = (3240 - 2119 * k) / 2, cut = d.divide.map(p => p.join(' ')).join('L');
   const shore = (id, far, dx) => `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${MAP_TOP - d.bounds[1] * k}) scale(${k})"><g clip-path="url(#${id})">
