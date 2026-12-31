@@ -280,6 +280,75 @@ live here. Each group gets things of its own later. An older thought about visit
 
 Do not build any of this until the owner asks for it.
 
+### Next idea: the ilçe, a level of its own (noted 31 December 2026, nothing built in the app)
+
+People the owner does not know have started to use the app, and it has to explain itself to them. A
+friend's advice, and the owner's: Istanbulites love their own ilçe, like to stay in it and to put
+up their own evenings there, so beside the İstanbul everybody sees there should be **the member's own
+ilçe, cut into its mahalles** ("Cihangir'den Uğur" rather than "Beyoğlu'ndan Uğur"). The bar with it:
+smoother and plainer than today, for somebody nobody has explained it to.
+
+**It is being decided on a simulation, not in the app** (`scripts/simulasyon/ilce/`: build.cjs, then
+serve the folder): a phone drawn from scratch, how full the app is, and a stranger's first opening
+(press your ilçe, press your mahalle). Do not build any of it in the app until the owner says so.
+
+**The logo zooms out (the owner's choice, 31 December 2026).** Three floors as today, and on every one of them
+the logo goes between what is the member's own and what is everybody's: ilçe / İstanbul, petek / koloni, their
+petek's results / everybody's. It beat giving the ilçe a stop of its own, which left four floors and only two
+the logo did anything on. A change of floor keeps the distance the reader is at.
+
+**Still open: how a member learns that the logo is pressed for this.** The owner wants it tied to one idea, going
+back and forth between your own petek and İstanbul, and likes the bars' colour changing with it. The
+simulation tries four things at once: the same zoom on every floor, the bars red only when far, the two ends
+written either side of the logo (İLÇEN / İSTANBUL, PETEĞİN / KOLONİ; they can be switched off), and a first
+opening that has the logo pressed once out and once back. None of the four is approved yet.
+
+**Decided by the owner, each "for now" (31 December 2026):**
+- The app opens on the petek.
+- Official mahalle names, not the names people use for a semt.
+- A member's mahalle is seen only by members of the same ilçe; everybody else sees the ilçe.
+- No looking into another ilçe. (The simulation still lists that ilçe's evenings when it is pressed on the
+  İstanbul map, as the app does today. That reading is ours, not something the owner said.)
+- The bar's second line is the mahalle on the ilçe screen and the ilçe everywhere else, never both.
+- **Red is only for what is pressed.** The member's own ilçe on the İstanbul map, and own mahalle on the ilçe
+  screen, are dark gray (they were red for a day). Either way the place's own half of its borders goes a step
+  darker in its own colour, dark red or darker gray; the black lines stay.
+- The open ilçe is a light gray, a clear step darker than the ones round it, and those carry their names faintly.
+- The mahalles carry no names on the map: pressed, one says its own.
+- An "ist" mark is pressed itself, on both maps. It never moves: it is black, and red while its event is the
+  one that is open. On the mahalles a mark is often bigger than the place it stands on, so it can never be only
+  a drawing.
+- An open event is its card at the top and **the reader's own petek** at the foot, and the map stands still
+  between them, whichever mahalle the event is in. Swiped, the cards are one strip under the finger.
+- **The petek under an event is always the reader's own**, everybody where they always stand, with their
+  avatars; an event only changes its colours (red going, black not, faint not asked). A member is to learn it by
+  heart for the month. Nobody else's petek is ever shown because of an event. (The app shows the KEFİL's petek
+  today, `setHiveFocus`: that changes with this.)
+- **A kefil further out than the reader's own petek is shown by the WAY to them and nobody else**: the reader, the
+  members in between, the kefil. It says how the reader is connected to whoever is putting the evening on. Who
+  else is going is not shown, and a member on the way who is not on the reader's own petek has no answer on them:
+  an evening is chosen for itself, never for which stranger said they are coming.
+  Tried beside it in the simulation, for the owner to compare: the reader's whole petek with the way coming out
+  of it. Our own addition, not decided: a line at the foot, "Aranızda Elif var / Peteğinden 2 kişi gidiyor".
+  Still open: what the kefil of an evening sees (they need to know who is coming), and a very long way, which
+  gets small.
+- What it means for a newcomer: with nobody on their petek there is no member's event to see, only what is open
+  to everybody.
+- On the ilçe screen that card is swiped through every event of the ilçe, soonest first. Over İstanbul it is
+  not: an ilçe has to be pressed, and only that ilçe's are swiped.
+- An evening cannot be opened to a whole ilçe: the furthest a plan goes is still Koloni.
+
+What is known already:
+- `scripts/make-ilce-maps.py` draws all 39 ilçe and their 964 mahalles in the İstanbul map's hand, from
+  Overture / OpenStreetMap borders. **ODbL: wherever they are shown the page owes "© OpenStreetMap"**
+  (in the app, a line in Ayarlar or on `gizlilik.html`).
+- `public.mahalles` has rows for 12 ilçe only, and `profiles` has no mahalle column.
+- With the official mahalles many are small for a finger: 353 of the 964 are under 20px across on the ilçe
+  screen (Şile 51 of 62, Fatih 30 of 57, Beyoğlu 26 of 45). So a mahalle is never picked on the map alone; the
+  first opening has a list beside it.
+- Seven ilçe are not on the phone's İstanbul drawing at all and a few more are cut by its edge, so signing
+  up by pressing the map needs another way in for them.
+
 ### Platform priority: the app comes first
 
 At least at first, ~90% of users will use the **iOS App Store app** (the Capacitor wrapper). That
@@ -5172,6 +5241,9 @@ query or RPC the home screen makes needs its answer in `sim-db.js`.
 (all 775 take about ten minutes) and `shots/olcum.json`, the text found cut off or too small. Pressing a
 picture opens the live app at that size. `BAD` in telefonlar.js is the list of what was
 found broken and how it stands now (its page is called "Düzelen yerler"); something newly broken goes to its top. Chromium draws it, not WebKit. Shoot `se1,se3` after changing a screen.
+
+**`ilce/` in the same folder is a different thing**: a phone drawn from scratch to decide where an ilçe screen
+should stand (see "Next idea: the ilçe"). It shows nothing of the real app and needs no rebuild when the app changes.
 
 ### Onboarding — first-time intros, not a tour (`onboarding.js` + `.css`)
 

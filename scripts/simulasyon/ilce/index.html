@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>İstanbul’dan mahallene</title>
+<meta name="claude:search" content="İstanbulite uygulamasına ilçe ekranı eklemeyi deneyen simülasyon. Logoya basınca ilçeden İstanbul’a, petekten koloniye uzaklaşılır. 39 ilçenin mahallelere bölünmüş haritalarına basılır, ilk açılış oynatılır. Yanında verilmiş kararlar durur. Siyah beyaz ve kırmızı, kalın çizgili harita çizimi.">
+<link rel="stylesheet" href="ilce.css">
+</head>
+<body>
+<header class="top">
+  <h1>İstanbul’dan mahallene</h1>
+  <p>Logo seni kendi yerinle herkesin yeri arasında götürüp getirir. Ekranı yukarı aşağı çek, her katta logoya bas.</p>
+</header>
+<main>
+  <section class="phone-col" aria-label="Telefon">
+    <div id="fit"><div id="ph" lang="tr"></div></div>
+    <p id="say" aria-live="polite"></p>
+  </section>
+  <section class="side">
+    <button type="button" class="btn" id="ilk">Yeni gelenin ilk açılışını oynat</button>
+    <div class="box" id="duzen"><h3>Üç kat, iki uzaklık</h3><p class="why">Çekince kat değişir, logoya basınca uzaklık.</p><div class="plan"></div></div>
+    <h2>Logoya basmayı nasıl öğrenirler?</h2>
+    <ul class="belli">
+      <li>Hareket hep aynı. Üç katta da görüntü uzaklaşır, geri basınca yaklaşır.</li>
+      <li>Renk hep aynı. Kırmızı çubuk uzaktasın demek, gri çubuk kendi yerindesin.</li>
+      <li>Logonun iki yanında iki ucun adı yazar. Olduğun taraf parlak durur.</li>
+      <li>İlk açılışta bir kere bastırırız: uzaklaş, geri dön. Sonra bir daha anlatmayız.</li>
+    </ul>
+    <div class="set"><h3>Logonun yanındaki yazılar</h3><div class="seg" id="s-yazi" role="radiogroup" aria-label="Logonun yanındaki yazılar"></div></div>
+    <div class="set"><h3>Kefil uzaktaysa kimler görünsün?</h3><div class="seg" id="s-kimler" role="radiogroup" aria-label="Kefil uzaktaysa kimler görünsün"></div></div>
+    <div class="set"><h3>Uygulama ne kadar dolu?</h3><div class="seg" id="s-zaman" role="radiogroup" aria-label="Ne kadar dolu"></div></div>
+    <h2>Şimdilik böyle</h2>
+    <ul class="belli">
+      <li>Uygulama petekte açılır.</li>
+      <li>Resmi mahalle adları kullanılır.</li>
+      <li>Mahalle adı haritada yazmaz. Basınca görünür.</li>
+      <li>Mahalleni yalnız kendi ilçendekiler görür. Başkası ilçeni görür.</li>
+      <li>Başka bir ilçeye girilmez. İstanbul haritasında basınca yalnız o haftaki etkinlikleri yazar.</li>
+      <li>Etkinliğin altında kendi peteğin durur. Kefil daha uzaktaysa ona giden yol görünür, tanımadığın kimsenin cevabı yazmaz.</li>
+      <li>Etkinlik bütün ilçeye açılmaz. En uzağı yine kolonin.</li>
+    </ul>
+    <div class="set" id="eski" hidden><h3>Daha önce yazdığın notlar</h3><p></p></div>
+  </section>
+</main>
+<section class="all">
+  <h2>39 ilçe, <span id="n-m"></span> mahalle</h2>
+  <p class="lead">Sınırlar gerçek, çizgi uygulamanın. Birine bas, telefonda açılsın.</p>
+  <div id="hepsi"></div>
+  <p class="src">Üyeler, etkinlikler ve sayılar uydurma. Sınırlar © OpenStreetMap katkıcıları, Overture Maps.</p>
+</section>
+<script src="app/avatar.js"></script>
+<script src="harita.js"></script>
+<script src="ilce.js"></script>
+</body>
+</html>
