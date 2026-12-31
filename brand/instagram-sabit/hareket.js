@@ -1,7 +1,7 @@
 // The three films. seek(i, t) puts post i at second t; nothing runs on a
 // clock, so ciz-video.cjs can take every frame exactly. t = 0 and t = DUR[i]
 // are the still, which is what makes the loop (and the grid's cover) seamless.
-const DUR = [23.9, 19.2, 22.6];
+const DUR = [27.35, 19.2, 22.6];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -26,9 +26,12 @@ const hexBox = (cx, cy, w, bg, inner, more = '') => { const h = w * 2 / Math.sqr
 const RING = [[0, 0], [1, 0], [.5, .866], [-.5, .866], [-1, 0], [-.5, -.866], [.5, -.866]];
 
 // GÜNLÜK: what a day holds, one after the other in one window.
-const ACTS = [[1.15, birak], [5.25, sozcel], [10.35, tumcel], [14.8, guncel], [18.3, skorlar]], DAY_IN = [.6, 1.15], DAY_OUT = [22.75, 23.35];
+const ACTS = [[1.15, birak], [8.7, sozcel], [13.8, tumcel], [18.25, guncel], [21.75, skorlar]], DAY_IN = [.6, 1.15], DAY_OUT = [26.2, 26.8];
 // The note leaves the petek for its place under the window, and its 24 hours run while the games are played.
-const NOTE = [4.55, 5.05], NOTE_END = 22.5;
+const NOTE = [7.95, 8.4], NOTE_UP = 7.35, NOTE_END = 25.95;
+// How tall the window stands: over the whole petek while the notes are read, low over
+// the keyboard while the word is played (the note folds to its one line), else its own.
+const TALL = 1010, LOW = 575, HIGH = 655;
 function day(S, $, t) {
   let B = $('.big');
   if (!B) { $('.scene').insertAdjacentHTML('beforeend', '<div class="card big"></div>'); B = $('.big'); }
@@ -38,33 +41,67 @@ function day(S, $, t) {
   $('.c-guncel').style.transform = `translateX(${on * 700}px)`;
   $('.c-sozcel').style.opacity = on > 0 ? 0 : 1;
   // The still's note makes room; the one written here comes down from the petek.
-  const N = $('.c-not'), back = DAY_OUT[1], fly = ease(seg(t, ...NOTE)), left = 1 - seg(t, NOTE[1], NOTE_END), film = t >= DAY_IN[0] + .3 && t < back;
+  const N = $('.c-not'), back = DAY_OUT[1], fly = ease(seg(t, ...NOTE)), fold = fly * (1 - ease(seg(t, ACTS[2][0] - .15, ACTS[2][0] + .25))), left = 1 - seg(t, NOTE[1], NOTE_END), film = t >= DAY_IN[0] + .3 && t < back;
   N.querySelector('.k').textContent = `NOT · ${film ? Math.max(1, 24 - Math.floor(24 * (1 - left))) : 24} SAAT`;
-  N.style.opacity = !film ? (t < back ? 1 - seg(t, DAY_IN[0], DAY_IN[0] + .3) : 1) : t < NOTE[0] ? 0 : seg(t, NOTE[0], NOTE[0] + .12) * (1 - seg(t, NOTE_END, NOTE_END + .25));
-  N.style.transform = t > back ? `scale(${pop(seg(t, back, back + .35))})` : film ? `translate(${160 * (1 - fly)}px,${-622 * (1 - fly)}px)` : '';
+  N.style.opacity = !film ? (t < back ? 1 - seg(t, DAY_IN[0], DAY_IN[0] + .3) : 1) : t < NOTE_UP ? 0 : seg(t, NOTE_UP, NOTE_UP + .08) * (1 - seg(t, NOTE_END, NOTE_END + .25));
+  N.style.transform = t > back ? `scale(${pop(seg(t, back, back + .35))})` : film ? `translate(${160 * (1 - fly)}px,${-285 * (1 - fly) - (HIGH - LOW) * fold}px) scale(${mix(.2, 1, pop(seg(t, NOTE_UP, NOTE_UP + .3)))})` : '';
   N.style.marginTop = 14 + on * 6 + 'px'; N.style.zIndex = 5;
   // Its time runs out on a small red dial beside the words: the film's alone, like the count.
   let K = $('.dial'); if (!K) { N.insertAdjacentHTML('beforeend', '<svg class="dial" viewBox="-50 -50 100 100" width="52" height="52" style="position:absolute;right:26px;top:14px"></svg>'); K = $('.dial'); }
   const A = 2 * Math.PI * (1 - left);
-  N.querySelector('.t').style.width = '460px';
+  Object.assign(N.querySelector('.t').style, { width: '460px', overflow: 'hidden', height: 94 * (1 - fold) + 'px', marginTop: 6 * (1 - fold) + 'px', opacity: 1 - seg(fold, .3, .8) });
   K.style.transform = `scale(${film ? pop(seg(t, NOTE[1] - .1, NOTE[1] + .2)) : 0})`;
   K.innerHTML = `<circle r="45" fill="#f3f2ee" stroke="${RED}" stroke-width="7"/>` + (left > .999 ? `<circle r="35" fill="${RED}"/>` : left > .001 ? `<path d="M0 0L${35 * Math.sin(A)} ${-35 * Math.cos(A)}A35 35 0 ${left > .5 ? 1 : 0} 1 0 -35Z" fill="${RED}"/>` : '');
   B.style.display = on > 0 ? '' : 'none';
   if (on <= 0) return;
   const a = [100, 64, 440, 446], b = [100, 64, 880, 655], q = a.map((v, k) => mix(v, b[k], on));
+  if (on === 1) q[3] = mix(mix(HIGH, TALL, ease(seg(t, 2.65, 3))), LOW, fly) + (HIGH - LOW) * (fly - fold);
   Object.assign(B.style, { left: q[0] + 'px', top: q[1] + 'px', width: q[2] + 'px', height: q[3] + 'px' });
   const LAST = ACTS.length - 1; let n = 0; while (n < LAST && t >= ACTS[n + 1][0]) n++;
   const turn = n ? seg(t, ACTS[n][0], ACTS[n][0] + .2) : 1, end = n < LAST ? 1 - seg(t, ACTS[n + 1][0] - .15, ACTS[n + 1][0]) : 1;
   // The acts are drawn 906 wide; the window stands on the note's own two edges.
   B.innerHTML = `<div class="act" style="left:0;top:0;width:906px;height:667px;transform:scale(${874 / 906});transform-origin:0 0">${ACTS[n][1](t - ACTS[n][0], seg(on, .6, 1) * turn * end)}</div>`;
+  let KB = $('.kb'); if (!KB) { $('.scene').insertAdjacentHTML('beforeend', '<div class="kb" style="left:100px;top:812px;width:880px"></div>'); KB = $('.kb'); }
+  KB.innerHTML = t > ACTS[1][0] - .5 && t < ACTS[2][0] ? keyboard(t - ACTS[1][0]) : '';
+}
+// Sözcel's own keyboard (sozcel.html KEYBOARD_LAYOUT, THE KEYBOARD): paper keys
+// that rise in a wave, sink when pressed, and flip into what the guess said.
+const GUESSES = [['KAVUN', '.krk.'], ['SABUR', '.k.kk'], ['VAPUR', 'kkkkk']], STEP = 1.6;
+const ROWS = [['Q','W','E','R','T','Y','U','I','O','P','Ğ','Ü'], ['A','S','D','F','G','H','J','K','L','Ş','İ'], ['GİR','Z','X','C','V','B','N','M','Ö','Ç','←']];
+function keyboard(t) {
+  const g = Math.max(0, Math.min(2, Math.floor(t / STEP))), u = t - g * STEP, state = {}, down = {}, flip = {};
+  GUESSES.slice(0, g + 1).forEach(([w, said], r) => {
+    let k = 0;
+    [...w].forEach((c, j) => {
+      const keep = GUESSES.slice(0, r).some(x => x[1][j] === 'k'), i = keep ? 0 : k++;
+      if (r === g && !keep) down[c] = Math.max(down[c] || 0, seg(u, .06 + i * .1, .12 + i * .1) - seg(u, .15 + i * .1, .23 + i * .1));
+      const f = r < g ? 1 : seg(u, 1.02 + i * .07, 1.2 + i * .07), old = state[c];
+      if (f > .5 && old !== 'k' && !(old === 'r' && said[j] === '.')) state[c] = said[j];
+      if (old !== said[j] && old !== 'k' && f > 0 && f < 1) flip[c] = f;
+    });
+    if (r === g) { const all = .12 + (k - 1) * .1 + .06; if (u > all && u < .74) state['GİR'] = 'r'; down['GİR'] = seg(u, .64, .7) - seg(u, .74, .84); }
+  });
+  const K = 65, G = 9, H = 92;
+  const sheet = out(seg(t, -.5, -.15)) * (1 - ease(seg(t, 4.8, 5.08)));
+  return `<div style="position:absolute;left:-104px;top:-20px;width:1088px;height:700px;background:#f3f2ee;border:4px solid ${INK};transform:translateY(${(1 - sheet) * 620}px)"></div>` + ROWS.map((row, r) => {
+    const w = (c) => c.length > 1 || c === '←' ? 102.5 : K; let x = (880 - row.reduce((a, c) => a + w(c) + G, -G)) / 2;
+    return row.map((c, i) => {
+      const s = state[c], off = 'QWX'.includes(c), d = down[c] || 0, flat = s === '.' || off, foot = flat ? 3 : 9 - 6 * d;
+      const up = pop(seg(t, -.45 + i * .018 + r * .04, -.1 + i * .018 + r * .04)), gone = seg(t, 4.75 + r * .03, 4.98 + r * .03), land = flip[c] ? Math.abs(Math.cos(Math.PI * flip[c])) : 1;
+      const h = `<div style="position:absolute;left:${x}px;top:${r * (H + 12) + (flat ? 6 : 6 * d)}px;width:${w(c)}px;height:${H - (flat ? 6 : 6 * d)}px;display:flex;align-items:center;justify-content:center;font-size:${c.length > 1 ? 30 : 38}px;font-weight:800;`
+        + `background:${s === 'k' ? INK : s === 'r' ? RED : flat ? 'transparent' : '#f3f2ee'};color:${s === 'k' || s === 'r' ? '#f3f2ee' : off ? '#d3cfc6' : s === '.' ? '#b9b5ab' : INK};border:3px ${off ? 'dashed' : 'solid'} ${flat ? '#d3cfc6' : INK};border-bottom-width:${foot}px;`
+        + `transform:translateY(${(1 - up) * 760 + gone * gone * 760}px) scaleY(${land})">${c}</div>`;
+      x += w(c) + G; return h;
+    }).join('');
+  }).join('');
 }
 // As the game plays (sozcel.html submitGuess, renderGuessLog): a letter in its
 // place stays on the board and only the others are typed again; they turn over
 // 100ms apart, and the guess drops into the list beside the board as words.
 function sozcel(t, op) {
-  const G = [['KAVUN', '.krk.'], ['SABUR', '.k.kk'], ['VAPUR', 'kkkkk']], STEP = 1.6, W = 180, H = W * 2 / Math.sqrt(3);
+  const G = GUESSES, W = 180, H = W * 2 / Math.sqrt(3);
   const g = Math.max(0, Math.min(2, Math.floor(t / STEP))), u = Math.max(0, t - g * STEP), won = g === 2 && u > 1.1;
-  const fill = { k: INK, r: RED, '.': GONE }, at = (j) => [132 + (j > 1 ? j - 1.5 : j) * W, 298 + (j > 1 ? H * .75 : 0)];
+  const fill = { k: INK, r: RED, '.': GONE }, at = (j) => [132 + (j > 1 ? j - 1.5 : j) * W, 284 + (j > 1 ? H * .75 : 0)];
   const locked = (j) => G.slice(0, g).some(x => x[1][j] === 'k');
   let s = '', n = 0;
   for (let j = 0; j < 5; j++) {
@@ -78,7 +115,7 @@ function sozcel(t, op) {
   }
   for (let r = 0; r <= g; r++) {
     const e = r < g ? 1 : out(seg(u, 1.22, 1.42));
-    if (e) for (let j = 0; j < 5; j++) s += `<text x="${716 + j * 37}" y="${290 + r * 74 - (1 - e) * 14}" opacity="${e}" font-size="42" font-weight="900" text-anchor="middle" fill="${{ k: INK, r: RED, '.': '#a9a49a' }[G[r][1][j]]}">${G[r][0][j]}</text>`;
+    if (e) for (let j = 0; j < 5; j++) s += `<text x="${716 + j * 37}" y="${276 + r * 74 - (1 - e) * 14}" opacity="${e}" font-size="42" font-weight="900" text-anchor="middle" fill="${{ k: INK, r: RED, '.': '#a9a49a' }[G[r][1][j]]}">${G[r][0][j]}</text>`;
   }
   return `<div style="inset:0;opacity:${op}"><div class="k" style="position:absolute;left:28px;top:24px">SÖZCEL</div><div class="t" style="position:absolute;left:28px;top:54px;margin:0">Günün sözcüğünü bul.</div>
     <svg width="906" height="664" style="position:absolute;left:0;top:0;font-family:Inter">${s}</svg></div>`;
@@ -166,20 +203,35 @@ function skorlar(t, op) {
 
 // A note is written, put on the petek, and stands over whoever wrote it.
 // The note's own mark in the app (project.html noteBubbleHTML), red until it is read.
-const bubble = (w) => `<svg viewBox="0 0 34 30" width="${w}" style="display:block;overflow:visible"><path d="M2 2H32V22H21L17 28L13 22H2Z" fill="#f3f2ee" stroke="${RED}" stroke-width="2.4"/><path d="M8 10h4v4h-4zM15 10h4v4h-4zM22 10h4v4h-4z" fill="${RED}"/></svg>`;
+const bubble = (w, c = RED, n = 1) => `<svg viewBox="0 0 34 30" width="${w}" style="display:block;overflow:visible"><path d="M2 2H32V22H21L17 28L13 22H2Z" fill="#f3f2ee" stroke="${c}" stroke-width="2.4"/>${n > 1 ? `<text x="17" y="17.6" font-size="15" font-weight="900" text-anchor="middle" fill="${c}">${n}</text>` : `<path d="M8 10h4v4h-4zM15 10h4v4h-4zM22 10h4v4h-4z" fill="${c}"/>`}</svg>`;
+// The whole petek's top floor (project.html paintWholeNotes, .fb-notepop): a bubble over
+// everybody with a note, red until it is read, and a press on the hexagon opens it.
+// Each: where they stand, when they are pressed and put away, how many notes, the window.
+const NOTES = [{ at: [0, 0] },
+  { at: [-1.5, 1], open: [3.15, 4.6], who: 'KADIKÖY’DEN AYŞE', says: 'Yeldeğirmeni’nde yeni bir sahaf açılmış.', re: 'YANITLAR · 2 ›', ago: '3 sa önce', f: 4 },
+  { at: [1, 0], open: [4.75, 6.1], who: 'BEŞİKTAŞ’TAN BİHTER', says: 'Bu akşam boza içmeye gelen var mı?', re: 'YANITLAR · 5 ›', ago: '1 sa önce', f: 3 },
+  { at: [-1, -2], n: 2 }, { at: [1.5, 1] }, { at: [0, 2] }, { at: [-.5, -1] }];
 function birak(t, op) {
   const T = 'Moda sahili bu akşam çok güzel.', n = Math.round(T.length * seg(t, .2, 1.15)), hit = seg(t, 1.25, 1.33) - seg(t, 1.4, 1.5), away = seg(t, 1.5, 1.68);
   const form = `<div style="position:absolute;inset:0;opacity:${1 - away}"><div class="t" style="position:absolute;left:28px;top:54px;margin:0">Peteğe bir not bırak.</div><div style="position:absolute;right:28px;top:28px">${bubble(88)}</div>
     <div style="position:absolute;left:28px;top:140px;width:850px;height:330px;border:3px solid ${INK};padding:30px 34px;font-size:66px;line-height:78px;font-weight:700;letter-spacing:-.02em">${T.slice(0, n)}<span style="color:${RED};font-weight:400">${n < T.length || t < 1.2 ? '|' : ''}</span></div>
     <div class="btn" style="position:absolute;left:28px;top:${500 + hit * 5}px;width:850px;height:${104 - hit * 5}px;border-bottom-width:${8 - hit * 5}px;border-color:#000;background:${INK};color:#f3f2ee;font-size:30px">PETEĞE KOY</div></div>`;
   if (away <= 0) return `<div style="inset:0;opacity:${op}"><div class="k" style="position:absolute;left:28px;top:24px">NOTLAR</div>${form}</div>`;
-  const W = 148, cx = 453, cy = 432, b = pop(seg(t, 2.7, 2.95)), sent = seg(t, NOTE[0] - ACTS[0][0], NOTE[0] - ACTS[0][0] + .15);
-  const mark = pop(seg(t, 2, 2.28)) * (1 - seg(t, 2.62, 2.76)), press = 1 - .14 * (seg(t, 2.5, 2.58) - seg(t, 2.6, 2.68));
-  const ring = RING.map(([x, y], k) => { const p = pop(seg(t, 1.6 + (k ? .1 : 0), 1.85 + (k ? .1 + k * .02 : 0))); return hexBox(cx + x * (W + 10), cy + y * (W + 10), W, k ? '#cdc9c0' : RED, face(k ? k * 3 + 2 : 2), `transform:scale(${p})`); }).join('');
-  return `<div style="inset:0;opacity:${op}"><div class="k" style="position:absolute;left:28px;top:24px">NOTLAR</div>${away < 1 ? form : ''}${ring}
-    <div style="position:absolute;left:${cx - 58}px;top:${cy - 152}px;transform:scale(${mark * press});transform-origin:50% 100%">${bubble(116)}</div>
-    <div class="card" style="position:absolute;left:113px;top:86px;width:680px;padding:22px 30px 26px;opacity:${1 - sent};transform:scale(${b});transform-origin:50% 112%"><div class="t" style="margin:0;font-size:37px;text-align:center;white-space:nowrap">“${T}”</div>
-    <svg width="60" height="40" style="position:absolute;left:307px;top:100%"><path d="M4 0L30 34L56 0" fill="#f3f2ee" stroke="${INK}" stroke-width="7"/></svg></div></div>`;
+  const W = 190, G = 202, cx = 453, cy = 560, R = G * .866; let cells = '', marks = '', open = '';
+  for (let r = -2, n = 0; r <= 2; r++) for (let x = r % 2 ? -2.5 : -2; x <= 2.5; x++, n++) {
+    const me = !x && !r, ring = Math.max(Math.abs(r), Math.abs(x) + Math.abs(r) / 2), p = pop(seg(t, 1.62 + ring * .1, 1.9 + ring * .1)), X = cx + x * G, Y = cy + r * R;
+    const N = NOTES.findIndex(o => o.at[0] === x && o.at[1] === r), o = NOTES[N], hit = o && o.open ? seg(t, o.open[0] - .1, o.open[0] - .03) - seg(t, o.open[0], o.open[0] + .1) : 0;
+    cells += hexBox(X, Y, W, me ? RED : '#cdc9c0', face(me ? 2 : o && o.f || n * 3 + 1), `transform:scale(${p * (1 - .06 * hit)})`);
+    if (!o) continue;
+    const on = o.open && t > o.open[0] && t < o.open[1], read = o.open && t >= o.open[1], came = N ? 2.3 + N * .07 : 2.1;
+    marks += `<div style="position:absolute;left:${X - 50}px;top:${Y - 140}px;transform:scale(${pop(seg(t, came, came + .26)) * (on || me && t > NOTE_UP - ACTS[0][0] + .1 ? 0 : 1)});transform-origin:50% 100%">${bubble(100, read ? INK : RED, o.n)}</div>`;
+    if (on) { const w = 590, left = Math.min(Math.max(X - w / 2, 20), 886 - w), z = pop(seg(t, o.open[0], o.open[0] + .22)) * (1 - seg(t, o.open[1] - .12, o.open[1]));
+      open = `<div class="card" style="position:absolute;left:${left}px;bottom:${1047 - (Y - 84)}px;width:${w}px;padding:24px 30px 20px;transform:scale(${z});transform-origin:${X - left}px 108%;z-index:9">
+        <div class="k">${o.who}</div><div class="t" style="margin:8px 0 0;font-size:44px;line-height:52px">${o.says}</div>
+        <div style="display:flex;justify-content:space-between;margin-top:18px;font-size:24px;line-height:30px;font-weight:800;letter-spacing:2px"><span>${o.re}</span><span style="color:#8b877e;letter-spacing:.5px;font-weight:700">${o.ago}</span></div>
+        <svg width="60" height="40" style="position:absolute;left:${X - left - 33}px;top:100%"><path d="M4 0L30 34L56 0" fill="#f3f2ee" stroke="${INK}" stroke-width="7"/></svg></div>`; }
+  }
+  return `<div style="inset:0;height:1047px;opacity:${op}">${away < 1 ? form : ''}${cells}${marks}${open}<div class="k" style="position:absolute;left:28px;top:24px">NOTLAR</div></div>`;
 }
 
 // HAFTALIK: Bihter puts an evening up, it lands on its day, and the week walks
