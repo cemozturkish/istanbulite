@@ -111,7 +111,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün altılısı <small style="font-weight:600;opacity:.55">· sürüm 40</small></h1>
+  <h1>İstanbulite · Günün altılısı <small style="font-weight:600;opacity:.55">· sürüm 41</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Altısını indir</button>
@@ -415,7 +415,7 @@
   const SAMPLE = {
     guncel: 'Galata Köprüsü bakım için iki saat trafiğe kapandı.\nMeclis yeni yargı paketini kabul etti.\nKadıköy\'de ilk kar yağdı.\nFenerbahçe deplasmanda 2-1 kazandı.',
     ikilem: 'Karşıya neyle geçilir? | Vapur | Marmaray | %60 | EKİM %71\nNerede buluşulur? | Kadıköy | Beşiktaş | %48\nGece ne yenir? | Midye | Kokoreç | %63 | KASIM %58\nEve nasıl dönülür? | Taksi | Dolmuş | %47',
-    tumcel: 'Geldikleri gibi giderler. | Mustafa Kemal Atatürk | Sözlü | %80\nÜsküdar\'a gider iken aldı da bir yağmur. | Kâtibim | Ezgi | %60\nİstanbul\'u dinliyorum, gözlerim kapalı. | Orhan Veli | Yazılı | %60\nDamlaya damlaya göl olur. | Atasözü | Halk Ağzı | %100',
+    tumcel: 'Geldikleri gibi giderler. | Mustafa Kemal Atatürk | Söz | %80\nÜsküdar\'a gider iken aldı da bir yağmur. | Kâtibim | Ezgi | %60\nİstanbul\'u dinliyorum, gözlerim kapalı. | Orhan Veli | Yazı | %60\nDamlaya damlaya göl olur. | Atasözü | Ağız | %100',
     cengel: 'Soldan 1 · Boğaz\'da yolcu taşır | VAPUR\nYukarıdan 2 · Akşam yemeği öncesi | MEZE',
     etkinlik: 'Galata\'da plak gecesi | Kadıköy Rıhtım | 27 KASIM CUMA · 20:00 · BEYOĞLU\nBoğaz\'da sabah yürüyüşü | 28 KASIM CUMARTESİ · 09:00 · SARIYER\nMahalle kahvesinde satranç | 30 KASIM PAZARTESİ · 19:30 · KADIKÖY',
     dagilim: '1 | 0\n2 | 2\n3 | 5\n4 | 7\n5 | 3\n6 | 1\nX | 2',
@@ -1076,39 +1076,40 @@
   }
 
   const lineItems = (k) => (val('p3.items') || (cur.filledFor ? '' : SAMPLE[k])).split('\n').map(l => l.split('|').map(x => x.trim())).filter(l => l[0]);
-  // Tümcel: the night's four sentences, each with who wrote it.
+  // Tümcel: the night's four sentences. Over each, at its top left, what kind
+  // of saying it is (and how many players found it, at the other end); under
+  // it, after a dash, whose it is.
+  const KINDS = { 'ezgi': 'Ezgi', 'yazılı': 'Yazı', 'sözlü': 'Söz', 'halk ağzı': 'Ağız' };
   function drawQuoteM(ctx, t) {
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    const all = lineItems('tumcel').slice(0, 4), WHO = 21, TAG = 36, stat = val('p3.stat'), B = IN.b - (stat ? 84 : 0); let size, L, need;
+    // A day saved with the longer names still prints the short ones.
+    const all = lineItems('tumcel').slice(0, 4).map(([x, who, kind, pct]) => [x, who, KINDS[(kind || '').toLocaleLowerCase('tr-TR')] || kind, pct]);
+    const WHO = 21, TAG = 36, UNDER = 24, FOOT = 42, stat = val('p3.stat'), B = IN.b - (stat ? 84 : 0); let size, L, need;
     for (size = 60; size > 28; size--) {
       font(ctx, 800, size); tracking(ctx, -0.03, size);
       L = all.map(([x]) => wrap(ctx, `“${x.replace(/\.$/, '')}”`, IN.w));
-      need = L.reduce((h, l, i) => h + l.length * size * 1.12 + (all[i][1] || all[i][2] ? 30 + TAG : 0), 0);
-      if (need + (all.length - 1) * 70 <= B - IN.y && L.every(l => l.length <= 3)) break;
+      need = L.reduce((h, l, i) => h + l.length * size * 1.12 + (all[i][2] || all[i][3] ? TAG + UNDER : 0) + (all[i][1] ? FOOT : 0), 0);
+      if (need + (all.length - 1) * 64 <= B - IN.y && L.every(l => l.length <= 3)) break;
     }
     noTracking(ctx);
     const gap = all.length > 1 ? Math.min(120, (B - IN.y - need) / (all.length - 1)) : 0;
     let y = IN.y + (B - IN.y - need - gap * (all.length - 1)) / 2;
     all.forEach(([, who, kind, pct], i) => {
       if (i) { ctx.fillStyle = t.hair; ctx.fillRect(IN.x, y - gap / 2, IN.w, 2); }
+      if (kind) {
+        font(ctx, 800, WHO); const tw = spacedWidth(ctx, up(kind), 3) + 26;
+        ctx.fillStyle = t.hex || INK; ctx.fillRect(IN.x, y, tw, TAG);
+        ctx.fillStyle = '#ffffff'; drawSpaced(ctx, up(kind), IN.x + 13, y + TAG / 2 + WHO * 0.36, 3);
+      }
+      if (pct) { font(ctx, 900, 40); tracking(ctx, -0.03, 40); ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'right'; ctx.fillText(pct, IN.x + IN.w, y + TAG / 2 + 14); ctx.textAlign = 'left'; noTracking(ctx); }
+      if (kind || pct) y += TAG + UNDER;
       font(ctx, 800, size); tracking(ctx, -0.03, size); ctx.fillStyle = t.head || t.fg;
       L[i].forEach((l, j) => ctx.fillText(l, IN.x, y + size * 0.78 + j * size * 1.12)); noTracking(ctx);
       y += L[i].length * size * 1.12;
-      // What kind of saying it is, on an ink tag, then whose.
-      let x = IN.x; const by = y + 22 + TAG / 2 + WHO * 0.36;
-      if (kind) {
-        font(ctx, 800, WHO); const tw = spacedWidth(ctx, up(kind), 3) + 26;
-        ctx.fillStyle = t.hex || INK; ctx.fillRect(x, y + 22, tw, TAG);
-        ctx.fillStyle = '#ffffff'; drawSpaced(ctx, up(kind), x + 13, by, 3); x += tw + 18;
-      }
-      // How many of the players found it.
-      let end = IN.x + IN.w;
-      if (pct) { font(ctx, 900, 40); tracking(ctx, -0.03, 40); ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'right'; ctx.fillText(pct, end, by + 7); end -= ctx.measureText(pct).width + 20; ctx.textAlign = 'left'; noTracking(ctx); }
       if (who) {
-        let z = WHO; do { font(ctx, 800, z); } while (z > 12 && x + spacedWidth(ctx, up(who), z * 0.16) > end && z--);
-        ctx.fillStyle = t.fg; drawSpaced(ctx, up(who), x, by, z * 0.16);
+        const line = `— ${up(who)}`; let z = WHO; do { font(ctx, 800, z); } while (z > 12 && spacedWidth(ctx, line, z * 0.16) > IN.w && z--);
+        ctx.fillStyle = t.fg; drawSpaced(ctx, line, IN.x, y + 30, z * 0.16); y += FOOT;
       }
-      if (who || kind) y += 30 + TAG;
       y += gap;
     });
     if (stat) statFoot(ctx, t, stat, IN.b, 24);
@@ -1849,7 +1850,7 @@
         'p3.preset': 'tumcel', 'p3.kicker': tumcelKicker(d), 'p3.date': 'TÜMCEL',
         'p3.items': (data.quotes || []).map(q => {
           const text = q.full_quote || (q.fragments || []).map(f => typeof f === 'string' ? f : f.text).join(' ');
-          const kind = { cat1: 'Sözlü', cat2: 'Ezgi', cat3: 'Yazılı', cat4: 'Halk Ağzı' }[q.color] || '';
+          const kind = { cat1: 'Söz', cat2: 'Ezgi', cat3: 'Yazı', cat4: 'Ağız' }[q.color] || '';
           const pct = known ? ` | %${Math.round(100 * (found[q.color] || 0) / known)}` : '';
           return kind ? `${text} | ${q.source || ''} | ${kind}${pct}` : q.source ? `${text} | ${q.source}` : text;
         }).join('\n')
