@@ -1541,7 +1541,193 @@
     footer(ctx, t);
   }
 
-  const DRAW = { 1: drawWord, 2: drawBoard, 3: drawCards };
+  // ── THE MANŞET LOOK (state.look = 'manset') ──
+  // One post, read twice. In the profile grid it is shown zoomed in (Instagram's
+  // own "adjust preview"), so only the window WIN is on the page: a big headline
+  // and one picture, like a paper's front page. Opened, the post is seen whole,
+  // and the frame round the window carries what a post needs and a grid does
+  // not: the kicker and date above, the small facts, the wordmark and the
+  // address below. ZOOM is what the admin zooms to; the window is centred, and
+  // everything meant for the grid keeps PAD clear of its edge, so a zoom made
+  // by hand need not be exact.
+  const ZOOM = 1.25;
+  const WIN = { x: W * (1 - 1 / ZOOM) / 2, y: H * (1 - 1 / ZOOM) / 2, w: W / ZOOM, h: H / ZOOM };
+  const PAD = 46, IN = { x: WIN.x + PAD, w: WIN.w - 2 * PAD, y: WIN.y + PAD, b: WIN.y + WIN.h - PAD };
+  const FR = 72;                       // the frame's own side margin
+  function frame(ctx, t, label, right, facts) {
+    font(ctx, 800, 23); ctx.fillStyle = t.kick;
+    const lw = drawSpaced(ctx, up(label), FR, 98, 4.6);
+    let end = W - FR;
+    if (right) end -= drawSpaced(ctx, up(right), W - FR, 98, 4.6, 'right') + 22;
+    if (end > FR + lw + 40) { ctx.fillStyle = t.rule; ctx.fillRect(FR + lw + 22, 89, end - FR - lw - 22, 3); }
+    // The facts: up to two lines of small capitals, each as large as fits.
+    const lines = (facts || []).map(f => up(f.filter(Boolean).join('  ·  '))).filter(Boolean).slice(0, 2);
+    lines.forEach((line, i) => {
+      let z = 19; font(ctx, 800, z);
+      while (z > 11 && spacedWidth(ctx, line, z * 0.12) > W - 2 * FR) font(ctx, 800, --z);
+      ctx.fillStyle = i ? t.sub : t.fg; drawSpaced(ctx, line, FR, (lines.length > 1 ? 1322 : 1332) + i * 27, z * 0.12);
+    });
+    const [fill, ring] = logoColors(t), img = wordmark(fill, ring), h = 46;
+    ctx.drawImage(img, FR - 4, 1366, h * img.width / img.height, h);
+    font(ctx, 800, 20); ctx.fillStyle = t.foot;
+    drawSpaced(ctx, 'ISTANBULITE.NET', W - FR, 1396, 4.4, 'right');
+  }
+  // The headline: as large as three lines of the window allow.
+  function manset(ctx, t, text, y, max, lines) {
+    const head = fit(ctx, text || ' ', 900, max || 138, 64, IN.w, lines || 3, -0.045);
+    ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'left';
+    head.lines.forEach((l, i) => ctx.fillText(l, IN.x - head.size * 0.04, y + head.size * 0.76 + i * head.size));
+    noTracking(ctx);
+    return y + head.size * 0.76 + (head.lines.length - 1) * head.size;
+  }
+
+  // 1 · the word: its hexagons as large as the window, the word under them as
+  // the headline, and what it means.
+  function drawWordM(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const syl = syllables(valOr('p1.word', sampleOf('p1.word'))), word = syl.join('');
+    const starts = []; let q = 0;
+    syl.forEach(x => { starts.push(q); q += 2 * x.length - 3; });
+    const lo = Math.min(0, ...starts), hi = Math.max(0, ...syl.map((x, i) => starts[i] + 2 * (x.length - 1)));
+    const span = (hi - lo) / 2 + 1, rows = 1 + (syl.length - 1) * 0.75, HX = 2 / Math.sqrt(3);
+    const big = fit(ctx, word, 900, 210, 90, IN.w, 1, -0.05); noTracking(ctx);
+    const kind = val('p1.kind').toLocaleLowerCase('tr-TR');
+    const own = val('p1.style') !== 'sozluk' ? val('p1.own').replace(/\s+/g, ' ') : '';
+    const senses = valOr('p1.def', sampleOf('p1.def')).split('\n').map(x => x.trim()).filter(Boolean);
+    // One meaning on the front page: the Sözcü's own when they wrote one.
+    const text = own ? `“${own}”` : senses[0] || '';
+    const def = fit(ctx, text, 600, 54, 34, IN.w, 4, -0.02); noTracking(ctx);
+    const defH = def.lines.length * def.size * 1.2;
+    const textH = big.size * 0.8 + 40 + defH;
+    let w = Math.min(230, IN.w / span);
+    while (w > 60 && w * HX * rows + 64 + textH > IN.b - IN.y) w -= 2;
+    const boardH = w * HX * rows, y0 = IN.y + Math.max(0, (IN.b - IN.y - boardH - 64 - textH) / 2);
+    const x0 = IN.x + (IN.w - span * w) / 2 + w / 2 - lo * w / 2;
+    syl.forEach((x, r) => [...x].forEach((ch, i) => {
+      const cx = x0 + (starts[r] + 2 * i) * w / 2, cy = y0 + w * HX / 2 + r * w * HX * 0.75;
+      hexPath(ctx, cx, cy, w - w * 0.06); ctx.fillStyle = t.hex; ctx.fill();
+      font(ctx, 900, Math.round(w * 0.5)); noTracking(ctx);
+      ctx.fillStyle = t.hexText; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(up(ch), cx, cy + w * 0.025); ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
+    }));
+    let y = y0 + boardH + 64 + big.size * 0.62;
+    font(ctx, 900, big.size); tracking(ctx, -0.05, big.size); ctx.fillStyle = t.head || t.fg;
+    ctx.fillText(big.lines[0] || '', IN.x - big.size * 0.04, y); noTracking(ctx);
+    y += big.size * 0.18 + 40;
+    font(ctx, 600, def.size); tracking(ctx, -0.02, def.size); ctx.fillStyle = t.fg;
+    def.lines.forEach((l, i) => ctx.fillText(l, IN.x, y + def.size * 0.8 + i * def.size * 1.2)); noTracking(ctx);
+    const root = val('p1.root').replace(/^[^:]*:\s*/, '').normalize('NFD').replace(/[\u0300\u0301]/g, '').normalize('NFC');
+    const sozcu = val('p1.sozcu').replace(/['’]/g, '');
+    frame(ctx, t, valOr('p1.kicker', 'DÜNÜN SÖZCÜĞÜ'), valOr('p1.date', 'SÖZCEL'),
+      [[kind, root && `Kökeni ${root}`, sozcu && `Sözcü ${sozcu}`], [val('p1.stat')]]);
+  }
+
+  // 2 · the board: a headline, then either the two shores with the first three
+  // players on them and the shores' totals, or the first five districts.
+  function drawBoardM(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const ds = parseRows(val('p2.districts')), districts = ds.length ? ds : parseRows(sampleOf('p2.districts'));
+    const players = parseRows(val('p2.players')).map(p => ({ ...p, name: p.name.replace(/['’]/g, '') }));
+    const tops = (rows, n) => rows.slice(0, n).map((d, i) => `${i + 1} ${d.name} ${d.raw}`);
+    let y = manset(ctx, t, valOr('p2.head', sampleOf('p2.head')), IN.y);
+    const map = val('p2.style') === 'yaka' && MAP;
+    if (map) {
+      const totalsH = 170, my = y + 34, mh = IN.b - totalsH - my;
+      const proj = drawShores(ctx, { x: 0, y: my, w: W, h: mh }, heatColors(districts));
+      const K = 1.42, HW = 64, boxes = [], cards = [];
+      players.slice(0, 3).forEach((pl, i) => {
+        const a = playerParts(pl.name), m = districtOf(a.nb); if (!m) return;
+        const [x, yy] = proj(m.cx, m.cy, m.id);
+        const q = { x: Math.max(IN.x + HW / 2, Math.min(IN.x + IN.w - HW / 2, x)), y: yy, i, first: a.first, nb: a.nb, raw: pl.raw };
+        cards.push(q); boxes.push({ x: q.x - HW / 2, y: q.y - HW / 2, w: HW, h: HW });
+      });
+      cards.forEach(q => {
+        const w = cardSize(ctx, q) * K, h = (CARD.h + 5) * K, g = HW / 2 + 20 * K;
+        const opts = [];
+        [0, -50, 50, -90, 90].forEach(d => { opts.push({ x: q.x + g, y: q.y - h / 2 + d, side: 'r' }, { x: q.x - g - w, y: q.y - h / 2 + d, side: 'l' }); });
+        if (q.x < W / 2) for (let i = 0; i < opts.length; i += 2) [opts[i], opts[i + 1]] = [opts[i + 1], opts[i]];
+        [0, -60, 60, -120, 120].forEach(d => { opts.push({ x: q.x - w / 2 + d, y: q.y - g - h, side: 't' }, { x: q.x - w / 2 + d, y: q.y + g, side: 'b' }); });
+        const inside = o => o.x >= IN.x - 16 && o.x + w <= IN.x + IN.w + 16 && o.y >= my - 6 && o.y + h <= my + mh + 10;
+        const free = o => !boxes.some(b => o.x < b.x + b.w + 8 && o.x + w + 8 > b.x && o.y < b.y + b.h + 8 && o.y + h + 8 > b.y);
+        const o = opts.find(o => inside(o) && free(o)) || opts.find(inside) || opts[0];
+        boxes.push({ x: o.x, y: o.y, w, h });
+        ctx.save(); ctx.translate(o.x, o.y); ctx.scale(K, K);
+        drawCard(ctx, t, { p: q, x: 0, y: 0, w: w / K, side: o.side, ax: (q.x - o.x) / K }); ctx.restore();
+      });
+      cards.forEach(q => {
+        hexPath(ctx, q.x, q.y, HW + 10); ctx.fillStyle = '#ffffff'; ctx.fill();
+        hexPath(ctx, q.x, q.y, HW); ctx.fillStyle = q.i ? INK : RED; ctx.fill();
+        font(ctx, 900, 36); noTracking(ctx); ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.fillText(String(q.i + 1), q.x, q.y + 13); ctx.textAlign = 'left';
+      });
+      const sum = { w: 0, e: 0 }; districts.forEach(d => { sum[isEastName(d.name) ? 'e' : 'w'] += d.n || 0; });
+      [['w', 'AVRUPA', IN.x, 'left'], ['e', 'ANADOLU', IN.x + IN.w, 'right']].forEach(([k, lab, x, al]) => {
+        const lead = sum[k] >= sum[k === 'w' ? 'e' : 'w'];
+        font(ctx, 900, 128); tracking(ctx, -0.05, 128); ctx.textAlign = al; ctx.fillStyle = lead ? (t.head || t.fg) : t.sub;
+        ctx.fillText(groupNum(sum[k]), x, IN.b - 44); noTracking(ctx); ctx.textAlign = 'left';
+        font(ctx, 800, 28); ctx.fillStyle = lead ? t.kick : t.sub; drawSpaced(ctx, lab, x, IN.b, 5.6, al);
+      });
+      frame(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'), [tops(districts, 5), tops(players, 3)]);
+      return;
+    }
+    y += 84;
+    const rows = districts.slice(0, 5), rh = Math.min(150, (IN.b - y) / rows.length), max = Math.max(1, ...rows.map(d => d.n || 0));
+    rows.forEach((d, i) => {
+      const fs = Math.min(66, rh * 0.52), base = y + i * rh + fs * 0.8;
+      font(ctx, 900, fs); noTracking(ctx); ctx.textAlign = 'right'; ctx.fillStyle = i ? t.sub : (t.head || t.fg);
+      ctx.fillText(d.raw, IN.x + IN.w, base); const pw = ctx.measureText(d.raw).width; ctx.textAlign = 'left';
+      const nm = fit(ctx, up(d.name), 900, fs, 24, IN.w - pw - 30, 1, -0.03);
+      ctx.fillStyle = i ? t.fg : (t.head || t.fg); ctx.fillText(nm.lines[0] || '', IN.x, base); noTracking(ctx);
+      const by = base + fs * 0.24, bh = Math.max(9, rh * 0.09);
+      ctx.fillStyle = t.track; ctx.fillRect(IN.x, by, IN.w, bh);
+      ctx.fillStyle = i ? t.bar : t.barLead; ctx.fillRect(IN.x, by, IN.w * (d.n || 0) / max, bh);
+    });
+    frame(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'), [tops(players, 3)]);
+  }
+
+  // 3 · Güncel: the headline and the events as headlines of their own. The
+  // share who knew each one stands beside it.
+  function drawCardsM(ctx, t) {
+    if ((val('p3.preset') || 'guncel') !== 'guncel') return drawCards(ctx, t);
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    const items = (val('p3.items') || SAMPLE.guncel).split('\n').map(l => l.trim()).filter(Boolean).map((l, k) => {
+      const [x, ...rest] = l.split('|').map(q => q.trim()), pm = rest.join(' ').match(/%\s*(\d{1,3})/);
+      const bad = rest.find(q => /^(yanl[ıi]ş|ge[çc]m[iİı]ş)$/i.test(q) || /^!\S/.test(q));
+      return { t: x, k, pct: pm ? +pm[1] : null, bad: bad ? up(bad.replace(/^!/, '')) : '' };
+    }).sort((a, b) => (!!a.bad - !!b.bad) || ((b.pct ?? -1) - (a.pct ?? -1)) || a.k - b.k);
+    // The front page is what happened; the wrong card is told in the frame.
+    const good = items.filter(i => !i.bad).slice(0, 4), wrong = items.find(i => i.bad);
+    let y = manset(ctx, t, val('p3.head'), IN.y, 138, 3) + 44;
+    const g = 16, px = 26, pc = good.some(i => i.pct != null) ? 124 : 0; let size, L;
+    for (size = 52; size > 24; size -= 1) {
+      font(ctx, 800, size); tracking(ctx, -0.025, size);
+      L = good.map(i => wrap(ctx, i.t, IN.w - 2 * px - 8 - pc));
+      if (y + L.reduce((a, l) => a + l.length * size * 1.1 + 2 * px, 0) + g * (good.length - 1) <= IN.b) break;
+    }
+    noTracking(ctx);
+    // What is left over is shared between the cards, so they reach the foot.
+    const extra = Math.min(34, Math.max(0, (IN.b - y - L.reduce((a, l) => a + l.length * size * 1.1 + 2 * px, 0) - g * (good.length - 1)) / good.length));
+    good.forEach((it, i) => {
+      const h = L[i].length * size * 1.1 + 2 * px + extra;
+      ctx.fillStyle = t.cardEdge; ctx.fillRect(IN.x, y, IN.w, h);
+      ctx.fillStyle = t.card; ctx.fillRect(IN.x + 3, y + 3, IN.w - 6, h - 10);
+      if (it.pct != null) { ctx.fillStyle = RED; ctx.fillRect(IN.x, y + h - 9, IN.w * it.pct / 100, 9); }
+      const ty = y + (h - 7 - L[i].length * size * 1.1) / 2 + size * 0.84;
+      font(ctx, 800, size); tracking(ctx, -0.025, size); ctx.fillStyle = t.cardText;
+      L[i].forEach((l, j) => ctx.fillText(l, IN.x + px, ty + j * size * 1.1)); noTracking(ctx);
+      if (it.pct != null) {
+        font(ctx, 900, 44); tracking(ctx, -0.03, 44); ctx.fillStyle = RED; ctx.textAlign = 'right';
+        ctx.fillText(`%${it.pct}`, IN.x + IN.w - px + 4, y + (h - 7) / 2 + 16); ctx.textAlign = 'left'; noTracking(ctx);
+      }
+      y += h + g;
+    });
+    const short = wrong ? wrong.t.replace(/[.\s]+$/, '') : '';
+    frame(ctx, t, valOr('p3.kicker', 'GÜNCEL'), val('p3.date'),
+      [[short && `${wrong.bad}: ${short}`], [val('p3.stat')]]);
+  }
+
+  const looks = (a, b) => (ctx, t) => (cur.look === 'manset' ? b : a)(ctx, t);
+  const DRAW = { 1: looks(drawWord, drawWordM), 2: looks(drawBoard, drawBoardM), 3: looks(drawCards, drawCardsM) };
   // The colour post n wears today: its own pin, or the scheme's.
   function themeOf(n, S) {
     const pin = (S || state)[`p${n}.color`];
