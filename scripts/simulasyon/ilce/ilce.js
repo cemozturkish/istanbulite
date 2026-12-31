@@ -21,12 +21,11 @@
   /* ── what can be chosen ── */
   const SEG = {
     yazi: [['var', 'Var'], ['yok', 'Yok']],
-    kimler: [['yol', 'Yalnız yol'], ['petek', 'Peteğim ve yol']],
     zaman: [['ilk', 'İlk günler'], ['ay', 'Bir ay sonra'], ['dolu', 'Kalabalık']],
   };
   const KEY = 'ist-ilce-sim-1';
   let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { /* private window */ }
-  const S = { zaman: kept.zaman || 'ay', yazi: 'var', kimler: 'yol' };
+  const S = { zaman: kept.zaman || 'ay', yazi: 'var' };
   const keep = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...kept, zaman: S.zaman })); } catch (e) { /* the page works without it */ } };
 
   /* ── who and what is in the city: made up, the same every time ── */
@@ -236,10 +235,12 @@
   // An open event: a strip of cards at the top, one per event, and under the
   // map THE READER'S OWN PETEK. It is always theirs, everybody standing where
   // they always stand, so it is learnt once; an event only changes its
-  // colours. When the kefil stands further out, the members on the way to them
-  // are drawn and nobody else: how the reader is connected to this evening.
-  // Nobody else's petek is ever shown because of an event.
-  const WIDE = 341, HEXY = 588;
+  // colours: the kefil red, who is going black, who is not faint, and somebody
+  // it was not opened to an empty hexagon. Nothing in it ever moves or changes
+  // size. A kefil further out stands beside it, at the end of the way to them,
+  // which leaves sideways off the neighbour it goes through. Two or more
+  // strangers on it are one hexagon with their number.
+  const WIDE = 341, HEXY = 588, HEXK = 0.81;
   let gst = [], strip = '', pos = 0, glide = 0, moving = false;
   function drawEvent() {
     const es = markEvents(), sig = es.map(e => e.id).join();
@@ -250,9 +251,14 @@
         return '<div class="cd" data-t="' + i + '" style="left:' + i * WIDE + 'px"><div class="et"><time><small>' + DAYS[e.d] + '</small>' + e.h + '</time><div><b>' + esc(e.t) + '</b><span>' + esc(e.mAd + ', ' + ILCE[e.ilce].ad) + '</span><small>' + (e.mine ? 'SENİN ETKİNLİĞİN' : e.kefil ? 'KEFİL: ' + esc(up(e.kefil.p.ad)) : 'HERKESE AÇIK') + '</small></div>' +
           '<div class="xn"><button type="button" class="x" data-x aria-label="Kapat">×</button>' + (es.length > 1 ? '<span>' + (i + 1) + ' / ' + es.length + '</span>' : '') + '</div></div>' + (e.mine ? '' : '<div class="yn">' + b('go', 'GİDİYORUM') + b('no', 'GİTMİYORUM') + '</div>') + '</div>'; }).join('') + '</div>';
     }
-    const way = new Set(es.flatMap(e => e.kefil ? wayTo(e.kefil) : [])), c = colony().filter(x => x.ring < 2 || way.has(x) || (x.p && x.ring === 2 && es.some(e => e.mine)));
-    E.gst.innerHTML = '<div class="gin">' + c.map((x, i) => x.p ? '<button type="button" class="gx" data-g="' + i + '" aria-label="' + esc(x.p.ad) + '">' + face(x.p) + '<em>' + esc(up(x.p.me ? 'Sen' : x.p.ad)) + '<small>KEFİL</small></em></button>' : '<span class="gx g-bos">' + HEX + '</span>').join('') + '</div><p class="sum"></p>';
-    gst = c.map((x, i) => ({ ...x, cell: x, el: E.gst.firstChild.children[i] })); gst.forEach(x => x.el.style.setProperty('--n', x.ring));
+    const c = colony().filter(x => x.ring < 2).map(x => ({ ...x }));
+    es.forEach((e, i) => {
+      if (!e.kefil || e.kefil.ring < 2) return;
+      const way = wayTo(e.kefil), by = way[1], out = by.q + by.r / 2 < 0 ? -1 : 1, mid = way.slice(2, -1), put = [...(mid.length > 1 ? [{ more: mid.length }] : mid.map(m => ({ p: m.p }))), { p: e.kefil.p, st: 'kefil' }];
+      put.forEach((x, n) => c.push({ st: 'none', ...x, e: i, q: by.q + out * (n + 1), r: by.r, ring: n + 2 }));
+    });
+    E.gst.innerHTML = '<div class="gin" style="transform:translate(196.5px,' + HEXY + 'px) scale(' + HEXK + ')">' + c.map((x, i) => x.p ? '<button type="button" class="gx" data-g="' + i + '" aria-label="' + esc(x.p.ad) + '">' + face(x.p) + '<em>' + esc(up(x.p.me ? 'Sen' : x.p.ad)) + '<small>KEFİL</small></em></button>' : '<span class="gx">' + HEX + (x.more ? '<b>+' + x.more + '<small>KİŞİ</small></b>' : '') + '</span>').join('') + '</div><p class="sum"></p>';
+    gst = c.map((x, i) => ({ ...x, el: E.gst.firstChild.children[i] }));
     paintEvent(); track();
   }
   // Who said what: the same every time for one event and one person.
@@ -265,23 +271,14 @@
     const v = rnd('cevap' + e.id + x.q + ',' + x.r)(); return v < 0.42 ? 'go' : v < 0.56 ? 'no' : 'none';
   }
   function paintEvent() {
-    const e = markEvents()[mk.i], n = { go: 0, no: 0, none: 0 }, way = e.kefil && e.kefil.ring > 1 ? wayTo(e.kefil) : null;
-    const shown = (x) => (way && way.includes(x.cell)) || (e.mine ? x.ring <= Math.min(2, e.reach) : x.ring < 2 && (!way || S.kimler === 'petek'));
+    const e = markEvents()[mk.i], mid = e.kefil ? wayTo(e.kefil).slice(1, -1) : []; let n = 0;
     $$('.cd', E.card).forEach((c, i) => { c.classList.toggle('on', i === mk.i); });
     $$('[data-go]', E.card).forEach(b => b.classList.toggle('on', going.has(b.dataset.go))); $$('[data-no]', E.card).forEach(b => b.classList.toggle('on', nogo.has(b.dataset.no)));
     for (const x of gst) {
-      const on = shown(x); let st = x.p ? answer(x, e) : 'bos';
-      // A stranger on the way is only that. What they answered is not said.
-      if (way && st !== 'kefil' && (x.ring > 1 || (st === 'out' && way.includes(x.cell)))) st = 'ara';
-      x.el.className = 'gx g-' + st + (on ? '' : ' off'); if (on && x.p && st in n) n[st]++; if (on && st === 'kefil') n.go++;
+      const st = x.st || (x.p ? answer(x, e) : 'bos'); x.el.className = 'gx g-' + st + (x.e == null || x.e === mk.i ? '' : ' off');
+      if (x.ring === 1 && (st === 'go' || st === 'kefil')) n++;
     }
-    // What is drawn fills the room under the card; the reader's own petek never moves.
-    const at = gst.filter(shown).map(x => [67 * (x.q + x.r / 2), 58 * x.r]), lim = (i) => { const v = at.map(a => a[i]); return [Math.min(...v), Math.max(...v)]; }, [x0, x1] = lim(0), [y0, y1] = lim(1);
-    const k = Math.min(1, 361 / (x1 - x0 + 63), 192 / (y1 - y0 + 73)), g = E.gst.firstChild;
-    g.style.transform = 'translate(' + (196.5 - (x0 + x1) / 2 * k) + 'px,' + (HEXY - (y0 + y1) / 2 * k) + 'px) scale(' + k + ')'; g.style.setProperty('--fs', Math.min(13, 10 / k) + 'px'); g.dataset.way = way ? way.length - 1 : 0;
-    const mid = way ? way.length - 2 : 0, mine = way ? colony().filter(x => x.p && x.ring === 1 && answer(x, e) === 'go').length : 0;
-    E.gst.lastChild.innerHTML = (way ? '<b class="s-no">' + (mid === 1 ? 'ARANIZDA ' + esc(up(way[1].p.ad)) + ' VAR' : 'ARANIZDA ' + mid + ' KİŞİ VAR') + '</b>' : '') +
-      (way ? (mine ? '<b class="s-go">PETEĞİNDEN ' + mine + ' KİŞİ GİDİYOR</b>' : '') : '<b class="s-go">' + n.go + ' GİDİYOR</b><b class="s-no">' + n.no + ' GİTMİYOR</b><b>' + n.none + ' CEVAP YOK</b>');
+    E.gst.lastChild.innerHTML = (mid.length ? '<b class="s-k">' + (mid.length === 1 ? 'ARANIZDA ' + esc(up(mid[0].p.ad)) + ' VAR' : 'ARANIZDA ' + mid.length + ' KİŞİ VAR') + '</b>' : '') + (n ? '<b>PETEĞİNDEN ' + n + ' KİŞİ GİDİYOR</b>' : '');
   }
   // The event in the middle of the strip is the one the map and the petek speak of.
   function setEvent(i) {
@@ -518,8 +515,6 @@
     for (const [k, list] of Object.entries(SEG)) $('#s-' + k).innerHTML = list.map(([v, t]) => '<button type="button" role="radio" aria-checked="' + (S[k] === v) + '" data-v="' + v + '">' + t + '</button>').join('');
   }
   function choose(id, v) {
-    // Whose hexagons stand under an event is compared on the event that is open.
-    if (id === 'kimler') { S.kimler = v; segs(); if (mk) return paintEvent(); goFloor(0); const m = $('.mark', E.ilc); return m && m.click(); }
     S[id] = v; mk = null; first = 0; sel = null; look = null; form = null; picked = null; open = home.ilce;
     keep(); segs(); redraw();
   }

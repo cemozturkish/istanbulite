@@ -177,18 +177,19 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .et .x { border: 0; background: none; width: 44px; height: 40px; margin: -8px 0 0 -4px; font-size: 22px; line-height: 1; }
 .yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 11px; } .yn button { min-height: 44px; border: 2px solid #000; background: #000; color: #fff; font-weight: 800; font-size: 11.5px; letter-spacing: .08em; } .yn button + button { background: #fff; color: #000; } .yn button.on { background: var(--red); border-color: var(--red); color: #fff; }
 .gst { position: absolute; inset: 0; z-index: 7; pointer-events: none; visibility: hidden; }
-.gin { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform .38s cubic-bezier(.25,.8,.3,1); }
+.gin { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 .gx { position: absolute; left: 0; top: 0; width: 63px; height: 72.8px; border: 0; padding: 0; background: none; color: #111; pointer-events: auto; transition: opacity .28s; }
-.gx:not(.off) { transition-delay: calc((var(--n) - 1) * 55ms); }
 .gx .h { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .gx .h path { fill: #f4f4f4; stroke: #8f8f8f; stroke-width: 34; transition: fill .28s, stroke .28s; }
 .gx .av { position: absolute; inset: 0; clip-path: polygon(50% 1.6%, 98.4% 25.8%, 98.4% 74.2%, 50% 98.4%, 1.6% 74.2%, 1.6% 25.8%); transition: opacity .28s; }
-.gx em { text-align: center; position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); padding: 1px 4px; background: #fff; color: #000; font-style: normal; font-weight: 900; font-size: var(--fs, 10px); line-height: 1.2; letter-spacing: .02em; transition: background .28s, color .28s; }
+.gx em { text-align: center; position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); padding: 1px 4px; background: #fff; color: #000; font-style: normal; font-weight: 900; font-size: 12px; line-height: 1.2; letter-spacing: .02em; transition: background .28s, color .28s; }
 .gx small { display: none; font-size: .8em; letter-spacing: .06em; line-height: 1.1; } .gx.g-kefil small { display: block; }
-.gx.g-go .h path, .gx.g-kefil .h path { fill: var(--red); stroke: var(--red-d); } .gx.g-go em, .gx.g-kefil em { background: var(--red); color: #fff; } .gx.g-kefil { z-index: 2; }
-.gx.g-no .h path { fill: #1d1d1d; stroke: #000; } .gx.g-no em { background: #000; color: #fff; }
-.gx.g-out { opacity: .28; } .gx.g-ara .h path { fill: #d6d6d6; stroke: #8f8f8f; } .gx.g-bos .h path { fill: #e2e2e2; stroke: #c4c4c4; stroke-width: 14; }
+.gx.g-kefil .h path { fill: var(--red); stroke: var(--red-d); } .gx.g-kefil em { background: var(--red); color: #fff; } .gx.g-kefil { z-index: 2; }
+.gx.g-go .h path { fill: #1d1d1d; stroke: #000; } .gx.g-go em { background: #000; color: #fff; }
+.gx.g-no .av, .gx.g-no em { opacity: .3; } .gx.g-no .h path { stroke: #c4c4c4; }
+.gx.g-out .av, .gx.g-out em { opacity: 0; } .gx.g-out { pointer-events: none; } .gx.g-bos .h path { fill: #e2e2e2; stroke: #c4c4c4; stroke-width: 14; }
+.gx > b { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 20px; line-height: 1; } .gx > b small { display: block; margin-top: 3px; }
 .gx.off { opacity: 0; pointer-events: none; }
-.sum { position: absolute; left: 0; right: 0; top: 706px; margin: 0; display: flex; justify-content: center; gap: 12px; font-size: 10px; letter-spacing: .06em; color: #6d6d6d; } .sum b { font-weight: 800; } .sum .s-go { color: var(--red); } .sum .s-no { color: #000; }
+.sum { position: absolute; left: 0; right: 0; top: 706px; margin: 0; display: flex; justify-content: center; gap: 12px; font-size: 10px; letter-spacing: .06em; color: #6d6d6d; } .sum b { font-weight: 800; } .sum b { color: #000; } .sum .s-k { color: var(--red); }
 .drw .ev { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; border: 2px solid #000; border-bottom-width: 3px; padding: 7px 8px; margin-bottom: 7px; }
 .drw .ev time { text-align: center; font-weight: 900; font-size: 13px; line-height: 1.1; } .drw .ev time small { display: block; color: var(--red); font-size: 9.5px; letter-spacing: .06em; }
 .drw .ev b { display: block; line-height: 1.2; font-weight: 800; } .drw .ev span { font-size: 11.5px; color: #555; }
