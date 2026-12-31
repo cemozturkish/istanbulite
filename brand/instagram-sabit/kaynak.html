@@ -85,6 +85,12 @@
   .rank div { position: absolute; left: 0; right: 0; height: 34px; display: grid; grid-template-columns: 34px 190px 1fr; align-items: center; font-size: 28px; font-weight: 800; }
   .rank u { text-decoration: none; color: var(--red); } .rank s { height: 16px; background: var(--ink); }
   .video .p { height: 1920px; } .video h1 { top: 314px; } .video h2 { top: 458px; } .video h3 { top: 544px; } .video .win { top: 644px; }
+  /* The chosen look (ust) as a film: everything 240px lower, and the count
+     (2027'DE 365 DEFA) in the band over the heading. */
+  .video.ust h1 { top: 314px; } .video.ust h2 { top: 470px; } .video.ust h3 { top: 230px; } .video.ust .win { top: 580px; }
+  .video.ust .orta h3 { left: 90px; right: 214px; } .video.ust .sag h3 { right: 218px; } .video.ust .sol h3 { left: 98px; }
+  .video.ust.renkli :is(.sol, .sag) { background: linear-gradient(var(--top) 0 580px, #f3f2ee 580px); }
+  .video.ust.renkli.koyu .orta { background: linear-gradient(#ebe9e3 0 580px, #f3f2ee 580px); }
   .leaves, .petek { left: 0; top: 0; width: 100%; height: 0; } .leaves > *, .petek > * { position: absolute; }
   .seat { display: flex; align-items: center; justify-content: center; font-size: 84px; font-weight: 500; color: #8b877e; }
   .hex { position: absolute; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
@@ -151,7 +157,7 @@ const EK = {
   },
   dogu: {
     land: 'M2116 215L2230 224L2330 222L2360 236L2480 243L2900 276V1400H2200L2116 1092L1960 1040L1822 963H2116Z',
-    lines: ['M2115 215L2230 224L2330 222L2360 236L2480 243L2900 276', 'M2115 442L2200 432L2262 446L2330 420L2420 428L2900 400', 'M2262 446L2284 540L2250 640L2300 740L2280 1100', 'M2330 420L2318 330L2360 236'],
+    lines: ['M2115 215L2230 224L2330 222L2360 236L2480 243L2900 276', 'M2115 442L2200 432L2262 446L2330 420L2420 428L2900 400', 'M2262 446L2284 540L2250 640L2300 740L2266 806L2288 880L2240 952L2262 1030L2226 1110', 'M2330 420L2318 330L2360 236'],
     shore: [[1822,963],[1960,1040],[2116,1092],[2200,1400]]
   }
 };
@@ -168,7 +174,7 @@ const map = (d) => {
   const cut = d.divide.map(p => p.join(' ')).join('L');
   const shore = (id, far) => { const [k, dx, top, rot] = YER[id]; return `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${top - d.bounds[1] * k}) scale(${k}) rotate(${-rot} 2119 ${d.bounds[1]})"><g clip-path="url(#${id})">
     <path d="${d.land}" fill="#ebe8e1" fill-rule="evenodd"/><path d="${d.edge}" fill="#dedbd3" fill-rule="evenodd"/><path d="${d.ink}" fill="#c9c5bb" fill-rule="evenodd"/>${ALCAK ? ek(EK[id]) : ''}</g></g>`; };
-  return `<svg width="3240" height="1276" viewBox="0 0 3240 1276" style="left:0;top:0">${shore('bati', -1200)}${shore('dogu', 3600)}</svg>`;
+  return `<svg width="3240" height="1400" viewBox="0 0 3240 1400" style="left:0;top:0">${shore('bati', -1200)}${shore('dogu', 3600)}</svg>`;
 };
 
 fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then(d => {
@@ -181,8 +187,8 @@ fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then
     + card('ilce', 1180, 600, 596, 'HAFTANIN İLÇESİ', '', `<div class="rank">${[['KADIKÖY', 100], ['BEŞİKTAŞ', 84], ['ÜSKÜDAR', 66]].map(([n, w], i) =>
       `<div style="top:${i * 48}px"><u>${i + 1}</u>${n}<s style="width:${w}%;background:${i ? '#161616' : '#B93631'}"></s></div>`).join('')}</div>`);
   document.body.innerHTML = POSTS.map((p, i) => `<section class="p ${p.cls}" data-slug="${p.slug}"><h1>${p.head}</h1><h2>${p.sub}</h2><h3>${p.n}</h3>
-    <div class="win"><div class="scene" style="left:${-1080 * i}px">${SCENE}</div></div></section>`).join('');
-  if (location.search === '?video') document.body.classList.add('video');
+    <div class="win"><div class="scene" style="left:${-1080 * i}px">${SCENE.replace(/(id="|url\(#)(bati|dogu)/g, `$1$2${i}`)}</div></div></section>`).join('');
+  if (location.search.includes('video')) document.body.classList.add('video');
   ['renkli', 'siyah', 'koyu', 'kalin', 'kontur', 'buyuk', 'ust', 'ustfarkli'].forEach(c => { if (location.search.includes(c)) document.body.classList.add(c); });
   document.body.dataset.ready = 1;
 });

@@ -12,7 +12,7 @@ serve(async (base) => {
   await Promise.all([0, 1, 2].map(async (i) => {
     const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
     p.on('pageerror', e => { console.error(e); process.exit(1); });
-    await p.goto(base + 'kaynak.html?video', { waitUntil: 'networkidle' });
+    await p.goto(base + 'kaynak.html?video&renkli&koyu&ust&alcak', { waitUntil: 'networkidle' });
     await p.waitForSelector('body[data-ready]');
     await p.evaluate(() => document.fonts.ready);
     // Only this post stands on the page; seek() still finds it by its place.
