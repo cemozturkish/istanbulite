@@ -137,12 +137,15 @@ function petek() {
 // Each shore is held to its own outer edge and brought further into the weekly
 // post by its scale (K Avrupa, KE Anadolu): shifted instead, the drawing's own cut
 // end would show at the edge.
-const [K, KE, MAP_TOP] = location.search.includes('alcak') ? [1.17, 1.31, 348] : [1.3, 1.3, 34];
+const [K, KE, MAP_TOP] = location.search.includes('alcak') ? [1.17, 1.37, 348] : [1.3, 1.3, 34];
 const map = (d) => {
   const cut = d.divide.map(p => p.join(' ')).join('L');
-  const shore = (id, far, dx, k) => `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${MAP_TOP - d.bounds[1] * k}) scale(${k})"><g clip-path="url(#${id})">
+  // Anadolu stands a little turned (about the drawing's top right corner, so its
+  // cut end stays off the page): its north coast level, its Bosphorus side upright.
+  const turn = location.search.includes('alcak') ? 4.5 : 0;
+  const shore = (id, far, dx, k, rot = 0) => `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${MAP_TOP - d.bounds[1] * k - rot * 14}) scale(${k}) rotate(${-rot} 2119 ${d.bounds[1]})"><g clip-path="url(#${id})">
     <path d="${d.land}" fill="#ebe8e1" fill-rule="evenodd"/><path d="${d.edge}" fill="#dedbd3" fill-rule="evenodd"/><path d="${d.ink}" fill="#c9c5bb" fill-rule="evenodd"/></g></g>`;
-  return `<svg width="3240" height="1276" viewBox="0 0 3240 1276" style="left:0;top:0">${shore('bati', -400, 0, K)}${shore('dogu', 2600, 3240 - 2119 * KE, KE)}</svg>`;
+  return `<svg width="3240" height="1276" viewBox="0 0 3240 1276" style="left:0;top:0">${shore('bati', -400, 0, K)}${shore('dogu', 2600, 3240 - 2119 * KE, KE, turn)}</svg>`;
 };
 
 fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then(d => {
