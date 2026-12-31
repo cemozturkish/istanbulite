@@ -9,7 +9,7 @@ oyun ekranları değişiyor. Her film fotoğrafla başlar ve biter (`seek(i, 0)`
 "2027'DE 365 / 52 / 12 DEFA" yalnız filmde çıkar, OYUNLAR / PLANLAR / PETEKLER satırının öbür ucunda.
 
 - **Günlük** (hareket.js `day`): Sözcel (sozcel.html `submitGuess`, `renderGuessLog`), Tümcel (tumcel.html
-  `hopChosen`, `clearTopRow`, `gather`), Güncel, peteğin üç oyundaki skorları (`skorlar`; petek-rings.js/.css), not.
+  `hopChosen`, `clearTopRow`, `gather`), Güncel, peteğin üç oyundaki skorları (`skorlar`; petek-rings.js/.css), not. Oyun penceresi ile not aynı sol kenarda durur; notun süresi kırmızı bir saatte azalır (`.dial`), fotoğrafta saat yoktur.
 - **Haftalık** (`weekFilm`): Beşiktaş'tan Bihter cumaya etkinlik ekler; dört etkinlik kendi günlerinde açılır
   (`EVENTS`, süreler `DAYS`), aradaki günler hızlı geçer; haftanın ilçesi ve oyuncusu.
 - **Aylık** (`month`): fotoğrafta köşede haftanın son yaprakları durur, takvim YOK. Film başlayınca onlar çıkar, yerlerine

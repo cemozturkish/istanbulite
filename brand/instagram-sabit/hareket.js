@@ -40,14 +40,21 @@ function day(S, $, t) {
   N.querySelector('.k').textContent = `NOT · ${t < DAY_IN[0] || t > gone + .3 ? 24 : Math.max(1, 24 - Math.floor(24 * seg(t, DAY_IN[0], gone)))} SAAT`;
   N.style.opacity = t > back ? 1 : 1 - seg(t, gone, gone + .3);
   N.style.transform = t > back ? `scale(${pop(seg(t, back, back + .35))})` : '';
-  N.style.marginTop = 14 + on * 22 + 'px';
+  N.style.marginTop = 14 + on * 6 + 'px';
+  // Its time runs out on a red dial beside the words: the film's alone, like the count.
+  let K = $('.dial'); if (!K) { N.insertAdjacentHTML('beforeend', '<svg class="dial" viewBox="-50 -50 100 100" width="112" height="112" style="position:absolute;right:26px;top:50%;margin-top:-56px"></svg>'); K = $('.dial'); }
+  const left = 1 - seg(t, DAY_IN[0], gone), A = 2 * Math.PI * (1 - left), wide = t > gone + .3 ? 0 : on;
+  N.style.width = 560 + wide * 80 + 'px'; N.querySelector('.t').style.width = '460px';
+  K.style.transform = `scale(${wide ? pop(seg(t, .75, 1.1)) : 0})`;
+  K.innerHTML = `<circle r="45" fill="#f3f2ee" stroke="${RED}" stroke-width="6"/>` + (left > .999 ? `<circle r="37" fill="${RED}"/>` : left > .001 ? `<path d="M0 0L${37 * Math.sin(A)} ${-37 * Math.cos(A)}A37 37 0 ${left > .5 ? 1 : 0} 1 0 -37Z" fill="${RED}"/>` : '');
   B.style.display = on > 0 ? '' : 'none';
   if (on <= 0) return;
-  const a = [100, 64, 440, 446], b = [84, 64, 912, 676], q = a.map((v, k) => mix(v, b[k], on));
+  const a = [100, 64, 440, 446], b = [100, 64, 880, 655], q = a.map((v, k) => mix(v, b[k], on));
   Object.assign(B.style, { left: q[0] + 'px', top: q[1] + 'px', width: q[2] + 'px', height: q[3] + 'px' });
   const LAST = ACTS.length - 1; let n = 0; while (n < LAST && t >= ACTS[n + 1][0]) n++;
   const turn = n ? seg(t, ACTS[n][0], ACTS[n][0] + .2) : 1, end = n < LAST ? 1 - seg(t, ACTS[n + 1][0] - .15, ACTS[n + 1][0]) : 1;
-  B.innerHTML = ACTS[n][1](t - ACTS[n][0], seg(on, .6, 1) * turn * end);
+  // The acts are drawn 906 wide; the window stands on the note's own two edges.
+  B.innerHTML = `<div class="act" style="left:0;top:0;width:906px;height:667px;transform:scale(${874 / 906});transform-origin:0 0">${ACTS[n][1](t - ACTS[n][0], seg(on, .6, 1) * turn * end)}</div>`;
 }
 // As the game plays (sozcel.html submitGuess, renderGuessLog): a letter in its
 // place stays on the board and only the others are typed again; they turn over
