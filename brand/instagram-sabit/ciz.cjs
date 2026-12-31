@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 require('./sunucu.cjs')(async (base) => {
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 3240, height: 1440 } });
-  await p.goto(base + 'kaynak.html' + '?' + (process.argv[2] || 'renkli&ust&alcak'), { waitUntil: 'networkidle' });
+  await p.goto(base + 'kaynak.html' + '?' + (process.argv[2] || 'renkli&koyu&ust&alcak'), { waitUntil: 'networkidle' });
   await p.waitForSelector('body[data-ready]');
   await p.evaluate(() => document.fonts.ready);
   for (const s of await p.$$('.p')) await s.screenshot({ path: path.join(__dirname, await s.getAttribute('data-slug') + '.png') });

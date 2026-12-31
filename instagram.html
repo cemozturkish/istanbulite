@@ -111,7 +111,7 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün altılısı <small style="font-weight:600;opacity:.55">· sürüm 41</small></h1>
+  <h1>İstanbulite · Günün altılısı <small style="font-weight:600;opacity:.55">· sürüm 44</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Altısını indir</button>
@@ -1387,7 +1387,7 @@
     gridTimer = setTimeout(() => {
       const box = document.getElementById('igrid');
       const base = state.gameDate || isoOf(istToday());
-      const parts = ['1-gunluk', '2-haftalik', '3-aylik'].map(f => `<img alt="" src="brand/instagram-sabit/${f}.png?v=2">`);
+      const parts = ['1-gunluk', '2-haftalik', '3-aylik'].map(f => `<img alt="" src="brand/instagram-sabit/${f}.png?v=5">`);
       for (let k = 0; k < GRID_DAYS; k++) {
         const iso = addDays(base, -k), d = fromIso(iso);
         const real = k === 0 || !!session;

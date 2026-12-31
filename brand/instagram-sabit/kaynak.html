@@ -8,8 +8,7 @@
   into the next. Keep words off those two lines unless they repeat.
   Change it here and run:  node brand/instagram-sabit/ciz.cjs
 
-  kaynak.html?video is the same three at 1080x1920 for Reels: the 1440 in the
-  middle is the post exactly, white above it and the scene running on below.
+  kaynak.html?video is the same three with the films' count switched on.
   hareket.js moves them, and every film starts and ends on the still.
 -->
 <html lang="tr">
@@ -81,16 +80,42 @@
   .leaf b { display: block; background: var(--ink); color: #f3f2ee; font-size: 30px; line-height: 62px; font-weight: 800; letter-spacing: 4px; }
   .leaf i { display: block; font-style: normal; font-size: 116px; line-height: 180px; font-weight: 900; letter-spacing: -.05em; }
   .leaf.on b { background: var(--red); } .leaf.on i { color: var(--red); }
+  /* The month: the app's own wall calendar (.fb-cal in project.html), with the
+     month's name on its strip. The monthly film's alone: the still has the week there. */
+  .cal, .c-ay { z-index: 7; }
+  .cal { left: 2260px; top: 78px; width: 420px; }
+  .cal-page, .cal-rip { position: relative; background: #f3f2ee; border: 3px solid var(--ink); }
+  .cal-rip { position: absolute; left: 0; top: 0; right: 0; z-index: 2; }
+  .cal > .cal-foot { position: absolute; height: 9px; background: #f3f2ee; border: 3px solid var(--ink); border-top: 0; }
+  .cal-rings { position: absolute; left: 3px; right: 3px; top: -15px; z-index: 3; display: grid; grid-template-columns: repeat(7, 1fr); justify-items: center; }
+  .cal-rings i { width: 13px; height: 29px; background: #f3f2ee; border: 3px solid var(--ink); }
+  .cal-h { background: var(--red); color: #f3f2ee; border-bottom: 3px solid var(--ink); text-align: center; padding: 20px 0 9px; font-size: 38px; line-height: 42px; font-weight: 900; letter-spacing: 3px; }
+  .cal-g { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal-h .cal-g { font-size: 14px; line-height: 18px; font-weight: 800; letter-spacing: 1.4px; margin-top: 4px; }
+  .cal-d { position: relative; height: 58px; line-height: 57px; text-align: center; font-size: 27px; font-weight: 800; border: 0 solid #8f8c87; border-width: 0 2px 2px 0; }
+  .cal-d:nth-child(7n) { border-right-width: 0; } .cal-d.off { background: #d9d8d4; } .cal-d.now { background: var(--red); color: #f3f2ee; }
+  .cal-d svg { position: absolute; left: 4px; top: 3px; width: 50px; height: 50px; fill: var(--red); z-index: 0; } .cal-d b { position: relative; z-index: 1; font-weight: 800; }
+  .stops { position: relative; height: 50px; margin: 10px 0 -8px; }
   .rank { position: relative; height: 128px; margin-top: 20px; }
   .rank div { position: absolute; left: 0; right: 0; height: 34px; display: grid; grid-template-columns: 34px 190px 1fr; align-items: center; font-size: 28px; font-weight: 800; }
   .rank u { text-decoration: none; color: var(--red); } .rank s { height: 16px; background: var(--ink); }
-  .video .p { height: 1920px; } .video h1 { top: 314px; } .video h2 { top: 458px; } .video h3 { top: 544px; } .video .win { top: 644px; }
+  /* The film is the post itself, the same 1080x1440. Its count (2027'DE 365
+     DEFA) stands on the second line of the heading, at the other end. */
+  .video.ust h3 { top: 255px; font-size: 30px; } .video.ust :is(.sol, .orta) h3 { left: auto; right: 100px; text-align: right; }
+  .video.ust .sag h3 { left: 100px; right: auto; text-align: left; }
+  /* ?reels: Instagram turns every film into a Reel, 1080x1920, and the profile
+     shows the middle 1080x1440 of one. So the post stands in the middle as it
+     is, and the band runs on over it and the scene under it (240 each way),
+     where Instagram's own name, caption and buttons lie. */
+  .reels .p { height: 1920px; } .reels .p > * { margin-top: 240px; }
+  .reels .sol { background: linear-gradient(var(--top) 0 580px, #f3f2ee 580px) !important; } .reels .sag { background: linear-gradient(var(--top) 0 580px, #f3f2ee 580px) !important; }
+  .reels .orta { background: linear-gradient(#ebe9e3 0 580px, #f3f2ee 580px) !important; }
   .leaves, .petek { left: 0; top: 0; width: 100%; height: 0; } .leaves > *, .petek > * { position: absolute; }
   .seat { display: flex; align-items: center; justify-content: center; font-size: 84px; font-weight: 500; color: #8b877e; }
   .hex { position: absolute; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
   .hex svg { display: block; width: 100%; height: 100%; }
   .btn { display: inline-flex; align-items: center; justify-content: center; border: 3px solid var(--ink); border-bottom-width: 8px; font-size: 24px; font-weight: 800; letter-spacing: 3px; white-space: nowrap; }
-  .big { overflow: hidden; } .big > * { position: absolute; }
+  .big { overflow: hidden; } .big > *, .act > * { position: absolute; }
   .stamp { padding: 10px 20px; border: 6px solid var(--red); color: var(--red); background: #f3f2ee; font-size: 44px; font-weight: 900; letter-spacing: 2px; white-space: nowrap; }
   svg.av { position: absolute; }
   .av-on { fill: #f3f2ee; } .av-shade { fill: #b8b4ab; } .av-skin { fill: #e0ddd5; } .av-ink { fill: var(--ink); }
@@ -99,6 +124,7 @@
 </head>
 <body>
 <script>
+const REELS = location.search.includes('reels');
 const POSTS = [
   { cls: 'sol',  slug: '1-gunluk',   head: 'GÜNLÜK',   sub: 'OYUNLAR',   n: '2027’DE 365 DEFA' },
   { cls: 'orta', slug: '2-haftalik', head: 'HAFTALIK', sub: 'PLANLAR', n: '2027’DE 52 DEFA' },
@@ -119,11 +145,27 @@ function week() {
   return '<div class="leaves">' + ['PZT','SAL','ÇAR','PER','CUM','CMT','PAZ'].map((d, i) =>
     `<div class="card leaf${i === 4 ? ' on' : ''}" style="left:${804 + i * 236}px;top:64px"><b>${d}</b><i>${11 + i}</i></div>`).join('') + '</div>';
 }
+// One leaf of 2027's wall calendar: month m (0 is January) on day `now`. The days
+// gone are crossed out, the newest cross still being drawn (now's fraction).
+const AYLAR = ['OCAK','ŞUBAT','MART','NİSAN','MAYIS','HAZİRAN','TEMMUZ','AĞUSTOS','EYLÜL','EKİM','KASIM','ARALIK'];
+const CARPI = 'M1.2 13.4L0.4 15.2L0.0 15.5L0.0 16.7L0.9 18.2L1.0 20.1L1.7 21.2L4.4 23.0L12.5 27.0L20.1 31.2L30.6 38.8L30.6 39.2L23.6 46.5L15.6 57.0L15.2 58.2L13.5 60.4L7.8 71.9L6.5 73.7L5.2 76.8L4.7 79.3L4.7 80.3L7.2 84.2L10.2 87.2L11.1 87.6L13.9 90.6L16.0 92.1L18.9 93.0L20.8 92.6L22.8 91.0L27.5 81.1L30.3 77.2L31.8 74.5L33.2 72.8L34.8 70.1L37.4 67.4L39.3 64.5L41.5 62.2L48.3 54.3L49.2 53.9L54.3 58.3L57.7 62.1L65.0 69.0L65.9 70.4L71.0 76.0L71.9 77.3L72.5 79.3L74.1 81.2L74.6 84.4L77.7 88.4L79.4 89.5L82.3 92.1L86.8 95.1L88.7 95.2L89.3 95.7L91.8 96.0L94.0 94.8L94.7 94.0L95.7 91.5L96.9 86.5L97.1 77.2L96.4 73.4L92.1 65.4L88.7 61.3L83.1 53.4L76.3 45.4L71.9 41.0L67.2 37.1L72.7 33.2L74.5 32.7L79.4 29.7L80.7 29.4L83.9 28.0L86.6 26.0L92.7 22.7L98.2 18.8L99.2 17.3L99.5 15.1L99.9 14.8L99.9 13.3L98.3 11.1L95.4 9.0L92.2 7.4L85.4 5.3L81.6 5.2L64.2 14.1L54.4 19.9L49.7 23.2L40.5 16.8L31.5 11.6L19.4 5.2L16.1 4.2L13.9 3.9L12.2 4.7L9.2 6.8L6.9 9.1L5.1 9.9L3.6 10.9Z'; // assets/cross-mark.png, as a path
+function calPage(m, now) {
+  const lead = (new Date(Date.UTC(2027, m, 1)).getUTCDay() + 6) % 7, days = new Date(Date.UTC(2027, m + 1, 0)).getUTCDate();
+  let g = '';
+  for (let i = 0; i < Math.max(35, Math.ceil((lead + days) / 7) * 7); i++) {
+    const n = i - lead + 1, on = n > 0 && n <= days, k = Math.min(1, (now - n - 1) * 1.6 + .3);
+    g += on ? `<div class="cal-d${n === Math.floor(now) ? ' now' : ''}">${n < Math.floor(now) ? `<svg viewBox="0 0 100 100" style="transform:scale(${k})"><path fill-rule="evenodd" d="${CARPI}"/></svg>` : ''}<b>${n}</b></div>` : '<div class="cal-d off"></div>';
+  }
+  return `<div class="cal-h">${AYLAR[m]}<div class="cal-g">${['PZT','SAL','ÇAR','PER','CUM','CMT','PAZ'].map(d => `<span>${d}</span>`).join('')}</div></div><div class="cal-g">${g}</div>`;
+}
+const calendar = () => `<div class="cal" style="display:none"><div class="cal-foot" style="left:4px;right:4px;top:calc(100% + 0px)"></div><div class="cal-foot" style="left:11px;right:11px;top:calc(100% + 9px)"></div>
+  <div class="cal-page">${calPage(0, 1)}</div><div class="cal-rip" style="display:none"></div><div class="cal-rings">${'<i></i>'.repeat(7)}</div></div>`;
 // The petek: people on hexagons, coming in from the week and running off the right and the foot.
 function petek() {
   const W = 206, X = 2703, Y = 680, R = W * .866;
   const hair = [null, 'buzz', 'short', 'long', 'curly-long'];
   const cells = [[-3,1],[-2,1],[-1,1],[0,1],[1,1],[2,1], [-2,0],[-1,0],[0,0],[1,0],[2,0], [0,-1],[1,-1],[2,-1],[-3,2],[-2,2],[-1,2],[0,2],[1,2],[2,2], [-4,3],[-3,3],[-2,3],[-1,3],[0,3],[1,3],[2,3]];
+  if (REELS) cells.push([-5,4],[-4,4],[-3,4],[-2,4],[-1,4],[0,4],[1,4],[2,4],[-5,5],[-4,5],[-3,5],[-2,5],[-1,5],[0,5],[1,5],[2,5]);
   return '<div class="petek">' + cells.map(([c, r], n) => {
     const cx = X + (c + (Math.abs(r) % 2) / 2) * W, cy = Y + r * R, me = !c && !r, h = W * 2 / Math.sqrt(3);
     const at = `left:${cx - W / 2 + 4}px;top:${cy - h / 2 + 4}px;width:${W - 8}px;height:${h - 8}px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);`;
@@ -151,8 +193,8 @@ const EK = {
   },
   dogu: {
     land: 'M2116 215L2230 224L2330 222L2360 236L2480 243L2900 276V1400H2200L2116 1092L1960 1040L1822 963H2116Z',
-    lines: ['M2115 215L2230 224L2330 222L2360 236L2480 243L2900 276', 'M2115 442L2200 432L2262 446L2330 420L2420 428L2900 400', 'M2262 446L2284 540L2250 640L2300 740L2280 1100', 'M2330 420L2318 330L2360 236'],
-    shore: [[1822,963],[1960,1040],[2116,1092],[2200,1400]]
+    lines: ['M2115 215L2230 224L2330 222L2360 236L2480 243L2900 276', 'M2115 442L2200 432L2262 446L2330 420L2420 428L2900 400', 'M2262 446L2284 540L2250 640L2300 740L2266 806L2288 880L2240 952L2262 1030L2226 1110L2258 1200L2230 1300', 'M2330 420L2318 330L2360 236'],
+    shore: [[1722,927],[1822,963],[1960,1040],[2116,1092],[2200,1400]]
   }
 };
 const ek = ({ land, lines, shore }) => {
@@ -168,11 +210,11 @@ const map = (d) => {
   const cut = d.divide.map(p => p.join(' ')).join('L');
   const shore = (id, far) => { const [k, dx, top, rot] = YER[id]; return `<clipPath id="${id}"><path d="M${cut}L${far} 2581L${far} -635Z"/></clipPath><g transform="translate(${dx} ${top - d.bounds[1] * k}) scale(${k}) rotate(${-rot} 2119 ${d.bounds[1]})"><g clip-path="url(#${id})">
     <path d="${d.land}" fill="#ebe8e1" fill-rule="evenodd"/><path d="${d.edge}" fill="#dedbd3" fill-rule="evenodd"/><path d="${d.ink}" fill="#c9c5bb" fill-rule="evenodd"/>${ALCAK ? ek(EK[id]) : ''}</g></g>`; };
-  return `<svg width="3240" height="1276" viewBox="0 0 3240 1276" style="left:0;top:0">${shore('bati', -1200)}${shore('dogu', 3600)}</svg>`;
+  return `<svg width="3240" height="1700" viewBox="0 0 3240 1700" style="left:0;top:0">${shore('bati', -1200)}${shore('dogu', 3600)}</svg>`;
 };
 
 fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then(d => {
-  const SCENE = (location.search.includes('haritasiz') ? '' : map(d)) + petek() + week()
+  const SCENE = (location.search.includes('haritasiz') ? '' : map(d)) + petek() + week() + calendar()
     + card('sozcel', 100, 64, 440, 'SÖZCEL', 'Günün sözcüğünü bul.', guesses())
     + card('guncel', 420, 532, 560, 'GÜNCEL', 'Bu haberlerden hangileri dün oldu?')
     + card('not', 100, 742, 560, 'NOT · 24 SAAT', '“Moda sahili bu akşam çok güzel.”')
@@ -181,8 +223,9 @@ fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then
     + card('ilce', 1180, 600, 596, 'HAFTANIN İLÇESİ', '', `<div class="rank">${[['KADIKÖY', 100], ['BEŞİKTAŞ', 84], ['ÜSKÜDAR', 66]].map(([n, w], i) =>
       `<div style="top:${i * 48}px"><u>${i + 1}</u>${n}<s style="width:${w}%;background:${i ? '#161616' : '#B93631'}"></s></div>`).join('')}</div>`);
   document.body.innerHTML = POSTS.map((p, i) => `<section class="p ${p.cls}" data-slug="${p.slug}"><h1>${p.head}</h1><h2>${p.sub}</h2><h3>${p.n}</h3>
-    <div class="win"><div class="scene" style="left:${-1080 * i}px">${SCENE}</div></div></section>`).join('');
-  if (location.search === '?video') document.body.classList.add('video');
+    <div class="win"><div class="scene" style="left:${-1080 * i}px">${SCENE.replace(/(id="|url\(#)(bati|dogu)/g, `$1$2${i}`)}</div></div></section>`).join('');
+  if (location.search.includes('video')) document.body.classList.add('video');
+  if (REELS) document.body.classList.add('reels');
   ['renkli', 'siyah', 'koyu', 'kalin', 'kontur', 'buyuk', 'ust', 'ustfarkli'].forEach(c => { if (location.search.includes(c)) document.body.classList.add(c); });
   document.body.dataset.ready = 1;
 });
