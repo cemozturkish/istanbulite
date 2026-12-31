@@ -1032,6 +1032,17 @@
   const RED_HSL = [2.6, 0.58, 0.459];   // #B93631
   const LAND_HSL = [43, 0.13, 0.85];    // #dedbd3, the unplayed land
   const MAP_LAND = '#dedbd3', MAP_EDGE = '#bdb9af';
+  // The front-page map: red is the first district's alone, the others only
+  // step darker on the land's own warm grey as they score.
+  function inkColors(districts) {
+    const max = Math.max(1, ...districts.map(d => d.n || 0)), out = {};
+    districts.forEach((d, i) => {
+      const m = districtOf(d.name); if (!m || !d.n) return;
+      const k = d.n / max, l = 0.76 - 0.26 * k;
+      out[m.id] = i ? { fill: hslHex(43, 0.09, l), edge: hslHex(43, 0.09, l * 0.8) } : { fill: '#B93631', edge: '#8c2824' };
+    });
+    return out;
+  }
   function heatColors(districts) {
     const max = Math.max(1, ...districts.map(d => d.n || 0));
     const out = {};
@@ -1423,7 +1434,8 @@
     // number in it (a date: 15 KASIM 2026, 27 KASIM CUMA · 20:00 · KADIKÖY)
     // is the card's own label, anything else is its source.
     const items = raw.split('\n').map(l => l.trim()).filter(Boolean).map((l, k) => {
-      const [txt, ...rest] = l.split('|').map(x => (x || '').trim());
+      let [txt, ...rest] = l.split('|').map(x => (x || '').trim());
+      if (preset === 'tumcel') rest = rest.slice(0, 1).filter(Boolean);   // the kind is the front page's
       const it = { t: txt, src: '', label: '', pct: null, k, right: '', district: '', wrong: false };
       // Sources are kept with their position, so a segment that turns out not
       // to be a district can go back among them in the order it was written.
@@ -1644,7 +1656,7 @@
     const map = val('p2.style') === 'yaka' && MAP;
     if (map) {
       const totalsH = 218, my = y + 104, mh = IN.b - totalsH - my;
-      const proj = drawShores(ctx, { x: 0, y: my, w: W, h: mh }, heatColors(districts),
+      const proj = drawShores(ctx, { x: 0, y: my, w: W, h: mh }, inkColors(districts),
         { y0: 165, y1: 965, xl: 60, xr: 1790 });   // the shores closer than the full-width look has them
       const K = 1.25, HW = 54, boxes = [], cards = [];
       const seen = {}, sum = { w: 0, e: 0 };
@@ -1700,9 +1712,10 @@
       const fs = Math.min(46, rh * 0.42), base = y + i * rh + fs * 0.8;
       font(ctx, 900, fs); noTracking(ctx); ctx.textAlign = 'right'; ctx.fillStyle = i ? t.sub : (t.head || t.fg);
       ctx.fillText(d.raw, IN.x + IN.w, base); const pw = ctx.measureText(d.raw).width; ctx.textAlign = 'left';
-      const nm = fit(ctx, up(d.name), 900, fs, 24, IN.w - pw - 30, 1, -0.03);
-      ctx.fillStyle = i ? t.fg : (t.head || t.fg); ctx.fillText(nm.lines[0] || '', IN.x, base); const nw = ctx.measureText(nm.lines[0] || '').width; noTracking(ctx);
-      if (d.nb) { font(ctx, 800, 20); ctx.fillStyle = t.kick; drawSpaced(ctx, up(d.nb), IN.x + nw + 18, base - 2, 3.4); }
+      const NX = 58, nm = fit(ctx, up(d.name), 900, fs, 24, IN.w - NX - pw - 30, 1, -0.03);
+      ctx.fillStyle = t.kick; ctx.fillText(String(i + 1), IN.x, base);
+      ctx.fillStyle = i ? t.fg : (t.head || t.fg); ctx.fillText(nm.lines[0] || '', IN.x + NX, base); const nw = ctx.measureText(nm.lines[0] || '').width; noTracking(ctx);
+      if (d.nb) { font(ctx, 800, 20); ctx.fillStyle = t.kick; drawSpaced(ctx, up(d.nb), IN.x + NX + nw + 18, base - 2, 3.4); }
       const by = base + fs * 0.42, bh = 7;
       ctx.fillStyle = t.track; ctx.fillRect(IN.x, by, IN.w, bh);
       ctx.fillStyle = i ? t.bar : t.barLead; ctx.fillRect(IN.x, by, IN.w * (d.n || 0) / max, bh);
@@ -1714,40 +1727,67 @@
   // Tümcel: the night's four sentences, each with who wrote it.
   function drawQuoteM(ctx, t) {
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    const all = lineItems('tumcel').slice(0, 4), WHO = 21; let size, L, need;
+    const all = lineItems('tumcel').slice(0, 4), WHO = 21, TAG = 36; let size, L, need;
     for (size = 60; size > 28; size--) {
       font(ctx, 800, size); tracking(ctx, -0.03, size);
       L = all.map(([x]) => wrap(ctx, `“${x.replace(/\.$/, '')}”`, IN.w));
-      need = L.reduce((h, l, i) => h + l.length * size * 1.12 + (all[i][1] ? 24 + WHO : 0), 0);
+      need = L.reduce((h, l, i) => h + l.length * size * 1.12 + (all[i][1] || all[i][2] ? 30 + TAG : 0), 0);
       if (need + (all.length - 1) * 84 <= IN.b - IN.y && L.every(l => l.length <= 3)) break;
     }
     noTracking(ctx);
     const gap = all.length > 1 ? Math.min(120, (IN.b - IN.y - need) / (all.length - 1)) : 0;
     let y = IN.y + (IN.b - IN.y - need - gap * (all.length - 1)) / 2;
-    all.forEach(([, who], i) => {
+    all.forEach(([, who, kind], i) => {
       if (i) { ctx.fillStyle = t.hair; ctx.fillRect(IN.x, y - gap / 2, IN.w, 2); }
       font(ctx, 800, size); tracking(ctx, -0.03, size); ctx.fillStyle = t.head || t.fg;
       L[i].forEach((l, j) => ctx.fillText(l, IN.x, y + size * 0.78 + j * size * 1.12)); noTracking(ctx);
       y += L[i].length * size * 1.12;
-      if (who) { font(ctx, 800, WHO); ctx.fillStyle = t.sub; drawSpaced(ctx, up(who), IN.x, y + 20 + WHO * 0.76, 3.6); y += 24 + WHO; }
+      // What kind of saying it is, on an ink tag, then whose.
+      let x = IN.x; const by = y + 22 + TAG / 2 + WHO * 0.36;
+      if (kind) {
+        font(ctx, 800, WHO); const tw = spacedWidth(ctx, up(kind), 3) + 26;
+        ctx.fillStyle = t.hex || INK; ctx.fillRect(x, y + 22, tw, TAG);
+        ctx.fillStyle = '#ffffff'; drawSpaced(ctx, up(kind), x + 13, by, 3); x += tw + 18;
+      }
+      if (who) {
+        let z = WHO; do { font(ctx, 800, z); } while (z > 12 && x + spacedWidth(ctx, up(who), z * 0.16) > IN.x + IN.w && z--);
+        ctx.fillStyle = t.fg; drawSpaced(ctx, up(who), x, by, z * 0.16);
+      }
+      if (who || kind) y += 30 + TAG;
       y += gap;
     });
     frame(ctx, t, valOr('p3.kicker', 'TÜMCEL'), val('p3.date'), [[val('p3.stat')]]);
   }
-  // The evenings ahead: day and hour in red, the name large, where it is.
+  // The evenings ahead, each on the app's own card: the torn-off calendar
+  // leaf (month, day, weekday, hour), then the district, the name, the place.
   function drawEventsM(ctx, t) {
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    const all = lineItems('etkinlik'), top = all.slice(0, 3);
-    let y = manset(ctx, t, val('p3.head'), IN.y) + 84;
-    const step = Math.min(196, (IN.b - y) / top.length);
+    const all = lineItems('etkinlik'), top = all.slice(0, 3), GAP = 30, LW = 150, FOOT = 6;
+    const y0 = manset(ctx, t, val('p3.head'), IN.y, 0, 1) + 66;
+    const h = Math.min(262, (IN.b - y0 - GAP * (top.length - 1)) / top.length);
     top.forEach(([name, ...rest], i) => {
-      const when = rest.find(x => /\d{1,2}:\d{2}/.test(x)) || '', m = when.split('·').map(x => x.trim());
-      const day = (m[0] || '').replace(/^\d+\s+\S+\s*/, ''), nb = m[2] || '';
-      if (i) { ctx.fillStyle = t.hair; ctx.fillRect(IN.x, y + i * step - 38, IN.w, 2); }
-      font(ctx, 800, 23); ctx.fillStyle = t.kick; drawSpaced(ctx, [day, m[1]].filter(Boolean).join(' '), IN.x, y + i * step + 18, 4);
-      if (nb) { ctx.fillStyle = t.sub; drawSpaced(ctx, up(nb), IN.x + IN.w, y + i * step + 18, 4, 'right'); }
-      const f = fit(ctx, name, 800, 46, 28, IN.w, 2, -0.025); ctx.fillStyle = t.fg;
-      f.lines.forEach((l, j) => ctx.fillText(l, IN.x, y + i * step + 76 + j * f.size * 1.12)); noTracking(ctx);
+      const y = y0 + i * (h + GAP), when = rest.find(x => /\d{1,2}:\d{2}/.test(x)) || '', place = rest.find(x => x && x !== when) || '';
+      const m = when.split('·').map(x => x.trim()), dm = (m[0] || '').match(/^(\d+)\s+(\S+)\s*(.*)$/) || [];
+      ctx.fillStyle = INK; ctx.fillRect(IN.x, y, IN.w, h);
+      ctx.fillStyle = PAPER; ctx.fillRect(IN.x + 3, y + 3, IN.w - 6, h - 6 - FOOT);
+      const lx = IN.x + 3, ly = y + 3, lh = h - 6 - FOOT, cx = lx + LW / 2, TOP = 42, HR = 48;
+      if (dm[1]) {
+        ctx.fillStyle = RED; ctx.fillRect(lx, ly, LW, TOP);
+        font(ctx, 800, 21); ctx.fillStyle = '#ffffff'; drawSpaced(ctx, up(dm[2]), cx, ly + TOP / 2 + 8, 3, 'center');
+        const mid = ly + TOP + (lh - TOP - HR) / 2;
+        font(ctx, 900, 78); tracking(ctx, -0.04, 78); ctx.fillStyle = INK; ctx.textAlign = 'center';
+        ctx.fillText(dm[1], cx - 1, mid + 17); noTracking(ctx); ctx.textAlign = 'left';
+        font(ctx, 800, 17); drawSpaced(ctx, up(dm[3]), cx, mid + 48, 1.4, 'center');
+        ctx.fillRect(lx, ly + lh - HR, LW, 3); ctx.fillRect(lx + LW, ly, 3, lh);
+        font(ctx, 900, 27); noTracking(ctx); ctx.textAlign = 'center'; ctx.fillText(m[1] || '', cx, ly + lh - HR / 2 + 11); ctx.textAlign = 'left';
+      }
+      const tx = lx + (dm[1] ? LW + 32 : 30), tw = IN.x + IN.w - 28 - tx;
+      const f = fit(ctx, name, 800, 42, 26, tw, 2, -0.025), nb = m[2] || '', fh = f.lines.length * f.size * 1.14;
+      let ty = ly + (lh - (nb ? 38 : 0) - fh - (place ? 38 : 0)) / 2;
+      if (nb) { font(ctx, 800, 21); noTracking(ctx); ctx.fillStyle = RED; drawSpaced(ctx, up(nb), tx, ty + 16, 3.6); ty += 38; }
+      font(ctx, 800, f.size); tracking(ctx, -0.025, f.size); ctx.fillStyle = INK;
+      f.lines.forEach((l, j) => ctx.fillText(l, tx, ty + f.size * 0.82 + j * f.size * 1.14)); noTracking(ctx); ty += fh;
+      if (place) { const pf = fit(ctx, place, 600, 25, 18, tw, 1, 0); ctx.fillStyle = '#5c5a55'; ctx.fillText(pf.lines[0] || '', tx, ty + 30); noTracking(ctx); }
     });
     frame(ctx, t, valOr('p3.kicker', 'ETKİNLİKLER'), val('p3.date'), [all.slice(3, 5).map(a => a[0]), [val('p3.stat')]]);
   }
@@ -2279,7 +2319,8 @@
         'p3.preset': 'tumcel', 'p3.date': dayLabel(d),
         'p3.items': (data.quotes || []).map(q => {
           const text = q.full_quote || (q.fragments || []).map(f => typeof f === 'string' ? f : f.text).join(' ');
-          return q.source ? `${text} | ${q.source}` : text;
+          const kind = { cat1: 'Sözlü', cat2: 'Ezgi', cat3: 'Yazılı', cat4: 'Halk Ağzı' }[q.color] || '';
+          return kind ? `${text} | ${q.source || ''} | ${kind}` : q.source ? `${text} | ${q.source}` : text;
         }).join('\n')
       });
       const { n, w } = tally(await results('tumcel', [D]));
