@@ -96,9 +96,9 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 #ist, #ilc { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; }
 #ist > svg, #ilc > svg { position: absolute; left: 0; top: 0; overflow: visible; display: block; }
 .v-land { fill: var(--land); fill-rule: evenodd; } .v-edge { fill: var(--edge); fill-rule: evenodd; pointer-events: none; } .v-ink { fill: var(--mink); fill-rule: evenodd; pointer-events: none; }
-.v-face { fill: var(--land); fill-rule: evenodd; transition: transform .12s; }
+.v-face { fill: var(--land); fill-rule: evenodd; transition: transform .12s, fill .22s; }
 .v-face.own, .im-face.own { fill: var(--own); }
-.im-face { transition: transform .12s; }
+.im-face { transition: transform .12s, fill .22s; }
 /* Red is only ever what is pressed. Its own half of the borders is a step darker. */
 .v-face.sel, .im-face.sel { fill: var(--red); }
 .v-edge.own { fill: var(--own-d); } .v-edge.sel { fill: var(--red-d); }
@@ -112,7 +112,7 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .rail button { pointer-events: auto; } .rail.off button { pointer-events: none; }
 .mark { position: absolute; width: 31px; height: 23px; margin: -11.5px 0 0 -15.5px; border: 0; padding: 0; background: none; transform: scale(var(--im, 1)); }
 .mark::after { content: ''; position: absolute; inset: -8px -5px; }   /* what a finger may hit */
-.mark i { position: absolute; inset: 0; background: #000; -webkit-mask: url(app/ist-mark-outline.png) center/contain no-repeat; mask: url(app/ist-mark-outline.png) center/contain no-repeat; }
+.mark i { position: absolute; inset: 0; background: #000; transition: background .22s; -webkit-mask: url(app/ist-mark-outline.png) center/contain no-repeat; mask: url(app/ist-mark-outline.png) center/contain no-repeat; }
 .mark i + i { background: #fff; -webkit-mask-image: url(app/ist-mark-letters.png); mask-image: url(app/ist-mark-letters.png); }
 /* Black, and red while its event is the one that is open. It never moves. */
 .mark.up { z-index: 2; } .mark.up i { background: var(--red); } .mark.up i + i { background: #fff; }
@@ -165,22 +165,30 @@ button { font: inherit; color: inherit; -webkit-tap-highlight-color: transparent
 .drw .ppl { display: flex; gap: 8px; overflow-x: auto; touch-action: pan-x; margin: 0 -14px 9px; padding: 0 14px 2px; }
 .drw .ppl button { flex: none; width: 52px; border: 0; background: none; padding: 0; font-size: 11px; font-weight: 700; line-height: 1.2; text-align: center; }
 .drw .ppl .hx { position: relative; display: block; width: 46px; height: 53px; margin: 0 auto 3px; }
-/* An open event: the card over its mark, the kefil's petek under the map. */
-.card { position: absolute; left: 20px; right: 20px; top: 86px; z-index: 9; background: #fff; border: 2px solid #000; border-bottom-width: 5px; padding: 11px 12px 12px; visibility: hidden; }
+/* An open event: its cards in one strip, the reader's own petek under the map. */
+.card { position: absolute; left: 0; right: 0; top: 84px; height: 160px; z-index: 9; visibility: hidden; }
+.trk { position: absolute; left: 30px; top: 0; will-change: transform; }
+.cd { position: absolute; top: 0; width: 333px; height: 158px; background: #fff; border: 2px solid #000; border-bottom-width: 5px; padding: 11px 12px 0; }
 /* Room for a two line title is always kept, so the card never changes size. */
 .et { display: grid; grid-template-columns: 62px 1fr 36px; gap: 12px; align-items: start; height: 76px; }
 .et time { border: 2px solid #000; text-align: center; font-weight: 900; font-size: 15px; padding-bottom: 5px; } .et time small { display: block; background: var(--red); color: #fff; font-size: 11px; letter-spacing: .08em; padding: 3px 0; margin-bottom: 5px; }
 .et b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 16px; line-height: 1.15; font-weight: 900; } .et span { display: block; font-size: 13px; color: #555; margin: 1px 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .et div small { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; }
+.xn { text-align: center; font-weight: 800; font-size: 11.5px; } .et .xn span { margin: 2px 0 0; font-size: 11.5px; color: #000; }
 .et .x { border: 0; background: none; width: 44px; height: 40px; margin: -8px 0 0 -4px; font-size: 22px; line-height: 1; }
 .yn { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 11px; } .yn button { min-height: 44px; border: 2px solid #000; background: #000; color: #fff; font-weight: 800; font-size: 11.5px; letter-spacing: .08em; } .yn button + button { background: #fff; color: #000; } .yn button.on { background: var(--red); border-color: var(--red); color: #fff; }
 .gst { position: absolute; inset: 0; z-index: 7; pointer-events: none; visibility: hidden; }
-.gx { position: absolute; left: 0; top: 0; width: 63px; height: 72.8px; border: 0; padding: 0; background: none; color: #111; }
-.gx .h { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .gx .h path { fill: #f2f2f2; stroke: #b5b5b5; stroke-width: 28; }
-.gx em { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; font-style: normal; font-weight: 900; font-size: 11px; line-height: 1.25; color: #777; } .gx small { display: block; font-size: 9px; font-weight: 700; }
-.gx.g-go .h path, .gx.g-kefil .h path { fill: var(--red); stroke: var(--red-d); } .gx.g-no .h path { fill: #1d1d1d; stroke: #000; } .gx.g-go em, .gx.g-kefil em, .gx.g-no em { color: #fff; }
-.pgr { position: absolute; left: 0; right: 0; top: 553px; height: 73px; z-index: 9; visibility: hidden; font-weight: 800; font-size: 13px; }
-.pgr button { position: absolute; top: 9px; width: 56px; height: 56px; border: 0; background: none; font-size: 32px; font-weight: 800; } .pgr button:first-child { left: 14px; } .pgr button:last-child { right: 14px; } .pgr button:disabled { opacity: .15; }
-.pgr span { position: absolute; left: 0; right: 0; top: 134px; text-align: center; }
+.gin { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform .38s cubic-bezier(.25,.8,.3,1); }
+.gx { position: absolute; left: 0; top: 0; width: 63px; height: 72.8px; border: 0; padding: 0; background: none; color: #111; pointer-events: auto; transition: opacity .28s; }
+.gx .h { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .gx .h path { fill: #f4f4f4; stroke: #8f8f8f; stroke-width: 34; transition: fill .28s, stroke .28s; }
+.gx .av { position: absolute; inset: 0; clip-path: polygon(50% 1.6%, 98.4% 25.8%, 98.4% 74.2%, 50% 98.4%, 1.6% 74.2%, 1.6% 25.8%); transition: opacity .28s; }
+.gx em { text-align: center; position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%); padding: 1px 4px; background: #fff; color: #000; font-style: normal; font-weight: 900; font-size: 10px; line-height: 1.2; letter-spacing: .02em; transition: background .28s, color .28s; }
+.gx small { display: none; font-size: 8px; letter-spacing: .06em; line-height: 1.1; } .gx.g-kefil small { display: block; }
+.gx.g-go .h path, .gx.g-kefil .h path { fill: var(--red); stroke: var(--red-d); } .gx.g-go em, .gx.g-kefil em { background: var(--red); color: #fff; } .gx.g-kefil { z-index: 2; }
+.gx.g-no .h path { fill: #1d1d1d; stroke: #000; } .gx.g-no em { background: #000; color: #fff; }
+.gx.g-out { opacity: .28; } .gx.g-bos .h path { fill: #e2e2e2; stroke: #c4c4c4; stroke-width: 14; }
+.gx.off { opacity: 0; pointer-events: none; }
+.r2 .gx em { font-size: 11.5px; } .r2 .gx small { font-size: 9.5px; } .r3 .gx em { opacity: 0; } .r3 .gx.g-kefil em { opacity: 1; font-size: 15px; } .r3 .gx small { font-size: 12px; }
+.sum { position: absolute; left: 0; right: 0; top: 706px; margin: 0; display: flex; justify-content: center; gap: 12px; font-size: 10px; letter-spacing: .06em; color: #6d6d6d; } .sum b { font-weight: 800; } .sum .s-go { color: var(--red); } .sum .s-no { color: #000; }
 .drw .ev { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; border: 2px solid #000; border-bottom-width: 3px; padding: 7px 8px; margin-bottom: 7px; }
 .drw .ev time { text-align: center; font-weight: 900; font-size: 13px; line-height: 1.1; } .drw .ev time small { display: block; color: var(--red); font-size: 9.5px; letter-spacing: .06em; }
 .drw .ev b { display: block; line-height: 1.2; font-weight: 800; } .drw .ev span { font-size: 11.5px; color: #555; }

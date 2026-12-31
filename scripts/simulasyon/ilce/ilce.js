@@ -54,11 +54,19 @@
   const WHAT = ['Kahve içelim, tanışalım', 'Halı saha, iki kişi eksik', 'Tavla turnuvası', 'Kitap takası', 'Köpekleri gezdiriyoruz', 'Pazar kahvaltısı', 'Akşam yürüyüşü', 'Satranç, yeni başlayanlara', 'Plak dinleme gecesi', 'Mahalle temizliği'];
   const DAYS = ['ÇAR', 'PER', 'CUM', 'CMT', 'PZR'], HOURS = ['11:00', '14:00', '19:00', '19:30', '20:30'];
   const evs = {};
+  // An event is read because its kefil is on the reader's own petek: beside
+  // them mostly, sometimes a ring further, and then it had to be opened that
+  // far. On the first days there is nobody, so all there is, is open to all.
+  function host(r) {
+    const x = r(), at = (n) => colony().filter(c => c.p && c.ring === n), ring = x < 0.6 ? 1 : x < 0.88 ? 2 : 3;
+    const c = [ring, 1].map(at).filter(a => a.length).map(a => pick(r, a))[0];
+    return c ? { kefil: c, reach: c.ring === 1 ? pick(r, [1, 2]) : c.ring === 2 ? 2 : 99 } : { reach: 99 };
+  }
   function events(id) {
     const key = id + S.zaman + home.ilce; if (!evs[key]) {
       const r = rnd('e' + id + S.zaman), mine = id === home.ilce, as = parts(id).filter(a => a.c[2] > 34);
       const n = { ilk: mine ? 1 : r() < 0.22 ? 1 : 0, ay: mine ? 4 : r() < 0.5 ? 1 + Math.floor(r() * 2) : 0, dolu: mine ? 9 : 2 + Math.floor(r() * 5) }[S.zaman], used = new Set();
-      evs[key] = Array.from({ length: n }, (_, i) => { let t; do t = pick(r, WHAT); while (used.has(t) && used.size < WHAT.length); used.add(t); const a = pick(r, as), d = Math.min(4, Math.floor(i * 5 / n)); return { id: key + i, t, m: a.id, mAd: a.ad, ilce: id, d, h: pick(r, HOURS), kim: pick(r, NAMES) }; }).sort((a, b) => a.d - b.d);
+      evs[key] = Array.from({ length: n }, (_, i) => { let t; do t = pick(r, WHAT); while (used.has(t) && used.size < WHAT.length); used.add(t); const a = pick(r, as), d = Math.min(4, Math.floor(i * 5 / n)); return { id: key + i, t, m: a.id, mAd: a.ad, ilce: id, d, h: pick(r, HOURS), ...host(r) }; }).sort((a, b) => a.d - b.d);
     }
     return [...added.filter(e => e.ilce === id), ...evs[key]];
   }
@@ -69,7 +77,9 @@
   const AWAY = 0.76;   // how much smaller the petek is when everybody is on it
   const ringOf = (q, r) => Math.max(Math.abs(q), Math.abs(r), Math.abs(q + r));
   const field = []; for (let q = -8; q <= 8; q++) for (let r = -7; r <= 6; r++) { const x = CXY[0] + STEP[0] * (q + r / 2), y = CXY[1] + STEP[1] * r; if (x > -125 && x < 517 && y > -60 && y < 925) field.push({ q, r, x, y, ring: ringOf(q, r) }); }
-  function colony() {
+  const colonies = {};
+  const colony = () => { const k = S.zaman + home.ilce + home.m; return colonies[k] || (colonies[k] = settleColony()); };
+  function settleColony() {
     const r = rnd('koloni' + S.zaman), near = { ilk: 0, ay: 4, dolu: 6 }[S.zaman], far = { ilk: 0, ay: 0.55, dolu: 0.95 }[S.zaman];
     const order = [1, 0, 3, 4, 2, 5], full = new Set(order.slice(0, near).map(i => DIRS[i].join()));
     const ids = Object.keys(ILCE); turn = 0;
@@ -130,9 +140,9 @@
   };
   const ph = $('#ph');
   ph.innerHTML = '<div class="world"><div id="ist"></div><div id="ilc"></div><div id="pet"></div></div><div class="gcap"></div><div class="games"></div>' +
-    '<div class="adds"></div><div class="rail" role="navigation" aria-label="Katlar"></div><div class="drw"></div><div class="gst"></div><div class="pgr"></div><div class="card"></div><div id="ek"></div>' +
+    '<div class="adds"></div><div class="rail" role="navigation" aria-label="Katlar"></div><div class="drw"></div><div class="gst"></div><div class="card"></div><div id="ek"></div>' +
     '<div class="bar-t"><div id="who"></div><div>5 OCAK<small>SALI</small></div></div><div class="bar-b"></div><div class="uc"></div><button type="button" class="logo" aria-label="İstanbulite"><i></i><i></i><i></i></button>';
-  const E = Object.fromEntries([['world', '.world'], ['ist', '#ist'], ['ilc', '#ilc'], ['pet', '#pet'], ['gcap', '.gcap'], ['games', '.games'], ['adds', '.adds'], ['rail', '.rail'], ['drw', '.drw'], ['card', '.card'], ['gst', '.gst'], ['pg', '.pgr'], ['ek', '#ek'], ['who', '#who'], ['uc', '.uc']].map(([k, s]) => [k, $(s, ph)]));
+  const E = Object.fromEntries([['world', '.world'], ['ist', '#ist'], ['ilc', '#ilc'], ['pet', '#pet'], ['gcap', '.gcap'], ['games', '.games'], ['adds', '.adds'], ['rail', '.rail'], ['drw', '.drw'], ['card', '.card'], ['gst', '.gst'], ['ek', '#ek'], ['who', '#who'], ['uc', '.uc']].map(([k, s]) => [k, $(s, ph)]));
 
   // A mark is a button of its own: it opens what is on there, not the place under it.
   const mark = (x, y, n, id, ad) => '<button type="button" class="mark" data-mk="' + id + '" aria-label="' + esc(ad) + ', ' + n + ' etkinlik" style="left:' + x + 'px;top:' + y + 'px"><i></i><i></i>' + (n > 1 ? '<b>' + n + '</b>' : '') + '</button>';
@@ -158,9 +168,18 @@
     // The mahalles carry no names: too many are too small for one. Pressed, a
     // mahalle says its own, above itself so the finger does not hide it.
     const name = (a) => '<text class="m-ad" x="' + Math.max(60 / ki, Math.min(il.w - 60 / ki, a.c[0])) + '" y="' + (a.c[1] - Math.max(8, a.c[2] * ki * 0.35) / ki) + '" font-size="' + 14 / ki + '">' + esc(up(a.ad)) + '</text>';
-    E.ilc.innerHTML = '<svg width="' + il.w * ki + '" height="' + il.h * ki + '" viewBox="0 0 ' + il.w + ' ' + il.h + '">' + around + H.svg(il) + H.rim(il, mine, 'own', 'm-own') + H.rim(il, sel, 'sel', 'm-sel') + as.filter(a => a.id === sel && !mk).map(name).join('') + '</svg>' +
+    E.ilc.innerHTML = '<svg width="' + il.w * ki + '" height="' + il.h * ki + '" viewBox="0 0 ' + il.w + ' ' + il.h + '">' + around + H.svg(il) + H.rim(il, mine, 'own', 'm-own') + '<g id="g-sel"></g>' + as.filter(a => a.id === sel && !mk).map(name).join('') + '</svg>' +
       Object.entries(evn).map(([m, es]) => { const a = as.find(q => q.id === m); return a ? mark(a.c[0] * ki, a.c[1] * ki - Math.min(8, a.c[2] * ki * 0.3), es.length, m, a.ad) : ''; }).join('');
-    $$('.im-face', E.ilc).forEach(f => { f.classList.toggle('own', f.dataset.m === mine); f.classList.toggle('sel', f.dataset.m === sel); });
+    $$('.im-face', E.ilc).forEach(f => f.classList.toggle('own', f.dataset.m === mine));
+    paintPlace();
+  }
+  // What is red: the pressed place, its half of the borders and its mark.
+  // Only classes change, so it can happen under a moving finger.
+  function paintPlace() {
+    $$('.im-face', E.ilc).forEach(f => f.classList.toggle('sel', f.dataset.m === sel));
+    const g = $('#g-sel', E.ilc); if (g && g.dataset.m !== String(sel)) { g.innerHTML = H.rim(ILCE[open], sel, 'sel', 'm-sel'); g.dataset.m = sel; }
+    $$('.v-face', E.ist).forEach(f => f.classList.toggle('sel', !!look && f.dataset.i === look));
+    $$('.mark', ph).forEach(m => m.classList.toggle('up', !!mk && m.dataset.mk === (mk.m || mk.ilce) && !!m.closest(mk.m ? '#ilc' : '#ist')));
   }
   let cells = [];
   function drawPetek() {
@@ -202,28 +221,63 @@
       (!a && S.zaman === 'ilk' ? '<p class="lb">YAKININDA</p>' + (il.yakin.flatMap(([id]) => events(id)).slice(0, 3).map(e => evRow(e, true)).join('') || '<p class="none">Komşu ilçelerde de bu hafta bir şey yok.</p>') : '') + '</div>';
   }
   const nogo = new Set();
-  // One event, opened from its mark: its card at the top, its kefil's petek at
-  // the foot saying who is going, and the map standing still between them.
-  const guests = {};
-  function guestList(e) {
-    if (e.mine) return [{ q: 0, r: 0, p: { ...ME, ilce: home.ilce }, st: 'kefil' }, ...cells.filter(c => c.ring === 1 && c.p).map(c => ({ q: c.q, r: c.r, p: c.p, st: 'none' }))];
-    // On the first days nobody stands near the reader, so there is only them.
-    if (S.zaman === 'ilk') return [{ q: 0, r: 0, p: { ...ME, ilce: home.ilce } }];
-    if (guests[e.id]) return guests[e.id];
-    const r = rnd('petek' + e.id), used = [e.kim], who = () => { let n; do n = pick(r, NAMES); while (used.includes(n)); used.push(n); const p = person(r); return { ...p, ad: n, ilce: e.ilce, mAd: e.mAd }; };
-    const me = Math.floor(r() * 6), out = [{ q: 0, r: 0, p: { ...person(r), ad: e.kim, ilce: e.ilce, mAd: e.mAd }, st: 'kefil' }];
-    DIRS.forEach(([q, s], k) => { if (k === me) out.push({ q, r: s, p: { ...ME, ilce: home.ilce } }); else if (r() < (S.zaman === 'dolu' ? 0.95 : 0.7)) { const v = r(); out.push({ q, r: s, p: who(), st: v < 0.45 ? 'go' : v < 0.6 ? 'no' : 'none' }); } });
-    return (guests[e.id] = out);
-  }
-  const ANSWER = { kefil: 'Kefil', go: 'Gidiyor ✓', no: 'Gitmiyor', none: 'Cevap yok' };
-  let gst = [];
+  // An open event: a strip of cards at the top, one per event, and under the
+  // map THE READER'S OWN PETEK. It is always theirs, everybody standing where
+  // they always stand, so it is learnt once; an event only changes its
+  // colours. When the kefil stands further out it lets that ring in too.
+  // Nobody else's petek is ever shown because of an event.
+  const WIDE = 341, HEXY = 588;
+  let gst = [], strip = '', pos = 0, glide = 0, moving = false;
   function drawEvent() {
-    const es = markEvents(), e = es[mk.i], b = (k, t, on) => '<button type="button" data-' + k + '="' + e.id + '" class="' + (on ? 'on' : '') + '">' + t + '</button>';
-    E.card.innerHTML = '<div class="et"><time><small>' + DAYS[e.d] + '</small>' + e.h + '</time><div><b>' + esc(e.t) + '</b><span>' + esc(e.mAd + ', ' + ILCE[e.ilce].ad) + '</span><small>' + (e.mine ? 'SENİN ETKİNLİĞİN' : 'KEFİL: ' + esc(up(e.kim))) + '</small></div><button type="button" class="x" data-x aria-label="Kapat">×</button></div>' +
-      (e.mine ? '' : '<div class="yn">' + b('go', 'GİDİYORUM', going.has(e.id)) + b('no', 'GİTMİYORUM', nogo.has(e.id)) + '</div>');
-    gst = guestList(e).map(g => ({ ...g, st: g.st || (going.has(e.id) ? 'go' : nogo.has(e.id) ? 'no' : 'none') }));
-    E.gst.innerHTML = gst.map((g, i) => '<button type="button" class="gx g-' + g.st + '" data-g="' + i + '">' + HEX + '<em>' + esc(up(g.p.me ? 'Sen' : g.p.ad)) + '<small>' + ANSWER[g.st] + '</small></em></button>').join('');
-    E.pg.innerHTML = es.length > 1 ? '<button type="button" data-pg="-1" aria-label="Önceki"' + (mk.i ? '' : ' disabled') + '>‹</button><span>' + (mk.i + 1) + ' / ' + es.length + '</span><button type="button" data-pg="1" aria-label="Sonraki"' + (mk.i < es.length - 1 ? '' : ' disabled') + '>›</button>' : '';
+    const es = markEvents(), sig = es.map(e => e.id).join();
+    pos = mk.i; glide++; moving = false;
+    if (strip !== sig) {
+      strip = sig;
+      E.card.innerHTML = '<div class="trk">' + es.map((e, i) => { const b = (k, t) => '<button type="button" data-' + k + '="' + e.id + '">' + t + '</button>';
+        return '<div class="cd" data-t="' + i + '" style="left:' + i * WIDE + 'px"><div class="et"><time><small>' + DAYS[e.d] + '</small>' + e.h + '</time><div><b>' + esc(e.t) + '</b><span>' + esc(e.mAd + ', ' + ILCE[e.ilce].ad) + '</span><small>' + (e.mine ? 'SENİN ETKİNLİĞİN' : e.kefil ? 'KEFİL: ' + esc(up(e.kefil.p.ad)) : 'HERKESE AÇIK') + '</small></div>' +
+          '<div class="xn"><button type="button" class="x" data-x aria-label="Kapat">×</button>' + (es.length > 1 ? '<span>' + (i + 1) + ' / ' + es.length + '</span>' : '') + '</div></div>' + (e.mine ? '' : '<div class="yn">' + b('go', 'GİDİYORUM') + b('no', 'GİTMİYORUM') + '</div>') + '</div>'; }).join('') + '</div>';
+    }
+    const c = colony().filter(x => x.ring < 4 && (x.p || x.ring === 1));
+    E.gst.innerHTML = '<div class="gin">' + c.map((x, i) => x.p ? '<button type="button" class="gx" data-g="' + i + '" aria-label="' + esc(x.p.ad) + '">' + face(x.p) + '<em>' + esc(up(x.p.me ? 'Sen' : x.p.ad)) + '<small>KEFİL</small></em></button>' : '<span class="gx g-bos">' + HEX + '</span>').join('') + '</div><p class="sum"></p>';
+    gst = c.map((x, i) => ({ ...x, el: E.gst.firstChild.children[i] }));
+    paintEvent(); track();
+  }
+  // Who said what: the same every time for one event and one person.
+  function answer(x, e) {
+    if (x.p.me) return e.mine ? 'kefil' : going.has(e.id) ? 'go' : nogo.has(e.id) ? 'no' : 'none';
+    const k = e.mine ? { q: 0, r: 0 } : e.kefil; if (k && !e.mine && k.q === x.q && k.r === x.r) return 'kefil';
+    // Somebody it was not opened to has not been asked.
+    if (k && ringOf(x.q - k.q, x.r - k.r) > e.reach) return 'out';
+    if (e.mine) return 'none';
+    const v = rnd('cevap' + e.id + x.q + ',' + x.r)(); return v < 0.42 ? 'go' : v < 0.56 ? 'no' : 'none';
+  }
+  function paintEvent() {
+    const e = markEvents()[mk.i], R = e.mine ? Math.min(2, e.reach) : e.kefil ? e.kefil.ring : 1, n = { go: 0, no: 0, none: 0 };
+    $$('.cd', E.card).forEach((c, i) => { c.classList.toggle('on', i === mk.i); });
+    $$('[data-go]', E.card).forEach(b => b.classList.toggle('on', going.has(b.dataset.go))); $$('[data-no]', E.card).forEach(b => b.classList.toggle('on', nogo.has(b.dataset.no)));
+    for (const x of gst) { const st = x.p ? answer(x, e) : 'bos', off = x.ring > R; x.el.className = 'gx g-' + st + (off ? ' off' : ''); if (!off && st !== 'out' && x.p) n[st === 'kefil' ? 'go' : st]++; }
+    E.gst.firstChild.className = 'gin r' + R; E.gst.firstChild.style.transform = 'translate(196.5px,' + HEXY + 'px) scale(' + [1, 1, 0.74, 0.54][R] + ')';
+    E.gst.lastChild.innerHTML = '<b class="s-go">' + n.go + ' GİDİYOR</b><b class="s-no">' + n.no + ' GİTMİYOR</b><b>' + n.none + ' CEVAP YOK</b>';
+  }
+  // The event in the middle of the strip is the one the map and the petek speak of.
+  function setEvent(i) {
+    mk.i = i; if (mk.m) mk.m = sel = markEvents()[i].m;
+    paintPlace(); paintEvent(); if (picked) { picked = null; drawFrame(); }
+  }
+  function track(quiet) {
+    $('.trk', E.card).style.transform = 'translate3d(' + -pos * WIDE + 'px,0,0)';
+    const i = Math.max(0, Math.min($$('.cd', E.card).length - 1, Math.round(pos))); if (!quiet && mk && i !== mk.i) setEvent(i);
+  }
+  // A spring that takes over the finger's own speed, and can be caught again.
+  function glideTo(to, v, quiet) {
+    const me = ++glide; let last = 0; v = v || 0; moving = true;
+    if (still.matches) { pos = to; moving = false; return track(quiet); }
+    const step = (now) => {
+      if (me !== glide || !mk) return; let t = last ? Math.min(0.034, (now - last) / 1000) : 0.008; last = now;
+      for (; t > 0; t -= 0.004) { const h = Math.min(t, 0.004); v += (230 * (to - pos) - 29 * v) * h; pos += v * h; }
+      if (Math.abs(to - pos) < 0.0008 && Math.abs(v) < 0.02) { pos = to; moving = false; } track(quiet); if (moving) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
   const REACH = [['petek', 'PETEĞİM'], ['petek2', 'PETEĞİMİN PETEĞİ'], ['koloni', 'KOLONİ']];
   function drawForm() {
@@ -250,11 +304,10 @@
     E.rail.classList.remove('quiet'); clearTimeout(hush); hush = setTimeout(() => E.rail.classList.add('quiet'), 2200);
     E.adds.innerHTML = ['not', 'plan'].map(t => '<button type="button" data-add="' + t + '" class="' + (form && !!form.not === (t === 'not') ? 'on' : '') + '">' + (t === 'not' ? 'NOT EKLE +' : 'ETKİNLİK EKLE +') + '</button>').join('');
     ph.classList.toggle('ilk', !!first);
-    $$('.v-face', E.ist).forEach(f => f.classList.toggle('sel', !!look && f.dataset.i === look));
+    paintPlace();
     // Their own half of the drawn borders goes darker with them.
     const cell = (c, id) => $('#c-' + c + ' path', E.ist).setAttribute('d', id ? IST.districts.filter(q => q.id === id).map(q => q.cell).join('') : '');
     cell('own', first === 1 ? null : home.ilce); cell('sel', look);
-    $$('.mark', ph).forEach(m => m.classList.toggle('up', !!mk && m.dataset.mk === (mk.m || mk.ilce) && !!m.closest(mk.m ? '#ilc' : '#ist')));
     drawFirst(); drawPlan();
     $('#say').textContent = say(s);
   }
@@ -312,8 +365,8 @@
     show(E.drw, p.drw > 0.02 ? 1 : 0, true); E.drw.style.transform = 'translateY(' + (1 - p.drw) * 105 + '%)';
     // The guest list pops outwards from the kefil, a step after the card.
     show(E.card, ramp(0.15, 0.6, p.ev), true); E.card.style.transform = 'translateY(' + (p.ev - 1) * 40 + 'px)';
-    show(E.pg, ramp(0.7, 1, p.ev), true); E.gst.style.visibility = p.ev > 0.02 ? 'visible' : 'hidden';
-    gst.forEach((g, n) => { const el = E.gst.children[n], k = g.q || g.r ? ramp(0.5, 1, p.ev) : ramp(0.25, 0.7, p.ev); if (el) { el.style.transform = 'translate(' + (165 + 67 * (g.q + g.r / 2)) + 'px,' + (553 + 58 * g.r) + 'px) scale(' + k + ')'; el.style.pointerEvents = k > 0.8 ? 'auto' : 'none'; } });
+    E.gst.style.visibility = p.ev > 0.02 ? 'visible' : 'hidden'; if (E.gst.lastChild) E.gst.lastChild.style.opacity = ramp(0.7, 1, p.ev);
+    for (const g of gst) { const k = ramp(0.2 + 0.18 * g.ring, 0.6 + 0.13 * g.ring, p.ev); g.el.style.transform = 'translate(' + (67 * (g.q + g.r / 2) - 31.5) + 'px,' + (58 * g.r - 36.4) + 'px) scale(' + k + ')'; g.el.style.pointerEvents = k > 0.8 && g.p ? '' : 'none'; }
     if (first) { show(E.adds, 0); show(E.drw, 0); show(E.games, 0); }
     show(E.rail, first ? 0 : form ? 0.15 : 1 - p.ev); E.rail.classList.toggle('off', !!(first || form || mk));
   }
@@ -328,7 +381,7 @@
   }
   // The room between the card and its petek. The map steps into it once, as the
   // first event opens, and is the same for every event after that.
-  const GAP = [246, 482];
+  const GAP = [252, 482];
   function eventPose() {
     const h = GAP[1] - GAP[0], c = (GAP[0] + GAP[1]) / 2;
     if (screen() === 'ilce') { const k = Math.min(1, (h - 8) / (ILCE[open].h * ki)); return { ev: 1, k, dy: c - ROOM().y }; }
@@ -349,35 +402,34 @@
   // The app opens on the petek, whoever is on it.
   function startScreen() { open = home.ilce; sel = null; look = null; far = false; floor = floorOf('petek')[0]; }
 
-  // Only the card and its petek change. The map stands still, and on it the
-  // red goes from one mark to the next.
-  function turn1(by) {
-    const e = markEvents()[mk.i + by]; if (!e) return false;
-    mk.i += by; picked = null;
-    if (mk.m) { mk.m = sel = e.m; drawIlce(); }
-    drawDrawer(); drawFrame(); render(pose); slide(by * 70); return true;
-  }
-  const slide = (from) => { for (const el of [E.card, E.gst]) { el.style.translate = ''; if (!still.matches) el.animate([{ translate: from + 'px', opacity: Math.abs(from) > 60 ? 0.2 : 1 }, { translate: '0px', opacity: 1 }], { duration: 230, easing: 'cubic-bezier(.2,.8,.3,1)' }); } };
-
   /* ── the finger ── */
   let drag = null, eat = false, scale = 1;
   const under = (e) => e.target.closest('.im-face, .v-face');
   ph.addEventListener('pointerdown', (e) => {
     if (e.button) return; const f = under(e); if (f) f.classList.add('down');
-    drag = { y: e.clientY, x: e.clientX, t: e.timeStamp, f, id: e.pointerId, on: false, no: first || form || e.target.closest('.drw, .first') }; eat = false;
+    drag = { y: e.clientY, x: e.clientX, t: e.timeStamp, f, id: e.pointerId, on: false, held: moving && !!mk && !!e.target.closest('.card'), pts: [], no: first || form || e.target.closest('.drw, .first') }; eat = false; if (drag.held) { glide++; moving = false; }
   });
   ph.addEventListener('pointermove', (e) => {
     if (!drag || drag.no || e.pointerId !== drag.id) return; const dy = (e.clientY - drag.y) / scale;
     const dx = (e.clientX - drag.x) / scale;
-    // Sideways the card and its petek come along with the finger.
-    if (mk && !drag.on && !drag.h && Math.abs(dx) > 9 && Math.abs(dx) > Math.abs(dy)) { drag.h = true; if (drag.f) drag.f.classList.remove('down'); try { ph.setPointerCapture(drag.id); } catch (x) { /* gone already */ } }
-    if (drag.h) { drag.dx = dx; const by = markEvents()[mk.i + (dx < 0 ? 1 : -1)] ? 0.9 : 0.25; E.card.style.translate = E.gst.style.translate = dx * by + 'px'; return; }
+    // Sideways the strip is in the finger, and past its ends it only gives a little.
+    if (mk && !drag.on && !drag.h && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(dy)) { drag.h = true; glide++; moving = false; drag.x0 = dx; drag.pos = pos; if (drag.f) drag.f.classList.remove('down'); try { ph.setPointerCapture(drag.id); } catch (x) { /* gone already */ } }
+    if (drag.h) {
+      const n = markEvents().length - 1, p = drag.pos - (dx - drag.x0) / WIDE; drag.pts.push([e.timeStamp, p]); while (e.timeStamp - drag.pts[0][0] > 90) drag.pts.shift();
+      pos = p < 0 ? p * 0.3 : p > n ? n + (p - n) * 0.3 : p; return track();
+    }
     if (!drag.on) { if (Math.abs(dy) < 9 || Math.abs(dy) < Math.abs(e.clientX - drag.x) / scale) return; drag.on = true; run++; drag.p0 = target(); if (drag.f) drag.f.classList.remove('down'); try { ph.setPointerCapture(drag.id); } catch (x) { /* gone already */ } }
     const dir = dy > 0 ? -1 : 1, next = floor + dir, k = Math.min(1, Math.abs(dy) / 330);
     drag.dy = dy; drag.v = dy / Math.max(1, e.timeStamp - drag.t);
     render(next < 0 || next > 2 ? drag.p0 : mix(drag.p0, POSE[screenAt(next, far)], k));
   });
-  const lift = (e) => { if (!drag) return; const d = drag; drag = null; $$('.down', ph).forEach(f => f.classList.remove('down')); if (d.h) { eat = true; setTimeout(() => { eat = false; }, 60); if (!mk) return; if (Math.abs(d.dx) < 45 || e.type !== 'pointerup' || !turn1(d.dx < 0 ? 1 : -1)) slide(d.dx * 0.5); return; } if (!d.on) return; eat = true; setTimeout(() => { eat = false; }, 60); goFloor(floor + (Math.abs(d.dy) > 110 || Math.abs(d.v) > 0.45 ? (d.dy > 0 ? -1 : 1) : 0), far); };
+  const lift = (e) => { if (!drag) return; const d = drag; drag = null; $$('.down', ph).forEach(f => f.classList.remove('down')); if (d.h) {
+    eat = true; setTimeout(() => { eat = false; }, 60); if (!mk) return;
+    const a = d.pts[0], z = d.pts[d.pts.length - 1], v = e.type === 'pointerup' && a && z[0] > a[0] && e.timeStamp - z[0] < 60 ? (z[1] - a[1]) / (z[0] - a[0]) * 1000 : 0, from = Math.round(d.pos), n = markEvents().length - 1;
+    // A third of a card is enough, or a flick; never more than one card at a time.
+    const gone = pos + v * 0.16 - from;
+    return glideTo(Math.max(0, Math.min(n, from + (Math.abs(gone) > 0.28 ? Math.sign(gone) : 0))), v);
+  } if (d.held && mk) return glideTo(Math.round(pos)); if (!d.on) return; eat = true; setTimeout(() => { eat = false; }, 60); goFloor(floor + (Math.abs(d.dy) > 110 || Math.abs(d.v) > 0.45 ? (d.dy > 0 ? -1 : 1) : 0), far); };
   ph.addEventListener('pointerup', lift); ph.addEventListener('pointercancel', lift);
   ph.addEventListener('click', (e) => { if (eat) { e.stopPropagation(); e.preventDefault(); eat = false; } }, true);
   ph.addEventListener('click', (e) => {
@@ -387,11 +439,14 @@
       // Two marks can stand on each other: the nearer one is the one meant.
       const off = (m) => { const r = m.getBoundingClientRect(); return Math.hypot(r.x + r.width / 2 - e.clientX, r.y + r.height / 2 - e.clientY); };
       const m = e.detail ? $$('.mark', t('.mark').parentNode).reduce((a, b) => (off(b) < off(a) ? b : a)) : t('.mark');
-      const k = m.dataset.mk, city = screen() === 'ist', same = mk && k === (mk.m || mk.ilce);
+      const k = m.dataset.mk, city = screen() === 'ist', same = mk && k === (mk.m || mk.ilce), on = mk && !city;
       mk = same ? null : { ilce: city ? k : open, m: city ? null : k, i: 0 }; if (mk && !city) mk.i = markEvents().findIndex(e => e.m === k);
-      sel = mk && !city ? k : null; look = mk && city ? k : null; form = null; picked = null; drawIlce(); return settle(560);
+      sel = mk && !city ? k : null; look = mk && city ? k : null; form = null; picked = null;
+      // Another mark of the same ilçe: the strip runs to its card.
+      if (mk && on) { drawFrame(); paintEvent(); return glideTo(mk.i, 0, true); }
+      drawIlce(); return settle(560);
     }
-    if ((x = d('[data-pg]'))) return turn1(+x.pg);
+    if (mk && (x = d('.cd')) && +x.t !== mk.i) { setEvent(+x.t); return glideTo(+x.t, 0, true); }
     if (mk && (x = d('[data-g]'))) { const p = gst[+x.g].p; picked = picked === p || p.me ? null : p; return drawFrame(); }
     // Anything but the card and its petek puts the event away, as in the app.
     if (mk && !t('.card') && !t('.gst') && !t('.logo, .uc button, .rail button')) { mk = null; sel = null; look = null; picked = null; drawIlce(); return settle(460); }
@@ -412,14 +467,14 @@
       form.t = $('#f-t', ph).value; form.m = $('#f-m', ph).value;
       if ((x = d('[data-d]'))) form.d = +x.d; else if ((x = d('[data-k]'))) form.kim = x.k; else if (t('[data-send]')) {
         const a = area(home.ilce, form.m);
-        added.push({ id: 'ben' + added.length, t: form.t.trim() || (form.not ? 'Fırının yanında yeni kahveci' : 'Kahve içelim, tanışalım'), m: a.id, mAd: a.ad, ilce: home.ilce, d: form.d, h: '19:00', mine: true });
+        added.push({ id: 'ben' + added.length, t: form.t.trim() || (form.not ? 'Fırının yanında yeni kahveci' : 'Kahve içelim, tanışalım'), m: a.id, mAd: a.ad, ilce: home.ilce, d: form.d, h: '19:00', mine: true, reach: { petek: 1, petek2: 2, koloni: 99 }[form.kim] });
         form = null; sel = a.id; drawIst(); drawIlce(); toast('Çıktı.'); return settle(1);
       } else return; drawForm(); return;
     }
     if (t('[data-call]')) return toast('Burada WhatsApp açılır: “Uğur seni peteğine çağırıyor.”');
     if (t('[data-x]')) { const ev = mk; mk = null; sel = null; look = null; picked = null; drawIlce(); return settle(ev ? 460 : 1); }
-    if ((x = d('[data-go]'))) { nogo.delete(x.go); going.has(x.go) ? going.delete(x.go) : going.add(x.go); const box = $('.drw .in', ph), sc = box ? box.scrollTop : 0; drawDrawer(); if (mk) return render(pose); $('.drw .in', ph).scrollTop = sc; return; }
-    if ((x = d('[data-no]'))) { going.delete(x.no); nogo.has(x.no) ? nogo.delete(x.no) : nogo.add(x.no); drawDrawer(); return render(pose); }
+    if ((x = d('[data-go]'))) { nogo.delete(x.go); going.has(x.go) ? going.delete(x.go) : going.add(x.go); if (mk) return paintEvent(); const box = $('.drw .in', ph), sc = box ? box.scrollTop : 0; drawDrawer(); $('.drw .in', ph).scrollTop = sc; return; }
+    if ((x = d('[data-no]'))) { going.delete(x.no); nogo.has(x.no) ? nogo.delete(x.no) : nogo.add(x.no); return paintEvent(); }
     if ((x = d('[data-p]'))) { picked = people(open)[+x.p]; return drawFrame(); }
     if ((x = d('.hx[data-c]'))) { const c = cells[+x.c].p; picked = picked === c || c.me ? null : c; $$('.hx.pk', ph).forEach(h => h.classList.remove('pk')); if (picked) cells[+x.c].el.classList.add('pk'); return drawFrame(); }
     if (t('.hx.seat')) return toast('Burada WhatsApp açılır: “Uğur seni peteğine çağırıyor.”');
@@ -456,5 +511,5 @@
   // Notes typed when this page still asked six questions are not thrown away.
   const old = [...Object.values(kept.not || {}), kept.genel].filter(Boolean);
   if (old.length) { $('#eski').hidden = false; $('#eski p').textContent = old.join('\n'); }
-  window.__sim = { S, choose, goFloor, goIlce, goMap, get screen() { return screen(); }, get far() { return away(); } };
+  window.__sim = { turn: (by) => { const n = markEvents().length, i = mk.i + by; if (i < 0 || i >= n) return false; setEvent(i); glideTo(i, 0, true); return true; }, S, choose, goFloor, goIlce, goMap, get screen() { return screen(); }, get far() { return away(); } };
 })();

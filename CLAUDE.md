@@ -318,8 +318,14 @@ opening that has the logo pressed once out and once back. None of the four is ap
 - An "ist" mark is pressed itself, on both maps. It never moves: it is black, and red while its event is the
   one that is open. On the mahalles a mark is often bigger than the place it stands on, so it can never be only
   a drawing.
-- An open event is its card at the top and its kefil's petek at the foot (who is going), and the **map stands
-  still** between them, whichever mahalle the event is in.
+- An open event is its card at the top and **the reader's own petek** at the foot, and the map stands still
+  between them, whichever mahalle the event is in. Swiped, the cards are one strip under the finger.
+- **The petek under an event is always the reader's own**, everybody where they always stand, with their
+  avatars; an event only changes its colours (red going, black not, faint not asked). A member is to learn it by
+  heart for the month. If the kefil stands a ring further out, that ring is let in too. Nobody else's petek is
+  ever shown because of an event. (The app shows the KEFİL's petek today, `setHiveFocus`: that changes with this.)
+- What it means for a newcomer: with nobody on their petek there is no member's event to see, only what is open
+  to everybody.
 - On the ilçe screen that card is swiped through every event of the ilçe, soonest first. Over İstanbul it is
   not: an ilçe has to be pressed, and only that ilçe's are swiped.
 - An evening cannot be opened to a whole ilçe: the furthest a plan goes is still Koloni.
