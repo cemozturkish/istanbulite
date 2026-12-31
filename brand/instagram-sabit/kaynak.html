@@ -76,12 +76,12 @@
   .card { background: #f3f2ee; border: 3px solid var(--ink); border-bottom-width: 9px; padding: 24px 28px; }
   .k { font-size: 24px; line-height: 28px; font-weight: 800; letter-spacing: 4.2px; color: var(--red); white-space: nowrap; }
   .t { font-size: 40px; line-height: 47px; font-weight: 700; letter-spacing: -.02em; margin-top: 10px; }
-  .leaf { width: 188px; height: 262px; padding: 0; text-align: center; }
+  .leaf { width: 216px; height: 262px; padding: 0; text-align: center; }
   .leaf b { display: block; background: var(--ink); color: #f3f2ee; font-size: 30px; line-height: 62px; font-weight: 800; letter-spacing: 4px; }
-  .leaf i { display: block; font-style: normal; font-size: 108px; line-height: 180px; font-weight: 900; letter-spacing: -.05em; }
+  .leaf i { display: block; font-style: normal; font-size: 116px; line-height: 180px; font-weight: 900; letter-spacing: -.05em; }
   .leaf.on b { background: var(--red); } .leaf.on i { color: var(--red); }
   /* The month: the app's own wall calendar (.fb-cal in project.html), with the
-     month's name on its strip. */
+     month's name on its strip. The monthly film's alone: the still has the week there. */
   .cal, .c-ay { z-index: 7; }
   .cal { left: 2260px; top: 78px; width: 420px; }
   .cal-page, .cal-rip { position: relative; background: #f3f2ee; border: 3px solid var(--ink); }
@@ -130,12 +130,11 @@ function guesses() {
   return `<svg width="380" height="236" style="display:block;margin-top:18px">` + rows.map((r, j) => [...r].map((c, i) =>
     `<polygon points="${pts(32 + i * w + (j % 2) * w / 2, 36 + j * w * .866, w - 5)}" fill="${{ k: '#161616', r: '#B93631', '.': '#d5d1c8' }[c]}"/>`).join('')).join('') + '</svg>';
 }
-// The week, over the first seam: Tuesday ends just before it, Wednesday starts
-// just after, and Sunday ends inside the weekly post, so nothing of it is left
-// in the monthly one.
+// The week, laid over both seams: Tuesday and Saturday are crossed 40px in,
+// clear of their words and numbers.
 function week() {
   return '<div class="leaves">' + ['PZT','SAL','ÇAR','PER','CUM','CMT','PAZ'].map((d, i) =>
-    `<div class="card leaf${i === 4 ? ' on' : ''}" style="left:${674 + i * 208}px;top:64px"><b>${d}</b><i>${11 + i}</i></div>`).join('') + '</div>';
+    `<div class="card leaf${i === 4 ? ' on' : ''}" style="left:${804 + i * 236}px;top:64px"><b>${d}</b><i>${11 + i}</i></div>`).join('') + '</div>';
 }
 // One leaf of 2027's wall calendar: month m (0 is January) on day `now`. The days
 // gone are crossed out, the newest cross still being drawn (now's fraction).
@@ -150,8 +149,8 @@ function calPage(m, now) {
   }
   return `<div class="cal-h">${AYLAR[m]}<div class="cal-g">${['PZT','SAL','ÇAR','PER','CUM','CMT','PAZ'].map(d => `<span>${d}</span>`).join('')}</div></div><div class="cal-g">${g}</div>`;
 }
-const calendar = () => `<div class="cal"><div class="cal-foot" style="left:4px;right:4px;top:calc(100% + 0px)"></div><div class="cal-foot" style="left:11px;right:11px;top:calc(100% + 9px)"></div>
-  <div class="cal-page">${calPage(0, 15.9)}</div><div class="cal-rip" style="display:none"></div><div class="cal-rings">${'<i></i>'.repeat(7)}</div></div>`;
+const calendar = () => `<div class="cal" style="display:none"><div class="cal-foot" style="left:4px;right:4px;top:calc(100% + 0px)"></div><div class="cal-foot" style="left:11px;right:11px;top:calc(100% + 9px)"></div>
+  <div class="cal-page">${calPage(0, 1)}</div><div class="cal-rip" style="display:none"></div><div class="cal-rings">${'<i></i>'.repeat(7)}</div></div>`;
 // The petek: people on hexagons, coming in from the week and running off the right and the foot.
 function petek() {
   const W = 206, X = 2703, Y = 680, R = W * .866;
@@ -210,7 +209,7 @@ fetch('../../assets/map/istanbul-map-vector-wide.json').then(r => r.json()).then
     + card('guncel', 420, 532, 560, 'GÜNCEL', 'Bu haberlerden hangileri dün oldu?')
     + card('not', 100, 742, 560, 'NOT · 24 SAAT', '“Moda sahili bu akşam çok güzel.”')
     + card('etkinlik', 1298, 366, 540, 'CUMA 20:00 · KADIKÖY', 'Masa oyunu gecesi')
-    + card('ay', 2724, 64, 416, 'OCAK PETEĞİ', 'Ayın birinde sıfırdan kurulur.')
+    + card('ay', 2520, 64, 620, 'OCAK PETEĞİ', 'Ayın birinde sıfırdan kurulur.')
     + card('ilce', 1180, 600, 596, 'HAFTANIN İLÇESİ', '', `<div class="rank">${[['KADIKÖY', 100], ['BEŞİKTAŞ', 84], ['ÜSKÜDAR', 66]].map(([n, w], i) =>
       `<div style="top:${i * 48}px"><u>${i + 1}</u>${n}<s style="width:${w}%;background:${i ? '#161616' : '#B93631'}"></s></div>`).join('')}</div>`);
   document.body.innerHTML = POSTS.map((p, i) => `<section class="p ${p.cls}" data-slug="${p.slug}"><h1>${p.head}</h1><h2>${p.sub}</h2><h3>${p.n}</h3>

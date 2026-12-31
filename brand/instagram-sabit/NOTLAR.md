@@ -12,10 +12,10 @@ oyun ekranları değişiyor. Her film fotoğrafla başlar ve biter (`seek(i, 0)`
   `hopChosen`, `clearTopRow`, `gather`), Güncel, not.
 - **Haftalık** (`weekFilm`): Beşiktaş'tan Bihter cumaya etkinlik ekler; dört etkinlik kendi günlerinde açılır
   (`EVENTS`, süreler `DAYS`), aradaki günler hızlı geçer; haftanın ilçesi ve oyuncusu.
-- **Aylık** (`month`): uygulamanın duvar takvimi (`calPage`, project.html `.fb-cal`) günleri çarpılayarak ilerler; ay
+- **Aylık** (`month`): fotoğrafta köşede haftanın son yaprakları durur, takvim YOK. Film başlayınca onlar çıkar, yerlerine
+  uygulamanın duvar takvimi (`calPage`, project.html `.fb-cal`) gelir, sonda yer değiştirirler. Günler çarpılanır; ay
   bitince kart kızarır ("Bütün petekler sıfırlandı"), petek dıştan içe boşalır, yaprak kopar. Şubatta link gider
   (profile-card.js `runFilm`), sonraki petekler yanaşıp yerine vurur (`callArrive`); sonra yılın kalanı yaprak yaprak geçer.
-- Haftanın günleri haftalık postta biter: aylık postta ondan hiçbir şey kalmaz.
 - Haritanın Silivri'den batısı ve Şile'den doğusu bizim çizimimiz (kaynak.html, EK), gerçek sınır değil.
 - Üç post aynı sayfada durur: SVG id'leri post başına ayrıdır (`bati0`, `bati1`…), yoksa gizli posttaki kırpma
   yolu çalışmaz ve boğaz kapanır.

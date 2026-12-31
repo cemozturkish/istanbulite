@@ -1,7 +1,7 @@
 // The three films. seek(i, t) puts post i at second t; nothing runs on a
 // clock, so ciz-video.cjs can take every frame exactly. t = 0 and t = DUR[i]
 // are the still, which is what makes the loop (and the grid's cover) seamless.
-const DUR = [18.4, 19.2, 17.1];
+const DUR = [18.4, 19.2, 18.3];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -162,7 +162,7 @@ function weekFilm(S, $, t) {
   if (t > SEND + .65 && t < WS) at = mix(3, 0, ease(seg(t, SEND + .75, WS)));
   else if (walk) at = i + (i < 6 ? ease(seg(u, D - .3, D)) : 0);
   else if (t >= Z) at = mix(6, 3, ease(seg(t, END, HOME)));
-  $('.leaves').style.transform = `translateX(${(3 - at) * 208 + 228 * (ease(seg(t, A, FORM)) - ease(seg(t, END, HOME)))}px)`;
+  $('.leaves').style.transform = `translateX(${(3 - at) * 236}px)`;
   const landed = t >= SEND + .55, lit = t < A || t > END + .3 ? 4 : t < WS - .1 ? (landed ? 4 : -1) : Math.min(6, Math.round(at));
   S.querySelectorAll('.leaf').forEach((l, k) => { l.classList.toggle('on', k === lit); l.style.transform = k === 4 ? `scale(${1 + .12 * Math.sin(Math.PI * seg(t, SEND + .55, SEND + .85))})` : ''; });
   $('.petek').style.transform = `translateX(${(ease(seg(t, A, FORM)) - ease(seg(t, END, HOME))) * 380}px)`;
@@ -173,7 +173,7 @@ function weekFilm(S, $, t) {
   if (F.style.display === '') {
     const T = 'Masa oyunu gecesi', f = t - FORM, hit = seg(t, SEND - .3, SEND - .22) - seg(t, SEND - .12, SEND), k = pop(seg(t, FORM - .1, FORM + .2));
     const n = Math.round(T.length * seg(f, .45, 1.35)), box = (txt, on) => `<div style="border:3px solid ${INK};height:74px;flex:1;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;background:${on ? INK : '#f3f2ee'};color:${on ? '#f3f2ee' : INK}">${txt}</div>`;
-    F.style.transform = `translate(${up * 208}px,${up * -470}px) scale(${k * mix(1, .16, up)})`;
+    F.style.transform = `translate(${up * 236}px,${up * -470}px) scale(${k * mix(1, .16, up)})`;
     F.innerHTML = `<div style="display:flex;align-items:center;gap:26px"><div class="hex" style="position:relative;flex:none;width:118px;height:136px;background:${RED}">${face(BIHTER)}</div><div><div class="k">ETKİNLİK EKLE</div><div style="font-size:50px;line-height:58px;font-weight:900;letter-spacing:-.03em;margin-top:6px">Beşiktaş’tan Bihter</div></div></div>
       <div style="border:3px solid ${INK};height:100px;margin-top:28px;padding:0 26px;display:flex;align-items:center;font-size:50px;font-weight:700;letter-spacing:-.02em">${T.slice(0, n)}<span style="color:${RED};font-weight:400">${n < T.length ? '|' : ''}</span></div>
       <div style="display:flex;gap:16px;margin-top:18px">${box('CUMA', f > 1.55)}${box('20:00', f > 1.75)}${box('KADIKÖY', f > 1.95)}</div>
@@ -236,15 +236,22 @@ const DOCKS = [
 const IN = 3.75, FAR = 236, keys = (t, K) => { let k = 0; while (k < K.length - 2 && t > K[k + 1][0]) k++; return mix(K[k][1], K[k + 1][1], out(seg(t, K[k][0], K[k + 1][0]))); };
 DOCKS.forEach((d, k) => { d.land = k ? d.at + 1.75 * d.k : IN + .45; });
 // Everything between the two clearings is counted from LATE.
-const LATE = 1.7, CLEAR = 2.45, FEB = 3.3, ALONE = 3.7, CLEAR2 = 12.5, LEAVES = 13.4, LEAF = .15, FILL = 15;
+const LATE = 2.4, CLEAR = 3.15, FEB = 4, ALONE = 4.4, CLEAR2 = 13.2, LEAVES = 14.1, LEAF = .15, FILL = 15.7;
 let STILL = null;
 function month(S, $, t) {
   const cells = [...S.querySelectorAll('.cell')], seats = [...S.querySelectorAll('.seat')], X = 2703, Y = 680, v = t - LATE;
   if (!STILL) { STILL = cells.map(c => c.innerHTML); $('.scene').insertAdjacentHTML('beforeend', '<svg class="ek" width="3240" height="1400" style="left:0;top:0;z-index:9;pointer-events:none"></svg>'); }
   const pos = {}; cells.forEach(c => { pos[c.dataset.c] = [+c.dataset.x, +c.dataset.y]; });
+  // The still has the end of the week in this corner. It leaves the way the
+  // daily film's cards do, the wall calendar comes into its place, and at the
+  // end they change places again.
+  const gone = ease(seg(t, .5, .95)) - ease(seg(t, DUR[2] - .65, DUR[2] - .2)), up = pop(seg(t, .8, 1.1)) * (1 - ease(seg(t, DUR[2] - .85, DUR[2] - .6)));
+  $('.leaves').style.transform = `translateX(${gone * -420}px)`;
+  Object.assign($('.c-ay').style, { left: mix(2520, 2724, gone) + 'px', width: mix(620, 416, gone) + 'px' });
+  Object.assign($('.cal').style, { display: up > 0 ? '' : 'none', transform: `scale(${up})`, transformOrigin: '50% 0' });
   // The calendar: which leaf, which day, and the one coming off over it.
   const m = t < FEB ? 0 : t < LEAVES ? 1 : Math.min(12, 2 + Math.floor((t - LEAVES) / LEAF));
-  const now = m === 0 ? mix(15.9, 32.9, seg(t, .6, 2.3)) : m === 1 ? mix(1, 29.9, seg(t, ALONE + .3, CLEAR2 - .2)) : m === 12 ? mix(1, 15.9, seg(t, FILL + .1, FILL + 1.5)) : 1;
+  const now = m === 0 ? mix(1, 32.9, seg(t, 1.15, 3)) : m === 1 ? mix(1, 29.9, seg(t, ALONE + .3, CLEAR2 - .2)) : m === 12 ? mix(1, 15.9, seg(t, FILL + .1, FILL + 1.5)) : 1;
   $('.cal-page').innerHTML = calPage(m % 12, now);
   const since = m === 1 ? t - FEB : m > 1 ? t - LEAVES - (m - 2) * LEAF : 9, off = seg(since, 0, m === 1 ? .5 : LEAF), R = $('.cal-rip');
   R.style.display = m && off < 1 ? '' : 'none';
