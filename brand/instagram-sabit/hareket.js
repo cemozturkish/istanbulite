@@ -1,7 +1,7 @@
 // The three films. seek(i, t) puts post i at second t; nothing runs on a
 // clock, so ciz-video.cjs can take every frame exactly. t = 0 and t = DUR[i]
 // are the still, which is what makes the loop (and the grid's cover) seamless.
-const DUR = [18.4, 19.2, 12.9];
+const DUR = [18.4, 19.2, 17.1];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -162,7 +162,7 @@ function weekFilm(S, $, t) {
   if (t > SEND + .65 && t < WS) at = mix(3, 0, ease(seg(t, SEND + .75, WS)));
   else if (walk) at = i + (i < 6 ? ease(seg(u, D - .3, D)) : 0);
   else if (t >= Z) at = mix(6, 3, ease(seg(t, END, HOME)));
-  $('.leaves').style.transform = `translateX(${(3 - at) * 236}px)`;
+  $('.leaves').style.transform = `translateX(${(3 - at) * 208 + 228 * (ease(seg(t, A, FORM)) - ease(seg(t, END, HOME)))}px)`;
   const landed = t >= SEND + .55, lit = t < A || t > END + .3 ? 4 : t < WS - .1 ? (landed ? 4 : -1) : Math.min(6, Math.round(at));
   S.querySelectorAll('.leaf').forEach((l, k) => { l.classList.toggle('on', k === lit); l.style.transform = k === 4 ? `scale(${1 + .12 * Math.sin(Math.PI * seg(t, SEND + .55, SEND + .85))})` : ''; });
   $('.petek').style.transform = `translateX(${(ease(seg(t, A, FORM)) - ease(seg(t, END, HOME))) * 380}px)`;
@@ -173,7 +173,7 @@ function weekFilm(S, $, t) {
   if (F.style.display === '') {
     const T = 'Masa oyunu gecesi', f = t - FORM, hit = seg(t, SEND - .3, SEND - .22) - seg(t, SEND - .12, SEND), k = pop(seg(t, FORM - .1, FORM + .2));
     const n = Math.round(T.length * seg(f, .45, 1.35)), box = (txt, on) => `<div style="border:3px solid ${INK};height:74px;flex:1;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:800;background:${on ? INK : '#f3f2ee'};color:${on ? '#f3f2ee' : INK}">${txt}</div>`;
-    F.style.transform = `translate(${up * 236}px,${up * -470}px) scale(${k * mix(1, .16, up)})`;
+    F.style.transform = `translate(${up * 208}px,${up * -470}px) scale(${k * mix(1, .16, up)})`;
     F.innerHTML = `<div style="display:flex;align-items:center;gap:26px"><div class="hex" style="position:relative;flex:none;width:118px;height:136px;background:${RED}">${face(BIHTER)}</div><div><div class="k">ETKİNLİK EKLE</div><div style="font-size:50px;line-height:58px;font-weight:900;letter-spacing:-.03em;margin-top:6px">Beşiktaş’tan Bihter</div></div></div>
       <div style="border:3px solid ${INK};height:100px;margin-top:28px;padding:0 26px;display:flex;align-items:center;font-size:50px;font-weight:700;letter-spacing:-.02em">${T.slice(0, n)}<span style="color:${RED};font-weight:400">${n < T.length ? '|' : ''}</span></div>
       <div style="display:flex;gap:16px;margin-top:18px">${box('CUMA', f > 1.55)}${box('20:00', f > 1.75)}${box('KADIKÖY', f > 1.95)}</div>
@@ -219,10 +219,13 @@ function weekFilm(S, $, t) {
     <div class="k" style="margin-top:48px;${line(.8)}">HAFTANIN OYUNCUSU</div><div style="display:flex;align-items:center;gap:28px;margin-top:20px;${line(.9)}"><div class="hex" style="position:relative;width:150px;height:173px;background:${INK}">${face(BIHTER)}</div><div style="font-size:66px;line-height:74px;font-weight:900;letter-spacing:-.03em">Beşiktaş’tan<br>Bihter</div></div>`;
 }
 
-// AYLIK: the month ends and the petek empties from the outside in, down to the
-// reader. Then the app's own two moves (profile-card.js, THE CALL): a link goes
-// out and whoever pressed it slides in with their petek (runFilm), and the next
-// peteks appear outside, wait, and knock into place (callArrive).
+// AYLIK: the days of January are crossed out one by one, and when the month is
+// over the petek is cleared: it empties from the outside in, down to the reader,
+// and the leaf comes off the calendar. Then February fills with the app's own two
+// moves (profile-card.js, THE CALL): a link goes out and whoever pressed it slides
+// in with their petek (runFilm), and the next peteks appear outside, wait, and
+// knock into place (callArrive), while its days are crossed out. It ends the same
+// way, the rest of the year goes by leaf by leaf, and January fills again.
 const DOCKS = [
   { by: '1,0',  who: ['1,0', '2,0', '1,1', '2,1', '1,-1', '2,-1'] },
   { by: '-1,0', who: ['-1,0', '-2,0', '-1,1', '-2,1', '-3,1'], at: 5.2, k: 1 },
@@ -232,43 +235,55 @@ const DOCKS = [
 ];
 const IN = 3.75, FAR = 236, keys = (t, K) => { let k = 0; while (k < K.length - 2 && t > K[k + 1][0]) k++; return mix(K[k][1], K[k + 1][1], out(seg(t, K[k][0], K[k + 1][0]))); };
 DOCKS.forEach((d, k) => { d.land = k ? d.at + 1.75 * d.k : IN + .45; });
+// Everything between the two clearings is counted from LATE.
+const LATE = 1.7, CLEAR = 2.45, FEB = 3.3, ALONE = 3.7, CLEAR2 = 12.5, LEAVES = 13.4, LEAF = .15, FILL = 15;
 let STILL = null;
 function month(S, $, t) {
-  const M = ['OCAK','ŞUBAT','MART','NİSAN','MAYIS','HAZİRAN','TEMMUZ','AĞUSTOS','EYLÜL','EKİM','KASIM','ARALIK'];
-  const cells = [...S.querySelectorAll('.cell')], seats = [...S.querySelectorAll('.seat')], X = 2703, Y = 680, OFF = .75, ALONE = 2, YEAR = 10.75, TICK = .15;
+  const cells = [...S.querySelectorAll('.cell')], seats = [...S.querySelectorAll('.seat')], X = 2703, Y = 680, v = t - LATE;
   if (!STILL) { STILL = cells.map(c => c.innerHTML); $('.scene').insertAdjacentHTML('beforeend', '<svg class="ek" width="3240" height="1400" style="left:0;top:0;z-index:9;pointer-events:none"></svg>'); }
   const pos = {}; cells.forEach(c => { pos[c.dataset.c] = [+c.dataset.x, +c.dataset.y]; });
-  const m = t < ALONE - .1 ? 0 : t < YEAR ? 1 : Math.min(12, 2 + Math.floor((t - YEAR) / TICK));
-  $('.c-ay .k').textContent = M[m % 12] + ' PETEĞİ'; count($, Math.min(12, m + 1));
-  const live = t > OFF && t < YEAR, hit = (d) => t < d.land ? 0 : Math.sin(Math.PI * seg(t, d.land, d.land + .42));
+  // The calendar: which leaf, which day, and the one coming off over it.
+  const m = t < FEB ? 0 : t < LEAVES ? 1 : Math.min(12, 2 + Math.floor((t - LEAVES) / LEAF));
+  const now = m === 0 ? mix(15.9, 32.9, seg(t, .6, 2.3)) : m === 1 ? mix(1, 29.9, seg(t, ALONE + .3, CLEAR2 - .2)) : m === 12 ? mix(1, 15.9, seg(t, FILL + .1, FILL + 1.5)) : 1;
+  $('.cal-page').innerHTML = calPage(m % 12, now);
+  const since = m === 1 ? t - FEB : m > 1 ? t - LEAVES - (m - 2) * LEAF : 9, off = seg(since, 0, m === 1 ? .5 : LEAF), R = $('.cal-rip');
+  R.style.display = m && off < 1 ? '' : 'none';
+  if (m && off < 1) { R.innerHTML = calPage(m - 1, m < 3 ? 40 : 1); const e = off * off; R.style.transform = `translate(${e * -70}px,${e * 420}px) rotate(${e * 13}deg)`; R.style.opacity = 1 - seg(off, .55, 1); }
+  // What the month's card says; red while the petek is being cleared.
+  const over = t > CLEAR - .05 && t < ALONE + .2 ? 0 : t > CLEAR2 - .05 && t < LEAVES ? 1 : -1, C = $('.c-ay');
+  C.querySelector('.k').textContent = over < 0 ? AYLAR[m % 12] + ' PETEĞİ' : AYLAR[over] + ' BİTTİ'; C.querySelector('.t').textContent = over < 0 ? 'Ayın birinde sıfırdan kurulur.' : 'Bütün petekler sıfırlandı.';
+  C.style.background = over < 0 ? '' : RED; C.style.color = over < 0 ? '' : '#f3f2ee'; C.querySelector('.k').style.color = over < 0 ? '' : '#f3f2ee';
+  count($, Math.min(12, m + 1));
+  const live = t > CLEAR && t < CLEAR2, hit = (d) => v < d.land ? 0 : Math.sin(Math.PI * seg(v, d.land, d.land + .42));
   // Everybody already standing is nudged by whoever knocks.
   const nudge = [0, 0]; if (live) DOCKS.forEach(d => { const h = hit(d) * .07; nudge[0] -= (pos[d.by][0] - X) * h; nudge[1] -= (pos[d.by][1] - Y) * h; });
   cells.forEach((c, n) => {
-    const id = c.dataset.c, [x, y] = pos[id], far = Math.round(Math.hypot(x - X, y - Y) / 178);
-    const want = t < ALONE || t >= YEAR + ((n * 5) % 11) * TICK ? STILL[n] : face(n * 7 + 4);
+    const id = c.dataset.c, [x, y] = pos[id], far = Math.min(4, Math.round(Math.hypot(x - X, y - Y) / 178));
+    const want = t < ALONE || t >= FILL ? STILL[n] : face(n * 7 + 4);
     if (id !== '0,0' && c._f !== want) { c.innerHTML = want; c._f = want; }
     c.style.background = id === '0,0' ? RED : '#cdc9c0'; c.style.zIndex = id === '0,0' ? 5 : 3; c.style.opacity = 1;
     if (id === '0,0') { c.style.transform = `translate(${nudge[0]}px,${nudge[1]}px)`; return; }
-    if (t < ALONE) { const a = OFF + (4 - Math.min(4, far)) * .24 + (n % 3) * .05; c.style.transform = `scale(${1 - ease(seg(t, a, a + .3))})`; return; }
-    if (t >= YEAR) { const a = YEAR + ((n * 5) % 11) * TICK; c.style.transform = `scale(${1 + .08 * Math.sin(Math.PI * seg(t, a, a + .25))})`; return; }
+    if (t < ALONE) { const a = CLEAR + (4 - far) * .24 + (n % 3) * .05; c.style.transform = `scale(${1 - ease(seg(t, a, a + .3))})`; return; }
+    if (t >= FILL) { const a = FILL + .1 + (far - 1) * .3 + (n % 3) * .05; c.style.transform = `scale(${pop(seg(t, a, a + .32))})`; return; }
+    if (t >= CLEAR2) { const a = CLEAR2 + (4 - far) * .14 + (n % 3) * .03; c.style.transform = `scale(${1 - ease(seg(t, a, a + .24))})`; return; }
     const k = DOCKS.findIndex(d => d.who.includes(id)), d = DOCKS[k], ux = pos[d.by][0] - X, uy = pos[d.by][1] - Y;
     let f, o = 1;
-    if (!k) { f = keys(t, [[IN, FAR / 206], [IN + .45, -.03], [IN + .65, 0]]); o = seg(t, ALONE + .1, ALONE + .45); if (id === d.by && t > IN - .45 && t < IN + .5) c.style.background = RED; }
-    else { const s = d.k; f = keys(t, [[d.at, 2.4], [d.at + 1.1 * s, .7], [d.at + 1.45 * s, .7], [d.at + 1.75 * s, -.06], [d.at + 1.97 * s, 0]]); o = seg(t, d.at, d.at + .28 * s); }
-    if (t < d.land) c.style.zIndex = 6;
-    const nx = t > d.land + .01 ? nudge[0] - (hit(d) ? -ux * hit(d) * .07 : 0) : 0, ny = t > d.land + .01 ? nudge[1] - (hit(d) ? -uy * hit(d) * .07 : 0) : 0;
-    c.style.opacity = o; c.style.transform = `translate(${ux * f + nx}px,${uy * f + ny}px)`;
+    if (!k) { f = keys(v, [[IN, FAR / 206], [IN + .45, -.03], [IN + .65, 0]]); o = seg(v, 2.1, 2.45); if (id === d.by && v > IN - .45 && v < IN + .5) c.style.background = RED; }
+    else { const s = d.k; f = keys(v, [[d.at, 2.4], [d.at + 1.1 * s, .7], [d.at + 1.45 * s, .7], [d.at + 1.75 * s, -.06], [d.at + 1.97 * s, 0]]); o = seg(v, d.at, d.at + .28 * s); }
+    if (v < d.land) c.style.zIndex = 6;
+    const own = v > d.land + .01 ? hit(d) * .07 : 0, in_ = v > d.land + .01 ? 1 : 0;
+    c.style.opacity = o; c.style.transform = `translate(${ux * (f + own) + in_ * nudge[0]}px,${uy * (f + own) + in_ * nudge[1]}px)`;
   });
   // The free places round the reader; the one given away is red until it is taken.
-  const BESIDE = ['-1,0', '1,0', '-1,1', '0,1', '0,-1'], next = DOCKS.find(d => t < d.land);
+  const BESIDE = ['-1,0', '1,0', '-1,1', '0,1', '0,-1'], next = live && DOCKS.find(d => v < d.land), free = t > ALONE - .2 && t < FILL + .7;
   seats.forEach(s => {
-    const id = s.dataset.c, plus = live && t > ALONE - .2 && BESIDE.includes(id), hot = plus && next && next.by === id && t > (next.at ? next.at + .3 : 2.45), press = id === '1,0' ? Math.sin(Math.PI * seg(t, 2.42, 2.66)) : 0;
+    const id = s.dataset.c, plus = free && BESIDE.includes(id), hot = plus && next && next.by === id && v > (next.at ? next.at + .3 : 2.45), press = id === '1,0' ? Math.sin(Math.PI * seg(v, 2.42, 2.66)) : 0;
     s.textContent = plus ? '+' : ''; s.style.background = hot ? RED : '#e3e0d8'; s.style.color = hot ? '#f3f2ee' : ''; s.style.transform = `scale(${1 - .1 * press})`;
-    s.style.opacity = plus || t <= OFF ? 1 : t < ALONE ? .0 : .0;
+    s.style.opacity = plus || t <= CLEAR || t > FILL + 1.6 ? 1 : 0;
   });
   // The link on its way, and the ring that runs out where somebody lands.
-  let e = ''; const p = seg(t, 2.6, IN - .4);
+  let e = ''; const p = seg(v, 2.6, IN - .4);
   if (p > 0 && p < 1) { const q = ease(p), x = mix(X, X + 206 + FAR, q), y = Y - 24 - Math.sin(Math.PI * q) * 210, s = 3.1 * (.4 + .8 * Math.sin(Math.PI * mix(.12, .72, q))); e += `<g transform="translate(${x} ${y}) scale(${s})" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"><rect x="-14" y="-10" width="28" height="20" fill="#f3f2ee"/><path d="M-14-10L0 3L14-10" fill="none"/></g>`; }
-  if (live) DOCKS.forEach(d => { const r = seg(t, d.land, d.land + .8); if (r > 0 && r < 1) e += `<polygon points="${pts(...pos[d.by], 200 * (1 + 1.4 * out(r)))}" fill="none" stroke="${RED}" stroke-width="7" opacity="${1 - r}"/>`; });
+  if (live) DOCKS.forEach(d => { const r = seg(v, d.land, d.land + .8); if (r > 0 && r < 1) e += `<polygon points="${pts(...pos[d.by], 200 * (1 + 1.4 * out(r)))}" fill="none" stroke="${RED}" stroke-width="7" opacity="${1 - r}"/>`; });
   $('.ek').innerHTML = e;
 }
