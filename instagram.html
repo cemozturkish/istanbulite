@@ -1559,31 +1559,38 @@
   // own "adjust preview"), so only the window WIN is on the page: a big headline
   // and one picture, like a paper's front page. Opened, the post is seen whole,
   // and the frame round the window carries what a post needs and a grid does
-  // not: the kicker and date above, the small facts, the wordmark and the
-  // address below. ZOOM is what the admin zooms to; the window is centred, and
+  // not: the kicker and date above, the wordmark and the address below, with
+  // room round them. ZOOM is what the admin zooms to; the window is centred, and
   // everything meant for the grid keeps PAD clear of its edge, so a zoom made
   // by hand need not be exact.
   const ZOOM = 1.25;
   const WIN = { x: W * (1 - 1 / ZOOM) / 2, y: H * (1 - 1 / ZOOM) / 2, w: W / ZOOM, h: H / ZOOM };
   const PAD = 84, IN = { x: WIN.x + PAD, w: WIN.w - 2 * PAD, y: WIN.y + PAD, b: WIN.y + WIN.h - PAD };
-  const FR = 72;                       // the frame's own side margin
-  function frame(ctx, t, label, right, facts) {
+  const FR = M;                        // the frame's own side margin: the wordmark's
+  function frame(ctx, t, label, right) {
     font(ctx, 800, 23); ctx.fillStyle = t.kick;
     const lw = drawSpaced(ctx, up(label), FR, 98, 4.6);
     let end = W - FR;
     if (right) end -= drawSpaced(ctx, up(right), W - FR, 98, 4.6, 'right') + 22;
     if (end > FR + lw + 40) { ctx.fillStyle = t.rule; ctx.fillRect(FR + lw + 22, 89, end - FR - lw - 22, 3); }
-    // The facts: up to two lines of small capitals, each as large as fits.
-    const lines = (facts || []).map(f => up(f.filter(Boolean).join('  ·  '))).filter(Boolean).slice(0, 2);
-    lines.forEach((line, i) => {
-      let z = 19; font(ctx, 800, z);
-      while (z > 11 && spacedWidth(ctx, line, z * 0.12) > W - 2 * FR) font(ctx, 800, --z);
-      ctx.fillStyle = i ? t.sub : t.fg; drawSpaced(ctx, line, FR, (lines.length > 1 ? 1322 : 1332) + i * 27, z * 0.12);
+    footer(ctx, t);
+  }
+  // How many played and how many found it, on the window's last line:
+  // "OYNAYAN 6   BULAN 5". A text that is not the filled one prints as it is.
+  function statPairs(text) {
+    const m = String(text || '').match(/^(\d+) kişi oynadı(?: · (\d+) kişi (.*)buldu)?/i);
+    if (!m) return text ? [['', up(text)]] : [];
+    return [['OYNAYAN', m[1]], m[2] != null && [(/dör[dt]|heps/i.test(m[3]) ? 'HEPSİNİ BULAN' : 'BULAN'), m[2]]].filter(Boolean);
+  }
+  function statFoot(ctx, t, text, y, size) {
+    const pairs = statPairs(text); let z = size, x;
+    const sp = () => z * 0.16, wide = () => { font(ctx, 800, z); return pairs.reduce((a, p) => a + spacedWidth(ctx, p[0] + p[1], sp()) + z * 1.7, -z); };
+    while (z > 14 && wide() > IN.w) z--;
+    font(ctx, 800, z); x = IN.x;
+    pairs.forEach(([k, v]) => {
+      if (k) { ctx.fillStyle = t.sub; x += drawSpaced(ctx, k, x, y, sp()) + z * 0.55; }
+      ctx.fillStyle = t.fg; x += drawSpaced(ctx, v, x, y, sp()) + z * 1.1;
     });
-    const [fill, ring] = logoColors(t), img = wordmark(fill, ring), h = 46;
-    ctx.drawImage(img, FR - 4, 1366, h * img.width / img.height, h);
-    font(ctx, 800, 20); ctx.fillStyle = t.foot;
-    drawSpaced(ctx, 'ISTANBULITE.NET', W - FR, 1396, 4.4, 'right');
   }
   // The headline: as large as three lines of the window allow.
   function manset(ctx, t, text, y, max, lines) {
@@ -1603,7 +1610,10 @@
     syl.forEach(x => { starts.push(q); q += 2 * x.length - 3; });
     const lo = Math.min(0, ...starts), hi = Math.max(0, ...syl.map((x, i) => starts[i] + 2 * (x.length - 1)));
     const span = (hi - lo) / 2 + 1, rows = 1 + (syl.length - 1) * 0.75, HX = 2 / Math.sqrt(3);
-    const big = fit(ctx, word, 900, 148, 80, IN.w, 1, -0.045); noTracking(ctx);
+    // What part of speech it is hangs off the word's lower right, a step fainter.
+    const kind = val('p1.kind').split(/[,;·]/)[0].trim().toLocaleLowerCase('tr-TR'), KS = 38;
+    font(ctx, 700, KS); const kw = kind ? ctx.measureText(kind).width + 20 : 0;
+    const big = fit(ctx, word, 900, 148, 80, IN.w - kw, 1, -0.045); noTracking(ctx);
     const own = val('p1.style') !== 'sozluk' ? val('p1.own').replace(/\s+/g, ' ') : '';
     const senses = valOr('p1.def', sampleOf('p1.def')).split('\n').map(x => x.trim()).filter(Boolean);
     // One meaning on the front page: the Sözcü's own when they wrote one.
@@ -1612,9 +1622,10 @@
     const root = val('p1.root').replace(/^[^:]*:\s*/, '').normalize('NFD').replace(/[\u0300\u0301]/g, '').normalize('NFC');
     const sozcu = val('p1.sozcu').replace(/['’]/g, '');
     const facts = [root && ['KÖKENİ', up(root)], sozcu && ['SÖZCÜ', up(sozcu)]].filter(Boolean);
-    const FS = 32, STEP = 56, factsTop = IN.b - (facts.length ? (facts.length - 1) * STEP : -20);
+    const stat = val('p1.stat'), nf = facts.length + (stat ? 1 : 0);
+    const FS = 30, STEP = 52, factsTop = IN.b - (nf ? (nf - 1) * STEP : -20);
     const textH = big.size * 0.72 + 44 + def.lines.length * def.size * 1.3;
-    const room = factsTop - (facts.length ? 80 : 0) - IN.y;
+    const room = factsTop - (nf ? 80 : 0) - IN.y;
     let w = Math.min(146, IN.w / span);
     while (w > 60 && w * HX * rows + 78 + textH > room) w -= 2;
     const boardH = w * HX * rows, y0 = IN.y + Math.max(0, (room - boardH - 78 - textH) / 2);
@@ -1628,7 +1639,8 @@
     }));
     let y = y0 + boardH + 78 + big.size * 0.56;
     font(ctx, 900, big.size); tracking(ctx, -0.045, big.size); ctx.fillStyle = t.head || t.fg;
-    ctx.fillText(big.lines[0] || '', IN.x - big.size * 0.04, y); noTracking(ctx);
+    ctx.fillText(big.lines[0] || '', IN.x - big.size * 0.04, y); const bw = ctx.measureText(big.lines[0] || '').width; noTracking(ctx);
+    if (kind) { font(ctx, 700, KS); ctx.fillStyle = t.sub; ctx.fillText(kind, IN.x - big.size * 0.04 + bw + 20, y); }
     y += big.size * 0.16 + 44;
     font(ctx, 600, def.size); tracking(ctx, -0.015, def.size); ctx.fillStyle = t.fg;
     def.lines.forEach((l, i) => ctx.fillText(l, IN.x, y + def.size * 0.8 + i * def.size * 1.3)); noTracking(ctx);
@@ -1639,7 +1651,8 @@
       const lw = drawSpaced(ctx, f[0], IN.x, factsTop + i * STEP, fs * 0.16);
       ctx.fillStyle = t.fg; drawSpaced(ctx, f[1], IN.x + lw + 18, factsTop + i * STEP, fs * 0.16);
     });
-    frame(ctx, t, valOr('p1.kicker', 'DÜNÜN SÖZCÜĞÜ'), valOr('p1.date', 'SÖZCEL'), [[val('p1.kind'), val('p1.stat')]]);
+    if (stat) statFoot(ctx, t, stat, IN.b, fs);
+    frame(ctx, t, valOr('p1.kicker', 'DÜNÜN SÖZCÜĞÜ'), valOr('p1.date', 'SÖZCEL'));
   }
 
   // 2 · the board: a headline, then either the two shores with each one's best
@@ -1703,7 +1716,7 @@
         ctx.fillStyle = col;
         if (k === 'w') ctx.fillRect(IN.x, ly, cut - 4, 16); else ctx.fillRect(IN.x + cut + 4, ly, IN.w - cut - 4, 16);
       });
-      frame(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'), [tops(districts, 5), tops(players, 3)]);
+      frame(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'));
       return;
     }
     y += 100;
@@ -1720,24 +1733,24 @@
       ctx.fillStyle = t.track; ctx.fillRect(IN.x, by, IN.w, bh);
       ctx.fillStyle = i ? t.bar : t.barLead; ctx.fillRect(IN.x, by, IN.w * (d.n || 0) / max, bh);
     });
-    frame(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'), [people ? tops(districts, 5) : tops(players, 3)]);
+    frame(ctx, t, valOr('p2.kicker', 'HAFTALIK SKOR TAHTASI'), val('p2.date'));
   }
 
   const lineItems = (k) => (val('p3.items') || SAMPLE[k]).split('\n').map(l => l.split('|').map(x => x.trim())).filter(l => l[0]);
   // Tümcel: the night's four sentences, each with who wrote it.
   function drawQuoteM(ctx, t) {
     ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    const all = lineItems('tumcel').slice(0, 4), WHO = 21, TAG = 36; let size, L, need;
+    const all = lineItems('tumcel').slice(0, 4), WHO = 21, TAG = 36, stat = val('p3.stat'), B = IN.b - (stat ? 84 : 0); let size, L, need;
     for (size = 60; size > 28; size--) {
       font(ctx, 800, size); tracking(ctx, -0.03, size);
       L = all.map(([x]) => wrap(ctx, `“${x.replace(/\.$/, '')}”`, IN.w));
       need = L.reduce((h, l, i) => h + l.length * size * 1.12 + (all[i][1] || all[i][2] ? 30 + TAG : 0), 0);
-      if (need + (all.length - 1) * 84 <= IN.b - IN.y && L.every(l => l.length <= 3)) break;
+      if (need + (all.length - 1) * 70 <= B - IN.y && L.every(l => l.length <= 3)) break;
     }
     noTracking(ctx);
-    const gap = all.length > 1 ? Math.min(120, (IN.b - IN.y - need) / (all.length - 1)) : 0;
-    let y = IN.y + (IN.b - IN.y - need - gap * (all.length - 1)) / 2;
-    all.forEach(([, who, kind], i) => {
+    const gap = all.length > 1 ? Math.min(120, (B - IN.y - need) / (all.length - 1)) : 0;
+    let y = IN.y + (B - IN.y - need - gap * (all.length - 1)) / 2;
+    all.forEach(([, who, kind, pct], i) => {
       if (i) { ctx.fillStyle = t.hair; ctx.fillRect(IN.x, y - gap / 2, IN.w, 2); }
       font(ctx, 800, size); tracking(ctx, -0.03, size); ctx.fillStyle = t.head || t.fg;
       L[i].forEach((l, j) => ctx.fillText(l, IN.x, y + size * 0.78 + j * size * 1.12)); noTracking(ctx);
@@ -1749,14 +1762,18 @@
         ctx.fillStyle = t.hex || INK; ctx.fillRect(x, y + 22, tw, TAG);
         ctx.fillStyle = '#ffffff'; drawSpaced(ctx, up(kind), x + 13, by, 3); x += tw + 18;
       }
+      // How many of the players found it.
+      let end = IN.x + IN.w;
+      if (pct) { font(ctx, 900, 40); tracking(ctx, -0.03, 40); ctx.fillStyle = t.head || t.fg; ctx.textAlign = 'right'; ctx.fillText(pct, end, by + 7); end -= ctx.measureText(pct).width + 20; ctx.textAlign = 'left'; noTracking(ctx); }
       if (who) {
-        let z = WHO; do { font(ctx, 800, z); } while (z > 12 && x + spacedWidth(ctx, up(who), z * 0.16) > IN.x + IN.w && z--);
+        let z = WHO; do { font(ctx, 800, z); } while (z > 12 && x + spacedWidth(ctx, up(who), z * 0.16) > end && z--);
         ctx.fillStyle = t.fg; drawSpaced(ctx, up(who), x, by, z * 0.16);
       }
       if (who || kind) y += 30 + TAG;
       y += gap;
     });
-    frame(ctx, t, valOr('p3.kicker', 'TÜMCEL'), val('p3.date'), [[val('p3.stat')]]);
+    if (stat) statFoot(ctx, t, stat, IN.b, 24);
+    frame(ctx, t, valOr('p3.kicker', 'TÜMCEL'), val('p3.date'));
   }
   // The evenings ahead, each on the app's own card: the torn-off calendar
   // leaf (month, day, weekday, hour), then the district, the name, the place.
@@ -1789,7 +1806,7 @@
       f.lines.forEach((l, j) => ctx.fillText(l, tx, ty + f.size * 0.82 + j * f.size * 1.14)); noTracking(ctx); ty += fh;
       if (place) { const pf = fit(ctx, place, 600, 25, 18, tw, 1, 0); ctx.fillStyle = '#5c5a55'; ctx.fillText(pf.lines[0] || '', tx, ty + 30); noTracking(ctx); }
     });
-    frame(ctx, t, valOr('p3.kicker', 'ETKİNLİKLER'), val('p3.date'), [all.slice(3, 5).map(a => a[0]), [val('p3.stat')]]);
+    frame(ctx, t, valOr('p3.kicker', 'ETKİNLİKLER'), val('p3.date'));
   }
 
   // 3 · Güncel: the headline and the events as headlines of their own. The
@@ -1809,11 +1826,12 @@
     // told in the frame.
     const good = items.filter(i => !i.bad), wrong = items.find(i => i.bad), top = good.slice(0, 4);
     let y = manset(ctx, t, val('p3.head'), IN.y, 0, 2) + 88;
-    const pc = top.some(i => i.pct != null) ? 130 : 0, GAP = 42; let size, L;
+    const pc = top.some(i => i.pct != null) ? 130 : 0, stat = val('p3.stat'); let GAP = 42, size, L;
     for (size = 40; size > 24; size -= 1) {
+      GAP = size > 34 ? 42 : 34;
       font(ctx, 700, size); tracking(ctx, -0.015, size);
       L = top.map(i => wrap(ctx, i.t.replace(/\.$/, ''), IN.w - pc));
-      if (y + L.reduce((a, l) => a + l.length * size * 1.24, 0) + 2 * GAP * (top.length - 1) + 30 <= IN.b) break;
+      if (y + L.reduce((a, l) => a + l.length * size * 1.24, 0) + 2 * GAP * (top.length - 1) + (stat ? 72 : 30) <= IN.b) break;
     }
     noTracking(ctx);
     top.forEach((it, i) => {
@@ -1826,9 +1844,8 @@
       }
       y += L[i].length * size * 1.24 + GAP - size * 0.2;
     });
-    const bare = i => i.t.replace(/[.\s]+$/, '');
-    frame(ctx, t, valOr('p3.kicker', 'GÜNCEL'), val('p3.date'),
-      [[wrong && `${wrong.bad}: ${bare(wrong)}`], [val('p3.stat')]]);
+    if (stat) statFoot(ctx, t, stat, IN.b, 24);
+    frame(ctx, t, valOr('p3.kicker', 'GÜNCEL'), val('p3.date'));
   }
 
   const looks = (a, b) => (ctx, t) => (cur.look === 'manset' ? b : a)(ctx, t);
@@ -2313,6 +2330,15 @@
       const { n, w } = tally(await results('guncel', [D]));
       S['p3.stat'] = n ? `${n} kişi oynadı · ${w} kişi hepsini buldu` : '';
     } else if (game === 'tumcel') {
+      // How many found each saying, off the guesses kept as colours: a row of
+      // one colour is that saying found. A win is all four.
+      const found = {}; let known = 0;
+      const { data: gr } = await sb.from('game_results').select('won, guesses').eq('game', 'tumcel').in('date', [D, seedOf(D)]).gte('attempts', 1);
+      (gr || []).forEach(x => {
+        const rows = Array.isArray(x.guesses) ? x.guesses : null; if (!x.won && !rows) return;
+        known++;
+        ['cat1', 'cat2', 'cat3', 'cat4'].forEach(c => { if (x.won || rows.some(g => Array.isArray(g) && g.length && g.every(v => v === c))) found[c] = (found[c] || 0) + 1; });
+      });
       const { data } = await sb.from('tumcel_puzzles').select('quotes').eq('puzzle_date', D).maybeSingle();
       if (!data) { N.push('<span class="warn">Tümcel: bu güne bulmaca yok.</span>'); return; }
       Object.assign(S, PRESETS.tumcel, {
@@ -2320,7 +2346,8 @@
         'p3.items': (data.quotes || []).map(q => {
           const text = q.full_quote || (q.fragments || []).map(f => typeof f === 'string' ? f : f.text).join(' ');
           const kind = { cat1: 'Sözlü', cat2: 'Ezgi', cat3: 'Yazılı', cat4: 'Halk Ağzı' }[q.color] || '';
-          return kind ? `${text} | ${q.source || ''} | ${kind}` : q.source ? `${text} | ${q.source}` : text;
+          const pct = known ? ` | %${Math.round(100 * (found[q.color] || 0) / known)}` : '';
+          return kind ? `${text} | ${q.source || ''} | ${kind}${pct}` : q.source ? `${text} | ${q.source}` : text;
         }).join('\n')
       });
       const { n, w } = tally(await results('tumcel', [D]));
