@@ -1,4 +1,5 @@
 // Films the three pinned posts (hareket.js) as looping 1080×1440 MP4s, the stills' own size, 30fps.
+// ONLY=0 (1, 2) films one of them.
 //   FFMPEG=/path/to/ffmpeg node brand/instagram-sabit/ciz-video.cjs <out-dir> [seconds…]
 // With seconds given it only takes those frames, as PNGs, to look at.
 const fs = require('fs'), path = require('path'), { spawn } = require('child_process');
@@ -9,7 +10,7 @@ if (!OUT) { console.error('usage: ciz-video.cjs <out-dir> [seconds…]'); proces
 fs.mkdirSync(OUT, { recursive: true });
 serve(async (base) => {
   const b = await chromium.launch();
-  await Promise.all([0, 1, 2].map(async (i) => {
+  await Promise.all((process.env.ONLY ? [+process.env.ONLY] : [0, 1, 2]).map(async (i) => {
     const p = await b.newPage({ viewport: { width: 1080, height: 1440 } });
     p.on('pageerror', e => { console.error(e); process.exit(1); });
     await p.goto(base + 'kaynak.html?video&renkli&koyu&ust&alcak', { waitUntil: 'networkidle' });

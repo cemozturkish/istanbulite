@@ -1,7 +1,7 @@
 // The three films. seek(i, t) puts post i at second t; nothing runs on a
 // clock, so ciz-video.cjs can take every frame exactly. t = 0 and t = DUR[i]
 // are the still, which is what makes the loop (and the grid's cover) seamless.
-const DUR = [22.9, 19.2, 22.6];
+const DUR = [23.9, 19.2, 22.6];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -26,7 +26,9 @@ const hexBox = (cx, cy, w, bg, inner, more = '') => { const h = w * 2 / Math.sqr
 const RING = [[0, 0], [1, 0], [.5, .866], [-.5, .866], [-1, 0], [-.5, -.866], [.5, -.866]];
 
 // GÜNLÜK: what a day holds, one after the other in one window.
-const ACTS = [[1.15, sozcel], [6.25, tumcel], [10.7, guncel], [14.2, skorlar], [18.7, birak]], DAY_IN = [.6, 1.15], DAY_OUT = [21.7, 22.3];
+const ACTS = [[1.15, birak], [5.25, sozcel], [10.35, tumcel], [14.8, guncel], [18.3, skorlar]], DAY_IN = [.6, 1.15], DAY_OUT = [22.75, 23.35];
+// The note leaves the petek for its place under the window, and its 24 hours run while the games are played.
+const NOTE = [4.55, 5.05], NOTE_END = 22.5;
 function day(S, $, t) {
   let B = $('.big');
   if (!B) { $('.scene').insertAdjacentHTML('beforeend', '<div class="card big"></div>'); B = $('.big'); }
@@ -35,18 +37,18 @@ function day(S, $, t) {
   $('.leaves').style.transform = `translateX(${on * 420}px)`;
   $('.c-guncel').style.transform = `translateX(${on * 700}px)`;
   $('.c-sozcel').style.opacity = on > 0 ? 0 : 1;
-  // Yesterday's note runs out its 24 hours; the one just written takes its place.
-  const N = $('.c-not'), gone = 18.5, back = DAY_OUT[1];
-  N.querySelector('.k').textContent = `NOT · ${t < DAY_IN[0] || t > gone + .3 ? 24 : Math.max(1, 24 - Math.floor(24 * seg(t, DAY_IN[0], gone)))} SAAT`;
-  N.style.opacity = t > back ? 1 : 1 - seg(t, gone, gone + .3);
-  N.style.transform = t > back ? `scale(${pop(seg(t, back, back + .35))})` : '';
-  N.style.marginTop = 14 + on * 6 + 'px';
-  // Its time runs out on a red dial beside the words: the film's alone, like the count.
-  let K = $('.dial'); if (!K) { N.insertAdjacentHTML('beforeend', '<svg class="dial" viewBox="-50 -50 100 100" width="112" height="112" style="position:absolute;right:26px;top:50%;margin-top:-56px"></svg>'); K = $('.dial'); }
-  const left = 1 - seg(t, DAY_IN[0], gone), A = 2 * Math.PI * (1 - left), wide = t > gone + .3 ? 0 : on;
-  N.style.width = 560 + wide * 80 + 'px'; N.querySelector('.t').style.width = '460px';
-  K.style.transform = `scale(${wide ? pop(seg(t, .75, 1.1)) : 0})`;
-  K.innerHTML = `<circle r="45" fill="#f3f2ee" stroke="${RED}" stroke-width="6"/>` + (left > .999 ? `<circle r="37" fill="${RED}"/>` : left > .001 ? `<path d="M0 0L${37 * Math.sin(A)} ${-37 * Math.cos(A)}A37 37 0 ${left > .5 ? 1 : 0} 1 0 -37Z" fill="${RED}"/>` : '');
+  // The still's note makes room; the one written here comes down from the petek.
+  const N = $('.c-not'), back = DAY_OUT[1], fly = ease(seg(t, ...NOTE)), left = 1 - seg(t, NOTE[1], NOTE_END), film = t >= DAY_IN[0] + .3 && t < back;
+  N.querySelector('.k').textContent = `NOT · ${film ? Math.max(1, 24 - Math.floor(24 * (1 - left))) : 24} SAAT`;
+  N.style.opacity = !film ? (t < back ? 1 - seg(t, DAY_IN[0], DAY_IN[0] + .3) : 1) : t < NOTE[0] ? 0 : seg(t, NOTE[0], NOTE[0] + .12) * (1 - seg(t, NOTE_END, NOTE_END + .25));
+  N.style.transform = t > back ? `scale(${pop(seg(t, back, back + .35))})` : film ? `translate(${160 * (1 - fly)}px,${-622 * (1 - fly)}px)` : '';
+  N.style.marginTop = 14 + on * 6 + 'px'; N.style.zIndex = 5;
+  // Its time runs out on a small red dial beside the words: the film's alone, like the count.
+  let K = $('.dial'); if (!K) { N.insertAdjacentHTML('beforeend', '<svg class="dial" viewBox="-50 -50 100 100" width="52" height="52" style="position:absolute;right:26px;top:14px"></svg>'); K = $('.dial'); }
+  const A = 2 * Math.PI * (1 - left);
+  N.querySelector('.t').style.width = '460px';
+  K.style.transform = `scale(${film ? pop(seg(t, NOTE[1] - .1, NOTE[1] + .2)) : 0})`;
+  K.innerHTML = `<circle r="45" fill="#f3f2ee" stroke="${RED}" stroke-width="7"/>` + (left > .999 ? `<circle r="35" fill="${RED}"/>` : left > .001 ? `<path d="M0 0L${35 * Math.sin(A)} ${-35 * Math.cos(A)}A35 35 0 ${left > .5 ? 1 : 0} 1 0 -35Z" fill="${RED}"/>` : '');
   B.style.display = on > 0 ? '' : 'none';
   if (on <= 0) return;
   const a = [100, 64, 440, 446], b = [100, 64, 880, 655], q = a.map((v, k) => mix(v, b[k], on));
@@ -163,16 +165,20 @@ function skorlar(t, op) {
 }
 
 // A note is written, put on the petek, and stands over whoever wrote it.
+// The note's own mark in the app (project.html noteBubbleHTML), red until it is read.
+const bubble = (w) => `<svg viewBox="0 0 34 30" width="${w}" style="display:block;overflow:visible"><path d="M2 2H32V22H21L17 28L13 22H2Z" fill="#f3f2ee" stroke="${RED}" stroke-width="2.4"/><path d="M8 10h4v4h-4zM15 10h4v4h-4zM22 10h4v4h-4z" fill="${RED}"/></svg>`;
 function birak(t, op) {
   const T = 'Moda sahili bu akşam çok güzel.', n = Math.round(T.length * seg(t, .2, 1.15)), hit = seg(t, 1.25, 1.33) - seg(t, 1.4, 1.5), away = seg(t, 1.5, 1.68);
-  const form = `<div style="position:absolute;inset:0;opacity:${1 - away}"><div class="t" style="position:absolute;left:28px;top:54px;margin:0">Peteğe bir not bırak.</div>
+  const form = `<div style="position:absolute;inset:0;opacity:${1 - away}"><div class="t" style="position:absolute;left:28px;top:54px;margin:0">Peteğe bir not bırak.</div><div style="position:absolute;right:28px;top:28px">${bubble(88)}</div>
     <div style="position:absolute;left:28px;top:140px;width:850px;height:330px;border:3px solid ${INK};padding:30px 34px;font-size:66px;line-height:78px;font-weight:700;letter-spacing:-.02em">${T.slice(0, n)}<span style="color:${RED};font-weight:400">${n < T.length || t < 1.2 ? '|' : ''}</span></div>
     <div class="btn" style="position:absolute;left:28px;top:${500 + hit * 5}px;width:850px;height:${104 - hit * 5}px;border-bottom-width:${8 - hit * 5}px;border-color:#000;background:${INK};color:#f3f2ee;font-size:30px">PETEĞE KOY</div></div>`;
   if (away <= 0) return `<div style="inset:0;opacity:${op}"><div class="k" style="position:absolute;left:28px;top:24px">NOTLAR</div>${form}</div>`;
-  const W = 148, cx = 453, cy = 432, b = pop(seg(t, 2.05, 2.35));
+  const W = 148, cx = 453, cy = 432, b = pop(seg(t, 2.7, 2.95)), sent = seg(t, NOTE[0] - ACTS[0][0], NOTE[0] - ACTS[0][0] + .15);
+  const mark = pop(seg(t, 2, 2.28)) * (1 - seg(t, 2.62, 2.76)), press = 1 - .14 * (seg(t, 2.5, 2.58) - seg(t, 2.6, 2.68));
   const ring = RING.map(([x, y], k) => { const p = pop(seg(t, 1.6 + (k ? .1 : 0), 1.85 + (k ? .1 + k * .02 : 0))); return hexBox(cx + x * (W + 10), cy + y * (W + 10), W, k ? '#cdc9c0' : RED, face(k ? k * 3 + 2 : 2), `transform:scale(${p})`); }).join('');
   return `<div style="inset:0;opacity:${op}"><div class="k" style="position:absolute;left:28px;top:24px">NOTLAR</div>${away < 1 ? form : ''}${ring}
-    <div class="card" style="position:absolute;left:113px;top:86px;width:680px;padding:22px 30px 26px;transform:scale(${b});transform-origin:50% 112%"><div class="t" style="margin:0;font-size:37px;text-align:center;white-space:nowrap">“${T}”</div>
+    <div style="position:absolute;left:${cx - 58}px;top:${cy - 152}px;transform:scale(${mark * press});transform-origin:50% 100%">${bubble(116)}</div>
+    <div class="card" style="position:absolute;left:113px;top:86px;width:680px;padding:22px 30px 26px;opacity:${1 - sent};transform:scale(${b});transform-origin:50% 112%"><div class="t" style="margin:0;font-size:37px;text-align:center;white-space:nowrap">“${T}”</div>
     <svg width="60" height="40" style="position:absolute;left:307px;top:100%"><path d="M4 0L30 34L56 0" fill="#f3f2ee" stroke="${INK}" stroke-width="7"/></svg></div></div>`;
 }
 
