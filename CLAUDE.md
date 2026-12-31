@@ -1938,7 +1938,7 @@ coordinates that say where each paper hangs.
 - admin.html → Oyunlar → **İkilem**: the day, the subject, four polls with the admin's own answers, the
   question bank (last asked, how it split, "başa baş" within 5 of 50). Once a member has answered, the
   day's questions stand. The seven-day calendar says "anket yok" / "ilk oyun eksik" on a day that needs
-  it. instagram.html's **İkilem** preset draws the four splits (`drawIkilem`, `fillIkilem`).
+  it. instagram.html's **İkilem** preset draws the four splits (`drawIkilemM`, `fillIkilem`).
 
 ### `sozcel.html` — Word Game
 - Turkish Wordle variant
