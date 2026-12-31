@@ -1,7 +1,7 @@
 // The three films. seek(i, t) puts post i at second t; nothing runs on a
 // clock, so ciz-video.cjs can take every frame exactly. t = 0 and t = DUR[i]
 // are the still, which is what makes the loop (and the grid's cover) seamless.
-const DUR = [18.4, 19.2, 18.3];
+const DUR = [22.9, 19.2, 22.6];
 const clamp = (x) => Math.max(0, Math.min(1, x));
 const seg = (t, a, b) => clamp((t - a) / (b - a));
 const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -25,8 +25,8 @@ const face = (n) => faces[n] || (faces[n] = IstAvatar.html(null, HAIR[n % 5], nu
 const hexBox = (cx, cy, w, bg, inner, more = '') => { const h = w * 2 / Math.sqrt(3); return `<div class="hex" style="left:${cx - w / 2}px;top:${cy - h / 2}px;width:${w}px;height:${h}px;background:${bg};${more}">${inner}</div>`; };
 const RING = [[0, 0], [1, 0], [.5, .866], [-.5, .866], [-1, 0], [-.5, -.866], [.5, -.866]];
 
-// GÜNLÜK: the four things of a day, one after the other in one window.
-const ACTS = [[1.15, sozcel], [6.25, tumcel], [10.7, guncel], [14.2, birak]], DAY_IN = [.6, 1.15], DAY_OUT = [17.2, 17.8];
+// GÜNLÜK: what a day holds, one after the other in one window.
+const ACTS = [[1.15, sozcel], [6.25, tumcel], [10.7, guncel], [14.2, skorlar], [18.7, birak]], DAY_IN = [.6, 1.15], DAY_OUT = [21.7, 22.3];
 function day(S, $, t) {
   let B = $('.big');
   if (!B) { $('.scene').insertAdjacentHTML('beforeend', '<div class="card big"></div>'); B = $('.big'); }
@@ -36,7 +36,7 @@ function day(S, $, t) {
   $('.c-guncel').style.transform = `translateX(${on * 700}px)`;
   $('.c-sozcel').style.opacity = on > 0 ? 0 : 1;
   // Yesterday's note runs out its 24 hours; the one just written takes its place.
-  const N = $('.c-not'), gone = 14, back = DAY_OUT[1];
+  const N = $('.c-not'), gone = 18.5, back = DAY_OUT[1];
   N.querySelector('.k').textContent = `NOT · ${t < DAY_IN[0] || t > gone + .3 ? 24 : Math.max(1, 24 - Math.floor(24 * seg(t, DAY_IN[0], gone)))} SAAT`;
   N.style.opacity = t > back ? 1 : 1 - seg(t, gone, gone + .3);
   N.style.transform = t > back ? `scale(${pop(seg(t, back, back + .35))})` : '';
@@ -45,8 +45,8 @@ function day(S, $, t) {
   if (on <= 0) return;
   const a = [100, 64, 440, 446], b = [84, 64, 912, 676], q = a.map((v, k) => mix(v, b[k], on));
   Object.assign(B.style, { left: q[0] + 'px', top: q[1] + 'px', width: q[2] + 'px', height: q[3] + 'px' });
-  let n = 0; while (n < 3 && t >= ACTS[n + 1][0]) n++;
-  const turn = n ? seg(t, ACTS[n][0], ACTS[n][0] + .2) : 1, end = n < 3 ? 1 - seg(t, ACTS[n + 1][0] - .15, ACTS[n + 1][0]) : 1;
+  const LAST = ACTS.length - 1; let n = 0; while (n < LAST && t >= ACTS[n + 1][0]) n++;
+  const turn = n ? seg(t, ACTS[n][0], ACTS[n][0] + .2) : 1, end = n < LAST ? 1 - seg(t, ACTS[n + 1][0] - .15, ACTS[n + 1][0]) : 1;
   B.innerHTML = ACTS[n][1](t - ACTS[n][0], seg(on, .6, 1) * turn * end);
 }
 // As the game plays (sozcel.html submitGuess, renderGuessLog): a letter in its
@@ -125,6 +125,34 @@ function guncel(t, op) {
   }
   return `<div style="inset:0;opacity:${op}"><div class="k" style="position:absolute;left:28px;top:24px">GÜNCEL</div>
     <div class="t" style="position:absolute;left:28px;top:54px;margin:0">Hangileri dün oldu?</div>${s.replace(/class="card" style="/g, 'class="card" style="position:absolute;')}</div>`;
+}
+
+// The end screen of every game (petek-rings.js/.css): the people round the
+// reader, each with their name and the board they played as colours, never the
+// letters. Ink: all of it. Outlined: played. Faint: not yet. Red frame: the reader.
+const CATS = { 1: '#B93631', 2: '#695F79', 3: '#171616', 4: '#8F8A92' };
+const PLAYED = [
+  ['SÖZCEL', [['SEN', '3/6', ['.krk.', '.k.kk', 'kkkkk']], ['BİHTER', '2/6', ['.kr..', 'kkkkk']], ['MERT', '4/6', ['r....', '.k..r', '.kk.k', 'kkkkk']], ['DENİZ', '3/6', ['..r.k', '.k.kk', 'kkkkk']], ['AYŞE', '4/6', ['..r..', 'r..k.', '.k.kk', 'kkkkk']], ['SERAP', '', []], ['ALİ', '3/6', ['.k...', 'kk.r.', 'kkkkk']]]],
+  ['TÜMCEL', [['SEN', '4/4', ['1111', '4444', '2222', '3333']], ['BİHTER', '4/4', ['4444', '1121', '1111', '2222', '3333']], ['MERT', '4/4', ['2222', '4444', '1111', '3333']], ['DENİZ', '2/4', ['1141', '4444', '2232', '1111', '3323']], ['AYŞE', '4/4', ['4444', '2222', '3333', '1111']], ['SERAP', '4/4', ['1131', '1111', '3333', '4444', '2222']], ['ALİ', '', []]]],
+  ['GÜNCEL', [['SEN', '4/4', ['kkkk']], ['BİHTER', '3/4', ['kkk.']], ['MERT', '4/4', ['kkkk']], ['DENİZ', '2/4', ['kk..']], ['AYŞE', '4/4', ['kkkk']], ['SERAP', '3/4', ['kkk.']], ['ALİ', '4/4', ['kkkk']]]]
+];
+function skorlar(t, op) {
+  const EACH = 1.4, W = 180, S = 188, cx = 453, cy = 394, g = Math.max(0, Math.min(2, Math.floor((t - .15) / EACH)));
+  let s = '';
+  RING.forEach(([x, y], n) => {
+    // They come in from the reader outward; from one game to the next each hexagon turns over.
+    const at = .15 + g * EACH + n * .05, turn = seg(t, at, at + .3), show = g && turn < .5 ? g - 1 : g, [name, score, rows] = PLAYED[show][1][n];
+    const sc = t < .15 + EACH ? pop(seg(t, .1 + n * .06, .4 + n * .06)) : 1, sx = g ? Math.max(.01, Math.abs(Math.cos(Math.PI * turn))) : 1;
+    const me = !n, full = score && score[0] === score[2] || show === 0 && score, none = !score, ink = full && !me, w = W - (me ? 12 : ink || none ? 6 : 10);
+    const base = ink ? '#f3f2ee' : INK, fill = { k: base, r: RED, '.': ink ? '#57554f' : '#d3cfc6', ...CATS }, sq = show > 0, c = show === 2 ? 25 : rows.length > 4 ? 12.5 : 16, step = c + 3, vy = sq ? step : step * .866;
+    const board = rows.map((row, j) => [...row].map((v, i) => { const X = (i - (row.length - 1) / 2) * step, Y = 4 + (j - (rows.length - 1) / 2) * vy;
+      const f = ink && v === '3' ? '#f3f2ee' : fill[v]; return sq ? `<rect x="${X - c / 2}" y="${Y - c / 2}" width="${c}" height="${c}" fill="${f}"/>` : `<polygon points="${pts(X + (j % 2 ? step / 4 : -step / 4), Y, c + 1)}" fill="${f}"/>`; }).join('')).join('');
+    s += `<g transform="translate(${cx + x * S} ${cy + y * S}) scale(${sc * sx} ${sc})"><polygon points="${pts(0, 0, w)}" fill="${ink ? INK : none ? '#dedbd4' : '#f3f2ee'}" ${me ? `stroke="${RED}" stroke-width="9"` : ink || none ? '' : `stroke="${INK}" stroke-width="6"`}/>
+      <text y="${none ? 8 : -44}" font-size="25" font-weight="800" text-anchor="middle" fill="${me ? RED : none ? '#8b877e' : base}">${name}</text>${board}<text y="69" font-size="27" font-weight="900" text-anchor="middle" fill="${me ? RED : base}">${score}</text></g>`;
+  });
+  const chips = PLAYED.map(([k], n) => `<span style="display:inline-block;border:3px solid ${INK};margin-left:-3px;padding:0 15px;font-size:20px;line-height:42px;font-weight:800;letter-spacing:2px;background:${n === g ? INK : '#f3f2ee'};color:${n === g ? '#f3f2ee' : INK}">${k}</span>`).join('');
+  return `<div style="inset:0;opacity:${op}"><div class="k" style="position:absolute;left:28px;top:24px">PETEĞİN</div><div class="t" style="position:absolute;left:28px;top:54px;margin:0">Arkadaşların ne yaptı?</div>
+    <div style="position:absolute;right:28px;top:30px;white-space:nowrap">${chips}</div><svg width="906" height="664" style="position:absolute;left:0;top:0;font-family:Inter">${s}</svg></div>`;
 }
 
 // A note is written, put on the petek, and stands over whoever wrote it.
@@ -235,8 +263,10 @@ const DOCKS = [
 ];
 const IN = 3.75, FAR = 236, keys = (t, K) => { let k = 0; while (k < K.length - 2 && t > K[k + 1][0]) k++; return mix(K[k][1], K[k + 1][1], out(seg(t, K[k][0], K[k + 1][0]))); };
 DOCKS.forEach((d, k) => { d.land = k ? d.at + 1.75 * d.k : IN + .45; });
+// The petek standing, the reader puts an evening up and pulls the form's slider
+// (ui.css .ui-stops): it reaches the people beside them, the two rings, the colony.
 // Everything between the two clearings is counted from LATE.
-const LATE = 2.4, CLEAR = 3.15, FEB = 4, ALONE = 4.4, CLEAR2 = 13.2, LEAVES = 14.1, LEAF = .15, FILL = 15.7;
+const LATE = 2.4, CLEAR = 3.15, FEB = 4, ALONE = 4.4, REACH = 12.95, CLEAR2 = 17.45, LEAVES = 18.35, LEAF = .15, FILL = 19.95;
 let STILL = null;
 function month(S, $, t) {
   const cells = [...S.querySelectorAll('.cell')], seats = [...S.querySelectorAll('.seat')], X = 2703, Y = 680, v = t - LATE;
@@ -259,6 +289,16 @@ function month(S, $, t) {
   // What the month's card says; red while the petek is being cleared.
   const over = t > CLEAR - .05 && t < ALONE + .2 ? 0 : t > CLEAR2 - .05 && t < LEAVES ? 1 : -1, C = $('.c-ay');
   C.querySelector('.k').textContent = over < 0 ? AYLAR[m % 12] + ' PETEĞİ' : AYLAR[over] + ' BİTTİ'; C.querySelector('.t').textContent = over < 0 ? 'Ayın birinde sıfırdan kurulur.' : 'Bütün petekler sıfırlandı.';
+  const w = t - REACH, reach = w > 0 && w < 4.2, stop = w < 1.55 ? 0 : w < 2.75 ? 1 : 2, knob = ease(seg(w, 1.4, 1.7)) + ease(seg(w, 2.6, 2.9));
+  if (reach) { C.querySelector('.k').textContent = 'KİM GÖRSÜN?'; C.querySelector('.t').textContent = ['Peteğim', 'Peteğimin peteği', 'Koloni'][stop]; }
+  let U = $('.stops'); if (!U) { C.insertAdjacentHTML('beforeend', '<div class="stops"></div>'); $('.scene').insertAdjacentHTML('beforeend', `<div class="card says" style="left:2684px;top:448px;width:380px;padding:14px 20px 12px;z-index:8;transform-origin:20px 125%"><div class="k" style="font-size:18px;line-height:22px;letter-spacing:2.6px">CUMA 20:00 · KADIKÖY</div><div class="t" style="font-size:34px;line-height:40px;margin-top:4px">Masa oyunu gecesi</div>
+    <svg width="44" height="30" style="position:absolute;left:6px;top:100%"><path d="M3 0L16 26L38 0" fill="#f3f2ee" stroke="${INK}" stroke-width="6"/></svg></div>`); U = $('.stops'); }
+  U.style.display = reach ? '' : 'none';
+  if (reach) { const box = (x, d, on) => `<div style="position:absolute;left:${x - d / 2}px;top:${24 - d / 2}px;width:${d}px;height:${d}px;border:3px solid ${INK};background:${on ? INK : '#f3f2ee'}"></div>`, X0 = 22, X1 = 332, x = mix(X0, X1, knob / 2);
+    U.innerHTML = `<div style="position:absolute;left:${X0}px;width:${X1 - X0}px;top:18px;height:12px;border:3px solid ${INK};background:linear-gradient(90deg,${INK} ${knob * 50}%,#f3f2ee ${knob * 50}%)"></div>${[0, 1, 2].map(k => box(X0 + k * (X1 - X0) / 2, 20, knob >= k)).join('')}<div style="position:absolute;left:${x - 22}px;top:1px;width:44px;height:47px;border:3px solid ${INK};border-bottom-width:8px;background:#f3f2ee"><i style="position:absolute;left:13px;top:12px;width:12px;height:12px;background:${INK}"></i></div>`; }
+  $('.says').style.display = w > .1 && w < 4.2 ? '' : 'none'; $('.says').style.transform = `scale(${pop(seg(w, .1, .4)) * (1 - seg(w, 4, 4.2))})`;
+  // How red a hexagon is: its ring, from the reader outward, once its stop is reached.
+  const lit = (d) => { const a = d < 2 ? .6 : d < 3 ? 1.65 : 2.85 + (d - 3) * .14; return [seg(w, a, a + .22) * (1 - seg(w, 3.95, 4.2)), Math.sin(Math.PI * seg(w, a, a + .34))]; };
   C.style.background = over < 0 ? '' : RED; C.style.color = over < 0 ? '' : '#f3f2ee'; C.querySelector('.k').style.color = over < 0 ? '' : '#f3f2ee';
   count($, Math.min(12, m + 1));
   const live = t > CLEAR && t < CLEAR2, hit = (d) => v < d.land ? 0 : Math.sin(Math.PI * seg(v, d.land, d.land + .42));
@@ -269,7 +309,11 @@ function month(S, $, t) {
     const want = t < ALONE || t >= FILL ? STILL[n] : face(n * 7 + 4);
     if (id !== '0,0' && c._f !== want) { c.innerHTML = want; c._f = want; }
     c.style.background = id === '0,0' ? RED : '#cdc9c0'; c.style.zIndex = id === '0,0' ? 5 : 3; c.style.opacity = 1;
-    if (id === '0,0') { c.style.transform = `translate(${nudge[0]}px,${nudge[1]}px)`; return; }
+    if (id === '0,0') { if (reach) c.style.background = `color-mix(in srgb, ${INK} ${100 * seg(w, .05, .2) * (1 - seg(w, 3.95, 4.2))}%, ${RED})`; c.style.transform = `translate(${nudge[0]}px,${nudge[1]}px)`; return; }
+    if (reach) {
+      const rr = +id.split(',')[1], q = Math.round((x - X) / 206 - rr / 2), [red, hop] = lit(Math.max(Math.abs(q), Math.abs(rr), Math.abs(q + rr)));
+      c.style.background = `color-mix(in srgb, ${RED} ${red * 100}%, #cdc9c0)`; c.style.transform = `scale(${1 + .07 * hop})`; return;
+    }
     if (t < ALONE) { const a = CLEAR + (4 - far) * .24 + (n % 3) * .05; c.style.transform = `scale(${1 - ease(seg(t, a, a + .3))})`; return; }
     if (t >= FILL) { const a = FILL + .1 + (far - 1) * .3 + (n % 3) * .05; c.style.transform = `scale(${pop(seg(t, a, a + .32))})`; return; }
     if (t >= CLEAR2) { const a = CLEAR2 + (4 - far) * .14 + (n % 3) * .03; c.style.transform = `scale(${1 - ease(seg(t, a, a + .24))})`; return; }
