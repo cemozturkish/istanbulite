@@ -37,3 +37,5 @@ uygulamadakinin aynısı çizilir.
 - "2027'DE 365 / 52 / 12 DEFA" kapakta YOK, yalnız videoda çıkar (başlığın üstündeki boşlukta belirir, loop biterken gider).
 - Son hal: siyah bant, başlıklar yukarıda pin'in yanında (`ciz.cjs "siyah&ust&alcak"`). Videoda pin yok: AYLIK sağ kenara kayabilir, HAFTALIK tam ortaya gelebilir.
 - Haritanın Silivri'den batısı ve Şile'den doğusu bizim çizimimiz (kaynak.html, EK): gerçek sınır değil, kıtalar bitmesin diye.
+
+- Başlık rengi seçildi: her post kendi kolonunun renginde (kırmızı, kâğıt, koyu), günlük postların açık tonuyla.
