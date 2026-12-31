@@ -127,6 +127,10 @@ SQL testleri, çekirdek şema bu depoda olmadığından küçük bir test şemas
 
 `hive_month_reset.sql`, petekleri her ayın birinde İstanbul saatiyle 00:00'da kendiliğinden sıfırlar. `hive_snapshots.sql`'den sonra çalıştırın. **Dosyayı çalıştırmak hiçbir şeyi silmez**; ilk sıfırlama bir sonraki ayın biridir. Silmeden önce kopya alınır, ay başına bir kez çalışır, saat 01:00'den sonra çalışmaz. Bir ayı atlamak ya da tamamen durdurmak için komutlar dosyanın başında yazar. Bu dosya çalışmadıysa petekler elle sıfırlanmalıdır.
 
+## Yöneticinin genel bakışı
+
+`admin_watch.sql`, admin.html'in Genel bakış, Koloniler ve Üyeler bölümlerini besler: yöneticinin kendi peteğinde olmayan üyeler, son 14 günde koydukları etkinlik, not ve yanıtlar ve geçmiş ayların kolonileri. `events_v4_plan_reach.sql`, `petek_no_bonds.sql`, `map_notes.sql`, `hive_snapshots.sql` ve `hive_month_reset.sql`'den sonra çalıştırın. **Üyelerin gördüğü hiçbir şey değişmez**: tabloların kurallarına dokunmaz, yalnızca yöneticiye cevap veren işlevler ekler. `admin_remove_plan` ve `admin_remove_map_note` da burada yenilenir (şikayet edilmemiş bir şey de kaldırılabilir); `plan_reports_blocks.sql` ya da `map_notes.sql` tekrar çalıştırılırsa bu dosya da tekrar çalıştırılmalıdır. Çalışmadıysa admin.html üyeleri ve kolonileri yine gösterir, etkinlik ve notların okunamadığını söyler.
+
 ## İkilem
 
 `ikilem.sql`, beşinci oyunu kurar: soru bankası, günün dört anketi, oylar ve oyunun okuduğu işlevler. `game_night_slots_v2_three.sql` ve `petek_no_bonds.sql`'den sonra çalıştırın. **Dosya çalışmadan İkilem hiçbir günün oyunlarına konamaz**; yönetici ekranı bunu söyler, diğer oyunlar etkilenmez. Tablolar üyelere tamamen kapalıdır: üye yalnızca cevapladığı anketin sonucunu, bir de kendi peteğindekilerin aynı ankete verdiği cevabı görür.
