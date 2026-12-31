@@ -15,5 +15,12 @@
       as.map(a => '<path class="im-face" data-m="' + a.id + '" d="' + d(a.d) + '"/>').join('') +
       '<g class="im-lines">' + strokes('im-ink', 1) + strokes('im-edge', 0.62) + strokes('im-ink', 0.26) + '</g>';
   }
-  root.IlceHarita = { d, line, svg };
+  // The place that is the reader's, or the one pressed: its own half of every
+  // border goes a step darker with it. `cls` is own or sel, `uid` names the clip.
+  function rim(il, id, cls, uid) {
+    const a = il.m.find(q => q.id === id); if (!a) return '';
+    const w = line(il), p = d(a.d), s = (c, k) => '<path class="' + c + '" d="' + p + '" stroke-width="' + (w * k).toFixed(1) + '"/>';
+    return '<clipPath id="' + uid + '"><path clip-rule="evenodd" d="' + p + '"/></clipPath><g class="im-lines" clip-path="url(#' + uid + ')">' + s('im-edge ' + cls, 0.62) + s('im-ink', 0.26) + '</g>';
+  }
+  root.IlceHarita = { d, line, svg, rim };
 })(this);

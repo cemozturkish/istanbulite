@@ -310,11 +310,14 @@ opening that has the logo pressed once out and once back. None of the four is ap
 - No looking into another ilçe. (The simulation still lists that ilçe's evenings when it is pressed on the
   İstanbul map, as the app does today. That reading is ours, not something the owner said.)
 - The bar's second line is the mahalle on the ilçe screen and the ilçe everywhere else, never both.
-- The member's own ilçe on the İstanbul map, and own mahalle on the ilçe screen, are red.
+- **Red is only for what is pressed.** The member's own ilçe on the İstanbul map, and own mahalle on the ilçe
+  screen, are dark gray (they were red for a day). Either way the place's own half of its borders goes a step
+  darker in its own colour, dark red or darker gray; the black lines stay.
 - The open ilçe is a light gray, a clear step darker than the ones round it, and those carry their names faintly.
 - The mahalles carry no names on the map: pressed, one says its own.
-- An "ist" mark is pressed itself, on both maps, and opens what is on there (one at a time, ‹ 1 / 2 ›). On the
-  mahalles it is often bigger than the place it stands on, so it can never be only a drawing.
+- An "ist" mark is pressed itself, on both maps, and opens what the app opens: the card over its mark and the
+  kefil's petek at the foot, saying who is going. On the mahalles a mark is often bigger than the place it
+  stands on, so it can never be only a drawing.
 - An evening cannot be opened to a whole ilçe: the furthest a plan goes is still Koloni.
 
 What is known already:
