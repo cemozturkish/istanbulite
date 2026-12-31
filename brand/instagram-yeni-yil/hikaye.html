@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<!--
+  The New Year story, 1080x1920: the last seconds of 2026 on a full petek, then
+  2027, red confetti, and the petek empties. seek(t) is second t; the last frame
+  is the still. Instagram's own buttons cover the top 250 and the bottom 340:
+  nothing to read stands there. Draw it with:
+    node brand/instagram-yeni-yil/ciz-hikaye.cjs <out-dir> [seconds…]
+-->
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="color-scheme" content="only light">
+<title>Yeni yıl hikâyesi</title>
+<script src="../../avatar.js"></script>
+<style>
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url("../../assets/fonts/inter-latin-ext.woff2") format('woff2');
+    unicode-range: U+0100-02BA, U+02BD-02C5, U+1E00-1E9F, U+20A0-20AB; }
+  @font-face { font-family: 'Inter'; font-weight: 100 900; src: url("../../assets/fonts/inter-latin.woff2") format('woff2');
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2212; }
+  * { box-sizing: border-box; margin: 0; }
+  body { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #f3f2ee; font-family: 'Inter', sans-serif; color: #161616; }
+  body > *, .hex > * { position: absolute; }
+  .hex { position: absolute; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); }
+  .free { background: #edeae3; color: #c3beb3; font-size: 60px; font-weight: 500; }
+  .who { inset: 0; background: #cdc9c0; clip-path: polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%); } .who svg { display: block; width: 100%; height: 100%; }
+  .yr { background: #161616; color: #f3f2ee; font-size: 150px; font-weight: 900; }
+  .c { left: 0; width: 1080px; text-align: center; white-space: nowrap; -webkit-text-stroke: 26px #f3f2ee; paint-order: stroke fill; stroke-linejoin: round; }
+  #count { top: 1010px; font-size: 300px; line-height: 300px; font-weight: 900; letter-spacing: -.04em; }
+  #greet { top: 950px; font-size: 156px; line-height: 170px; font-weight: 900; letter-spacing: -.05em; color: #000; }
+  .say { font-size: 60px; line-height: 72px; font-weight: 800; letter-spacing: -.03em; }
+  #logo { left: 540px; top: 1382px; height: 88px; }
+  .av-on { fill: #f3f2ee; } .av-shade { fill: #b8b4ab; } .av-skin { fill: #e0ddd5; } .av-ink { fill: #161616; }
+  .av-on.av-line { stroke: #f3f2ee; } .av-ink.av-line { stroke: #161616; } .av-line { stroke-linejoin: miter; }
+</style>
+</head>
+<body>
+<script>
+const DUR = 10, NEW = 3, EMPTY = 4.3;
+const clamp = x => Math.max(0, Math.min(1, x)), seg = (t, a, b) => clamp((t - a) / (b - a));
+const pop = x => x <= 0 ? 0 : x >= 1 ? 1 : 1 + 2.2 * Math.pow(x - 1, 3) + 1.2 * Math.pow(x - 1, 2);
+const hex = (cx, cy, w, cls, id, inner) => { const h = w * 2 / Math.sqrt(3); return `<div class="hex ${cls}" ${id} style="left:${cx - w / 2}px;top:${cy - h / 2}px;width:${w}px;height:${h}px">${inner}</div>`; };
+const HAIR = ['curly-long', 'short', 'buzz', 'long', null], W = 237, S = 246, R = 213, Y = 760;
+let cells = '', n = 0;
+for (let r = -4; r <= 5; r++) { if (r >= 1 && r <= 3) continue;
+  for (let x = r % 2 ? -3 : -2.5; x <= 3; x++) {
+    if (!r && Math.abs(x) < 2) continue;
+    const k = n++, face = IstAvatar.html(null, HAIR[(k * 3 + r + 4) % 5], null, k % 4 === 1 ? 'glasses' : null, k % 3 ? null : 'black').match(/<svg[\s\S]*<\/svg>/)[0];
+    cells += hex(540 + x * S, Y + r * R, W, 'free', '', `+<div class="who" data-d="${Math.hypot(x, r * .87)}">${face}</div>`);
+  } }
+const year = ['2', '0', '2', '6'].map((d, i) => hex(540 + (i - 1.5) * S, Y, W, 'yr', `id="y${i}"`, d)).join('');
+document.body.innerHTML = `${cells}<canvas id="conf" width="1080" height="1920"></canvas>${year}<div class="c" id="count"></div><div class="c" id="greet">Mutlu yıllar!</div>
+  <div class="c say" id="a" style="top:1146px">Ocak ayı başladı.</div><div class="c say" id="b" style="top:1220px">Petekler sıfırlandı.</div><canvas id="logo"></canvas>`;
+const $ = q => document.querySelector(q), who = [...document.querySelectorAll('.who')], far = Math.max(...who.map(w => +w.dataset.d));
+
+// Confetti: two bursts from the sides, one out of the 7, then a thin rain. All of it from t alone.
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const COLORS = ['#B93631', '#B93631', '#B93631', '#D4534B', '#8E2722', '#E0726A'];
+const bits = Array.from({ length: 380 }, (_, i) => {
+  const k = i < 95 ? 0 : i < 190 ? 1 : i < 250 ? 2 : 3, a = k === 0 ? -1.15 + rnd() * .75 : k === 1 ? -Math.PI + .4 + rnd() * .75 : rnd() * Math.PI * 2, v = k === 2 ? 500 + rnd() * 1300 : 1700 + rnd() * 3000;
+  return { k, x: [-30, 1110, 909][k] ?? rnd() * 1080, y: k < 2 ? 1250 : k === 2 ? 760 : -60, vx: k < 3 ? Math.cos(a) * v : (rnd() - .5) * 60, vy: k < 3 ? Math.sin(a) * v : 0,
+    t0: NEW + (k < 3 ? rnd() * .12 : .5 + rnd() * 7.5), g: 190 + rnd() * 170, w: 16 + rnd() * 18, h: 12 + rnd() * 26, s: Math.floor(rnd() * 3), c: COLORS[Math.floor(rnd() * 6)], r: rnd() * 6.3, vr: (rnd() - .5) * 7, f: 2 + rnd() * 5, p: rnd() * 6.3, sw: 14 + rnd() * 30 };
+});
+function confetti(t) {
+  const x = $('#conf').getContext('2d'); x.clearRect(0, 0, 1080, 1920);
+  for (const b of bits) {
+    const u = t - b.t0; if (u <= 0) continue;
+    const drag = (1 - Math.exp(-3 * u)) / 3, px = b.x + b.vx * drag + Math.sin(b.p + u * 2) * b.sw * Math.min(1, u), py = b.y + b.vy * drag + b.g * (u - (b.k < 3 ? drag : 0));
+    if (py > 1960) continue;
+    x.save(); x.translate(px, py); x.rotate(b.r + b.vr * Math.min(u, 3) + u * .4); x.scale(1, Math.cos(b.p + b.f * u)); x.fillStyle = b.c;
+    if (b.s) x.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
+    else { x.beginPath(); for (let i = 0; i < 6; i++) x.lineTo(Math.sin(i * Math.PI / 3) * b.w * .65, Math.cos(i * Math.PI / 3) * b.w * .65); x.fill(); }
+    x.restore();
+  }
+}
+function seek(t) {
+  // 3, 2, 1: a second each, every one landing with a beat.
+  const c = $('#count'), s = t % 1; c.textContent = t < NEW ? 3 - Math.floor(t) : '';
+  c.style.transform = `scale(${t < 1 ? 1 : 1.35 - .35 * pop(seg(s, 0, .22))})`; c.style.opacity = 1 - seg(s, .86, 1) * .85;
+  // The last digit turns over into the new year, red.
+  const y = $('#y3'), f = seg(t, NEW - .1, NEW + .22), on = f >= .5;
+  y.textContent = on ? 7 : 6; y.style.background = on ? '#B93631' : '#161616';
+  y.style.transform = `scale(${Math.abs(Math.cos(f * Math.PI))}, 1) scale(${1 + .16 * Math.sin(Math.PI * seg(t, NEW + .05, NEW + .5))})`; y.style.zIndex = 2;
+  const rise = (q, a, x = '') => { const e = $(q), p = pop(seg(t, a, a + .4)); e.style.opacity = seg(t, a, a + .12); e.style.transform = `${x} translateY(${(1 - p) * 40}px) scale(${.8 + .2 * p})`; };
+  rise('#greet', NEW + .12); rise('#a', NEW + .8); rise('#b', EMPTY + .75); rise('#logo', EMPTY + 1.4, 'translateX(-50%)');
+  // The petek empties from the outside in.
+  who.forEach(w => { const a = EMPTY + (far - w.dataset.d) * .26, p = seg(t, a, a + .3); w.style.transform = `scale(${1 - p * p})`; w.style.opacity = p < 1 ? 1 : 0; });
+  confetti(t);
+}
+const img = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+Promise.all([img('../../assets/social/wordmark-ring.png'), img('../../assets/social/wordmark-fill.png')]).then(([ring, fill]) => {
+  const c = $('#logo'), x = c.getContext('2d'); c.width = ring.naturalWidth; c.height = ring.naturalHeight;
+  [[ring, '#161616'], [fill, '#ffffff']].forEach(([m, color]) => { const l = document.createElement('canvas'); l.width = c.width; l.height = c.height; const y = l.getContext('2d'); y.drawImage(m, 0, 0); y.globalCompositeOperation = 'source-in'; y.fillStyle = color; y.fillRect(0, 0, l.width, l.height); x.drawImage(l, 0, 0); });
+  seek(DUR); document.body.dataset.ready = 1;
+});
+</script>
+</body>
+</html>
