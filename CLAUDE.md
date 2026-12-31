@@ -34,7 +34,7 @@ in mind.
 | **Friends' districts lit** | `FRIEND_DISTRICTS_LIT = false` in `project.html` | OFF. The petek neighbours' districts are no longer tinted on the map at rest (the reader's own district still is, darker gray); on the vector map and the PNG alike. The member named on the bar still darkens their district, and the open evening's is still red. |
 | **The layered home** | `HOME_LAYERS = true` in `project.html` | ON (phones only). The home screen is three stops on one vertical axis -- the map, the petek, the games -- drawn on the vector map. See "The layered home" under "The home screen". Off, a phone is the one screen described there, on the PNG and its tracing, exactly as a desktop still is. |
 | **The kefil gate** | `KEFIL_REQUIRED = false` in `index.html` + the `kefil_default_admin` trigger (`db/kefil_parked.sql`) | Kayıt Ol opens the sign-up form directly, no code is sent, and a BEFORE INSERT trigger on `auth.users` fills in the admin's own `referral_code` so `handle_new_user` makes the admin every new member's kefil. The kefil form and `verify_kefil_code` are untouched. |
-| **The admin's sections** | `ADMIN_PARKED` in `admin.html` | Haber, Olay, Anket, Mektup, Raflar, Ülkeler, Alıntılar, Kahve Endeksi, Kişiler, Koltuklar, TBMM and Balon (the old login mascot bubble, `admin_notifications`) are folded into the "Parktakiler" list at the foot of the rail (`railPark`); their formes leave the press bar and their columns leave the baskı board. The desk opens on Etkinlik (`ADMIN_DEFAULT_TAB`). Every parked section still opens and works. |
+| **The admin's sections** | `ADMIN_PARKED` in `admin.html` | Haber, Olay, Anket, Mektup, Raflar, Ülkeler, Alıntılar, Kahve Endeksi, Kişiler, Koltuklar, TBMM and Balon (the old login mascot bubble, `admin_notifications`) are folded into the "Parktakiler" list at the foot of the rail (`railPark`); their formes leave the press bar and their columns leave the baskı board. The desk opens on Genel bakış (`ADMIN_DEFAULT_TAB`). Every parked section still opens and works. |
 
 **Morning and evening editions are retired, not parked.** There is one paper a day: it goes out
 whole at the midnight its İstanbul day begins and stands for 24 hours. The admin desk no longer
@@ -314,7 +314,9 @@ under project.html).
 │                         meaning. Wordmark masks in assets/social/. Not in the app
 │                         The third post can be the PETEK (the whole hive as it stands,
 │                         admin_hive_cells; this week's joiners in the accent), the
-│                         fallback on a Sunday with no second game
+│                         fallback on a Sunday with no second game. Under the three,
+│                         KOLONİLER: a swiped post (cover + a slide per colony) for a week's
+│                         or a month's end, off now or a dated copy (`?koloni=`)
 ├── router.js             # Shared shell: single Supabase client, the two tabs + the zoom stack, virtual navigation, clock
 ├── ui.css                # THE HOUSE COMPONENTS: the type scale and the controls every member
 │                         surface is built from — see "Site-wide defaults"
@@ -593,7 +595,7 @@ supersede the six-slot `hive_slots` and the weekly `hive_codes` of `db/hive_slot
   every map, who stood in it and where, each night at 23:50 İstanbul and just before anything is
   deleted from `hive_cells` (so the monthly clear cannot lose it). Skipped when nobody moved. No
   client policies; the admin reads through `admin_hive_snapshots()` / `admin_hive_snapshot_cells(id)`.
-  Nothing in the app draws them yet.
+  admin.html's Koloniler and instagram.html's colony post draw them; no member sees them.
 - Functions: `hive_map()` (SECURITY DEFINER; the caller's map with the caller at `(0,0)`, each row
   carrying `bonded` and `locked` for the caller's own attachments), `hive_offer_slot(dir)`
   (SECURITY DEFINER; mints that seat's code and returns it with its expiry — one live offer per
@@ -828,12 +830,24 @@ sb.from('articles').delete().eq('id', id)
 
 ### `admin.html` — Admin Dashboard
 - Login restricted to ADMIN_EMAIL
-- **The desk is plain, and it is in Turkish** (the sections that are not parked). Sentence case everywhere,
-  never small capitals or letter-spacing; five sizes (0.75 / 0.85 / 1 / 1.2 / 1.6rem); titles in ink, red
-  only for what deletes, what is wrong, today and the "+ Yeni" button; a button says what it does
-  ("Etkinliği ekle", not "Submit"). An explanation is a line or two: no `db/` file names, no history of how it used to
-  work; longer ones fold under "Nasıl çalışır" (`.md-hint`). The parked sections share the look but keep their
-  old, partly English words until they come back.
+- **The desk wears the site's own style, and it is in Turkish** (the sections that are not parked): ui.css's
+  components, an ink head on every panel, a 2px ink frame, a foot under what is pressed, spaced capitals on
+  labels and buttons, red for what is new, wrong or deletes. A button says what it does ("Etkinliği ekle", not
+  "Submit"). An explanation is a line or two: no history of how it used to work. The parked sections share the
+  look but keep their old, partly English words until they come back. On a phone the rail is one line pushed sideways.
+- **GENEL BAKIŞ is where the desk opens** (`#watch-tab`, `loadWatch`, `ADMIN_DEFAULT_TAB`, `db/admin_watch.sql`).
+  Strangers download the app now and stand on peteks the admin is not on, so the desk reads what the app would never
+  show the admin: one list, newest first, of the last 14 days' new members, members' events, notes and replies,
+  each saying whose it is, their colony (or, in red, that they have none) and how many people can see it.
+  YENİ is measured against the last look (`ist_admin_watch_seen`, per browser). "Kolonim dışı" leaves out the
+  admin's own petek. **The members' own fence does not move**: `admin_watch_*` are SECURITY DEFINER functions that
+  answer the admin alone, and no policy was widened. `gizlilik.html` tells members this, 14 days included;
+  widening what the desk reads means changing that page too. Without the file the members and colonies still
+  show and a line names it. `WT` / `watchFetch` is the one copy of all of it, shared with the two sections below.
+- **A member opens in one window from anywhere on the desk** (`deskMember`, `#mw`, any `[data-member]`): facts,
+  kefil, colony, last game, and what they have up, each with **Kaldır** (`admin_remove_plan` /
+  `admin_remove_map_note`, which no longer need a report). **Üyeler** is the same rows with chips (Bu hafta
+  gelen, Kolonisi yok, Hiç oynamamış).
 - **NOTHING ON THE DESK SCROLLS AS A PAGE** (the owner's call): a section fits the screen and is walked by
   pressing. Four pieces, stated once at the foot of the script ("NOTHING ON THE DESK SCROLLS AS A PAGE")
   and used from the markup: `.dk-pages` > `.dk-page[data-label]` (one page at a time under a strip of
@@ -846,20 +860,25 @@ sb.from('articles').delete().eq('id', id)
 - **There is no baskı board and no press bar any more** (a story or an event is up the day it is saved); what is
   said about them below is history. The game calendar in Oyun is what sets a day's games.
 - **ONLY WHAT THE LAUNCH APP CARRIES STANDS ON THE RAIL** (`ADMIN_PARKED`, see "Launch
-  state"): Etkinlik, Oyun, Üyeler and Renkler. `railPark()` moves every parked button, under a
+  state"): Genel bakış, Koloniler, Üyeler, Etkinlik, Oyun, Bildirimler, Renkler, and a link to instagram.html. `railPark()` moves every parked button, under a
   copy of the group heading it stood beneath, into one folded **Parktakiler** list at the foot
   of the rail; a parked section opened from there says so in a dashed line over it
   (`.desk-parked-note`). The rail's markup is still the whole rail, so unparking is deleting an
   id from the set. Tab switching is one loop over `#admin-work > .admin-body` (`TAB_DISPLAY`
   for the one section with a grid of its own), not a list of fifteen display toggles.
-- **PETEK — the admin sees and edits every map** (`#petek-tab`, `loadPetekTab`;
-  `db/admin_hive.sql`). The hive tables have no client policies, so the desk reads and writes
+- **KOLONİLER — the admin sees and edits every petek** (`#petek-tab`, `loadPetekTab`;
+  `db/admin_hive.sql`). A colony is one `map_id`; it is called after the district most of it lives in
+  (`colonyList`, "Beşiktaş kolonisi 2"), a name worked out each time and stored nowhere. All of them stand side by
+  side, biggest first (`renderPetekList`, `colonySVG`, this week's joiners red); one opens (`renderPetekOne`) on its
+  drawing, its members or what they have up. **Past months are there to look at** (`petekGo`,
+  `admin_colony_history`, the nightly copies): a month chip opens its last copy, ‹ › walks the others; nothing is
+  edited there. "Instagram’a hazırla" carries the same moment to instagram.html. The hive tables have no client policies, so the desk reads and writes
   them only through admin-checked SECURITY DEFINER functions: `admin_hive_cells` /
   `admin_hive_bonds` (everything), `admin_hive_remove_member` (bonds, cell and open seat codes go;
   the account stays), `admin_hive_unbond` (ignores the week lock members are held to) and
   `admin_hive_dissolve_map`. A removal that cuts a petek in two gives each piece a map of its
   own (`hive_resplit_map`), so what members see stays the truth about who is connected.
-  - **Every petek is DRAWN on its card, and a member is moved by holding their hexagon and
+  - **In an open colony a member is moved by holding their hexagon and
     dragging it** (`pkSetup` / `pkRender` / `pkWire`, `admin_hive_move` in
     `db/admin_hive_v2_move.sql`). Dropped on an empty place touching the petek, the member
     moves there; dropped on another member, the two swap. **The bonds follow the drawing**:
@@ -867,7 +886,7 @@ sb.from('articles').delete().eq('id', id)
     no longer side by side breaks, two members either of whom blocked the other are never
     attached (`hive_pair_blocked`), and whoever is left holding no bond steps off
     (`hive_tidy_map`). A drop where nobody would stand beside the member is refused
-    (`alone`) — "Petekten çıkar" is the way to do that on purpose.
+    (`alone`) — Çıkar, under Üyeler, is the way to do that on purpose.
   - **Nothing is written until the drop is confirmed.** While a hexagon is held, the card
     draws the petek as the drop would leave it — new bonds in red, members who would fall off
     dashed — and says it in words under the drawing (`pkOutcome` restates the server's rule
@@ -875,8 +894,8 @@ sb.from('articles').delete().eq('id', id)
     every move).
   - **Anybody can be PUT on a petek, even a member attached to nobody**
     (`renderPetekTray` / `petekPlace` / `petekPair`, `admin_hive_place` and `admin_hive_pair` in
-    `db/admin_hive_v3_place.sql`). "Petekte olmayanlar" lists every member with no cell; picking
-    one (or "Başka peteğe koy" on a placed member's row) draws every other petek's empty border
+    `db/admin_hive_v3_place.sql`). "Kolonisi olmayanlar" lists every member with no cell; picking
+    one (or "Taşı" on a placed member's row) and opening a colony draws its empty border
     places as red targets, and a press there puts them in, attached to everybody beside them
     (blocks still win). Picking a second unplaced member while one is picked starts a new petek
     of the two. A placed member put on another petek leaves its old one first (bonds broken,
@@ -2081,8 +2100,8 @@ grid), so every note has a hexagon to stand on. With the logo not pressed nothin
   there are no edits. A BEFORE INSERT trigger (`map_notes_stamp`) stamps the writer's district.
 - **Who sees it is the plan's fence** (`map_note_readable` → `hive_reaches` with the note's reach;
   blocks win). Replies are read by whoever can read the note, minus anybody either side of a block
-  with the replier. The admin reads none through the client; reports carry a copy, and
-  admin.html → Üyeler → Şikayetler can take a reported note or reply down (`admin_remove_map_note`).
+  with the replier. The admin reads the last 14 days' in admin.html alone (`admin_watch_notes`), and
+  can take a note or reply down there, reported or not (`admin_remove_map_note`).
 - **Gated on the database**: until `db/map_notes.sql` has been run, the fetch answers an error and
   there are no bubbles and no NOT EKLE.
 
@@ -2141,7 +2160,7 @@ don't retain" names as an anti-goal.
   switch, quiet hours, the reminder's lead time, each kind on/off with its TR/EN title and body
   (`{name} {title} {place} {day} {time}`, previewed live by `pushRender`, which mirrors
   `push_render()`), an announcement, a test to the admin's own phone, and a log.
-- **The admin still reads no plan.** `push_outbox` has no client policies; the log is
+- **The push log names nobody.** Members' plans are read in Genel bakış, not here. `push_outbox` has no client policies; the log is
   `admin_push_log()`, which blanks the text of `plan_new` / `plan_join` and names no recipient.
 - **The app asks once onboarding is behind the member** (`startPush` in project.html): the
   launch onboarding runs on never shows iOS's permission question; the next launch does. A tap
@@ -3420,9 +3439,9 @@ the people who know them finding out.
   older file fails loudly instead of quietly narrowing every plan.
   **Attached, not adjacent** — two members can stand next to each other on the grid without a bond
   (a third member's attachment put them there), and saying where you will be is personal: the fence
-  is the people you actually handed a code to. The **admin reads none through the client** (no
-  `is_admin()` clause) — a plan is as close to private speech as the site has (see "No DMs —
-  ever"). `event_rsvps` and `event_interest` are readable and writable only where the event is, and
+  is the people you actually handed a code to. The policy has **no `is_admin()` clause**: in the
+  app the admin sees what any member would. admin.html reads the last 14 days' through
+  `admin_watch_plans()` instead (see Genel bakış), and the privacy page says so. `event_rsvps` and `event_interest` are readable and writable only where the event is, and
   `hive_event_rsvp_status` / `hive_event_interest_status` are redefined to answer only for events
   the caller can read.
 - **A plan's kefil is its creator, said by `created_by` — `kefil_id` stays null.** `kefil_id` is

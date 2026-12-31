@@ -31,6 +31,12 @@
   so the grid shows the whole post and crops nothing. Every vertical
   position below the headline is measured from the foot (H).
 
+  Under the three stands a fourth thing that is not daily: KOLONİLER, a
+  swiped post (a cover with every colony of the city on it, then one slide
+  each) for a week's end and for a month's, off the petek as it stands or
+  off one of its dated copies. `?koloni=simdi` or `?koloni=<copy id>` (what
+  admin.html's Koloniler links to) opens the page on it, filled.
+
   Not shipped in the iOS app (scripts/sync-web.js EXCLUDE) and not indexed.
   What is typed is kept in this browser only (localStorage).
 -->
@@ -90,6 +96,9 @@
   .chips button.on, .btn.primary { background: var(--ink); color: #fff; }
   .preview canvas { width: 100%; height: auto; display: block; box-shadow: 0 1px 0 var(--ink), 0 10px 30px rgba(0,0,0,0.12); background: #ddd; }
   .actions { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  .strip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 14px; }
+  .strip figure { flex: 0 0 min(300px, 78vw); margin: 0; scroll-snap-align: start; }
+  .strip canvas { width: 100%; height: auto; display: block; border: 1px solid #cfcdc6; }
   .gridsec { padding: 6px 0 26px; }
   .igrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; max-width: 520px; background: #fff; }
   .igrid img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; display: block; background: #ddd; }
@@ -100,10 +109,11 @@
 
 <div class="top">
   <!-- The page's version, printed so a cached old copy can be told apart. -->
-  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 38</small></h1>
+  <h1>İstanbulite · Günün üçlüsü <small style="font-weight:600;opacity:.55">· sürüm 39</small></h1>
   <label>Oyun günü <input type="date" id="g-date"></label>
   <button class="btn" id="refill">Verilerden doldur</button>
   <button class="btn" id="save-all">Üçünü indir</button>
+  <a class="btn" href="#koloniler" style="text-decoration:none">Koloniler ↓</a>
   <div class="status" id="status">Yükleniyor…</div>
   <form class="login" id="login">
     <input type="email" id="login-email" placeholder="E-posta" autocomplete="username">
@@ -228,6 +238,33 @@
       </div>
     </div>
     <div class="preview"><canvas width="1080" height="1440"></canvas><div class="actions"></div></div>
+  </section>
+
+  <!-- KOLONİLER · the swiped post -->
+  <section class="gridsec" id="koloniler" style="border-top:2px solid var(--ink);padding-top:18px;scroll-margin-top:120px">
+    <div class="k">Kaydırmalı</div>
+    <h2>Koloniler</h2>
+    <p class="sub">Kapakta bütün koloniler, sonra her koloniye bir sayfa. Haftanın sonunda “Şimdi”yi, ayın sonunda o ayın son kopyasını seç. Kopyalar her gece alınır, sıfırlanan ay kaybolmaz.</p>
+    <div class="row2">
+      <label class="f"><span>Hangi an</span><select id="kl-src"><option value="simdi">Şimdi</option></select></label>
+      <label class="f"><span>Ne için</span><select id="kl-mode"><option value="hafta">Hafta sonu</option><option value="ay">Ay sonu</option></select></label>
+    </div>
+    <div class="row2">
+      <label class="f"><span>En az kaç kişilik</span><input id="kl-min" type="number" min="1" max="99" value="3"></label>
+      <label class="f"><span>Altıgenlerin üstü</span><select id="kl-names">
+        <option value="">Boş, yalnız şekil</option>
+        <option value="nb">İlçe</option>
+        <option value="first">İlk isim</option>
+      </select></label>
+    </div>
+    <div class="row2">
+      <label class="f"><span>Kapak başlığı</span><input id="kl-head"></label>
+      <label class="f"><span>Renk</span><select id="kl-color"><option value="">Sırayla</option><option value="red">Hepsi kırmızı</option><option value="dark">Hepsi koyu</option><option value="light">Hepsi açık</option></select></label>
+    </div>
+    <label class="f"><span>Koloni adları <em>(her satır bir koloni)</em></span><textarea id="kl-titles" rows="3"></textarea></label>
+    <div class="actions" id="kl-actions" style="margin:0 0 14px"><button class="btn" id="kl-fill">Kolonileri getir</button></div>
+    <p class="sub" id="kl-say"></p>
+    <div class="strip" id="kl-strip"></div>
   </section>
 
 </main>
@@ -1221,25 +1258,23 @@
   // ── POST 3, PETEK: the petek as it stands, every map one honeycomb.
   // p3.hive holds { maps: [[[q, r, isNew, first, district], …], …], bonds }.
   // A member who joined the petek this week is drawn in the accent colour.
-  // The maps are shelf-packed (largest first) at the one scale at which all
-  // of them fit, so a small petek never stands larger than a big one. ──
+  // The maps are packed largest first at one scale, so a small petek never
+  // stands larger than a big one. ──
   const SAMPLE_HIVE = { maps: [[[0,0,0],[1,0,0],[0,1,1],[-1,1,0],[-1,0,0],[0,-1,0],[1,-1,1],[2,-1,0],[1,1,0],[-2,1,1]],
     [[0,0,0],[1,0,1],[0,1,0]], [[0,0,0],[1,0,0]]], bonds: 13 };
   function hiveData() {
     try { const v = JSON.parse(val('p3.hive') || 'null'); if (v && Array.isArray(v.maps)) return v; } catch (e) {}
     return cur.filledFor ? { maps: [], bonds: 0 } : SAMPLE_HIVE;
   }
-  function drawPetek(ctx, t) {
-    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
-    kicker(ctx, t, valOr('p3.kicker', 'PETEK'), val('p3.date'));
-    const top = headline(ctx, t, valOr('p3.head', 'Peteğin son hali.'), 196) + 64;
-    const stat = val('p3.stat');
-    const legendY = (stat ? H - 256 : H - 196);
-    const bottom = legendY - 54;
-    const hv = hiveData();
-    const SQ3 = Math.sqrt(3);
+  // Honeycombs in the band between top and bottom, shelf-packed at the one
+  // scale at which all of them fit. A cell is [q, r, isNew, first, district].
+  // opt.labels: a line over each one (its number on the colony cover).
+  function drawMaps(ctx, t, list, top, bottom, opt) {
+    const SQ3 = Math.sqrt(3), LABEL = opt.labels ? 46 : 0;
+    // On the light post a card is the ground's own colour: there they are ink.
+    const ink = t.key === 'light';
     // Each map's own box, in units of a hexagon's radius.
-    const maps = hv.maps.filter(m => m && m.length).map(cells => {
+    const maps = list.filter(m => m && m.length).map(cells => {
       const xs = cells.map(c => SQ3 * (c[0] + c[1] / 2)), ys = cells.map(c => 1.5 * c[1]);
       const x0 = Math.min(...xs) - SQ3 / 2, y0 = Math.min(...ys) - 1;
       return { cells, x0, y0, w: Math.max(...xs) + SQ3 / 2 - x0, h: Math.max(...ys) + 1 - y0 };
@@ -1248,56 +1283,75 @@
     if (!maps.length) {
       font(ctx, 700, 34); ctx.fillStyle = t.sub; ctx.textAlign = 'left';
       ctx.fillText('Petekte henüz kimse yok.', M, top + 40);
-    } else {
-      // Shelf packing: try every row width a map's own width can start, keep
-      // the one at which the hexagons come out largest.
-      const GAP = 1.2;
-      const pack = (rowW) => {
-        const pos = []; let x = 0, y = 0, rowH = 0, packW = 0;
-        maps.forEach(m => {
-          if (x > 0 && x + m.w > rowW) { y += rowH + GAP; x = 0; rowH = 0; }
-          pos.push({ x, y }); x += m.w + GAP; rowH = Math.max(rowH, m.h); packW = Math.max(packW, x - GAP);
-        });
-        return { pos, w: packW, h: y + rowH };
-      };
-      let best = null;
-      const widths = [...new Set(maps.map((_, i) => maps.slice(0, i + 1).reduce((a, m) => a + m.w + GAP, -GAP)))];
-      widths.forEach(rw => {
-        const P = pack(rw + 0.001);
-        const R = Math.min(areaW / P.w, areaH / P.h);
-        if (!best || R > best.R) best = { ...P, R };
-      });
-      const R = Math.min(best.R, 90);
-      const ox = M + (areaW - best.w * R) / 2, oy = top + (areaH - best.h * R) / 2;
-      const names = val('p3.names');
-      maps.forEach((m, i) => {
-        const bx = ox + (best.pos[i].x - m.x0) * R, by = oy + (best.pos[i].y - m.y0) * R;
-        m.cells.forEach(c => {
-          const cx = bx + SQ3 * (c[0] + c[1] / 2) * R, cy = by + 1.5 * c[1] * R;
-          const fresh = !!c[2];
-          // Drawn a little inside its cell so the honeycomb shows its seams.
-          hexPath(ctx, cx, cy, SQ3 * R * 0.9);
-          ctx.fillStyle = fresh ? t.accent : t.card; ctx.fill();
-          const label = names === 'first' ? c[3] : names === 'nb' ? c[4] : '';
-          if (label && R >= 22) {
-            const fs = Math.max(11, Math.round(R * 0.36));
-            font(ctx, 800, fs); noTracking(ctx);
-            let s = up(label);
-            const maxW = SQ3 * R * 0.78;
-            while (s.length > 2 && ctx.measureText(s).width > maxW) s = s.slice(0, -2) + '…';
-            ctx.fillStyle = fresh ? t.hexText : t.cardText; ctx.textAlign = 'center';
-            ctx.fillText(s, cx, cy + fs * 0.36);
-            ctx.textAlign = 'left';
-          }
-        });
-      });
+      return maps;
     }
-    // The legend: what the accent hexagon means.
-    if (maps.some(m => m.cells.some(c => c[2]))) {
-      hexPath(ctx, M + 16, legendY - 9, 30); ctx.fillStyle = t.accent; ctx.fill();
-      font(ctx, 800, 22); ctx.fillStyle = t.fg;
-      drawSpaced(ctx, 'BU HAFTA KATILANLAR', M + 44, legendY, 3.6);
-    }
+    // Shelf packing: try every row width a map's own width can start, keep
+    // the one at which the hexagons come out largest.
+    const GAP = 1.2;
+    const pack = (rowW) => {
+      const pos = []; let x = 0, y = 0, rowH = 0, packW = 0, row = 0;
+      maps.forEach(m => {
+        if (x > 0 && x + m.w > rowW) { y += rowH + GAP; x = 0; rowH = 0; row++; }
+        pos.push({ x, y, row }); x += m.w + GAP; rowH = Math.max(rowH, m.h); packW = Math.max(packW, x - GAP);
+      });
+      return { pos, w: packW, h: y + rowH, rows: row + 1 };
+    };
+    let best = null;
+    const widths = [...new Set(maps.map((_, i) => maps.slice(0, i + 1).reduce((a, m) => a + m.w + GAP, -GAP)))];
+    widths.forEach(rw => {
+      const P = pack(rw + 0.001);
+      const R = Math.min(areaW / P.w, (areaH - P.rows * LABEL) / P.h);
+      if (!best || R > best.R) best = { ...P, R };
+    });
+    const R = Math.min(best.R, 90);
+    const left = M + (areaW - best.w * R) / 2, oy = top + (areaH - best.h * R - best.rows * LABEL) / 2;
+    maps.forEach((m, i) => {
+      // On the cover each row is centred under the one before it.
+      const p = best.pos[i], inRow = best.pos.reduce((e, q, k) => q.row === p.row ? Math.max(e, q.x + maps[k].w) : e, 0);
+      const ox = left + (LABEL ? (best.w - inRow) * R / 2 : 0);
+      const bx = ox + (p.x - m.x0) * R, by = oy + (p.y - m.y0) * R + (p.row + 1) * LABEL;
+      if (LABEL) {
+        font(ctx, 900, 34); ctx.fillStyle = t.fg; ctx.textAlign = 'center';
+        ctx.fillText(String(i + 1), ox + (p.x + m.w / 2) * R, by + m.y0 * R - 14);
+        ctx.textAlign = 'left';
+      }
+      m.cells.forEach(c => {
+        const cx = bx + SQ3 * (c[0] + c[1] / 2) * R, cy = by + 1.5 * c[1] * R;
+        const fresh = !!c[2];
+        // Drawn a little inside its cell so the honeycomb shows its seams.
+        hexPath(ctx, cx, cy, SQ3 * R * 0.9);
+        ctx.fillStyle = fresh ? t.accent : ink ? t.hex : t.card; ctx.fill();
+        const label = opt.names === 'first' ? c[3] : opt.names === 'nb' ? c[4] : '';
+        if (label && R >= 22) {
+          let fs = Math.max(11, Math.round(R * 0.36)), s = up(label);
+          const maxW = SQ3 * R * 0.78;
+          font(ctx, 800, fs); noTracking(ctx);
+          // A long word is set smaller before it is cut.
+          while (fs > Math.max(11, R * 0.22) && ctx.measureText(s).width > maxW) font(ctx, 800, --fs);
+          while (s.length > 2 && ctx.measureText(s).width > maxW) s = s.slice(0, -2) + '…';
+          ctx.fillStyle = fresh || ink ? t.hexText : t.cardText; ctx.textAlign = 'center';
+          ctx.fillText(s, cx, cy + fs * 0.36);
+          ctx.textAlign = 'left';
+        }
+      });
+    });
+    return maps;
+  }
+  // The legend: what the accent hexagon means.
+  function newLegend(ctx, t, y) {
+    hexPath(ctx, M + 16, y - 9, 30); ctx.fillStyle = t.accent; ctx.fill();
+    font(ctx, 800, 22); ctx.fillStyle = t.fg;
+    drawSpaced(ctx, 'BU HAFTA KATILANLAR', M + 44, y, 3.6);
+  }
+  function drawPetek(ctx, t) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    kicker(ctx, t, valOr('p3.kicker', 'PETEK'), val('p3.date'));
+    const top = headline(ctx, t, valOr('p3.head', 'Peteğin son hali.'), 196) + 64;
+    const stat = val('p3.stat');
+    const legendY = (stat ? H - 256 : H - 196);
+    const bottom = legendY - 54;
+    const maps = drawMaps(ctx, t, hiveData().maps, top, bottom, { names: val('p3.names') });
+    if (maps.some(m => m.cells.some(c => c[2]))) newLegend(ctx, t, legendY);
     if (stat) statLine(ctx, t, stat);
     footer(ctx, t);
   }
@@ -2106,7 +2160,7 @@
   }
 
   // ── The petek as it stands right now (admin_hive_cells, db/admin_hive.sql):
-  // not as of the game day — the hive keeps no history — so this is the
+  // not as of the game day (dated copies are Koloniler's, below), so this is the
   // week's closing picture when it is filled on the Monday after. Whoever
   // joined the petek since the game week's Monday is marked new. ──
   async function fillPetek(D, S, N) {
@@ -2216,10 +2270,11 @@
     session = data.session;
     document.getElementById('login').classList.remove('on');
     autofill(state.gameDate);
+    klStart(klWant);
   });
 
   // ── Saving: a file, or the share sheet (Fotoğraflar'a kaydet / Instagram) ──
-  function fileName(p) { return `istanbulite-${state.gameDate || 'gun'}-${p.n}-${p.slug}.png`; }
+  function fileName(p) { return p.file || `istanbulite-${state.gameDate || 'gun'}-${p.n}-${p.slug}.png`; }
   function blobOf(p) { return new Promise(res => p.canvas.toBlob(res, 'image/png')); }
   async function download(p) {
     const blob = await blobOf(p);
@@ -2250,6 +2305,146 @@
     else POSTS.forEach((p, i) => setTimeout(() => download(p), i * 400));
   };
 
+  // ══════════════════════════════════════════════════════════════
+  // KOLONİLER — the swiped post
+  // A cover with every colony on it, numbered, then a slide per colony.
+  // Off the petek as it stands, or off a dated copy (db/hive_snapshots.sql,
+  // listed by admin_colony_history in db/admin_watch.sql). Nothing here is
+  // kept: opening the page again reads it again.
+  // ══════════════════════════════════════════════════════════════
+  const $ = (id) => document.getElementById(id);
+  const KL_MAX = 19;                 // Instagram takes twenty; the cover is one
+  const kl = { hist: [], day: '', colonies: [], small: 0, slides: [], seq: 0 };
+  const klSay = (t) => { $('kl-say').textContent = t; };
+  // A colony is called after the district most of it lives in, as on the desk.
+  function klRead(rows, day, names) {
+    const since = new Date(`${mondayOf(day)}T00:00:00+03:00`).getTime(), by = new Map();
+    rows.forEach(r => { if (!by.has(r.map_id)) by.set(r.map_id, []); by.get(r.map_id).push(r); });
+    const used = {};
+    return [...by.values()].sort((a, b) => b.length - a.length).map(rs => {
+      const n = {};
+      rs.forEach(r => { const d = names[r.neighborhood] || r.neighborhood; n[d] = (n[d] || 0) + 1; });
+      const nbs = Object.entries(n).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'tr'));
+      const top = nbs[0][0];
+      used[top] = (used[top] || 0) + 1;
+      return { nbs, title: `${top} kolonisi${used[top] > 1 ? ' ' + used[top] : ''}`,
+        cells: rs.map(r => [r.q, r.r, r.joined_at && new Date(r.joined_at).getTime() >= since ? 1 : 0,
+          String(r.first_name || '').trim().split(/\s+/)[0] || '', names[r.neighborhood] || '']) };
+    });
+  }
+  const klShown = () => {
+    const min = Math.max(1, +$('kl-min').value || 1), big = kl.colonies.filter(c => c.cells.length >= min);
+    return (big.length ? big : kl.colonies).slice(0, KL_MAX);
+  };
+  function klHead() {
+    const n = klShown().length, small = kl.colonies.length - n, d = fromIso(kl.day);
+    const what = n === 1 ? 'tek' : String(n);
+    return $('kl-mode').value === 'ay'
+      ? `${MONTHS_LC[d.getUTCMonth()]} ${what} ${small ? 'büyük ' : ''}koloniyle bitti.`
+      : `Bu hafta İstanbul'da ${what} ${small ? 'büyük ' : ''}koloni var.`;
+  }
+  const klDate = () => { const d = fromIso(kl.day); return $('kl-mode').value === 'ay' ? `${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}` : weekLabel(d); };
+  // In a month's post nobody is "new": everybody came that month.
+  const klCells = (c) => $('kl-mode').value === 'ay' ? c.cells.map(x => [x[0], x[1], 0, x[3], x[4]]) : c.cells;
+
+  function klCover(ctx, t) {
+    const list = klShown(), small = kl.colonies.length - list.length;
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    kicker(ctx, t, 'KOLONİLER', klDate());
+    const top = headline(ctx, t, $('kl-head').value || klHead(), 196) + 50;
+    const maps = list.map(klCells), fresh = maps.some(m => m.some(c => c[2]));
+    drawMaps(ctx, t, maps, top, fresh ? H - 310 : H - 256, { labels: true });
+    if (fresh) newLegend(ctx, t, H - 250);
+    const people = kl.colonies.reduce((a, c) => a + c.cells.length, 0);
+    statLine(ctx, t, `${people} kişi · ${small ? `${list.length} büyük, ${small} küçük` : list.length} koloni`);
+    footer(ctx, t);
+  }
+  function klOne(ctx, t, c, i, title) {
+    ctx.fillStyle = t.bg; ctx.fillRect(0, 0, W, H);
+    kicker(ctx, t, `KOLONİ ${i + 1} / ${klShown().length}`, klDate());
+    let y = headline(ctx, t, title + '.', 196) + 58;
+    const rest = c.nbs.length - 3;
+    font(ctx, 600, 36); tracking(ctx, -0.01, 36); ctx.fillStyle = t.sub;
+    const from = c.nbs.slice(0, 3).map(([d, n]) => `${d} ${n}`).join(' · ') + (rest > 0 ? ` · ${rest} ilçe daha` : '');
+    wrap(ctx, from, W - 2 * M).slice(0, 2).forEach(l => { ctx.fillText(l, M, y); y += 46; });
+    noTracking(ctx);
+    const cells = klCells(c), fresh = cells.filter(x => x[2]).length;
+    drawMaps(ctx, t, [cells], y, fresh ? H - 310 : H - 256, { names: $('kl-names').value });
+    if (fresh) newLegend(ctx, t, H - 250);
+    statLine(ctx, t, `${cells.length} kişi · ${c.nbs.length} ilçe${fresh ? ` · bu hafta +${fresh}` : ''}`);
+    footer(ctx, t);
+  }
+  function klRender() {
+    const list = klShown(), pin = $('kl-color').value, titles = $('kl-titles').value.split('\n');
+    const strip = $('kl-strip');
+    kl.slides = (list.length ? [null, ...list] : []).map((c, i) => {
+      const fig = strip.children[i] || strip.appendChild(document.createElement('figure'));
+      let canvas = fig.firstChild;
+      if (!canvas) { canvas = fig.appendChild(document.createElement('canvas')); canvas.width = W; canvas.height = H; }
+      const ctx = canvas.getContext('2d'), t = THEMES[pin || (i ? ['light', 'dark'][(i - 1) % 2] : 'red')];
+      curPost = 0; ctx.save();
+      if (c) klOne(ctx, t, c, i - 1, (titles[i - 1] || '').trim() || c.title); else klCover(ctx, t);
+      ctx.restore();
+      return { canvas, file: `istanbulite-koloniler-${kl.day}-${String(i + 1).padStart(2, '0')}.png` };
+    });
+    while (strip.children.length > kl.slides.length) strip.lastChild.remove();
+    $('kl-actions').querySelectorAll('[data-kl-save]').forEach(b => { b.hidden = !kl.slides.length; });
+  }
+  // The headline and the names follow the choices until they are written by hand.
+  function klWords() { $('kl-head').value = kl.colonies.length ? klHead() : ''; $('kl-titles').value = klShown().map(c => c.title).join('\n'); }
+
+  async function klFill() {
+    if (!session) { klSay('Önce yukarıdan giriş yap.'); return; }
+    const seq = ++kl.seq, src = $('kl-src').value, copy = kl.hist.find(h => h.id === src);
+    klSay('Okunuyor…');
+    const [r, names] = await Promise.all([copy ? sb.rpc('admin_hive_snapshot_cells', { p_id: src }) : sb.rpc('admin_hive_cells'), nbNames()]);
+    if (seq !== kl.seq) return;
+    if (r.error) { klSay('Okunamadı: ' + r.error.message); return; }
+    // The copy taken as a month is cleared is that month's last day's.
+    const taken = copy ? isoOf(new Date(new Date(copy.taken_at).getTime() + 3 * 3600e3)) : isoOf(istToday());
+    kl.day = copy && taken.slice(0, 7) !== copy.month.slice(0, 7) ? addDays(taken.slice(0, 8) + '01', -1) : taken;
+    kl.colonies = klRead(r.data || [], kl.day, names);
+    klWords(); klRender();
+    klSay(kl.colonies.length ? '' : 'O an koloni yok.');
+  }
+  async function klStart(want) {
+    if (!session) return;
+    const { data } = await sb.rpc('admin_colony_history');
+    kl.hist = (data || []).map(h => ({ ...h, id: String(h.id) }));
+    // A month's last copy first in its group, the days before it under it.
+    const months = [...new Set(kl.hist.map(h => h.month))];
+    $('kl-src').innerHTML = '<option value="simdi">Şimdi</option>' + months.map(m => {
+      const d = fromIso(m), own = kl.hist.filter(h => h.month === m);
+      return `<optgroup label="${MONTHS_LC[d.getUTCMonth()]} ${d.getUTCFullYear()}">` + own.map((h, i) => {
+        const at = new Date(new Date(h.taken_at).getTime() + 3 * 3600e3);
+        return `<option value="${h.id}">${at.getUTCDate()} ${MONTHS_LC[at.getUTCMonth()]}${i ? '' : ' (son kopya)'} · ${h.peteks} koloni</option>`;
+      }).join('') + '</optgroup>';
+    }).join('');
+    if (!want) return;
+    $('kl-src').value = kl.hist.some(h => h.id === want) ? want : 'simdi';
+    klMode();
+    await klFill();
+    $('koloniler').scrollIntoView();
+  }
+  // How a month ended is the month's post: its last copy, or, on its last
+  // day, the petek as it stands. Anything else is a week's.
+  function klMode() {
+    const today = isoOf(istToday()), lastDay = addDays(today, 1).endsWith('-01');
+    const h = kl.hist.find(x => x.id === $('kl-src').value);
+    const ended = h ? kl.hist.find(x => x.month === h.month) === h && (lastDay || h.month.slice(0, 7) !== today.slice(0, 7)) : lastDay;
+    $('kl-mode').value = ended ? 'ay' : 'hafta';
+  }
+  $('kl-fill').onclick = () => { klMode(); klFill(); };
+  $('kl-src').onchange = () => { klMode(); klFill(); };
+  ['kl-mode', 'kl-min'].forEach(id => { $(id).oninput = () => { if (kl.colonies.length) { klWords(); klRender(); } }; });
+  ['kl-names', 'kl-head', 'kl-color', 'kl-titles'].forEach(id => { $(id).oninput = () => { if (kl.colonies.length) klRender(); }; });
+  [['Hepsini indir', () => kl.slides.forEach((p, i) => setTimeout(() => download(p), i * 400))], ...(canShare ? [['Paylaş / Kaydet', () => share(kl.slides)]] : [])].forEach(([t, fn]) => {
+    const b = document.createElement('button');
+    b.className = 'btn primary'; b.textContent = t; b.dataset.klSave = ''; b.hidden = true; b.onclick = fn;
+    $('kl-actions').appendChild(b);
+  });
+  const klWant = new URLSearchParams(location.search).get('koloni');
+
   // For checking the drawings from outside (and the grid simulation).
   window.__insta = { drawTo: (n, theme, over) => drawTo(n, theme, over).toDataURL('image/png'), themeFor, THEMES };
 
@@ -2269,6 +2464,7 @@
     const iso = state.gameDate && state.savedOn === today ? state.gameDate : addDays(today, -1);
     state.savedOn = today;
     dateInput.value = iso;
+    klStart(klWant);
     if (iso !== state.gameDate) setDay(iso); else { fillForm(); render(); }
     if (!session) {
       if (sb) document.getElementById('login').classList.add('on');
