@@ -313,6 +313,8 @@ opening that has the logo pressed once out and once back. None of the four is ap
 - The member's own ilçe on the İstanbul map, and own mahalle on the ilçe screen, are red.
 - The open ilçe is a light gray, a clear step darker than the ones round it, and those carry their names faintly.
 - The mahalles carry no names on the map: pressed, one says its own.
+- An "ist" mark is pressed itself, on both maps, and opens what is on there (one at a time, ‹ 1 / 2 ›). On the
+  mahalles it is often bigger than the place it stands on, so it can never be only a drawing.
 - An evening cannot be opened to a whole ilçe: the furthest a plan goes is still Koloni.
 
 What is known already:
