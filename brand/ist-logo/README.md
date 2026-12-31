@@ -24,3 +24,5 @@ Kural: zemin hiçbir zaman saf beyaz ya da saf siyah değil (kâğıt `#F3F2EE`,
 | 16 | `ist-zemin-gece_kenar-murekkep_harf-kirmizi.png` | Gece zemin `#2E2E2E` | mürekkep kenar `#161616` | kırmızı harf `#B93631` |
 | 17 | `ist-zemin-gece_kenar-kirmizi_harf-beyaz.png` | Gece zemin `#2E2E2E` | kırmızı kenar `#B93631` | saf beyaz harf `#FFFFFF` |
 | 18 | `ist-zemin-gece_kenar-kirmizi_harf-siyah.png` | Gece zemin `#2E2E2E` | kırmızı kenar `#B93631` | saf siyah harf `#000000` |
+
+`instagram-profil.png`: Instagram profil fotoğrafı. 1 numaranın aynısı, zemini gönderilerdeki petek altıgenlerinin rengi (`#CDC9C0`), beyaz harfler zeminden ayrılsın diye.
